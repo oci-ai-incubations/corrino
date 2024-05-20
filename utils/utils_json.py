@@ -1,0 +1,139 @@
+import json
+import re
+
+from utils.utils_json_encoder import CustomJSONEncoder
+
+
+class JsonUtil(object):
+
+
+    @classmethod
+    def load_from_file(cls, filepath):
+        with open(filepath, "r") as f:
+            return json.load(f)
+
+    @classmethod
+    def dumps(cls, dict_or_list):
+        return json.dumps(dict_or_list, indent=2, cls=CustomJSONEncoder)
+
+
+    @classmethod
+    def dump(cls, dict_or_list, filepath):
+        with open(filepath, 'w') as f:
+            json.dump(dict_or_list, indent=2, fp=f, cls=CustomJSONEncoder)
+
+    @classmethod
+    def loads(cls, string: str):
+        return json.loads(string)
+
+
+    @classmethod
+    def stringify(cls, string):
+        """
+        Converts a string (possibly containing Unicode" to a format that can we set as a json string rvalue.
+        """
+        return json.dumps(string)
+
+
+    # @classmethod
+    # def make_json_substitutions(cls, cmd, content):
+    #     """
+    #     Assumption: the keys to replace in templates are expressed within the template
+    #     content in the form of '<key>' because the expected input is JSON.
+    #     """
+    #
+    #     parts = re.split('<|>',string=content)
+    #
+    #     for index, part in enumerate(parts):
+    #         part = part.strip()
+    #
+    #         if len(part) == 0 or ' ' in part:
+    #             continue
+    #
+    #         substitution = cmd.get_step_data(part)
+    #         if substitution:
+    #             if isinstance(substitution, dict) or isinstance(substitution, list):
+    #                 substitution = JsonUtil.dumps(substitution)
+    #
+    #             parts[index] = substitution
+    #
+    #     return ''.join(parts)
+
+
+
+
+class DictUtil(object):
+
+    @classmethod
+    def get_dictionary_value(cls, dictionary: dict, target_key: str):
+        """
+        Recursive method to find value within a dictionary which may also have nested lists / dictionaries.
+        :param dictionary: the dictionary to scan
+        :param target_key: the key we are looking for
+        :return: If a target_key exists multiple times in the dictionary, the first one found will be returned.
+        """
+
+        target_value = dictionary.get(target_key)
+        if target_value is not None:
+            return target_value
+
+        for key, value in dictionary.items():
+            if isinstance(value, dict):
+                target_value = cls.get_dictionary_value(dictionary=value, target_key=target_key)
+                if target_value is not None:
+                    return target_value
+
+            elif isinstance(value, list):
+                for entry in value:
+                    if isinstance(entry, dict):
+                        target_value = cls.get_dictionary_value(dictionary=entry, target_key=target_key)
+                        if target_value is not None:
+                            return target_value
+
+
+    @classmethod
+    def set_dictionary_value(cls, dictionary: dict, target_key: str, new_value):
+        """
+        """
+
+        target_value = dictionary.get(target_key)
+        if target_value:
+            dictionary[target_key] = new_value
+            return target_value, new_value
+
+        for key, value in dictionary.items():
+            if isinstance(value, dict):
+                target_value = cls.get_dictionary_value(dictionary=value, target_key=target_key)
+                if target_value:
+                    return target_value
+
+            elif isinstance(value, list):
+                for entry in value:
+                    if isinstance(entry, dict):
+                        target_value = cls.get_dictionary_value(dictionary=entry, target_key=target_key)
+                        if target_value:
+                            return target_value
+
+
+
+    @classmethod
+    def get_dict_containing_value(cls, anything, target_value: str):
+        """
+        """
+
+        if isinstance(anything, dict):
+            for key, value in anything.items():
+                if value == target_value:
+                    return anything
+
+                target_dict = cls.get_dict_containing_value(anything=value, target_value=target_value)
+                if target_dict is not None:
+                    return target_dict
+
+        elif isinstance(anything, list):
+            for entry in anything:
+                target_dict = cls.get_dict_containing_value(anything=entry, target_value=target_value)
+                if target_dict is not None:
+                    return target_dict
+
+

@@ -1,0 +1,71 @@
+from rest_framework import serializers
+
+from rest_framework import status
+from rest_framework import viewsets
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+
+class CustomSerializer(serializers.Serializer):
+    """
+    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+    """
+
+    submission = serializers.JSONField()
+
+    def create(self, validated_data):
+        pass
+
+    def update(self, instance, validated_data):
+        pass
+
+
+
+class CustomView(APIView):
+
+
+    def get(self, request, format=None):
+        # Here I just return an example dictionary, replace it with your data
+        data = {
+            'submission': 'Example data'
+        }
+        serializer = CustomSerializer(data)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+    def post(self, request, format=None):
+        serializer = CustomSerializer(data=request.data)
+        if serializer.is_valid():
+            # Process the data
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+
+class CustomViewSet(viewsets.ViewSet):
+    """
+    A simple ViewSet for listing or retrieving data.
+    """
+
+    def list(self, request):
+        # Replace these lines with your actual data
+        data = [
+            {'submission': 'data1', 'field2': 45},
+            {'submission': 'data2', 'field2': 77},
+        ]
+        serializer = CustomSerializer(data, many=True)
+        return Response(serializer.data)
+
+
+    def create(self, request):
+        serializer = CustomSerializer(data=request.data)
+
+        if serializer.is_valid():
+            # cmd = DriverCmd(kind='rest/api')
+            data = serializer.validated_data
+            # cmd.data.update(data)
+            # DriverManager.handle_request(cmd)
+
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
