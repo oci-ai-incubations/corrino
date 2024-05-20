@@ -24,6 +24,8 @@ venv/
 # C extensions
 *.so
 
+*.DO_NOT_CHECK_IN.*
+
 # Distribution / packaging
 .Python
 build/
