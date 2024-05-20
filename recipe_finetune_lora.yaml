@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finetune-lora
+spec:
+  selector:
+    matchLabels:
+      app: finetune-lora
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: finetune-lora
+    spec:
+      containers:
+      - name: finetune-lora
+        image: iad.ocir.io/nmobsa/recipe/finetune_lora
+        imagePullPolicy: Always
+        command: ["python3", "finetune_lora.py","--mlflow-endpoint","corrino-mlflow"]
+        resources:
+          requests:
+            nvidia.com/gpu: 2
+            ephemeral-storage: 30Gi
+            memory: 400Gi
+
+          limits:
+            nvidia.com/gpu: 2
+            ephemeral-storage: 30Gi
+            memory: 400Gi
+
+        volumeMounts:
+        - name: ephemeral
+          mountPath: "/tmp"
+
+#      nodeSelector:
+#          recipe: finetune_lora
+
+      imagePullSecrets:
+        - name: ocirsecret
+
+      volumes:
+        - name: ephemeral
+          emptyDir: {}

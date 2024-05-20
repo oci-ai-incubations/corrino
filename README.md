@@ -3,7 +3,7 @@
 ---
 ## Set Your Environment Variables
 
-Copy the [developer.new.env](./developer.env) to create a <code>developer.env</code> file. Provide values for the environment variables found there.
+Copy the [developer.new.env](./local.env) to create a <code>developer.env</code> file. Provide values for the environment variables found there.
 
 
 ## Create Python Environment

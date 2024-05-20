@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: corrino-service
+  annotations:
+    oci.oraclecloud.com/load-balancer-type: "lb"
+    service.beta.kubernetes.io/oci-load-balancer-shape: "flexible"
+spec:
+  selector:
+    app: corrino
+  ports:
+  - port: 80
+    targetPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: corrino
+spec:
+  selector:
+    matchLabels:
+      app: corrino
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: corrino
+    spec:
+      containers:
+      - name: corrino
+        image: sjc.ocir.io/nmobsa/corrino:1.0
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 5000
+        env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+          - name: LOGGING_LEVEL
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: LOGGING_LEVEL
+          - name: COMPARTMENT_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: COMPARTMENT_ID
+          - name: APIFLASK_SERVER
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: APIFLASK_SERVER
+          - name: JOURNAL_BUCKET_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: JOURNAL_BUCKET_NAME
+          - name: RECIPE_BUCKET_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: RECIPE_BUCKET_NAME
+          - name: OKE_NODE_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
+          - name: OKE_POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: OKE_POD_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: OKE_POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: OKE_POD_SERVICE_ACCOUNT
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.serviceAccountName
+
+      imagePullSecrets:
+        - name: ocirsecret

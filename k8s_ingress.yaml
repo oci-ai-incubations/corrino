@@ -1,0 +1,79 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: echo-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  tls:
+  - hosts:
+    - grafana.carl-downs.com
+    - mlflow.carl-downs.com
+    - prometheus.carl-downs.com
+    - corrino.carl-downs.com
+    - echo1.carl-downs.com
+    - echo2.carl-downs.com
+    secretName: echo-tls
+  rules:
+  - host: grafana.carl-downs.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: corrino-grafana
+              port:
+                number: 80
+  - host: mlflow.carl-downs.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: corrino-mlflow
+              port:
+                number: 5000
+  - host: prometheus.carl-downs.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: prometheus-server
+              port:
+                number: 80
+  - host: corrino.carl-downs.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: corrino-service
+              port:
+                number: 80
+  - host: echo1.carl-downs.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: echo1
+              port:
+                number: 80
+  - host: echo2.carl-downs.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: echo2
+              port:
+                number: 80

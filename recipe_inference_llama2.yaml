@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inference-llama2
+spec:
+  selector:
+    matchLabels:
+      app: inference-llama2
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: inference-llama2
+    spec:
+      containers:
+      - name: inference-llama2
+        image: iad.ocir.io/nmobsa/recipe/gpu_infer_vllm
+        resources:
+          requests:
+            nvidia.com/gpu: 2
+            ephemeral-storage: 30Gi
+#            memory: 300Gi
+          limits:
+            nvidia.com/gpu: 2
+            ephemeral-storage: 30Gi
+#            memory: 300Gi
+
+        volumeMounts:
+        - name: ephemeral
+          mountPath: "/tmp"
+#          mountPath: "/usr/local"
+
+#      nodeSelector:
+#          recipe: inference_llama2
+
+      imagePullSecrets:
+        - name: ocirsecret
+
+#      volumes:
+#        - name: ephemeral
+#          emptyDir:
+#            sizeLimit: 50Gi
+
+      volumes:
+        - name: ephemeral
+          emptyDir: {}
