@@ -23,3 +23,15 @@ urlpatterns = [
     path('', include('api.urls')),
     # path('logic/', include('logic.urls')),
 ]
+
+# FIXME: Workaround to  get Django to serve statics itself.
+
+from django.urls import re_path
+from django.views.static import serve
+from django.conf import settings
+
+urlpatterns += [
+    # your other paths here
+    re_path(r'^media/(?P<path>.*)$', serve,{'document_root': settings.MEDIA_ROOT}),
+    re_path(r'^static/(?P<path>.*)$', serve,{'document_root': settings.STATIC_ROOT}),
+]
