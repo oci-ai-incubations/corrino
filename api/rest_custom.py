@@ -5,6 +5,8 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from utils.utils_performance import performance
+
 
 class CustomSerializer(serializers.Serializer):
     """
@@ -23,7 +25,7 @@ class CustomSerializer(serializers.Serializer):
 
 class CustomView(APIView):
 
-
+    @performance(label='CustomView', log_info=True, emit_metric=True)
     def get(self, request, format=None):
         # Here I just return an example dictionary, replace it with your data
         data = {
@@ -33,6 +35,7 @@ class CustomView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+    @performance(label='CustomView', log_info=True, emit_metric=True)
     def post(self, request, format=None):
         serializer = CustomSerializer(data=request.data)
         if serializer.is_valid():
@@ -47,16 +50,22 @@ class CustomViewSet(viewsets.ViewSet):
     A simple ViewSet for listing or retrieving data.
     """
 
+    @performance(label='CustomViewSet', log_info=True, emit_metric=True)
     def list(self, request):
         # Replace these lines with your actual data
         data = [
-            {'submission': 'data1', 'field2': 45},
-            {'submission': 'data2', 'field2': 77},
+            {'submission': 'data', 'field2': 8945},
+            {'submission': 'data', 'field2': 7877},
+            {'submission': 'data', 'field2': 7567},
+            {'submission': 'data', 'field2': 7745},
+            {'submission': 'data', 'field2': 75567},
+            {'submission': 'data', 'field2': 5677},
         ]
         serializer = CustomSerializer(data, many=True)
         return Response(serializer.data)
 
 
+    @performance(label='CustomViewSet', log_info=True, emit_metric=True)
     def create(self, request):
         serializer = CustomSerializer(data=request.data)
 
