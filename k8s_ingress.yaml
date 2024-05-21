@@ -54,7 +54,7 @@ spec:
           path: "/"
           backend:
             service:
-              name: corrino-service
+              name: corrino-cp
               port:
                 number: 80
   - host: echo1.carl-downs.com
