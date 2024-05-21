@@ -24,9 +24,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv('DJANGO_SECRET')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [os.getenv('DJANGO_ALLOWED_HOSTS')]
+CSRF_TRUSTED_ORIGINS = [os.getenv('CSRF_TRUSTED_ORIGINS')]
 
 # Application definition
 
@@ -90,6 +91,10 @@ DATABASES = {
         'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
         'USER': os.getenv('POSTGRES_USER', 'not-configured'),
         'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+        'OPTIONS': {
+            'sslmode': 'verify-full',
+            'sslrootcert': os.path.join(BASE_DIR, 'ca-certificate.crt'),
+        },
     }
 }
 
@@ -123,11 +128,22 @@ USE_I18N = True
 
 USE_TZ = True
 
-
+# ---------------------------------------
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/4.2/howto/static-files/
+# ---------------------------------------
 
+# https://docs.djangoproject.com/en/3.0/howto/static-files/
+
+# FIXME: Using a temporary workaround to have django serve static files itself with Debug=False (see re_path)
+# See https://stackoverflow.com/questions/5836674/why-does-debug-false-setting-make-my-django-static-files-access-fail
+
+STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 STATIC_URL = 'static/'
+
+STATICFILES_FINDERS = (
+    'django.contrib.staticfiles.finders.FileSystemFinder',
+    'django.contrib.staticfiles.finders.AppDirectoriesFinder',
+)
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
