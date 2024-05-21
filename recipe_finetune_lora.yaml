@@ -16,7 +16,7 @@ spec:
       - name: finetune-lora
         image: iad.ocir.io/nmobsa/recipe/finetune_lora
         imagePullPolicy: Always
-        command: ["python3", "finetune_lora.py","--mlflow-endpoint","corrino-mlflow"]
+        command: ["python3", "finetune_lora.py","--mlflow-endpoint","http://corrino-mlflow:5000"]
         resources:
           requests:
             nvidia.com/gpu: 2
