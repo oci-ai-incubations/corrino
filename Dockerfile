@@ -5,7 +5,7 @@ WORKDIR /app
 ADD . /app/
 RUN pip3 install -r requirements.txt
 
-RUN python3 manage.py collectstatic --noinput
+RUN python manage.py collectstatic --noinput
 
 EXPOSE 5000
 RUN chmod +x gunicorn.sh
