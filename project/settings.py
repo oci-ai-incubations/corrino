@@ -98,6 +98,12 @@ DATABASES = {
     }
 }
 
+# Connection Lifetime
+# https://docs.djangoproject.com/en/2.1/ref/settings/#std:setting-CONN_MAX_AGE
+# Set connection age at forever (never discard)
+
+CONN_MAX_AGE = None
+
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
 

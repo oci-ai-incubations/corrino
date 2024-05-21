@@ -1,0 +1,25 @@
+kind: Pod
+apiVersion: v1
+metadata:
+  name: test-pod
+spec:
+  containers:
+    - name: test-container
+      image: nvidia/cuda:12.1.0-devel-ubuntu22.04
+      volumeMounts:
+      - mountPath: "/mnt/storage"
+        name: cachedata
+      command: [ "sleep", "100000" ]
+  volumes:
+    - name: cachedata
+      ephemeral:
+        volumeClaimTemplate:
+          metadata:
+            labels:
+              type: test-pod-ephvol
+          spec:
+            accessModes: [ "ReadWriteOnce" ]
+            storageClassName: "oci-bv"
+            resources:
+              requests:
+                storage: 1Ti
