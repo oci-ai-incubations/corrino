@@ -20,7 +20,7 @@ spec:
   selector:
     matchLabels:
       app: corrino-cp
-  replicas: 3
+  replicas: 1
   template:
     metadata:
       labels:
@@ -111,6 +111,9 @@ spec:
             valueFrom:
               fieldRef:
                 fieldPath: spec.serviceAccountName
+
+      nodeSelector:
+        kubernetes.io/arch: amd64
 
       imagePullSecrets:
         - name: ocirsecret
