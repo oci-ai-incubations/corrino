@@ -1,0 +1,91 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: corrino-print-settings
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+        - name: ocirsecret
+      containers:
+      - name: corrino-print-settings
+        image: iad.ocir.io/nmobsa/corrino:1.0
+        imagePullPolicy: Always
+        command: ["/bin/sh","-c"]
+        args: ["python manage.py print_settings"]
+        env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+          - name: LOGGING_LEVEL
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: LOGGING_LEVEL
+          - name: POSTGRES_HOST
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: POSTGRES_HOST
+          - name: POSTGRES_DB
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: POSTGRES_DB
+          - name: POSTGRES_USER
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: POSTGRES_USER
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: POSTGRES_PASSWORD
+          - name: DJANGO_SECRET
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: DJANGO_SECRET
+          - name: DJANGO_ALLOWED_HOSTS
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: DJANGO_ALLOWED_HOSTS
+          - name: COMPARTMENT_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: COMPARTMENT_ID
+          - name: JOURNAL_BUCKET_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: JOURNAL_BUCKET_NAME
+          - name: RECIPE_BUCKET_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: RECIPE_BUCKET_NAME
+          - name: OKE_NODE_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
+          - name: OKE_POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: OKE_POD_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: OKE_POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: OKE_POD_SERVICE_ACCOUNT
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.serviceAccountName
+
+      restartPolicy: Never
+  backoffLimit: 0
