@@ -16,6 +16,10 @@ import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+DEVELOPER_MODE = eval(os.getenv('DEVELOPER_MODE', "False"))
+OCI_CLI_PROFILE = os.getenv('OCI_CLI_PROFILE', "not-configured")
+TENANCY_ID = os.getenv('TENANCY_ID', "not-configured")
+REGION_NAME = os.getenv('REGION_NAME', "not-configured")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -24,7 +28,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv('DJANGO_SECRET')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = DEVELOPER_MODE
 
 ALLOWED_HOSTS = [os.getenv('DJANGO_ALLOWED_HOSTS')]
 CSRF_TRUSTED_ORIGINS = [os.getenv('CSRF_TRUSTED_ORIGINS')]
@@ -82,21 +86,32 @@ WSGI_APPLICATION = 'project.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
-        'PORT': os.getenv('POSTGRES_PORT', 5432),
-        'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
-        'USER': os.getenv('POSTGRES_USER', 'not-configured'),
-        'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
-        'OPTIONS': {
-            'sslmode': 'verify-full',
-            'sslrootcert': os.path.join(BASE_DIR, 'ca-certificate.crt'),
-        },
+if DEVELOPER_MODE:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+            'PORT': os.getenv('POSTGRES_PORT', 5432),
+            'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
+            'USER': os.getenv('POSTGRES_USER', 'not-configured'),
+            'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+            'PORT': os.getenv('POSTGRES_PORT', 5432),
+            'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
+            'USER': os.getenv('POSTGRES_USER', 'not-configured'),
+            'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            'OPTIONS': {
+                'sslmode': 'verify-full',
+                'sslrootcert': os.path.join(BASE_DIR, 'ca-certificate.crt'),
+            },
+        }
+    }
 
 # Connection Lifetime
 # https://docs.djangoproject.com/en/2.1/ref/settings/#std:setting-CONN_MAX_AGE
