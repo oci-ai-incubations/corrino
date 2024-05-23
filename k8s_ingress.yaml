@@ -9,6 +9,10 @@ metadata:
 spec:
   tls:
   - hosts:
+    - grafana.corrino-oci.com
+    - mlflow.corrino-oci.com
+    - prometheus.corrino-oci.com
+    - backend.corrino-oci.com
     - grafana.carl-downs.com
     - mlflow.carl-downs.com
     - prometheus.carl-downs.com
@@ -17,6 +21,46 @@ spec:
     - echo2.carl-downs.com
     secretName: echo-tls
   rules:
+  - host: grafana.corrino-oci.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: corrino-grafana
+              port:
+                number: 80
+  - host: mlflow.corrino-oci.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: corrino-mlflow
+              port:
+                number: 5000
+  - host: prometheus.corrino-oci.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: prometheus-server
+              port:
+                number: 80
+  - host: backend.corrino-oci.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: corrino-cp
+              port:
+                number: 80
   - host: grafana.carl-downs.com
     http:
         paths:
