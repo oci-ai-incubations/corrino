@@ -13,6 +13,7 @@ spec:
     - mlflow.corrino-oci.com
     - prometheus.corrino-oci.com
     - backend.corrino-oci.com
+    - llama-inference.corrino-oci.com
     - grafana.carl-downs.com
     - mlflow.carl-downs.com
     - prometheus.carl-downs.com
@@ -59,6 +60,16 @@ spec:
           backend:
             service:
               name: corrino-cp
+              port:
+                number: 80
+  - host: llama-inference.corrino-oci.com
+    http:
+        paths:
+        - pathType: Prefix
+          path: "/"
+          backend:
+            service:
+              name: recipe-inference-llama2
               port:
                 number: 80
   - host: grafana.carl-downs.com
