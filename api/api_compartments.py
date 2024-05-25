@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from django.conf import settings
 from api.oci_clients import get_identity_client
 from api.oci_dao import OciIdentityDao
@@ -38,6 +39,8 @@ class CompartmentViewSet(viewsets.ViewSet):
     A simple ViewSet for listing or retrieving data.
     """
 
+    permission_classes = [IsAuthenticated]
+
     @performance(label='CompartmentViewSet', log_info=True, emit_metric=True)
     def list(self, request):
 
@@ -70,6 +73,8 @@ class TenancyViewSet(viewsets.ViewSet):
     """
     A simple ViewSet for listing or retrieving data.
     """
+
+    permission_classes = [IsAuthenticated]
 
     @performance(label='TenancyViewSet', log_info=True, emit_metric=True)
     def list(self, request):

@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 
 from utils.utils_performance import performance
 
@@ -27,6 +28,8 @@ class AddOnSerializer(serializers.Serializer):
 
 
 class AddOnView(APIView):
+
+    permission_classes = [IsAuthenticated]
 
     @performance(label='AddOnView', log_info=True, emit_metric=True)
     def get(self, request, format=None):
@@ -52,6 +55,8 @@ class AddOnViewSet(viewsets.ViewSet):
     """
     A simple ViewSet for listing or retrieving data.
     """
+
+    permission_classes = [IsAuthenticated]
 
     @performance(label='AddOnViewSet', log_info=True, emit_metric=True)
     def list(self, request):

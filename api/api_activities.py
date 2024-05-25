@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 
 from utils.utils_performance import performance
 
@@ -25,8 +26,8 @@ class ActivitySerializer(serializers.Serializer):
         pass
 
 
-
 class ActivityView(APIView):
+    permission_classes = [IsAuthenticated]
 
     @performance(label='ActivityView', log_info=True, emit_metric=True)
     def get(self, request, format=None):
@@ -52,6 +53,8 @@ class ActivityViewSet(viewsets.ViewSet):
     """
     A simple ViewSet for listing or retrieving data.
     """
+
+    permission_classes = [IsAuthenticated]
 
     @performance(label='ActivityViewSet', log_info=True, emit_metric=True)
     def list(self, request):

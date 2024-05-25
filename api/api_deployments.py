@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 
 from utils.utils_performance import performance
 
@@ -27,6 +28,8 @@ class DeploymentSerializer(serializers.Serializer):
 
 
 class DeploymentView(APIView):
+
+    permission_classes = [IsAuthenticated]
 
     @performance(label='DeploymentView', log_info=True, emit_metric=True)
     def get(self, request, format=None):
@@ -52,6 +55,8 @@ class DeploymentViewSet(viewsets.ViewSet):
     """
     A simple ViewSet for listing or retrieving data.
     """
+
+    permission_classes = [IsAuthenticated]
 
     @performance(label='DeploymentViewSet', log_info=True, emit_metric=True)
     def list(self, request):
