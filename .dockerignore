@@ -1,0 +1,42 @@
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env
+pip-log.txt
+pip-delete-this-directory.txt
+.tox
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git
+.mypy_cache
+.pytest_cache
+.hypothesis
+
+# virtual environment
+venv
+
+# Environments
+local.env
+
+# Kubernetes
+*.DO_NOT_CHECK_IN.yaml
+
+# IDE configuration
+.vscode
+.idea
+
+# data files
+data
+
+# images
+images
+
+# Ignore locally extracted staticfiles. Dockerfile build generated them.
+staticfiles
