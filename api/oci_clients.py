@@ -1,11 +1,14 @@
 import logging
 import oci
+from oci.core import ComputeClient
+from oci.identity import IdentityClient
 from oci.config import from_file
 from django.conf import settings
 
 
 
 identity_client = None
+compute_client = None
 
 def get_identity_client():
 
@@ -14,11 +17,25 @@ def get_identity_client():
 
     if identity_client is None:
         if settings.DEVELOPER_MODE:
-            identity_client = oci.identity.IdentityClient(config=get_config(), service_endpoint=service_endpoint)
+            identity_client = IdentityClient(config=get_config(), service_endpoint=service_endpoint)
         else:
-            identity_client = oci.identity.IdentityClient(config={}, signer=get_signer(), service_endpoint=service_endpoint)
+            identity_client = IdentityClient(config={}, signer=get_signer(), service_endpoint=service_endpoint)
 
     return identity_client
+
+
+def get_compute_client():
+
+    global compute_client
+    service_endpoint = f'https://iaas.{settings.REGION_NAME}.oraclecloud.com'
+
+    if compute_client is None:
+        if settings.DEVELOPER_MODE:
+            compute_client = ComputeClient(config=get_config(), service_endpoint=service_endpoint)
+        else:
+            compute_client = ComputeClient(config={}, signer=get_signer(), service_endpoint=service_endpoint)
+
+    return compute_client
 
 
 def get_config():
