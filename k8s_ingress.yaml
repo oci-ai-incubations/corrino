@@ -29,7 +29,7 @@ spec:
           path: "/"
           backend:
             service:
-              name: corrino-grafana
+              name: monitoring-grafana
               port:
                 number: 80
   - host: mlflow.corrino-oci.com
@@ -49,9 +49,9 @@ spec:
           path: "/"
           backend:
             service:
-              name: prometheus-server
+              name: monitoring-kube-prometheus-prometheus
               port:
-                number: 80
+                number: 9090
   - host: backend.corrino-oci.com
     http:
         paths:
@@ -79,7 +79,7 @@ spec:
           path: "/"
           backend:
             service:
-              name: corrino-grafana
+              name: monitoring-grafana
               port:
                 number: 80
   - host: mlflow.carl-downs.com
@@ -99,9 +99,9 @@ spec:
           path: "/"
           backend:
             service:
-              name: prometheus-server
+              name: monitoring-kube-prometheus-prometheus
               port:
-                number: 80
+                number: 9090
   - host: corrino.carl-downs.com
     http:
         paths:
