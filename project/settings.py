@@ -83,9 +83,10 @@ TEMPLATES = [
 WSGI_APPLICATION = 'project.wsgi.application'
 
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',
-    ]
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.TokenAuthentication',
+    )
 }
 
 # Database
@@ -243,15 +244,6 @@ CLAIRE_RESOURCE_CONTENTS_URL = os.getenv('CLAIRE_RESOURCE_CONTENTS_URL', 'not-co
 CLAIRE_CONTENT_URL = os.getenv('CLAIRE_CONTENT_URL', 'not-configured')
 
 # ---------------------------------------
-# REST Framework
-# ---------------------------------------
-
-REST_FRAMEWORK = {
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 10
-}
-
-# ---------------------------------------
 # Django4 Background Tasks
 # https://django4-background-tasks.readthedocs.io/en/latest/#
 # ---------------------------------------
@@ -276,6 +268,7 @@ LOGGING = {
         #     'filename': '/logs/django/debug.log',
         # },
         'console': {
+            'level': 'INFO',
             'class': 'logging.StreamHandler',
             'formatter': 'simple'
         },
