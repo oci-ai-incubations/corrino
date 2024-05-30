@@ -8,6 +8,16 @@ class JsonUtil(object):
 
 
     @classmethod
+    def normalize_oci_response(cls, data):
+        """
+        OCI SDK results are typically returned as nested structures of non-JSON serializable class instances.
+        Those classes have a __str__ impl to return non-class representation in json string format.
+        We take that output and reload it to pass to downstream serialization.
+        """
+        classless_payload = json.loads(str(data))
+        return classless_payload
+
+    @classmethod
     def load_from_file(cls, filepath):
         with open(filepath, "r") as f:
             return json.load(f)
