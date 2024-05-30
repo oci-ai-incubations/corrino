@@ -90,4 +90,19 @@ superuser for that:
     Starting development server at http://127.0.0.1:8000/
     Quit the server with CONTROL-C.
 
+## Access via Web UI
+
+The URL displayed is a web page.  You need to 'login' with superuser credentials.
+
 http://127.0.0.1:8000/
+
+## Access via REST API
+
+Create a token for your superuser
+
+    ./manage.py drf_create_token <superuser name>
+    1234567890
+
+Then invoke the REST API:
+
+    curl -X GET http://127.0.0.1:8000/tenancy/ -H 'Authorization: Token 1234567890'
