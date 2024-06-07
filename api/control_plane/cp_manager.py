@@ -223,7 +223,7 @@ class ControlPlaneManager(object):
 
         for step in steps:
             name = step.get('name')
-            status = step.get('status')
+            command.add_data('current_step', name)
             handler = handlers.get(name)
 
             if handler is None:
@@ -231,8 +231,7 @@ class ControlPlaneManager(object):
 
             # interpretation of status is up to the handler
 
-            updated_status = handler.handle_step(command)
-            step['status'] = updated_status
+            step['completed'] = handler.handle_step(command)
 
     @classmethod
     def acquire_lease(cls, command: Cmd):

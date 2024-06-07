@@ -6,8 +6,9 @@ class PublicAccessStep(object):
     """
     @classmethod
     def handle_step(cls, cmd: Cmd):
-        cmd.add_log(f'{cls.__name__} / success')
-        return 'done'
+        current_step = cmd.get_data('current_step')
+        cmd.add_log(f'{cls.__name__} / {current_step}')
+        return True
 
 
 class PublicAccessDecomStep(object):
@@ -15,5 +16,6 @@ class PublicAccessDecomStep(object):
     """
     @classmethod
     def handle_step(cls, cmd: Cmd):
-        cmd.add_log(f'{cls.__name__} / success')
-        return 'done'
+        current_step = cmd.get_data('current_step')
+        cmd.add_log(f'{cls.__name__} / {current_step}')
+        return True
