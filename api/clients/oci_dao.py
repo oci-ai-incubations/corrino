@@ -1,4 +1,4 @@
-from api.oci_clients import get_identity_client, get_compute_client
+from api.clients.oci_clients import get_identity_client, get_compute_client
 from django.conf import settings
 
 class OciIdentityDao(object):

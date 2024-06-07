@@ -9,8 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 
-from api.oci_clients import get_identity_client
-from api.oci_dao import OciIdentityDao
+from api.clients.oci_dao import OciIdentityDao
 from utils.utils_json import JsonUtil
 from utils.utils_performance import performance
 

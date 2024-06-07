@@ -7,7 +7,7 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
-from api.oci_dao import OciComputeDao
+from api.clients.oci_dao import OciComputeDao
 from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 from utils.utils_performance import performance

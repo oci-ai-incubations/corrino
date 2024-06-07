@@ -17,7 +17,7 @@ class Cmd(object):
         self.kind = 'unknown'
         self.key = None
         self.data = {}
-        self.log = {}
+        self.log = []
         self.__dict__.update(iterable, **kwargs)
 
     def __str__(self):
@@ -98,14 +98,14 @@ class Cmd(object):
     def log_error(self, log=None):
         self.add_data("error", True)
         if log:
-            self.add_log(log)
+            self.add_log(f'ERROR: {log}')
 
     def is_error(self):
         return self.get_data("error", default=False)
 
     def add_log(self, log: str):
         timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
-        self.log[timestamp] = log
+        self.log.append(f'{timestamp} {log}')
 
     def get_logs(self):
         return self.log

@@ -21,7 +21,7 @@ class JournalTest(TestCase):
         cmd.add_data('c', 'ok')
         cmd.add_data('user_id', 5000)
         cmd.add_data('owner', 'Bob')
-        Journal.create_entry(cmd)
+        Journal.create_entry(cmd, '8w0e9r8w9er8we')
 
         cmd.add_data('a', False)
         cmd.add_data('b', {'whatever': 30000, "goober": True})
@@ -29,7 +29,7 @@ class JournalTest(TestCase):
         cmd.add_data('d', 1)
         cmd.add_data('user_id', 5001)
         cmd.add_data('owner', 'Bob')
-        Journal.create_entry(cmd)
+        Journal.create_entry(cmd, 'owerioweiroweir')
 
         # (2 matches)
         results = Journal.objects.all()

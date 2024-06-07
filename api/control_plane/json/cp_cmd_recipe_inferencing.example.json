@@ -1,0 +1,39 @@
+{
+  "kind": "recipe_inferencing",
+  "key": null,
+  "data": {
+    "commission_steps": [
+      {"name":  "provision_node_resources", "status": "done"},
+      {"name":  "deploy_addons", "status": "error"},
+      {"name":  "provision_output_storage", "status": null},
+      {"name":  "deploy_recipe_service", "status": null},
+      {"name":  "deploy_public_access", "status": null},
+      {"name":  "update_load_balancing", "status": null}
+    ],
+    "decommission_steps": [
+      {"name":  "update_load_balancing", "status": "ok"},
+      {"name":  "decommission_public_access", "status": "ok"},
+      {"name":  "decommission_recipe_service", "status": "ok"},
+      {"name":  "update_object_storage", "status": "ok"},
+      {"name":  "decommission_storage", "status": "ok"},
+      {"name":  "decommission_addons", "status": "ok"},
+      {"name":  "decommission_node_resources", "status": "ok"}
+    ],
+    "recipe": {},
+    "recipe_checksum": "opsofiwer989we8r90werk234jo23iopweifrfew",
+    "directive": "decommission",
+    "compartment_ocid": "ocid1.compartment.jsdfjsidlfjsdf78sdf78sdf8sd7f8sdf",
+    "node_pool_ocid": "ocid1.node-pool.hfjksdhfsdjfhjsdfsdf984894584djkjdfkdjfkd",
+    "public_ip": "123.34.56.109"
+  },
+  "log": [
+    {"timestamp": "283948239489238423", "msg" :"commission / provision_node_resources / done"},
+    {"timestamp": "283948239489238423", "msg" :"commission / deploy_addons / addon not recognized / addon = unknown"},
+    {"timestamp": "283948239343434344", "msg" :"decommission / update_load_balancing / ok"},
+    {"timestamp": "283948239343434344", "msg" :"decommission / decommission_public_access / ok"},
+    {"timestamp": "283948239343434344", "msg" :"decommission / decommission_storage / ok"},
+    {"timestamp": "283948239343434344", "msg" :"decommission / decommission_addons / ok"},
+    {"timestamp": "283948239343434344", "msg" :"decommission / update_load_balancing / ok"},
+    {"timestamp": "283948239343434344", "msg" :"decommission / decommission_node_resources / ok"}
+  ]
+}

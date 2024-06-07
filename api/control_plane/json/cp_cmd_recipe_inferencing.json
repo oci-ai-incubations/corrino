@@ -1,0 +1,25 @@
+{
+  "kind": "recipe_inferencing",
+  "key": null,
+  "data": {
+    "commission_steps": [
+      {"name":  "provision_node_resources", "status": null},
+      {"name":  "deploy_addons", "status": null},
+      {"name":  "provision_output_storage", "status": null},
+      {"name":  "deploy_recipe_service", "status": null},
+      {"name":  "deploy_public_access", "status": null},
+      {"name":  "update_load_balancing", "status": null}
+    ],
+    "decommission_steps": [
+      {"name":  "update_load_balancing", "status": null},
+      {"name":  "decommission_public_access", "status": null},
+      {"name":  "decommission_recipe_service", "status": null},
+      {"name":  "update_object_storage", "status": null},
+      {"name":  "decommission_storage", "status": null},
+      {"name":  "decommission_addons", "status": null},
+      {"name":  "decommission_node_resources", "status": null}
+    ],
+  },
+  "log": [
+  ]
+}
