@@ -14,9 +14,6 @@ from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("app")
 
-directives = ['commission', 'decommission']
-JOURNAL_STATES = ['active', 'error', 'done']
-
 handlers = {
     "provision_node_resources": NodeStep,
     "provision_output_storage": OutputStorageStep,
