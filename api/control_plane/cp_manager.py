@@ -269,7 +269,7 @@ class ControlPlaneManager(object):
             time period has elapsed.
         """
 
-        # TODO implement me
+        # TODO implement me (only required if we run more than one kubernetes pod replica)
         pass
 
     @classmethod
@@ -279,7 +279,7 @@ class ControlPlaneManager(object):
         simply confirms this thread is the owner and extends the expiration time out.
         """
 
-        # TODO implement me
+        # TODO implement me (only required if we run more than one kubernetes pod replica)
         pass
 
     @classmethod
@@ -291,10 +291,10 @@ class ControlPlaneManager(object):
         pass
 
     @classmethod
-    def reclaim_orphaned_journals(cls):
+    def reclaim_lease_orphans(cls):
         """
         Selects all journals that are in LEASED state but with an expired lease.
         This should rarely (hopefully never) take place
         """
-        # TODO implement me
+        # TODO implement me (only required if we run more than one kubernetes pod replica)
         pass
