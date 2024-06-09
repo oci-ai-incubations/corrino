@@ -119,7 +119,7 @@ class ControlPlaneManager(object):
     @classmethod
     def create_new_inference_command(cls, directive, recipe, uuid):
 
-        command = Cmd()
+        command = Cmd(kind='inference')
         command.add_data('recipe', recipe)
         command.add_data('uuid', uuid)
         command.add_data('recipe_directive', directive)
@@ -132,7 +132,7 @@ class ControlPlaneManager(object):
     @classmethod
     def create_new_fine_tuning_command(cls, directive, recipe, uuid):
 
-        command = Cmd()
+        command = Cmd(kind='fine_tuning')
         command.add_data('recipe', recipe)
         command.add_data('uuid', uuid)
         command.add_data('recipe_directive', directive)
