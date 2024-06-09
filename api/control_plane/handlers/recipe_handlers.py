@@ -6,9 +6,7 @@ class RecipeStep(object):
     """
     @classmethod
     def handle_step(cls, cmd: Cmd):
-        current_step = cmd.get_data('current_step')
-        cmd.add_log(f'{cls.__name__} / {current_step}')
-        return True
+        cmd.add_log(f'{cls.__name__} /')
 
 
 class RecipeJobStep(object):
@@ -16,9 +14,7 @@ class RecipeJobStep(object):
     """
     @classmethod
     def handle_step(cls, cmd: Cmd):
-        current_step = cmd.get_data('current_step')
-        cmd.add_log(f'{cls.__name__} / {current_step}')
-        return True
+        cmd.add_log(f'{cls.__name__} /')
 
 
 class RecipeJobWaitForCompletionStep(object):
@@ -26,9 +22,7 @@ class RecipeJobWaitForCompletionStep(object):
     """
     @classmethod
     def handle_step(cls, cmd: Cmd):
-        current_step = cmd.get_data('current_step')
-        cmd.add_log(f'{cls.__name__} / {current_step}')
-        return True
+        cmd.add_log(f'{cls.__name__} /')
 
 
 class RecipeDecomStep(object):
@@ -37,7 +31,5 @@ class RecipeDecomStep(object):
 
     @classmethod
     def handle_step(cls, cmd: Cmd):
-        current_step = cmd.get_data('current_step')
-        cmd.add_log(f'{cls.__name__} / {current_step}')
-        return True
+        cmd.add_log(f'{cls.__name__} /')
 

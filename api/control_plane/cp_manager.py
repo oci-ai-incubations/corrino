@@ -126,7 +126,7 @@ class ControlPlaneManager(object):
         command.add_data('commission_steps', inferencing_commission_steps)
         command.add_data('decommission_steps', inferencing_decommission_steps)
 
-        Journal.create_entry(cmd=command, directive=directive, uuid=uuid)
+        Journal.create_entry(cmd=command, uuid=uuid)
         return command
 
     @classmethod
@@ -139,7 +139,7 @@ class ControlPlaneManager(object):
         command.add_data('commission_steps', fine_tuning_commission_steps)
         command.add_data('decommission_steps', fine_tuning_commission_steps)
 
-        Journal.create_entry(cmd=command, directive=directive, uuid=uuid)
+        Journal.create_entry(cmd=command, uuid=uuid)
         return command
 
     @classmethod
@@ -153,8 +153,16 @@ class ControlPlaneManager(object):
         This can be used to resume from state = 'error'
         """
 
-        Journal.update_cmd_directive_set_active_only(cmd=command, directive=directive)
-        return command
+        try:
+            cls.acquire_lease(command)
+            command.add_data('recipe_directive', directive)
+            Journal.update_cmd_active(cmd=command)
+            return command
+
+        finally:
+            cls.discard_lease(command)
+
+
 
 
     @classmethod
@@ -174,8 +182,8 @@ class ControlPlaneManager(object):
 
         entries = Journal.get_active_entries()
         for entry in entries:
-            directive = entry.directive
             command = entry.get_cmd()
+            directive = command.get_data('recipe_directive', required=True)
 
             try:
                 cls.process_active_journal(directive=directive, command=command)
@@ -190,20 +198,7 @@ class ControlPlaneManager(object):
     def process_active_journal(cls, directive, command: Cmd):
         """
         Acquire the journal.
-        Return if unable to acquire.
-
-        directive (one of):
-            commission
-            decommission
-
-        journal state (one of):
-            active
-            error
-            done
-
-        Journal will be in active mode.
-        Directive could have changed.
-        Proceed down the steps list for directive.
+        An error is returned to caller if lease acquisition fails.
         """
 
         try:
@@ -215,6 +210,17 @@ class ControlPlaneManager(object):
 
     @classmethod
     def process_acquired_journal(cls, directive, command: Cmd):
+        """
+        journal state (one of):
+            active
+            error
+            done
+
+        We have the journal lease and the Journal will be in active mode.
+        Directive could have changed.
+        Proceed down the steps list for directive.
+        Every step (handler) has the change to evaluate current state.
+        """
 
         if cls.is_commission(directive):
             steps = command.get_data('commission_steps')
@@ -223,15 +229,15 @@ class ControlPlaneManager(object):
 
         for step in steps:
             name = step.get('name')
-            command.add_data('current_step', name)
+            command.add_log(f'{name}')
             handler = handlers.get(name)
 
             if handler is None:
-                raise RuntimeError(f'step / {name} / not found')
+                raise RuntimeError(f'{name} / not found')
 
-            # interpretation of status is up to the handler
+            handler.handle_step(cmd=command)
+            cls.reacquire_lease(command)
 
-            step['completed'] = handler.handle_step(command)
 
     @classmethod
     def acquire_lease(cls, command: Cmd):
@@ -262,6 +268,17 @@ class ControlPlaneManager(object):
             If a worker thread fails to release a journal, another thread can acquire the journal after the expiration
             time period has elapsed.
         """
+
+        # TODO implement me
+        pass
+
+    @classmethod
+    def reacquire_lease(cls, command: Cmd):
+        """
+        called when we already have the lease (or at least had it at one point.
+        simply confirms this thread is the owner and extends the expiration time out.
+        """
+
         # TODO implement me
         pass
 
@@ -269,6 +286,7 @@ class ControlPlaneManager(object):
     def discard_lease(cls, command: Cmd):
         """
         """
+
         # TODO implement me
         pass
 

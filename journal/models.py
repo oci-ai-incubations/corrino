@@ -20,13 +20,8 @@ class Journal(models.Model):
         CANCELED = 'canceled'
         ARCHIVED = 'archived'
 
-    class Directives(models.TextChoices):
-        COMMISSION = 'commission'
-        DECOMMISSION = 'decommission'
-
     created_at = models.DateTimeField(default=timezone.now)
     state = models.CharField(max_length=250, null=True, choices=States.choices, default=States.ACTIVE)
-    directive = models.CharField(max_length=250, null=True, choices=Directives.choices, default=Directives.COMMISSION)
     uuid =  models.CharField(max_length=250, null=False, unique=True)
     command = models.JSONField(null=True, encoder=CustomJSONEncoder)
 
@@ -43,10 +38,9 @@ class Journal(models.Model):
         return Cmd(self.command)
 
     @staticmethod
-    def create_entry(cmd : Cmd, uuid, directive=Directives.COMMISSION, state=States.ACTIVE):
+    def create_entry(cmd : Cmd, uuid, state=States.ACTIVE):
         entry = Journal()
         entry.state = state
-        entry.directive =  directive
         entry.uuid = uuid
         entry.command = CmdUtil.to_json(cmd)
         entry.save()
@@ -105,14 +99,6 @@ class Journal(models.Model):
     def update_entry(cmd : Cmd):
         entry = Journal.objects.get(pk=cmd.get_key())
         entry.command = cmd.get_dict()
-        entry.save()
-        return entry
-
-    @staticmethod
-    def update_cmd_directive_set_active_only(cmd : Cmd, directive):
-        entry = Journal.objects.get(pk=cmd.get_key())
-        entry.directive = directive
-        entry.state = Journal.States.ACTIVE
         entry.save()
         return entry
 
