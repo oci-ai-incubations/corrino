@@ -32,39 +32,39 @@ handlers = {
 }
 
 inferencing_commission_steps = [
-    {"name": "provision_node_resources"},
-    {"name": "provision_output_storage"},
-    {"name": "deploy_addons"},
-    {"name": "deploy_recipe_service"},
-    {"name": "deploy_public_access"},
-    {"name": "deploy_load_balancing"},
+    "provision_node_resources",
+    "provision_output_storage",
+    "deploy_addons",
+    "deploy_recipe_service",
+    "deploy_public_access",
+    "deploy_load_balancing",
 ]
 
 inferencing_decommission_steps = [
-    {"name": "decommission_load_balancing"},
-    {"name": "decommission_public_access"},
-    {"name": "decommission_recipe_service"},
-    {"name": "decommission_object_storage"},
-    {"name": "decommission_node_resources"},
-    {"name": "decommission_addons"},
+    "decommission_load_balancing",
+    "decommission_public_access",
+    "decommission_recipe_service",
+    "decommission_object_storage",
+    "decommission_node_resources",
+    "decommission_addons",
 ]
 
 fine_tuning_commission_steps = [
-    {"name": "provision_node_resources"},
-    {"name": "provision_output_storage"},
-    {"name": "deploy_addons"},
-    {"name": "deploy_recipe_job"},
-    {"name": "wait_recipe_job_completion"},
-    {"name": "decommission_object_storage"},
-    {"name": "decommission_node_resources"},
-    {"name": "decommission_addons"},
+    "provision_node_resources",
+    "provision_output_storage",
+    "deploy_addons",
+    "deploy_recipe_job",
+    "wait_recipe_job_completion",
+    "decommission_object_storage",
+    "decommission_node_resources",
+    "decommission_addons",
 ]
 
 fine_tuning_decommission_steps = [
-    {"name": "decommission_recipe_job"},
-    {"name": "decommission_object_storage"},
-    {"name": "decommission_node_resources"},
-    {"name": "decommission_addons"},
+    "decommission_recipe_job",
+    "decommission_object_storage",
+    "decommission_node_resources",
+    "decommission_addons",
 ]
 
 
@@ -227,13 +227,12 @@ class ControlPlaneManager(object):
         else:
             steps = command.get_data('decommission_steps')
 
-        for step in steps:
-            name = step.get('name')
-            command.add_log(f'{name}')
-            handler = handlers.get(name)
+        for step_name in steps:
+            command.add_log(f'{step_name}')
+            handler = handlers.get(step_name)
 
             if handler is None:
-                raise RuntimeError(f'{name} / not found')
+                raise RuntimeError(f'{step_name} / not found')
 
             handler.handle_step(cmd=command)
             cls.reacquire_lease(command)
