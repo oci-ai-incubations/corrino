@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterField(
             model_name='journal',
-            name='recipe_checksum',
+            name='uuid',
             field=models.CharField(max_length=250, unique=True),
         ),
     ]

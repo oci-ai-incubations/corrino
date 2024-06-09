@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name='journal',
-            name='recipe_checksum',
+            name='uuid',
             field=models.IntegerField(null=True),
         ),
     ]

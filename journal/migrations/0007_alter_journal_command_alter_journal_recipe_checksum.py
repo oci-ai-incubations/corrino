@@ -18,7 +18,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AlterField(
             model_name='journal',
-            name='recipe_checksum',
+            name='uuid',
             field=models.IntegerField(default=0, unique=True),
         ),
     ]

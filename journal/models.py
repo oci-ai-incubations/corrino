@@ -27,7 +27,7 @@ class Journal(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     state = models.CharField(max_length=250, null=True, choices=States.choices, default=States.ACTIVE)
     directive = models.CharField(max_length=250, null=True, choices=Directives.choices, default=Directives.COMMISSION)
-    recipe_checksum =  models.CharField(max_length=250, null=False, unique=True)
+    uuid =  models.CharField(max_length=250, null=False, unique=True)
     command = models.JSONField(null=True, encoder=CustomJSONEncoder)
 
     class Meta:
@@ -43,11 +43,11 @@ class Journal(models.Model):
         return Cmd(self.command)
 
     @staticmethod
-    def create_entry(cmd : Cmd, directive, recipe_checksum, state=States.ACTIVE):
+    def create_entry(cmd : Cmd, uuid, directive=Directives.COMMISSION, state=States.ACTIVE):
         entry = Journal()
         entry.state = state
         entry.directive =  directive
-        entry.recipe_checksum = recipe_checksum
+        entry.uuid = uuid
         entry.command = CmdUtil.to_json(cmd)
         entry.save()
 

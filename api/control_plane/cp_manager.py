@@ -73,32 +73,32 @@ import hashlib
 class ControlPlaneManager(object):
 
     @classmethod
-    def handle_request(cls, recipe, directive='commission'):
+    def handle_request(cls, recipe, uuid=None, directive='commission'):
 
-        """
-        compute checksum for recipe and find active|error journals matching
-        if recipe checksum matches, update the existing journal directive and return to 'active' state to resume.
-        if recipe checksum is not found, create a new journal
-        """
+        # if uuid is not passed, assign uuid the md5 hash value of recipe content
 
+        if uuid is None:
+            uuid = cls.get_recipe_md5_hash(recipe)
+
+        # if recipe uuid matches, update the existing journal directive and return to 'active' state to resume.
+        # if recipe uuid is not found, create a new journal
         # FIXME change this query to pull 'failed' state as well as active
 
-        recipe_checksum = cls.get_recipe_checksum(recipe)
-        results = Journal.objects.filter(recipe_checksum=recipe_checksum)
-
+        results = Journal.objects.filter(uuid=uuid)
         if results.count() == 0:
-            command = cls.create_new_command(directive, recipe, recipe_checksum)
+            command = cls.create_new_command(directive=directive, recipe=recipe, uuid=uuid)
         else:
             command = results.first().get_cmd()
-            command = cls.update_recipe_directive(command, directive)
+            command = cls.update_recipe_directive(command=command, directive=directive)
 
         return command
 
 
     @classmethod
-    def create_new_command(cls, directive, recipe_payload, recipe_checksum):
+    def create_new_command(cls, directive, recipe, uuid):
 
-        recipe_list = JsonUtil.loads(recipe_payload)
+        recipe_list = JsonUtil.loads(recipe)
+
         if isinstance(recipe_list, list) is False:
             recipe_list = [recipe_list]
 
@@ -107,39 +107,39 @@ class ControlPlaneManager(object):
             recipe_type = recipe_desc.get('type')
 
             if recipe_type == 'finetuning':
-                return cls.create_new_fine_tuning_command(directive, recipe, recipe_checksum)
+                return cls.create_new_fine_tuning_command(directive, recipe, uuid)
 
             elif recipe_type == 'inferencing':
-                return cls.create_new_inference_command(directive, recipe, recipe_checksum)
+                return cls.create_new_inference_command(directive, recipe, uuid)
 
             else:
                 raise RuntimeError(f'recipe type not found / {recipe}')
 
 
     @classmethod
-    def create_new_inference_command(cls, directive, recipe, recipe_checksum):
+    def create_new_inference_command(cls, directive, recipe, uuid):
 
         command = Cmd()
         command.add_data('recipe', recipe)
-        command.add_data('recipe_checksum', recipe_checksum)
+        command.add_data('uuid', uuid)
         command.add_data('recipe_directive', directive)
         command.add_data('commission_steps', inferencing_commission_steps)
         command.add_data('decommission_steps', inferencing_decommission_steps)
 
-        Journal.create_entry(command, directive, recipe_checksum)
+        Journal.create_entry(cmd=command, directive=directive, uuid=uuid)
         return command
 
     @classmethod
-    def create_new_fine_tuning_command(cls, directive, recipe, recipe_checksum):
+    def create_new_fine_tuning_command(cls, directive, recipe, uuid):
 
         command = Cmd()
         command.add_data('recipe', recipe)
-        command.add_data('recipe_checksum', recipe_checksum)
+        command.add_data('uuid', uuid)
         command.add_data('recipe_directive', directive)
         command.add_data('commission_steps', fine_tuning_commission_steps)
         command.add_data('decommission_steps', fine_tuning_commission_steps)
 
-        Journal.create_entry(command, directive, recipe_checksum)
+        Journal.create_entry(cmd=command, directive=directive, uuid=uuid)
         return command
 
     @classmethod
@@ -153,12 +153,12 @@ class ControlPlaneManager(object):
         This can be used to resume from state = 'error'
         """
 
-        Journal.update_cmd_directive_set_active_only(command, directive)
+        Journal.update_cmd_directive_set_active_only(cmd=command, directive=directive)
         return command
 
 
     @classmethod
-    def get_recipe_checksum(cls, recipe):
+    def get_recipe_md5_hash(cls, recipe):
         return hashlib.md5(recipe.encode('utf-8')).hexdigest()
 
 
@@ -179,7 +179,7 @@ class ControlPlaneManager(object):
 
             try:
                 cls.process_active_journal(directive=directive, command=command)
-                Journal.update_cmd_completed(command)
+                Journal.update_cmd_completed(cmd=command)
 
             except Exception as e:
                 logger.exception(e)
