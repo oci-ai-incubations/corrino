@@ -5,6 +5,7 @@ from .api_compartments import *
 from .api_custom import CustomViewSet
 # from .rest_driver import DriverViewSet
 from .api_deployments import DeploymentViewSet
+from .api_k8s import K8sPodViewSet
 from .api_not_implemented import *
 from .api_regions import *
 from .api_shapes import *
@@ -23,6 +24,8 @@ router.register(r'deployments', NotImplementedViewSet, basename='deployments')
 router.register(r'recipes', NotImplementedViewSet, basename='recipes')
 router.register(r'activities', NotImplementedViewSet, basename='activities')
 router.register(r'journals', JournalViewSet)
+
+router.register(r'pods', K8sPodViewSet, basename='pods')
 
 # router.register(r'custom', CustomViewSet, basename='custom')
 # router.register(r'run', DriverViewSet, basename='run')
