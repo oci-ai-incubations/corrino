@@ -1,7 +1,3 @@
-from django.test import TestCase
-
-# Create your tests here.
-
 import logging
 from django.test import TestCase
 
@@ -47,9 +43,58 @@ simple_recipe = """
       }
     ]
   }
-
-
 """
+
+class ControlPlaneTest(TestCase):
+    """
+    """
+
+    def test_commission_recipe(self):
+
+        logger.info(self._testMethodName)
+        command = ControlPlaneManager.handle_request(recipe=simple_recipe, directive='commission')
+        print(CmdUtil.to_json(command))
+        self.assertIsNotNone(command)
+
+    def test_update_directive(self):
+
+        logger.info(self._testMethodName)
+        command1 = ControlPlaneManager.handle_request(recipe=simple_recipe, directive='commission')
+        command2 = ControlPlaneManager.handle_request(recipe=simple_recipe, directive='decommission')
+        self.assertEqual(command1.get_key(), command2.get_key())
+
+        self.assertTrue(Journal.get_active_entries().count() > 0)
+        ControlPlaneManager.process_active_journals()
+        self.assertTrue(Journal.get_active_entries().count() == 0)
+
+        updated_command = Journal.get_entry(command2.get_key())
+        print(CmdUtil.to_json(updated_command))
+
+    def test_active_journal_processing(self):
+
+        logger.info(self._testMethodName)
+        command = ControlPlaneManager.handle_request(recipe=simple_recipe, directive='commission')
+
+        self.assertTrue(Journal.get_active_entries().count() > 0)
+        ControlPlaneManager.process_active_journals()
+        self.assertTrue(Journal.get_active_entries().count() == 0)
+
+        updated_command = Journal.get_entry(command.get_key())
+        print(CmdUtil.to_json(updated_command))
+
+
+    # def test_lease_management(self):
+    #     logger.info(self._testMethodName)
+    #
+    #
+    # def test_resumption(self):
+    #     logger.info(self._testMethodName)
+    #
+    #
+    # def test_recipe_revision(self):
+    #     logger.info(self._testMethodName)
+
+
 
 complex_recipe = """
 [
@@ -182,54 +227,4 @@ complex_recipe = """
 ]
 
 """
-
-class ControlPlaneTest(TestCase):
-    """
-    """
-
-    def test_commission_recipe(self):
-
-        logger.info(self._testMethodName)
-        command = ControlPlaneManager.handle_request(recipe=simple_recipe, directive='commission')
-        print(CmdUtil.to_json(command))
-        self.assertIsNotNone(command)
-
-    def test_update_directive(self):
-
-        logger.info(self._testMethodName)
-        command1 = ControlPlaneManager.handle_request(recipe=simple_recipe, directive='commission')
-        command2 = ControlPlaneManager.handle_request(recipe=simple_recipe, directive='decommission')
-        self.assertEqual(command1.get_key(), command2.get_key())
-
-        self.assertTrue(Journal.get_active_entries().count() > 0)
-        ControlPlaneManager.process_active_journals()
-        self.assertTrue(Journal.get_active_entries().count() == 0)
-
-        updated_command = Journal.get_entry(command2.get_key())
-        print(CmdUtil.to_json(updated_command))
-
-    def test_active_journal_processing(self):
-
-        logger.info(self._testMethodName)
-        command = ControlPlaneManager.handle_request(recipe=simple_recipe, directive='commission')
-
-        self.assertTrue(Journal.get_active_entries().count() > 0)
-        ControlPlaneManager.process_active_journals()
-        self.assertTrue(Journal.get_active_entries().count() == 0)
-
-        updated_command = Journal.get_entry(command.get_key())
-        print(CmdUtil.to_json(updated_command))
-
-
-    # def test_lease_management(self):
-    #     logger.info(self._testMethodName)
-    #
-    #
-    # def test_resumption(self):
-    #     logger.info(self._testMethodName)
-    #
-    #
-    # def test_recipe_revision(self):
-    #     logger.info(self._testMethodName)
-
 
