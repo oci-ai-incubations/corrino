@@ -3,6 +3,7 @@ Django==4.2.2
 django-extensions==3.2.3
 djangorestframework==3.14.0
 gunicorn==22.0.0
+kubernetes==30.1.0
 packaging==24.0
 psycopg2-binary==2.9.9
 pytz==2024.1
