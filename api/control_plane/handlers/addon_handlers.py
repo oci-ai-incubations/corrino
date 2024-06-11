@@ -11,7 +11,7 @@ class AddonStep(object):
 
 
 
-class AddonDecomStep(object):
+class AddonDecommissionStep(object):
     """
     """
 
