@@ -1,10 +1,10 @@
-from api.control_plane.handlers.addon_handlers import AddonStep, AddonDecomStep
-from api.control_plane.handlers.ingress_handlers import PublicAccessStep, PublicAccessDecomStep
-from api.control_plane.handlers.load_balancing_handlers import LoadBalancingStep, LoadBalancingDecomStep
-from api.control_plane.handlers.node_handlers import NodeStep, NodeDecomStep
-from api.control_plane.handlers.recipe_handlers import RecipeStep, RecipeDecomStep, RecipeJobStep, \
+from api.control_plane.handlers.addon_handlers import AddonStep, AddonDecommissionStep
+from api.control_plane.handlers.ingress_handlers import PublicAccessStep, PublicAccessDecommissionStep
+from api.control_plane.handlers.load_balancing_handlers import LoadBalancingStep, LoadBalancingDecommissionStep
+from api.control_plane.handlers.node_handlers import NodeStep, NodeDecommissionStep
+from api.control_plane.handlers.recipe_handlers import RecipeServiceStep, RecipeServiceDecommissionStep, RecipeJobStep, \
     RecipeJobWaitForCompletionStep
-from api.control_plane.handlers.storage_handlers import OutputStorageStep, OutputStorageDecomStep
+from api.control_plane.handlers.storage_handlers import OutputStorageStep, OutputStorageDecommissionStep
 from journal.models import Journal
 from utils import Cmd, CmdUtil
 
@@ -18,17 +18,17 @@ handlers = {
     "provision_node_resources": NodeStep,
     "provision_output_storage": OutputStorageStep,
     "deploy_addons": AddonStep,
-    "deploy_recipe_service": RecipeStep,
+    "deploy_recipe_service": RecipeServiceStep,
     "deploy_public_access": PublicAccessStep,
     "deploy_load_balancing": LoadBalancingStep,
     "deploy_recipe_job": RecipeJobStep,
     "wait_recipe_job_completion": RecipeJobWaitForCompletionStep,
-    "decommission_public_access": PublicAccessDecomStep,
-    "decommission_recipe_service": RecipeDecomStep,
-    "decommission_object_storage": OutputStorageDecomStep,
-    "decommission_addons": AddonDecomStep,
-    "decommission_node_resources": NodeDecomStep,
-    "decommission_load_balancing": LoadBalancingDecomStep,
+    "decommission_public_access": PublicAccessDecommissionStep,
+    "decommission_recipe_service": RecipeServiceDecommissionStep,
+    "decommission_object_storage": OutputStorageDecommissionStep,
+    "decommission_addons": AddonDecommissionStep,
+    "decommission_node_resources": NodeDecommissionStep,
+    "decommission_load_balancing": LoadBalancingDecommissionStep,
 }
 
 inferencing_commission_steps = [
