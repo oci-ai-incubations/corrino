@@ -1,7 +1,7 @@
 from utils import Cmd
 
 
-class RecipeStep(object):
+class RecipeServiceStep(object):
     """
     """
     @classmethod
@@ -25,7 +25,7 @@ class RecipeJobWaitForCompletionStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class RecipeDecomStep(object):
+class RecipeServiceDecommissionStep(object):
     """
     """
 

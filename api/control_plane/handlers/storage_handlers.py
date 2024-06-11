@@ -10,7 +10,7 @@ class OutputStorageStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class OutputStorageDecomStep(object):
+class OutputStorageDecommissionStep(object):
     """
     """
 

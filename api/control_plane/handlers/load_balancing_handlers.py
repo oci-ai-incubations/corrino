@@ -9,7 +9,7 @@ class LoadBalancingStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class LoadBalancingDecomStep(object):
+class LoadBalancingDecommissionStep(object):
     """
     """
     @classmethod

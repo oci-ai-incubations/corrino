@@ -9,7 +9,7 @@ class PublicAccessStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class PublicAccessDecomStep(object):
+class PublicAccessDecommissionStep(object):
     """
     """
     @classmethod
