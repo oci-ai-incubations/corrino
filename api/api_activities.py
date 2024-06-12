@@ -79,7 +79,7 @@ class ActivityViewSet(viewsets.ViewSet):
             # cmd = DriverCmd(kind='rest/api')
             data = serializer.validated_data
             # cmd.data.update(data)
-            # DriverManager.handle_request(cmd)
+            # DriverManager.accept_recipe_directive(cmd)
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 

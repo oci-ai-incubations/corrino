@@ -20,6 +20,7 @@ DEVELOPER_MODE = eval(os.getenv('DEVELOPER_MODE', "False"))
 OCI_CLI_PROFILE = os.getenv('OCI_CLI_PROFILE', "not-configured")
 TENANCY_ID = os.getenv('TENANCY_ID', "not-configured")
 COMPARTMENT_ID = os.getenv('COMPARTMENT_ID', "not-configured")
+OKE_CLUSTER_ID = os.getenv('OKE_CLUSTER_ID', "not-configured")
 REGION_NAME = os.getenv('REGION_NAME', "not-configured")
 
 # Quick-start development settings - unsuitable for production

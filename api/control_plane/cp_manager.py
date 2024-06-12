@@ -1,4 +1,5 @@
 from api.control_plane.handlers.addon_handlers import AddonStep, AddonDecommissionStep
+from api.control_plane.handlers.handler_exceptions import ControlPlaneError
 from api.control_plane.handlers.ingress_handlers import PublicAccessStep, PublicAccessDecommissionStep
 from api.control_plane.handlers.load_balancing_handlers import LoadBalancingStep, LoadBalancingDecommissionStep
 from api.control_plane.handlers.node_handlers import NodeStep, NodeDecommissionStep
@@ -7,7 +8,7 @@ from api.control_plane.handlers.recipe_handlers import RecipeServiceStep, Recipe
 from api.control_plane.handlers.storage_handlers import OutputStorageStep, OutputStorageDecommissionStep
 from journal.models import Journal
 from utils import Cmd, CmdUtil
-
+from django.conf import settings
 import logging
 
 from utils.utils_json import JsonUtil
@@ -73,7 +74,7 @@ import hashlib
 class ControlPlaneManager(object):
 
     @classmethod
-    def handle_request(cls, recipe, uuid=None, directive='commission'):
+    def accept_recipe_directive(cls, recipe, uuid=None, directive='commission'):
 
         # if uuid is not passed, assign uuid the md5 hash value of recipe content
 
@@ -103,8 +104,7 @@ class ControlPlaneManager(object):
             recipe_list = [recipe_list]
 
         for recipe in recipe_list:
-            recipe_desc = recipe.get('recipe')
-            recipe_type = recipe_desc.get('type')
+            recipe_type = recipe.get('type')
 
             if recipe_type == 'finetuning':
                 return cls.create_new_fine_tuning_command(directive, recipe, uuid)
@@ -125,6 +125,9 @@ class ControlPlaneManager(object):
         command.add_data('recipe_directive', directive)
         command.add_data('commission_steps', inferencing_commission_steps)
         command.add_data('decommission_steps', inferencing_decommission_steps)
+        command.add_data('compartment_id', settings.COMPARTMENT_ID)
+        command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
+        command.add_data('region_name', settings.REGION_NAME)
 
         Journal.create_entry(cmd=command, uuid=uuid)
         return command
@@ -138,13 +141,26 @@ class ControlPlaneManager(object):
         command.add_data('recipe_directive', directive)
         command.add_data('commission_steps', fine_tuning_commission_steps)
         command.add_data('decommission_steps', fine_tuning_commission_steps)
+        command.add_data('compartment_id', settings.COMPARTMENT_ID)
+        command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
+        command.add_data('region_name', settings.REGION_NAME)
 
         Journal.create_entry(cmd=command, uuid=uuid)
         return command
 
     @classmethod
-    def is_commission(cls, directive):
+    def is_directive_commission(cls, directive):
         return directive == 'commission'
+
+    @classmethod
+    def get_directive_steps(cls, command: Cmd):
+        directive = command.get_data('recipe_directive', required=True)
+
+        if cls.is_directive_commission(directive):
+            return command.get_data('commission_steps')
+
+        return command.get_data('decommission_steps')
+
 
     @classmethod
     def update_recipe_directive(cls, command, directive):
@@ -161,8 +177,6 @@ class ControlPlaneManager(object):
 
         finally:
             cls.discard_lease(command)
-
-
 
 
     @classmethod
@@ -183,10 +197,9 @@ class ControlPlaneManager(object):
         entries = Journal.get_active_entries()
         for entry in entries:
             command = entry.get_cmd()
-            directive = command.get_data('recipe_directive', required=True)
 
             try:
-                cls.process_active_journal(directive=directive, command=command)
+                cls.process_active_journal(command=command)
                 Journal.update_cmd_completed(cmd=command)
 
             except Exception as e:
@@ -195,7 +208,7 @@ class ControlPlaneManager(object):
                 Journal.update_cmd_failed(command)
 
     @classmethod
-    def process_active_journal(cls, directive, command: Cmd):
+    def process_active_journal(cls, command: Cmd):
         """
         Acquire the journal.
         An error is returned to caller if lease acquisition fails.
@@ -203,39 +216,62 @@ class ControlPlaneManager(object):
 
         try:
             cls.acquire_lease(command)
-            cls.process_acquired_journal(directive, command)
+            cls.process_acquired_journal(command)
+
+        # any exit from this routine should
+        # assure that leases are discarded
 
         finally:
             cls.discard_lease(command)
 
     @classmethod
-    def process_acquired_journal(cls, directive, command: Cmd):
+    def process_acquired_journal(cls, command: Cmd):
         """
-        journal state (one of):
-            active
-            error
-            done
-
         We have the journal lease and the Journal will be in active mode.
-        Directive could have changed.
         Proceed down the steps list for directive.
         Every step (handler) has the change to evaluate current state.
+        If a step returns True, it has completed its job, otherwise False means
+        it needs time to finish.  Check again later!
         """
 
-        if cls.is_commission(directive):
-            steps = command.get_data('commission_steps')
-        else:
-            steps = command.get_data('decommission_steps')
+        # TODO: we should only be processing ACTIVE journals here ... be sure that is the case.
+        # TODO: confirm that if Directive changes we reset the Journal state to ACTIVE.
 
-        for step_name in steps:
-            command.add_log(f'{step_name}')
-            handler = handlers.get(step_name)
+        try:
+            steps = cls.get_directive_steps(command=command)
+            for step_name in steps:
+                command.add_log(f' CP / step / {step_name}')
+                handler = handlers.get(step_name)
 
-            if handler is None:
-                raise RuntimeError(f'{step_name} / not found')
+                if handler is None:
+                    raise ControlPlaneError(f'CP / step / {step_name} / not found')
 
-            handler.handle_step(cmd=command)
-            cls.reacquire_lease(command)
+                # the handler contract:
+                # return True if the step is completed and the control plane is free to move forward.from
+                # Otherwise a handler returning False means the step is still pending, in which case
+                # the CP suspends any further processing of this journal in this thread.
+
+                is_step_completed = handler.handle_step(cmd=command)
+                if is_step_completed is False:
+                    return
+
+                # the journal contains the entire record for any given recipe.  It must be persisted
+                # after each handler call to be sure updates are durably persisted.
+
+                Journal.update_entry(command)
+                cls.reacquire_lease(command)
+
+            # IFF all step handlers reported True, the command should be marked as completed
+
+            command.log_success('CP / command completed')
+            Journal.update_cmd_completed(command)
+
+
+        # any exit from this routine should assure the
+        # command changes have been persisted to the database.
+
+        finally:
+            Journal.update_entry(command)
 
 
     @classmethod

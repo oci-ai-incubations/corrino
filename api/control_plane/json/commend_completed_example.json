@@ -1,0 +1,70 @@
+{
+  "kind": "inference",
+  "key": 1,
+  "data": {
+    "uuid": "439dcb35b3be18e29246c3b9c7f1d65c",
+    "recipe": {
+      "name": "LLama2 Test Recipe",
+      "node": {
+        "resources": {
+          "memory": "400Gi",
+          "nvidia.com/gpu": 2,
+          "ephemeral-storage": "30Gi"
+        },
+        "node_count": "1",
+        "node_shape": "VM.Standard3.Flex",
+        "ocpu_count": "2",
+        "node_memory_in_gbs": "20"
+      },
+      "type": "inferencing"
+    },
+    "region_name": "us-ashburn-1",
+    "node_pool_id": "ocid1.nodepool.oc1.iad.aaaaaaaaofko7dwcuvpl6zxnolxuihlm32h4wf4fgkmwxmza3nrh2td5n4sq",
+    "compartment_id": "ocid1.compartment.oc1..aaaaaaaamta5llxe2uk2kzgq3qksbhkysgjtib34nvxmzl3m3gxr264dfj5q",
+    "oke_cluster_id": "ocid1.cluster.oc1.iad.aaaaaaaadl6yomdel3z2jtpzlgvu67uwjiydha7ymg6nd52xecmfatbcu4sa",
+    "commission_steps": [
+      "provision_node_resources",
+      "provision_output_storage",
+      "deploy_addons",
+      "deploy_recipe_service",
+      "deploy_public_access",
+      "deploy_load_balancing"
+    ],
+    "recipe_directive": "commission",
+    "decommission_steps": [
+      "decommission_load_balancing",
+      "decommission_public_access",
+      "decommission_recipe_service",
+      "decommission_object_storage",
+      "decommission_node_resources",
+      "decommission_addons"
+    ],
+    "node_pool_create_request_id": "ocid1.clustersworkrequest.oc1.iad.aaaaaaaarsl6cq2tcwdbee5fi344byajdqgqx574ukat6uw6twts6hwcbqqq",
+    "success": true
+  },
+  "log": [
+    "2024-06-12 20:15:21.399770 provision_node_resources",
+    "2024-06-12 20:15:25.571661 NodeStep / create_node_pool",
+    "2024-06-12 20:15:27.756353 NodeStep / node pool id / ocid1.nodepool.oc1.iad.aaaaaaaaofko7dwcuvpl6zxnolxuihlm32h4wf4fgkmwxmza3nrh2td5n4sq",
+    "2024-06-12 20:15:34.068401 NodeStep / node pool provisioning state / ACCEPTED",
+    "2024-06-12 20:16:19.709575 provision_node_resources",
+    "2024-06-12 20:16:20.115206 NodeStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-12 20:16:35.279402 provision_node_resources",
+    "2024-06-12 20:16:35.380614 NodeStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-12 20:16:50.412565 provision_node_resources",
+    "2024-06-12 20:16:50.516480 NodeStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-12 20:17:06.473886 provision_node_resources",
+    "2024-06-12 20:17:06.574268 NodeStep / node pool successfully created",
+    "2024-06-12 20:17:09.805903 provision_output_storage",
+    "2024-06-12 20:17:09.805980 OutputStorageStep /",
+    "2024-06-12 20:17:09.811467 deploy_addons",
+    "2024-06-12 20:17:09.811502 AddonStep /",
+    "2024-06-12 20:17:09.828923 deploy_recipe_service",
+    "2024-06-12 20:17:09.829120 RecipeServiceStep /",
+    "2024-06-12 20:17:09.836580 deploy_public_access",
+    "2024-06-12 20:17:09.836707 PublicAccessStep /",
+    "2024-06-12 20:17:09.846432 deploy_load_balancing",
+    "2024-06-12 20:17:09.846479 LoadBalancingStep /",
+    "2024-06-12 20:17:09.851306 process_acquired_journal / completed"
+  ]
+}
