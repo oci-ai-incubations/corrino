@@ -2,7 +2,7 @@ from api.control_plane.handlers.addon_handlers import AddonStep, AddonDecommissi
 from api.control_plane.handlers.handler_exceptions import ControlPlaneError
 from api.control_plane.handlers.ingress_handlers import PublicAccessStep, PublicAccessDecommissionStep
 from api.control_plane.handlers.load_balancing_handlers import LoadBalancingStep, LoadBalancingDecommissionStep
-from api.control_plane.handlers.node_handlers import NodePoolStep, NodePoolDecommissionStep
+from api.control_plane.handlers.node_pool_handlers import NodePoolStep, NodePoolDecommissionStep
 from api.control_plane.handlers.recipe_handlers import RecipeServiceStep, RecipeServiceDecommissionStep, RecipeJobStep, \
     RecipeJobWaitForCompletionStep
 from api.control_plane.handlers.storage_handlers import OutputStorageStep, OutputStorageDecommissionStep
