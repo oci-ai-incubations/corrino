@@ -11,7 +11,7 @@ from utils.utils_dictionary import get_dictionary_value
 logger = logging.getLogger("app")
 
 
-class NodeStep(object):
+class NodePoolStep(object):
     """
     If no node pool ID exists, attempt to provision the pool.  If errors occur, report and terminate.
     Ephemeral error examples are no shape instance available, a dependency is not available yet etc.
@@ -135,7 +135,7 @@ class NodeStep(object):
 
 
 
-class NodeDecommissionStep(object):
+class NodePoolDecommissionStep(object):
     """
     If a record of a node pool ID exists in the command, attempt to discard the pool. If errors occur,
     report and mark as fatal error.
