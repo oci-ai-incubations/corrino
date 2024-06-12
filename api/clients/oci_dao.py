@@ -127,32 +127,6 @@ class OciContainerEngineDao(object):
         return response.data
 
 
-    # @classmethod
-    # def update_node_pool(cls, node_pool_id, **kwargs):
-    #
-    #     kwargs_example = {
-    #         'name': 'str',
-    #         'kubernetes_version': 'str',
-    #         'initial_node_labels': 'list[KeyValue]',
-    #         'quantity_per_subnet': 'int',
-    #         'subnet_ids': 'list[str]',
-    #         'node_config_details': 'UpdateNodePoolNodeConfigDetails',
-    #         'node_metadata': 'dict(str, str)',
-    #         'node_source_details': 'NodeSourceDetails',
-    #         'ssh_public_key': 'str',
-    #         'node_shape': 'str',
-    #         'node_shape_config': 'UpdateNodeShapeConfigDetails',
-    #         'freeform_tags': 'dict(str, str)',
-    #         'defined_tags': 'dict(str, dict(str, object))',
-    #         'node_eviction_node_pool_settings': 'NodeEvictionNodePoolSettings',
-    #         'node_pool_cycling_details': 'NodePoolCyclingDetails'
-    #     }
-    #
-    #     details = oci.container_engine.models.UpdateNodePoolDetails(**kwargs)
-    #     response = get_ce_client().update_node_pool(node_pool_id=node_pool_id, update_node_pool_details=details)
-    #     return response.data
-    #
-
     @classmethod
     def delete_node_pool(cls, node_pool_id):
 
