@@ -1,14 +1,11 @@
 from django.urls import include, path
 from rest_framework import routers
 from api.views import JournalViewSet, UserViewSet, GroupViewSet
-from .api_compartments import *
-from .api_custom import CustomViewSet
-# from .rest_driver import DriverViewSet
-from .api_deployments import DeploymentViewSet
-from .api_k8s import K8sPodViewSet
-from .api_not_implemented import *
-from .api_regions import *
-from .api_shapes import *
+from api.drf.compartments import *
+from api.drf.kubernetes import *
+from api.drf.scaffold import *
+from api.drf.regions import *
+from api.drf.shapes import *
 
 
 router = routers.DefaultRouter()
