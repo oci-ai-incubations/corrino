@@ -1,11 +1,9 @@
-import time
-
 from api.clients.oci_clients import get_identity_client, get_compute_client, get_ce_client, get_work_request_client
 import oci
 from django.conf import settings
 import logging
 
-from api.control_plane.handlers.handler_exceptions import ControlPlaneError
+from api.handlers.handler_exceptions import ControlPlaneError
 
 logger = logging.getLogger("app")
 

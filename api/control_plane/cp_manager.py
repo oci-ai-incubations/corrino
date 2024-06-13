@@ -1,17 +1,17 @@
-from api.control_plane.handlers.addon_handlers import AddonStep, AddonDecommissionStep
-from api.control_plane.handlers.handler_exceptions import ControlPlaneError
-from api.control_plane.handlers.ingress_handlers import PublicAccessStep, PublicAccessDecommissionStep
-from api.control_plane.handlers.load_balancing_handlers import LoadBalancingStep, LoadBalancingDecommissionStep
-from api.control_plane.handlers.node_pool_handlers import NodePoolStep, NodePoolDecommissionStep
-from api.control_plane.handlers.recipe_handlers import RecipeServiceStep, RecipeServiceDecommissionStep, RecipeJobStep, \
-    RecipeJobWaitForCompletionStep
-from api.control_plane.handlers.storage_handlers import OutputStorageStep, OutputStorageDecommissionStep
+from api.handlers.addon_handlers import AddonStep, AddonDecommissionStep
+from api.handlers.handler_exceptions import ControlPlaneError
+from api.handlers.ingress_handlers import PublicAccessStep, PublicAccessDecommissionStep
+from api.handlers.load_balancing_handlers import LoadBalancingStep, LoadBalancingDecommissionStep
+from api.handlers.node_pool_handlers import NodePoolStep, NodePoolDecommissionStep
+from api.handlers.recipe_handlers import RecipeServiceStep, RecipeJobStep, RecipeJobWaitForCompletionStep, \
+    RecipeServiceDecommissionStep
+from api.handlers.storage_handlers import OutputStorageStep, OutputStorageDecommissionStep
 from journal.models import Journal
-from utils import Cmd, CmdUtil
+from utils import Cmd
+from utils.utils_json import JsonUtil
 from django.conf import settings
 import logging
 
-from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("app")
 

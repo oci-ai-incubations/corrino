@@ -1,12 +1,7 @@
-from api.clients.oci_dao import OciContainerEngineDao, OciWorkRequestDao
-from api.control_plane.handlers.handler_exceptions import RecipeError, CommissioningError, ProvisioningError, \
-    DecommissioningError
+from api.clients.oci_dao import OciContainerEngineDao
+from api.handlers.handler_exceptions import RecipeError, CommissioningError, DecommissioningError
 from utils import Cmd
-from django.conf import settings
 import logging
-import oci
-
-from utils.utils_dictionary import get_dictionary_value
 
 logger = logging.getLogger("app")
 
