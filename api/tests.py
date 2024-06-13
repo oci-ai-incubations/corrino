@@ -144,7 +144,7 @@ class NodeHandlerTest(TestCase):
 
         # self.assertTrue(command.is_success())
 
-        # ControlPlaneManager.update_recipe_directive(command=command, directive='decommission')
+        # ControlPlaneManager.update_command_directive(command=command, directive='decommission')
         # ControlPlaneManager.process_active_journal(command=command)
         #
         # logger.debug(CmdUtil.to_json(command))

@@ -77,20 +77,19 @@ class ControlPlaneManager(object):
     def accept_recipe_directive(cls, recipe, uuid=None, directive='commission'):
 
         # if uuid is not passed, assign uuid the md5 hash value of recipe content
+        # if recipe uuid matches, update the existing journal directive and
+        # return to 'active' state to resume.  if recipe uuid is not found,
+        # create a new journal
 
         if uuid is None:
             uuid = cls.get_recipe_md5_hash(recipe)
-
-        # if recipe uuid matches, update the existing journal directive and return to 'active' state to resume.
-        # if recipe uuid is not found, create a new journal
-        # FIXME change this query to pull 'failed' state as well as active
 
         results = Journal.objects.filter(uuid=uuid)
         if results.count() == 0:
             command = cls.create_new_command(directive=directive, recipe=recipe, uuid=uuid)
         else:
             command = results.first().get_cmd()
-            command = cls.update_recipe_directive(command=command, directive=directive)
+            command = cls.update_command_directive(command=command, directive=directive)
 
         return command
 
@@ -163,7 +162,7 @@ class ControlPlaneManager(object):
 
 
     @classmethod
-    def update_recipe_directive(cls, command, directive):
+    def update_command_directive(cls, command, directive):
         """
         Set the directive AND set state to active.
         This can be used to resume from state = 'error'
