@@ -1,6 +1,6 @@
 # Corrino 
 
-![](images/corrino.png)
+[//]: # (![]&#40;images/corrino.png&#41;)
 
 [Dune: House Corrino](https://en.wikipedia.org/wiki/Dune:_House_Corrino)
 is a 2001 science fiction novel by Brian Herbert and Kevin J. Anderson, set in the fictional Dune universe 
