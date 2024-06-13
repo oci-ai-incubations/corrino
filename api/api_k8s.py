@@ -7,8 +7,8 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
-from api.clients.k8s_client import get_pod_list_all
-from api.clients.oci_dao import OciComputeDao
+from api.sdk.k8s_client import get_pod_list_all
+from api.sdk.oci_dao import OciComputeDao
 from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 from utils.utils_performance import performance

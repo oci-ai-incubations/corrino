@@ -1,4 +1,4 @@
-from api.clients.oci_clients import get_identity_client, get_compute_client, get_ce_client, get_work_request_client
+from api.sdk.oci_clients import get_identity_client, get_compute_client, get_ce_client, get_work_request_client
 import oci
 from django.conf import settings
 import logging

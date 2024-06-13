@@ -1,4 +1,4 @@
-from api.clients.oci_dao import OciContainerEngineDao
+from api.sdk.oci_dao import OciContainerEngineDao
 from api.handlers.handler_exceptions import RecipeError, CommissioningError, DecommissioningError
 from utils import Cmd
 import logging

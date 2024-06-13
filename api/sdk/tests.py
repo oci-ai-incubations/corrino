@@ -3,8 +3,8 @@ from unittest import skip
 
 from django.test import TestCase
 
-from api.clients.k8s_client import *
-from api.clients.oci_dao import *
+from api.sdk.k8s_client import *
+from api.sdk.oci_dao import *
 
 logger = logging.getLogger("test")
 
