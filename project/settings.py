@@ -45,12 +45,10 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django_extensions',
-    # 'background_task',
     'rest_framework',
     'rest_framework.authtoken',
     'api.apps.ApiConfig',
     'journal.apps.JournalConfig',
-    # 'background.apps.BackgroundConfig',
     'utils.apps.UtilsConfig',
 ]
 
