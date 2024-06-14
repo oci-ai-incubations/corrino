@@ -177,60 +177,11 @@ class OciContainerEngineDao(object):
 
 
     @classmethod
-    def select_node_image(cls, shape_name):
-        """
-        Returns an image that is compatible with the given shape.
-        """
-
-        compatible_images = cls.get_oke_compatible_image_map().get(shape_name)
-        if compatible_images is None:
-            raise RecipeError(f'no compatible images found for shape name / {shape_name}')
-
-        # We are just returning the first one in the list.
-        # TODO: if the recipe includes an Oracle Linux Version etc, we can further filter down.
-
-        return compatible_images[0]
-
-
-    @classmethod
     def get_oke_node_pool_options(cls):
 
         response = get_ce_client().get_node_pool_options('all')
         return response.data
 
-
-    @classmethod
-    def get_oke_compatible_image_map(cls):
-        """
-        This method builds a comprehensive map cataloging all compatible images for every OKE-supported shape:
-         {'shape_name' : [NodeSourceViaImageDetail]}
-
-        This is a VERY expensive assembly process.
-        We lazy-init this map and keep it around once assembled.
-        """
-
-        if cls.compatible_image_map is not None:
-            return cls.compatible_image_map
-
-        cls.compatible_image_map = dict()
-        options = cls.get_oke_node_pool_options()
-
-        for source in options.sources:
-            image_id = source.image_id
-
-            entries = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
-
-            for entry in entries:
-                shape_name = entry.shape
-
-                shape_image_list = cls.compatible_image_map.get(shape_name)
-                if shape_image_list is None:
-                    shape_image_list = []
-                    cls.compatible_image_map[shape_name] = shape_image_list
-
-                shape_image_list.append(source)
-
-        return cls.compatible_image_map
 
 
 class OciWorkRequestDao(object):

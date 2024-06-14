@@ -29,8 +29,9 @@ class NodePoolStep(object):
         """
 
         try:
-            cls.issue_create_node_pool_request_if_needed(cmd)
-            return cls.evaluate_is_work_request_completed(cmd) and cls.evaluate_is_node_pool_ready(cmd)
+            cls.create_node_pool_if_needed(cmd)
+            return cls.is_work_request_completed(cmd) and \
+                   cls.is_node_pool_ready(cmd)
 
         except Exception as ex:
             cmd.log_error(str(ex))
@@ -38,7 +39,7 @@ class NodePoolStep(object):
 
 
     @classmethod
-    def evaluate_is_node_pool_ready(cls, cmd: Cmd) -> bool:
+    def is_node_pool_ready(cls, cmd: Cmd) -> bool:
         """
         """
 
@@ -57,7 +58,7 @@ class NodePoolStep(object):
 
 
     @classmethod
-    def evaluate_is_work_request_completed(cls, cmd: Cmd) -> bool:
+    def is_work_request_completed(cls, cmd: Cmd) -> bool:
         """
         """
 
@@ -82,7 +83,7 @@ class NodePoolStep(object):
     
 
     @classmethod
-    def issue_create_node_pool_request_if_needed(cls, cmd: Cmd):
+    def create_node_pool_if_needed(cls, cmd: Cmd):
         """
         Marshals information for the OCI client call.
         """
@@ -108,7 +109,11 @@ class NodePoolStep(object):
         node_memory_in_gbs = node_desc.get("node_memory_in_gbs")
         ocpu_count = node_desc.get("ocpu_count")
 
-        # https://docs.oracle.com/en-us/iaas/tools/oci-cli/3.43.1/oci_cli_docs/cmdref/compute/image-shape-compatibility-entry/list.html
+        # selections of subnet, AD and compute image are handled automatically.
+        # we may need to introduce recipe controls for these selections at some point.
+        # Selection of subnet - must be a private subnet.
+        # Ransom selection of AD2 or AD3 if multi-AD region.
+        # Random selection of compatible image for the given shape.
 
         subnet_id = cls.select_subnet(oke_cluster_id=oke_cluster_id).id
         cmd.add_data('subnet_id', subnet_id)
@@ -116,10 +121,9 @@ class NodePoolStep(object):
         availability_domain = cls.select_availability_domain().name
         cmd.add_data('availability_domain', availability_domain)
 
-        image_id = OciContainerEngineDao.select_node_image(node_shape).image_id
+        image_id = cls.select_node_image(node_shape).image_id
         cmd.add_data('image_id', image_id)
 
-        cmd.add_log(f'{cls.__name__} / create_node_pool')
         work_request = OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
                                                                   cluster_id=oke_cluster_id,
                                                                   pool_name=pool_name,
@@ -139,7 +143,7 @@ class NodePoolStep(object):
             if resource.entity_type == 'nodepool':
                 node_pool_id = resource.identifier
                 cmd.add_data('node_pool_id', node_pool_id)
-                cmd.add_log(f'{cls.__name__} / node pool id / {node_pool_id}')
+                cmd.add_log(f'{cls.__name__} / create_node_pool work request posted')
                 break
 
 
@@ -189,75 +193,55 @@ class NodePoolStep(object):
 
         raise CommissioningError(f'unable to locate suitable private subnet for vcn / {vcn_id}')
 
-    #
-    # @classmethod
-    # def confirm_shape_is_oke_compatible(cls, shape_name):
-    #
-    #     options = OciContainerEngineDao.get_oke_node_pool_options()
-    #     for supported_shape_name in options.shapes:
-    #         if supported_shape_name == shape_name:
-    #             return True
-    #
-    #     raise CommissioningError(f'unsupported shape_name / {shape_name}')
 
-    # @classmethod
-    # def select_compatible_image(cls, shape_name):
-    #     """
-    #     Selection Convention
-    #
-    #     # Get the list of images available for the region.
-    #     # for each image, what the compatible shapes are.
-    #     # the image-shape-compatibility-entry() method has to be called with each image ID.
-    #     # given the shape selected, reverse-filter to list of images that can be used.
-    #     # select the latest image.
-    #
-    #     """
-    #     compatible_images = []
-    #     images = OciComputeDao.get_compute_images()
-    #     for image in images:
-    #         image_id = image.id
-    #         try:
-    #             entry = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
-    #             compatible_images.append(entry)
-    #
-    #         except Exception as ex:
-    #             logger.warn((str(ex)))
-    #
-    #     if len(compatible_images) > 1:
-    #         return compatible_images[0]
-    #
-    #     raise CommissioningError(f'unable to find compatible image for shape / {shape_name}')
+    @classmethod
+    def select_node_image(cls, shape_name):
+        """
+        Returns an image that is compatible with the given shape.
+        """
+
+        compatible_images = cls.get_oke_compatible_image_map().get(shape_name)
+        if compatible_images is None:
+            raise RecipeError(f'no compatible images found for shape name / {shape_name}')
+
+        # We are just returning the first one in the list.
+        # TODO: if the recipe includes an Oracle Linux Version etc, we can further filter down.
+
+        return compatible_images[0]
 
 
-    # @classmethod
-    # def select_compatible_image(cls, shape_name):
-    #     """
-    #     Selection Convention
-    #
-    #     # Get the list of images available for the region.
-    #     # for each image, what the compatible shapes are.
-    #     # the image-shape-compatibility-entry() method has to be called with each image ID.
-    #     # given the shape selected, reverse-filter to list of images that can be used.
-    #     # select the latest image.
-    #
-    #     """
-    #     compatible_images = []
-    #     images = OciComputeDao.get_compute_images()
-    #     for image in images:
-    #         image_id = image.id
-    #         try:
-    #             entry = OciComputeDao.get_image_shape_compatibility_entry(image_id=image_id, shape_name=shape_name)
-    #             if entry:
-    #                 compatible_images.append(entry)
-    #
-    #         except Exception as ex:
-    #             logger.warn((str(ex)))
-    #
-    #     if len(compatible_images) > 1:
-    #         return compatible_images[0]
-    #
-    #     raise CommissioningError(f'unable to find compatible image for shape / {shape_name}')
-    #
+    @classmethod
+    def get_oke_compatible_image_map(cls):
+        """
+        This method builds a comprehensive map cataloging all compatible images for every OKE-supported shape:
+         {'shape_name' : [NodeSourceViaImageDetail]}
+
+        This is a VERY expensive assembly process.
+        We lazy-init this map and keep it around once assembled as a class data member.
+        """
+
+        if cls.compatible_image_map is not None:
+            return cls.compatible_image_map
+
+        cls.compatible_image_map = dict()
+        options = OciContainerEngineDao.get_oke_node_pool_options()
+
+        for source in options.sources:
+            image_id = source.image_id
+
+            entries = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
+
+            for entry in entries:
+                shape_name = entry.shape
+
+                shape_image_list = cls.compatible_image_map.get(shape_name)
+                if shape_image_list is None:
+                    shape_image_list = []
+                    cls.compatible_image_map[shape_name] = shape_image_list
+
+                shape_image_list.append(source)
+
+        return cls.compatible_image_map
 
 
 class NodePoolDecommissionStep(object):
@@ -273,8 +257,8 @@ class NodePoolDecommissionStep(object):
         """
 
         try:
-            cls.issue_delete_node_pool_request_if_needed(cmd)
-            return cls.evaluate_is_delete_node_pool_request_completed(cmd)
+            cls.delete_node_pool_if_needed(cmd)
+            return cls.is_delete_node_pool_request_completed(cmd)
 
         except Exception as ex:
             cmd.log_error(str(ex))
@@ -282,7 +266,23 @@ class NodePoolDecommissionStep(object):
 
 
     @classmethod
-    def evaluate_is_delete_node_pool_request_completed(cls, cmd: Cmd) -> bool:
+    def delete_node_pool_if_needed(cls, cmd: Cmd):
+
+        work_request_id = cmd.get_data('node_pool_delete_request_id')
+        if work_request_id:
+            return
+
+        node_pool_id = cmd.get_data('node_pool_id')
+        if node_pool_id is None:
+            raise DecommissioningError('node_pool_id not found')
+
+        work_request = OciContainerEngineDao.delete_node_pool(node_pool_id=node_pool_id)
+        logger.debug(f'node_pool_delete_request / {work_request}')
+        cmd.add_data('node_pool_delete_request_id', work_request.id)
+        cmd.add_log(f'{cls.__name__} / delete_node_pool work request posted')
+
+    @classmethod
+    def is_delete_node_pool_request_completed(cls, cmd: Cmd) -> bool:
 
         work_request_id = cmd.get_data('node_pool_delete_request_id')
         if work_request_id is None:
@@ -302,22 +302,5 @@ class NodePoolDecommissionStep(object):
             # the work request is still processing ... need to wait
             cmd.add_log(f'{cls.__name__} / node pool delete state / {status}')
             return False
-
-
-    @classmethod
-    def issue_delete_node_pool_request_if_needed(cls, cmd: Cmd):
-
-        work_request_id = cmd.get_data('node_pool_delete_request_id')
-        if work_request_id:
-            return
-
-        node_pool_id = cmd.get_data('node_pool_id')
-        if node_pool_id is None:
-            raise DecommissioningError('node_pool_id not found')
-
-        cmd.add_log(f'{cls.__name__} / delete_node_pool')
-        work_request = OciContainerEngineDao.delete_node_pool(node_pool_id=node_pool_id)
-        logger.debug(f'node_pool_delete_request / {work_request}')
-        cmd.add_data('node_pool_delete_request_id', work_request.id)
 
 
