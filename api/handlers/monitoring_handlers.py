@@ -1,6 +1,6 @@
 from utils import Cmd
 
-class MonitoringStep(object):
+class MonitoringHandler(object):
     """
     """
     @classmethod

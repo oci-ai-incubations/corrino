@@ -5,7 +5,7 @@ from unittest import skip
 from django.test import TestCase
 
 from api.control_plane.manager import ControlPlaneManager
-from api.handlers.node_pool_handlers import NodePoolStep
+from api.handlers.node_pool_handlers import NodePoolHandler
 from api.sdk.k8s_client import *
 from api.sdk.oci_dao import *
 from journal.models import Journal
@@ -87,7 +87,7 @@ class NodePoolHandlerTests(TestCase):
 
         logger.info(self._testMethodName)
         for x in range(0,5):
-            selection = NodePoolStep.select_availability_domain()
+            selection = NodePoolHandler.select_availability_domain()
             logger.info(selection)
 
 
@@ -114,6 +114,6 @@ class NodePoolHandlerTests(TestCase):
         logger.info(f'NOTE ... this test exercises a very expensive routine ... takes several seconds ... ')
 
         for name in shape_names:
-            selection = NodePoolStep.select_node_image(name)
+            selection = NodePoolHandler.select_node_image(name)
             logger.info(f'{name} ------------------------\n {selection}')
 

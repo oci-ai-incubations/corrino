@@ -1,7 +1,7 @@
 from utils import Cmd
 
 
-class AddonStep(object):
+class AddonHandler(object):
     """
     """
 
@@ -11,7 +11,7 @@ class AddonStep(object):
 
 
 
-class AddonDecommissionStep(object):
+class AddonDecommissionHandler(object):
     """
     """
 
@@ -36,5 +36,19 @@ class MLFlowAddonInterface(object):
     pass
 
 
+
+class RecipeAddonInterface(object):
+    """
+    Interfaces to companion classes that handle installation of Addon services.
+    """
+
+
+    @classmethod
+    def confirm_addons_ready(cls):
+        pass
+
+    @classmethod
+    def get_addon_service_url(cls):
+        pass
 
 

@@ -1,7 +1,7 @@
 from utils import Cmd
 
 
-class RecipeServiceStep(object):
+class RecipeServiceHandler(object):
     """
     """
     @classmethod
@@ -9,7 +9,7 @@ class RecipeServiceStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class RecipeJobStep(object):
+class RecipeJobHandler(object):
     """
     """
     @classmethod
@@ -17,7 +17,7 @@ class RecipeJobStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class RecipeJobWaitForCompletionStep(object):
+class RecipeJobWaitForCompletionHandler(object):
     """
     """
     @classmethod
@@ -25,7 +25,7 @@ class RecipeJobWaitForCompletionStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class RecipeServiceDecommissionStep(object):
+class RecipeServiceDecommissionHandler(object):
     """
     """
 
@@ -74,22 +74,6 @@ class K8sRecipeInterface(object):
 
     @classmethod
     def eval_services_status(cls):
-        pass
-
-
-
-class RecipeAddonInterface(object):
-    """
-    Interfaces to companion classes that handle installation of Addon services.
-    """
-
-
-    @classmethod
-    def confirm_addons_ready(cls):
-        pass
-
-    @classmethod
-    def get_addon_service_url(cls):
         pass
 
 

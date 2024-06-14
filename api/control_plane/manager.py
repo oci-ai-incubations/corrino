@@ -1,11 +1,11 @@
-from api.handlers.addon_handlers import AddonStep, AddonDecommissionStep
+from api.handlers.addon_handlers import AddonHandler, AddonDecommissionHandler
 from api.handlers.handler_exceptions import ControlPlaneError
-from api.handlers.ingress_handlers import PublicAccessStep, PublicAccessDecommissionStep
-from api.handlers.load_balancing_handlers import LoadBalancingStep, LoadBalancingDecommissionStep
-from api.handlers.node_pool_handlers import NodePoolStep, NodePoolDecommissionStep
-from api.handlers.recipe_handlers import RecipeServiceStep, RecipeJobStep, RecipeJobWaitForCompletionStep, \
-    RecipeServiceDecommissionStep
-from api.handlers.storage_handlers import OutputStorageStep, OutputStorageDecommissionStep
+from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
+from api.handlers.load_balancing_handlers import LoadBalancingHandler, LoadBalancingDecommissionHandler
+from api.handlers.node_pool_handlers import NodePoolHandler, NodePoolDecommissionHandler
+from api.handlers.recipe_handlers import RecipeServiceHandler, RecipeJobHandler, RecipeJobWaitForCompletionHandler, \
+    RecipeServiceDecommissionHandler
+from api.handlers.storage_handlers import OutputStorageHandler, OutputStorageDecommissionHandler
 from journal.models import Journal
 from utils import Cmd
 from utils.utils_json import JsonUtil
@@ -16,20 +16,20 @@ import logging
 logger = logging.getLogger("app")
 
 handlers = {
-    "provision_node_resources": NodePoolStep,
-    "provision_output_storage": OutputStorageStep,
-    "deploy_addons": AddonStep,
-    "deploy_recipe_service": RecipeServiceStep,
-    "deploy_public_access": PublicAccessStep,
-    "deploy_load_balancing": LoadBalancingStep,
-    "deploy_recipe_job": RecipeJobStep,
-    "wait_recipe_job_completion": RecipeJobWaitForCompletionStep,
-    "decommission_public_access": PublicAccessDecommissionStep,
-    "decommission_recipe_service": RecipeServiceDecommissionStep,
-    "decommission_object_storage": OutputStorageDecommissionStep,
-    "decommission_addons": AddonDecommissionStep,
-    "decommission_node_resources": NodePoolDecommissionStep,
-    "decommission_load_balancing": LoadBalancingDecommissionStep,
+    "provision_node_resources": NodePoolHandler,
+    "provision_output_storage": OutputStorageHandler,
+    "deploy_addons": AddonHandler,
+    "deploy_recipe_service": RecipeServiceHandler,
+    "deploy_public_access": PublicAccessHandler,
+    "deploy_load_balancing": LoadBalancingHandler,
+    "deploy_recipe_job": RecipeJobHandler,
+    "wait_recipe_job_completion": RecipeJobWaitForCompletionHandler,
+    "decommission_public_access": PublicAccessDecommissionHandler,
+    "decommission_recipe_service": RecipeServiceDecommissionHandler,
+    "decommission_object_storage": OutputStorageDecommissionHandler,
+    "decommission_addons": AddonDecommissionHandler,
+    "decommission_node_resources": NodePoolDecommissionHandler,
+    "decommission_load_balancing": LoadBalancingDecommissionHandler,
 }
 
 inferencing_commission_steps = [

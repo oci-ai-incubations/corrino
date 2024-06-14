@@ -8,7 +8,7 @@ import logging
 logger = logging.getLogger("app")
 
 
-class NodePoolStep(object):
+class NodePoolHandler(object):
     """
     If no node pool ID exists, attempt to provision the pool.  If errors occur, report and terminate.
     Ephemeral error examples are no shape instance available, a dependency is not available yet etc.
@@ -244,7 +244,7 @@ class NodePoolStep(object):
         return cls.compatible_image_map
 
 
-class NodePoolDecommissionStep(object):
+class NodePoolDecommissionHandler(object):
     """
     If a record of a node pool ID exists in the command, attempt to discard the pool. If errors occur,
     report and mark as fatal error.

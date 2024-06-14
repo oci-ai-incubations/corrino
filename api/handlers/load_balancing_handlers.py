@@ -1,7 +1,7 @@
 from utils import Cmd
 
 
-class LoadBalancingStep(object):
+class LoadBalancingHandler(object):
     """
     """
     @classmethod
@@ -9,7 +9,7 @@ class LoadBalancingStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class LoadBalancingDecommissionStep(object):
+class LoadBalancingDecommissionHandler(object):
     """
     """
     @classmethod

@@ -1,7 +1,7 @@
 from utils import Cmd
 
 
-class PublicAccessStep(object):
+class PublicAccessHandler(object):
     """
     """
     @classmethod
@@ -9,7 +9,7 @@ class PublicAccessStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class PublicAccessDecommissionStep(object):
+class PublicAccessDecommissionHandler(object):
     """
     """
     @classmethod

@@ -1,7 +1,7 @@
 from utils import Cmd
 
 
-class OutputStorageStep(object):
+class OutputStorageHandler(object):
     """
     """
 
@@ -10,7 +10,7 @@ class OutputStorageStep(object):
         cmd.add_log(f'{cls.__name__} /')
 
 
-class OutputStorageDecommissionStep(object):
+class OutputStorageDecommissionHandler(object):
     """
     """
 
