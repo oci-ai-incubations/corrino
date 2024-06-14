@@ -239,11 +239,11 @@ class ControlPlaneManager(object):
         try:
             steps = cls.get_directive_steps(command=command)
             for step_name in steps:
-                command.add_log(f' CP / step / {step_name}')
+                command.add_log(f' CP / {step_name}')
                 handler = handlers.get(step_name)
 
                 if handler is None:
-                    raise ControlPlaneError(f'CP / step / {step_name} / not found')
+                    raise ControlPlaneError(f'CP / {step_name} / handler not found')
 
                 # the handler contract:
                 # return True if the step is completed and the control plane is free to move forward.from
