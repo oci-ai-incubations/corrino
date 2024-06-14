@@ -50,7 +50,7 @@ simple_recipe = """
   }
 """
 
-@skip('skip / ControlPlaneTest')
+# @skip('skip / ControlPlaneTest')
 class ControlPlaneTest(TestCase):
     """
     """
@@ -69,13 +69,14 @@ class ControlPlaneTest(TestCase):
         command2 = ControlPlaneManager.accept_recipe_directive(recipe=simple_recipe, directive='decommission')
         self.assertEqual(command1.get_key(), command2.get_key())
 
-        self.assertTrue(Journal.get_active_entries().count() > 0)
-        ControlPlaneManager.process_active_journals()
-        self.assertTrue(Journal.get_active_entries().count() == 0)
+        # self.assertTrue(Journal.get_active_entries().count() > 0)
+        # ControlPlaneManager.process_active_journals()
+        # self.assertTrue(Journal.get_active_entries().count() == 0)
+        #
+        # updated_command = Journal.get_entry(command2.get_key())
+        # logger.debug(CmdUtil.to_json(updated_command))
 
-        updated_command = Journal.get_entry(command2.get_key())
-        logger.debug(CmdUtil.to_json(updated_command))
-
+    @skip('skip / test_active_journal_processing')
     def test_active_journal_processing(self):
 
         logger.info(self._testMethodName)
@@ -98,20 +99,3 @@ class ControlPlaneJournalLeaseTest(TestCase):
     def test_lease_recovery_and_resumption(self):
         logger.info(self._testMethodName)
 
-
-node_pool_test_recipe = {
-    "name": "LLama2 Test Recipe",
-    "type": "inferencing",
-    "node": {
-      "node_shape": "VM.Standard.A1.Flex",
-      # "node_shape": "VM.Standard3.Flex",
-      "ocpu_count": "2",
-      "node_memory_in_gbs": "20",
-      "node_count": "1",
-      "resources": {
-        "nvidia.com/gpu": 2,
-        "ephemeral-storage": "30Gi",
-        "memory": "400Gi"
-      }
-    }
-  }

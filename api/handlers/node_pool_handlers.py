@@ -163,7 +163,7 @@ class NodePoolStep(object):
             return cls.availability_domains[0]
 
         # If multi-AD region, randomly select between AD2 an AD3, avoiding AD1 as a rule.
-        selection = randrange(1,2)
+        selection = randrange(1,3)
         return cls.availability_domains[selection]
 
 

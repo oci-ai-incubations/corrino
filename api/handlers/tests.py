@@ -5,6 +5,7 @@ from unittest import skip
 from django.test import TestCase
 
 from api.control_plane.manager import ControlPlaneManager
+from api.handlers.node_pool_handlers import NodePoolStep
 from api.sdk.k8s_client import *
 from api.sdk.oci_dao import *
 from journal.models import Journal
@@ -85,3 +86,10 @@ class NodePoolHandlerTests(TestCase):
     #         if command.is_success():
     #             break
 
+
+    def test_domain_selection(self):
+
+        logger.info(self._testMethodName)
+        for x in range(0,5):
+            selection = NodePoolStep.select_availability_domain()
+            logger.info(selection)
