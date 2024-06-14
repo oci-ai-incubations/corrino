@@ -1,6 +1,8 @@
-from api.sdk.oci_dao import OciContainerEngineDao
+from api.sdk.oci_dao import OciContainerEngineDao, OciIdentityDao, OciNetworkDao, OciComputeDao
 from api.handlers.handler_exceptions import RecipeError, CommissioningError, DecommissioningError
 from utils import Cmd
+from random import randrange
+
 import logging
 
 logger = logging.getLogger("app")
@@ -16,6 +18,9 @@ class NodePoolStep(object):
     Confirm readiness of pool and nodes.  If errors or issues are detected, take corrective action if needed
     and report issues if present.
     """
+
+    availability_domains = None
+    compatible_image_map = None
 
     @classmethod
     def handle_step(cls, cmd: Cmd):
@@ -103,6 +108,17 @@ class NodePoolStep(object):
         node_memory_in_gbs = node_desc.get("node_memory_in_gbs")
         ocpu_count = node_desc.get("ocpu_count")
 
+        # https://docs.oracle.com/en-us/iaas/tools/oci-cli/3.43.1/oci_cli_docs/cmdref/compute/image-shape-compatibility-entry/list.html
+
+        subnet_id = cls.select_subnet(oke_cluster_id=oke_cluster_id).id
+        cmd.add_data('subnet_id', subnet_id)
+
+        availability_domain = cls.select_availability_domain().name
+        cmd.add_data('availability_domain', availability_domain)
+
+        image_id = OciContainerEngineDao.select_node_image(node_shape).image_id
+        cmd.add_data('image_id', image_id)
+
         cmd.add_log(f'{cls.__name__} / create_node_pool')
         work_request = OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
                                                                   cluster_id=oke_cluster_id,
@@ -110,7 +126,10 @@ class NodePoolStep(object):
                                                                   pool_size=node_count,
                                                                   node_shape=node_shape,
                                                                   node_memory_in_gbs=node_memory_in_gbs,
-                                                                  node_ocpu_count=ocpu_count)
+                                                                  node_ocpu_count=ocpu_count,
+                                                                  availability_domain=availability_domain,
+                                                                  subnet_id=subnet_id,
+                                                                  image_id=image_id)
 
         logger.debug(f'node_pool_create_request / {work_request}')
         cmd.add_data('node_pool_create_request_id', work_request.id)
@@ -128,6 +147,117 @@ class NodePoolStep(object):
     def assign_pool_name(cls, recipe_name):
         return recipe_name.lower().replace(' ', '-')
 
+    @classmethod
+    def select_availability_domain(cls):
+        """
+        Selection Convention:
+
+        The node pool needs to have a target availability domain.
+        Get a list for the region.  If single-AD region, done.
+        """
+
+        if cls.availability_domains is None:
+            cls.availability_domains = OciIdentityDao.get_availability_domains()
+
+        if len(cls.availability_domains) == 1:
+            return cls.availability_domains[0]
+
+        # If multi-AD region, randomly select between AD2 an AD3, avoiding AD1 as a rule.
+        selection = randrange(1,2)
+        return cls.availability_domains[selection]
+
+
+    @classmethod
+    def select_subnet(cls, oke_cluster_id):
+        """
+        Selection Convention:
+
+        The nodes in the pool need to attach to one of the subnets of attached VCN.
+        We are expecting that one subnet will be private as signified by these properties:
+
+            "prohibit-internet-ingress": true,
+            "prohibit-public-ip-on-vnic": true,
+        """
+
+        cluster = OciContainerEngineDao.get_oke_cluster(cluster_id=oke_cluster_id)
+        vcn_id = cluster.vcn_id
+        subnets = OciNetworkDao.get_subnets(vcn_id=vcn_id)
+
+        for subnet in subnets:
+            if subnet.prohibit_internet_ingress and subnet.prohibit_public_ip_on_vnic:
+                return subnet
+
+        raise CommissioningError(f'unable to locate suitable private subnet for vcn / {vcn_id}')
+
+    #
+    # @classmethod
+    # def confirm_shape_is_oke_compatible(cls, shape_name):
+    #
+    #     options = OciContainerEngineDao.get_oke_node_pool_options()
+    #     for supported_shape_name in options.shapes:
+    #         if supported_shape_name == shape_name:
+    #             return True
+    #
+    #     raise CommissioningError(f'unsupported shape_name / {shape_name}')
+
+    # @classmethod
+    # def select_compatible_image(cls, shape_name):
+    #     """
+    #     Selection Convention
+    #
+    #     # Get the list of images available for the region.
+    #     # for each image, what the compatible shapes are.
+    #     # the image-shape-compatibility-entry() method has to be called with each image ID.
+    #     # given the shape selected, reverse-filter to list of images that can be used.
+    #     # select the latest image.
+    #
+    #     """
+    #     compatible_images = []
+    #     images = OciComputeDao.get_compute_images()
+    #     for image in images:
+    #         image_id = image.id
+    #         try:
+    #             entry = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
+    #             compatible_images.append(entry)
+    #
+    #         except Exception as ex:
+    #             logger.warn((str(ex)))
+    #
+    #     if len(compatible_images) > 1:
+    #         return compatible_images[0]
+    #
+    #     raise CommissioningError(f'unable to find compatible image for shape / {shape_name}')
+
+
+    # @classmethod
+    # def select_compatible_image(cls, shape_name):
+    #     """
+    #     Selection Convention
+    #
+    #     # Get the list of images available for the region.
+    #     # for each image, what the compatible shapes are.
+    #     # the image-shape-compatibility-entry() method has to be called with each image ID.
+    #     # given the shape selected, reverse-filter to list of images that can be used.
+    #     # select the latest image.
+    #
+    #     """
+    #     compatible_images = []
+    #     images = OciComputeDao.get_compute_images()
+    #     for image in images:
+    #         image_id = image.id
+    #         try:
+    #             entry = OciComputeDao.get_image_shape_compatibility_entry(image_id=image_id, shape_name=shape_name)
+    #             if entry:
+    #                 compatible_images.append(entry)
+    #
+    #         except Exception as ex:
+    #             logger.warn((str(ex)))
+    #
+    #     if len(compatible_images) > 1:
+    #         return compatible_images[0]
+    #
+    #     raise CommissioningError(f'unable to find compatible image for shape / {shape_name}')
+    #
 
 
 class NodePoolDecommissionStep(object):

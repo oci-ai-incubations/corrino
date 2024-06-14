@@ -1,0 +1,84 @@
+{
+  "kind": "inference",
+  "key": 1,
+  "data": {
+    "uuid": "33e76738e8a7e481bc3effb7358382bf",
+    "recipe": {
+      "name": "LLama2 Test Recipe",
+      "node": {
+        "resources": {
+          "memory": "400Gi",
+          "nvidia.com/gpu": 2,
+          "ephemeral-storage": "30Gi"
+        },
+        "node_count": "1",
+        "node_shape": "VM.Standard.A1.Flex",
+        "ocpu_count": "2",
+        "node_memory_in_gbs": "20"
+      },
+      "type": "inferencing"
+    },
+    "region_name": "us-ashburn-1",
+    "node_pool_id": "ocid1.nodepool.oc1.iad.aaaaaaaabz47t74ywyyugqttqluolnq4eb3ygmhgvildomu6znbaih47fc3a",
+    "compartment_id": "ocid1.compartment.oc1..aaaaaaaamta5llxe2uk2kzgq3qksbhkysgjtib34nvxmzl3m3gxr264dfj5q",
+    "oke_cluster_id": "ocid1.cluster.oc1.iad.aaaaaaaadl6yomdel3z2jtpzlgvu67uwjiydha7ymg6nd52xecmfatbcu4sa",
+    "commission_steps": [
+      "provision_node_resources",
+      "provision_output_storage",
+      "deploy_addons",
+      "deploy_recipe_service",
+      "deploy_public_access",
+      "deploy_load_balancing"
+    ],
+    "recipe_directive": "commission",
+    "decommission_steps": [
+      "decommission_load_balancing",
+      "decommission_public_access",
+      "decommission_recipe_service",
+      "decommission_object_storage",
+      "decommission_node_resources",
+      "decommission_addons"
+    ],
+    "node_pool_create_request_id": "ocid1.clustersworkrequest.oc1.iad.aaaaaaaamp3xndd3homopwbxfoh6qhzlmf4cfnhfhthxpez25wez5kh6i7fa",
+    "success": true
+  },
+  "log": [
+    "2024-06-14 00:59:18.805694  CP / step / provision_node_resources",
+    "2024-06-14 01:00:22.481245 NodePoolStep / create_node_pool",
+    "2024-06-14 01:01:27.955631 NodePoolStep / node pool id / ocid1.nodepool.oc1.iad.aaaaaaaabz47t74ywyyugqttqluolnq4eb3ygmhgvildomu6znbaih47fc3a",
+    "2024-06-14 01:01:40.453455 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:01:56.170790  CP / step / provision_node_resources",
+    "2024-06-14 01:02:04.156364 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:02:14.199831  CP / step / provision_node_resources",
+    "2024-06-14 01:02:17.954175 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:02:27.989958  CP / step / provision_node_resources",
+    "2024-06-14 01:02:28.088596 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:02:38.120685  CP / step / provision_node_resources",
+    "2024-06-14 01:02:38.231919 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:02:48.287972  CP / step / provision_node_resources",
+    "2024-06-14 01:02:48.397663 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:02:58.432371  CP / step / provision_node_resources",
+    "2024-06-14 01:02:58.549487 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:03:08.574102  CP / step / provision_node_resources",
+    "2024-06-14 01:03:08.698173 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:03:18.734616  CP / step / provision_node_resources",
+    "2024-06-14 01:03:18.874639 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:03:28.908175  CP / step / provision_node_resources",
+    "2024-06-14 01:03:29.014971 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:03:39.040335  CP / step / provision_node_resources",
+    "2024-06-14 01:03:39.152041 NodePoolStep / node pool provisioning state / IN_PROGRESS",
+    "2024-06-14 01:03:49.182275  CP / step / provision_node_resources",
+    "2024-06-14 01:03:49.298311 NodePoolStep / node pool successfully created",
+    "2024-06-14 01:03:49.441565  CP / step / provision_output_storage",
+    "2024-06-14 01:03:49.441611 OutputStorageStep /",
+    "2024-06-14 01:03:49.449435  CP / step / deploy_addons",
+    "2024-06-14 01:03:49.449478 AddonStep /",
+    "2024-06-14 01:03:49.455562  CP / step / deploy_recipe_service",
+    "2024-06-14 01:03:49.455601 RecipeServiceStep /",
+    "2024-06-14 01:03:49.461422  CP / step / deploy_public_access",
+    "2024-06-14 01:03:49.461455 PublicAccessStep /",
+    "2024-06-14 01:03:49.465468  CP / step / deploy_load_balancing",
+    "2024-06-14 01:03:49.465499 LoadBalancingStep /",
+    "2024-06-14 01:03:49.471072 CP / command completed"
+  ]
+}

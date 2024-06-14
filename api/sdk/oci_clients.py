@@ -1,6 +1,6 @@
 import logging
 import oci
-from oci.core import ComputeClient
+from oci.core import ComputeClient, VirtualNetworkClient
 from oci.identity import IdentityClient
 from oci.container_engine import ContainerEngineClient
 from oci.work_requests import WorkRequestClient
@@ -11,6 +11,7 @@ from django.conf import settings
 
 identity_client = None
 compute_client = None
+network_client = None
 ce_client = None
 work_request_client = None
 
@@ -54,6 +55,20 @@ def get_ce_client():
             ce_client = ContainerEngineClient(config={}, signer=get_signer(), service_endpoint=service_endpoint)
 
     return ce_client
+
+
+def get_network_client():
+
+    global network_client
+    service_endpoint = f'https://iaas.{settings.REGION_NAME}.oraclecloud.com'
+
+    if network_client is None:
+        if settings.DEVELOPER_MODE:
+            network_client = VirtualNetworkClient(config=get_config(), service_endpoint=service_endpoint)
+        else:
+            network_client = VirtualNetworkClient(config={}, signer=get_signer(), service_endpoint=service_endpoint)
+
+    return network_client
 
 
 def get_work_request_client():
