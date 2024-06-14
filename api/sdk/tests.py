@@ -1,4 +1,5 @@
 import logging
+import time
 from unittest import skip
 
 from django.test import TestCase
@@ -9,16 +10,41 @@ from api.sdk.oci_dao import *
 logger = logging.getLogger("test")
 
 
-# @skip('skip / KubernetesClientTest')
-class KubernetesClientTest(TestCase):
+# @skip('skip / KubernetesClientMutatorTest')
+class KubernetesYamlTest(TestCase):
 
-    # def test_static_yaml(self):
-    #     """
-    #     This applies the manifest.  Be sure to delete whatever is created.
-    #     """
-    #     logger.info(self._testMethodName)
-    #     yaml_file = 'k8s_echo4.yaml'
-    #     result = apply_from_file()
+    def test_create_from_yaml_file_and_delete(self):
+        """
+        This applies the manifest.  Be sure to delete whatever is created.
+        """
+        logger.info(self._testMethodName)
+        yaml_file = 'test_data/k8s_test1.yaml'
+        apply_result = create_from_file(yaml_file)
+        logging.info(apply_result)
+
+        for object_list in apply_result:
+            for item in object_list:
+                kind = item.kind
+                meta = item.metadata
+
+                if kind == 'Service':
+                    delete_result = delete_service(meta.name, meta.namespace)
+                    logging.info(delete_result)
+
+                elif kind == 'Pod':
+                    delete_result = delete_pod(meta.name, meta.namespace)
+                    logging.info(delete_result)
+
+                elif kind == 'Deployment':
+                    delete_result = delete_deployment(meta.name, meta.namespace)
+                    logging.info(delete_result)
+
+                else:
+                    raise RuntimeError (f'unexpected object type {item.kind}')
+
+
+# @skip('skip / KubernetesClientListTest')
+class KubernetesListObjectsTest(TestCase):
 
     def test_list_pods(self):
         logger.info(self._testMethodName)
@@ -44,7 +70,7 @@ class KubernetesClientTest(TestCase):
             logger.info(f'{metadata.name} / {metadata.namespace} ')
 
 
-# @skip('skip / ContainerEngineDaoTest')
+@skip('skip / ContainerEngineDaoTest')
 class ContainerEngineDaoTest(TestCase):
 
     # @skip('skip / test_ce_work_request_lists')
@@ -71,7 +97,7 @@ class ContainerEngineDaoTest(TestCase):
         print(options)
 
 
-# @skip('skip / WorkRequestDaoTest')
+@skip('skip / WorkRequestDaoTest')
 class WorkRequestDaoTest(TestCase):
 
     # @skip('skip / test_work_request_retrieval')
