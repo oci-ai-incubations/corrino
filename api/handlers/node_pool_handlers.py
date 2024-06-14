@@ -214,7 +214,7 @@ class NodePoolStep(object):
     def get_oke_compatible_image_map(cls):
         """
         This method builds a comprehensive map cataloging all compatible images for every OKE-supported shape:
-         {'shape_name' : [NodeSourceViaImageDetail]}
+         {'shape_name' : [NodeSourceViaImageOption]}
 
         This is a VERY expensive assembly process.
         We lazy-init this map and keep it around once assembled as a class data member.
@@ -280,6 +280,7 @@ class NodePoolDecommissionStep(object):
         logger.debug(f'node_pool_delete_request / {work_request}')
         cmd.add_data('node_pool_delete_request_id', work_request.id)
         cmd.add_log(f'{cls.__name__} / delete_node_pool work request posted')
+
 
     @classmethod
     def is_delete_node_pool_request_completed(cls, cmd: Cmd) -> bool:
