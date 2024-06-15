@@ -23,6 +23,9 @@ COMPARTMENT_ID = os.getenv('COMPARTMENT_ID', "not-configured")
 OKE_CLUSTER_ID = os.getenv('OKE_CLUSTER_ID', "not-configured")
 REGION_NAME = os.getenv('REGION_NAME', "not-configured")
 
+BACKGROUND_ENABLED = eval(os.getenv('BACKGROUND_ENABLED', "False"))
+BACKGROUND_INTERVAL_SECONDS = os.getenv('BACKGROUND_INTERVAL_SECONDS', "10")
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 

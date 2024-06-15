@@ -11,6 +11,9 @@ from utils import Cmd
 from utils.utils_json import JsonUtil
 from django.conf import settings
 import logging
+import threading
+import time
+
 
 
 logger = logging.getLogger("app")
@@ -332,3 +335,28 @@ class ControlPlaneManager(object):
         """
         # TODO implement me (only required if we run more than one kubernetes pod replica)
         pass
+
+
+class ControlPlaneBackgroundProcessor(object):
+
+    thread = None
+    passes = 0
+
+    @classmethod
+    def enable(cls):
+        if settings.BACKGROUND_ENABLED:
+            cls.thread = threading.Thread(target=cls.entry_point, daemon=True)
+            cls.thread.start()
+            logger.info('background / enabled')
+
+    @classmethod
+    def entry_point(cls):
+        try:
+            while True:
+                cls.passes += 1
+                time.sleep(int(settings.BACKGROUND_INTERVAL_SECONDS))
+                logger.info(f'background / passes / {cls.passes}')
+                ControlPlaneManager.process_active_journals()
+
+        except Exception as ex:
+            logging.exception(ex)
