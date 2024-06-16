@@ -344,7 +344,7 @@ class ControlPlaneBackgroundProcessor(object):
 
     @classmethod
     def enable(cls):
-        if settings.BACKGROUND_ENABLED:
+        if settings.CP_BACKGROUND_PROCESSING_ENABLED:
             cls.thread = threading.Thread(target=cls.entry_point, daemon=True)
             cls.thread.start()
             logger.info('background / enabled')
@@ -354,7 +354,7 @@ class ControlPlaneBackgroundProcessor(object):
         try:
             while True:
                 cls.passes += 1
-                time.sleep(int(settings.BACKGROUND_INTERVAL_SECONDS))
+                time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
                 logger.info(f'background / passes / {cls.passes}')
                 ControlPlaneManager.process_active_journals()
 
