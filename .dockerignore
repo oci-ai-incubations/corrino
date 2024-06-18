@@ -23,7 +23,7 @@ coverage.xml
 venv
 
 # Environments
-local.env
+*.env
 
 # Kubernetes
 *.DO_NOT_CHECK_IN.yaml

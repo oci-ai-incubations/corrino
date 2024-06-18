@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 kubectl delete -f k8s_corrino.yaml
 docker build -f Dockerfile --platform=linux/amd64 -t corrino:1.0 .
-docker tag corrino:1.0 $OCIR_NAME/$TENANCY_NAME/corrino:1.0
-docker push $OCIR_NAME/$TENANCY_NAME/corrino:1.0
+docker tag corrino:1.0 $OCIR_NAME/$TENANCY_NAME/$OCIR_REPO_NAME:1.0
+docker push $OCIR_NAME/$TENANCY_NAME/$OCIR_REPO_NAME:1.0
 kubectl apply -f k8s_corrino.yaml
 kubectl get all
