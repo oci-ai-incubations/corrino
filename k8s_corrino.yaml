@@ -28,7 +28,8 @@ spec:
     spec:
       containers:
       - name: corrino-cp
-        image: iad.ocir.io/nmobsa/corrino:1.0
+        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:1.0
+#        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
         imagePullPolicy: Always
         ports:
         - containerPort: 5000
