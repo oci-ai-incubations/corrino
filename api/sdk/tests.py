@@ -19,7 +19,7 @@ class KubernetesYamlTest(TestCase):
         """
         logger.info(self._testMethodName)
         yaml_file = 'test_data/k8s_test1.yaml'
-        apply_result = create_from_file(yaml_file)
+        apply_result = KubernetesDao.create_from_file(yaml_file)
         logging.info(apply_result)
 
         for object_list in apply_result:
@@ -28,15 +28,15 @@ class KubernetesYamlTest(TestCase):
                 meta = item.metadata
 
                 if kind == 'Service':
-                    delete_result = delete_service(meta.name, meta.namespace)
+                    delete_result = KubernetesDao.delete_service(meta.name, meta.namespace)
                     logging.info(delete_result)
 
                 elif kind == 'Pod':
-                    delete_result = delete_pod(meta.name, meta.namespace)
+                    delete_result = KubernetesDao.delete_pod(meta.name, meta.namespace)
                     logging.info(delete_result)
 
                 elif kind == 'Deployment':
-                    delete_result = delete_deployment(meta.name, meta.namespace)
+                    delete_result = KubernetesDao.delete_deployment(meta.name, meta.namespace)
                     logging.info(delete_result)
 
                 else:
@@ -48,7 +48,7 @@ class KubernetesListObjectsTest(TestCase):
 
     def test_list_pods(self):
         logger.info(self._testMethodName)
-        items = get_pod_list_all()
+        items = KubernetesDao.get_pod_list_all()
         for item in items:
             metadata = item.metadata
             logger.info(f'{metadata.name} / {metadata.namespace} ')
@@ -56,7 +56,7 @@ class KubernetesListObjectsTest(TestCase):
 
     def test_list_services(self):
         logger.info(self._testMethodName)
-        items = get_service_list_all()
+        items = KubernetesDao.get_service_list_all()
         for item in items:
             metadata = item.metadata
             logger.info(f'{metadata.name} / {metadata.namespace} ')
@@ -64,7 +64,7 @@ class KubernetesListObjectsTest(TestCase):
 
     def test_list_config_map(self):
         logger.info(self._testMethodName)
-        items = get_config_map_list(namespace="default")
+        items = KubernetesDao.get_config_map_list(namespace="default")
         for item in items:
             metadata = item.metadata
             logger.info(f'{metadata.name} / {metadata.namespace} ')

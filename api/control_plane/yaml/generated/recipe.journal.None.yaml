@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-recipe-for-llama2b
+  annotations:
+    oci.oraclecloud.com/load-balancer-type: "lb"
+    service.beta.kubernetes.io/oci-load-balancer-shape: "flexible"
+spec:
+  ports:
+  - port: 80
+    targetPort: 5678
+  selector:
+    app: test-recipe-for-llama2b
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-recipe-for-llama2b
+spec:
+  selector:
+    matchLabels:
+      app: test-recipe-for-llama2b
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: test-recipe-for-llama2b
+    spec:
+      containers:
+      - name: test-recipe-for-llama2b
+        image: hashicorp/http-echo
+        args:
+        - "-text=echo1"
+        ports:
+        - containerPort: 5678
+      imagePullSecrets:
+        - name: ocirsecret

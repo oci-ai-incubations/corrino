@@ -3,8 +3,8 @@ from api.handlers.handler_exceptions import ControlPlaneError
 from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
 from api.handlers.load_balancing_handlers import LoadBalancingHandler, LoadBalancingDecommissionHandler
 from api.handlers.node_pool_handlers import NodePoolHandler, NodePoolDecommissionHandler
-from api.handlers.recipe_handlers import RecipeServiceHandler, RecipeJobHandler, RecipeJobWaitForCompletionHandler, \
-    RecipeServiceDecommissionHandler
+from api.handlers.recipe_handlers import RecipeInferencingServiceHandler, RecipeFinetuningJobHandler, RecipeFinetuningCleanupJobHandler, \
+    RecipeDecommissionHandler
 from api.handlers.storage_handlers import OutputStorageHandler, OutputStorageDecommissionHandler
 from journal.models import Journal
 from utils import Cmd
@@ -22,13 +22,13 @@ handlers = {
     "provision_node_resources": NodePoolHandler,
     "provision_output_storage": OutputStorageHandler,
     "deploy_addons": AddonHandler,
-    "deploy_recipe_service": RecipeServiceHandler,
+    "deploy_recipe_service": RecipeInferencingServiceHandler,
     "deploy_public_access": PublicAccessHandler,
     "deploy_load_balancing": LoadBalancingHandler,
-    "deploy_recipe_job": RecipeJobHandler,
-    "wait_recipe_job_completion": RecipeJobWaitForCompletionHandler,
+    "deploy_recipe_job": RecipeFinetuningJobHandler,
+    "wait_recipe_job_completion": RecipeFinetuningCleanupJobHandler,
     "decommission_public_access": PublicAccessDecommissionHandler,
-    "decommission_recipe_service": RecipeServiceDecommissionHandler,
+    "decommission_recipe_service": RecipeDecommissionHandler,
     "decommission_object_storage": OutputStorageDecommissionHandler,
     "decommission_addons": AddonDecommissionHandler,
     "decommission_node_resources": NodePoolDecommissionHandler,

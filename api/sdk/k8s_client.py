@@ -20,85 +20,139 @@ k8s_apps_api = client.AppsV1Api(api_client=k8s_client)
 # Get Methods
 # --------------------------------
 
-def get_pod_list_all():
-    ret = k8s_core_api.list_pod_for_all_namespaces(watch=False)
-    return ret.items
+
+class KubernetesDao(object):
 
 
-def get_service_list_all():
-    ret = k8s_core_api.list_service_for_all_namespaces(watch=False)
-    return ret.items
+    @classmethod
+    def get_deployment(cls, name, namespace):
+        result = k8s_apps_api.read_namespaced_deployment(name=name, namespace=namespace)
+        return result
+
+    @classmethod
+    def get_deployment_status(cls, name, namespace):
+        result = k8s_apps_api.read_namespaced_deployment_status(name=name, namespace=namespace)
+        return result
+
+    @classmethod
+    def get_pod_list_all(cls):
+        ret = k8s_core_api.list_pod_for_all_namespaces(watch=False)
+        return ret.items
 
 
-def get_config_map_list_all():
-    ret = k8s_core_api.list_config_map_for_all_namespaces(watch=False)
-    return ret.items
+    @classmethod
+    def get_service_list_all(cls):
+        ret = k8s_core_api.list_service_for_all_namespaces(watch=False)
+        return ret.items
 
 
-def get_config_map_list(namespace):
-    ret = k8s_core_api.list_namespaced_config_map(namespace=namespace)
-    return ret.items
+    @classmethod
+    def get_config_map_list_all(cls):
+        ret = k8s_core_api.list_config_map_for_all_namespaces(watch=False)
+        return ret.items
 
 
-def get_node(name):
-    ret = k8s_core_api.read_node(name=name)
-    return ret.items
+    @classmethod
+    def get_config_map_list(cls, namespace):
+        ret = k8s_core_api.list_namespaced_config_map(namespace=namespace)
+        return ret.items
 
 
-def get_node_status(name):
-    ret = k8s_core_api.read_node_status(name=name)
-    return ret.items
+    @classmethod
+    def get_node(cls, name):
+        ret = k8s_core_api.read_node(name=name)
+        return ret.items
 
 
-def get_service(name, namespace):
-    ret = k8s_core_api.read_namespaced_service(name=name, namespace=namespace)
-    return ret.items
+    @classmethod
+    def get_node_status(cls, name):
+        ret = k8s_core_api.read_node_status(name=name)
+        return ret.items
 
 
-def get_pod(name, namespace):
-    ret = k8s_core_api.read_namespaced_pod(name=name, namespace=namespace)
-    return ret.items
-
-# --------------------------------
-# Create Methods
-# --------------------------------
-
-def create_from_file(yaml_file):
-    result = utils.create_from_yaml(k8s_client,yaml_file,verbose=True)
-    return result
+    @classmethod
+    def get_service(cls, name, namespace):
+        ret = k8s_core_api.read_namespaced_service(name=name, namespace=namespace)
+        return ret.items
 
 
-def create_from_directory(yaml_dir):
-    result = utils.create_from_directory(k8s_client, yaml_dir, verbose=True)
-    return result
+    @classmethod
+    def get_pod(cls, name, namespace):
+        ret = k8s_core_api.read_namespaced_pod(name=name, namespace=namespace)
+        return ret.items
+
+    # --------------------------------
+    # Create Methods
+    # --------------------------------
+
+    @classmethod
+    def create_from_yaml_objects(cls, yaml_objects) -> tuple:
+
+        success = False
+
+        try:
+            result = utils.create_from_yaml(k8s_client=k8s_client,yaml_objects=yaml_objects,verbose=True)
+            success = True
+
+        except Exception as e:
+            logger.warning(e)
+            result = e.api_exceptions
+
+        return success, result
 
 
-def create_node(body):
-    result = k8s_core_api.create_node(body=body)
-    return result
+    @classmethod
+    def create_from_file(cls, yaml_file):
+        result = utils.create_from_yaml(k8s_client,yaml_file,verbose=True)
+        return result
 
 
-def create_namespace(body):
-    result = k8s_core_api.create_namespace(body=body)
-    return result
-
-# --------------------------------
-# Delete Methods
-# --------------------------------
-
-def delete_service(name, namespace):
-    result = k8s_core_api.delete_namespaced_service(name=name, namespace=namespace)
-    return result
+    @classmethod
+    def create_from_directory(cls, yaml_dir):
+        result = utils.create_from_directory(k8s_client, yaml_dir, verbose=True)
+        return result
 
 
-def delete_pod(name, namespace):
-    result = k8s_core_api.delete_namespaced_pod(name=name, namespace=namespace)
-    return result
+    @classmethod
+    def create_node(cls, body):
+        result = k8s_core_api.create_node(body=body)
+        return result
 
-def delete_deployment(name, namespace):
-    result = k8s_apps_api.delete_namespaced_deployment(name=name, namespace=namespace)
-    return result
 
+    @classmethod
+    def create_namespace(cls, body):
+        result = k8s_core_api.create_namespace(body=body)
+        return result
+
+    # --------------------------------
+    # Delete Methods
+    # --------------------------------
+
+    @classmethod
+    def delete_service(cls, name, namespace):
+        result = k8s_core_api.delete_namespaced_service(name=name, namespace=namespace)
+        return result
+
+
+    @classmethod
+    def delete_pod(cls, name, namespace):
+        result = k8s_core_api.delete_namespaced_pod(name=name, namespace=namespace)
+        return result
+
+    @classmethod
+    def delete_deployment(cls, name, namespace) -> tuple:
+
+        success = False
+
+        try:
+            result = k8s_apps_api.delete_namespaced_deployment(name=name, namespace=namespace)
+            success = True
+
+        except Exception as e:
+            logger.warning(e)
+            result = e.api_exceptions
+
+        return success, result
 
 
 

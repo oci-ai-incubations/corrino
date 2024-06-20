@@ -18,6 +18,8 @@ logger = logging.getLogger("test")
 # @skip('skip / NodePoolHandlerTests')
 class NodePoolHandlerTests(TestCase):
 
+    #  TODO - change to flat variables format
+
     node_pool_test_recipe = {
         "name": "LLama2 Test Recipe",
         "type": "inferencing",

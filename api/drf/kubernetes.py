@@ -7,10 +7,7 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
-from api.sdk.k8s_client import get_pod_list_all
-from api.sdk.oci_dao import OciComputeDao
-from utils.utils_json import JsonUtil
-from utils.utils_json_encoder import CustomJSONEncoder
+from api.sdk.k8s_client import KubernetesDao
 from utils.utils_performance import performance
 
 logger = logging.getLogger("app")
@@ -39,7 +36,7 @@ class K8sPodViewSet(viewsets.ViewSet):
     @performance(label='K8sPodViewSet', log_info=True, emit_metric=True)
     def list(self, request):
 
-        items = get_pod_list_all()
+        items = KubernetesDao.get_pod_list_all()
 
         response = []
         for item in items:

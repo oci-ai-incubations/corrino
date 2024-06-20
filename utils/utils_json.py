@@ -147,3 +147,28 @@ class DictUtil(object):
                     return target_dict
 
 
+    @classmethod
+    def merge_dictionaries(cls, a:dict, b:dict, path=None):
+        """
+        Recursive routine
+        Improvement over dict.update() which does not handle nested dictionary merging.
+        """
+
+        if not path:
+            path = []
+
+        for key in b:
+            if key in a:
+
+                if isinstance(a[key], dict) and isinstance(b[key], dict):
+                    cls.merge_dictionaries(a[key], b[key], path + [str(key)])
+
+                elif a[key] != b[key]:
+                    raise Exception('Conflict at ' + '.'.join(path + [str(key)]))
+            else:
+                a[key] = b[key]
+
+        return a
+
+
+
