@@ -36,7 +36,7 @@ class KubernetesYamlTest(TestCase):
                     logging.info(delete_result)
 
                 elif kind == 'Deployment':
-                    delete_result = KubernetesDao.delete_deployment(meta.name, meta.namespace)
+                    delete_result, error = KubernetesDao.delete_deployment(meta.name, meta.namespace)
                     logging.info(delete_result)
 
                 else:

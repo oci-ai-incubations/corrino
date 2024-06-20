@@ -6,6 +6,12 @@ class ControlPlaneError(RuntimeError):
 class CommandError(RuntimeError):
     pass
 
+class LeaseBusyError(RuntimeError):
+    pass
+
+class LeaseCollisionError(RuntimeError):
+    pass
+
 class RecipeError(RuntimeError):
     pass
 

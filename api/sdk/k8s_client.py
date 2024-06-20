@@ -30,9 +30,17 @@ class KubernetesDao(object):
         return result
 
     @classmethod
-    def get_deployment_status(cls, name, namespace):
-        result = k8s_apps_api.read_namespaced_deployment_status(name=name, namespace=namespace)
-        return result
+    def get_deployment_status(cls, name, namespace) -> tuple:
+
+        try:
+            result = k8s_apps_api.read_namespaced_deployment_status(name=name, namespace=namespace)
+            return result, None
+
+        except Exception as e:
+            logger.warning(e)
+            error = e.api_exceptions
+            return None, error
+
 
     @classmethod
     def get_pod_list_all(cls):
@@ -88,17 +96,14 @@ class KubernetesDao(object):
     @classmethod
     def create_from_yaml_objects(cls, yaml_objects) -> tuple:
 
-        success = False
-
         try:
             result = utils.create_from_yaml(k8s_client=k8s_client,yaml_objects=yaml_objects,verbose=True)
-            success = True
+            return result, None
 
         except Exception as e:
             logger.warning(e)
-            result = e.api_exceptions
-
-        return success, result
+            error = e.api_exceptions
+            return None, error
 
 
     @classmethod
@@ -142,17 +147,14 @@ class KubernetesDao(object):
     @classmethod
     def delete_deployment(cls, name, namespace) -> tuple:
 
-        success = False
-
         try:
             result = k8s_apps_api.delete_namespaced_deployment(name=name, namespace=namespace)
-            success = True
+            return result, None
 
         except Exception as e:
             logger.warning(e)
-            result = e.api_exceptions
-
-        return success, result
+            error = e.api_exceptions
+            return None, error
 
 
 

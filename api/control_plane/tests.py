@@ -12,90 +12,130 @@ from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("test")
 
-simple_recipe = """
-  {
-    "name": "LLama2 Test Recipe",
-    "type": "inferencing",
-    "storage": {
-      "source_bucket": "$RECIPE_BUCKET",
-      "source_object": null
-    },
-    "node": {
-      "oci_shape": "BM.GPU.A10",
-      "resources": {
-        "nvidia.com/gpu": 2,
-        "ephemeral-storage": "30Gi",
-        "memory": "400Gi"
-      }
-    },
-    "container": {
-      "image": "IMAGE",
-      "targetPort": "$CONTAINER_PORT",
-      "command": [
-        "/bin/sh",
-        "-c"
-      ],
-      "args": [
-        "./server -m $INPUT_MOUNT/$MODEL_FILE -c 512 --host 0.0.0.0 --port $CONTAINER_PORT"
-      ]
-    },
-    "volumes": [
-      {
-        "storage": "100Gi",
-        "mount": "$INPUT_MOUNT",
-        "source_bucket": "$INPUT_BUCKET",
-        "source_object": "$MODEL_FILE"
-      }
-    ]
-  }
-"""
+recipe_properties = {
+    "recipe_directive": "commission",
+    "recipe_type": "inferencing",
+    "recipe_name": "Test Recipe For Llama2B",
+    "recipe_image_uri": 'hashicorp/http-echo',
+    "recipe_replica_count": "1",
+    "recipe_node_shape": "VM.Standard.A1.Flex",
+    "recipe_node_architecture": "arm64",
+
+    "recipe_resources_enabled": True,
+    "recipe_gpu_count": None,
+    "recipe_cpu_count": "1",
+    "recipe_ephemeral_storage_size": "10gi",
+
+    # "recipe_container_command": ["python","whatever.py"],
+    "recipe_container_command_args": "-text=echo1",
+    "recipe_container_port": "5678",
+    "recipe_container_memory_size": "50Gi",
+
+    "input_volume_name": None,
+    "input_volume_size": "100Gi",
+    "input_volume_mount": "/input/models",
+    "input_volume_bucket": "model_bucket_in",
+    "input_volume_object": None,
+
+    "output_volume_name": None,
+    "output_volume_size": "500Gi",
+    "output_volume_mount": "/output/models",
+    "output_volume_bucket": "model_bucket_out",
+
+    "init_container_name": None,
+    "init_container_command_args": None,
+
+    "k8s_template_name": "echo_service_template.yaml",
+}
+
+
 
 # @skip('skip / ControlPlaneTest')
-class ControlPlaneTest(TestCase):
+class ControlPlaneBasicTests(TestCase):
     """
     """
 
-    def test_commission_recipe(self):
+    def test_create_recipe(self):
 
         logger.info(self._testMethodName)
-        command = ControlPlaneManager.accept_recipe_directive(recipe=simple_recipe, directive='commission')
-        logger.debug(CmdUtil.to_json(command))
-        self.assertIsNotNone(command)
+        recipe_string = JsonUtil.dumps(recipe_properties)
+
+        command1 = ControlPlaneManager.create_recipe(recipe_string=recipe_string)
+        uuid = command1.get_data('uuid')
+
+        command2 = ControlPlaneManager.get_recipe(uuid=uuid)
+        self.assertEqual(command1.get_key(), command2.get_key())
+
 
     def test_update_directive(self):
 
         logger.info(self._testMethodName)
-        command1 = ControlPlaneManager.accept_recipe_directive(recipe=simple_recipe, directive='commission')
-        command2 = ControlPlaneManager.accept_recipe_directive(recipe=simple_recipe, directive='decommission')
+        recipe_string = JsonUtil.dumps(recipe_properties)
+
+        command1 = ControlPlaneManager.create_recipe(recipe_string=recipe_string)
+        uuid = command1.get_data('uuid')
+
+        command2 = ControlPlaneManager.decommission_recipe(uuid=uuid)
         self.assertEqual(command1.get_key(), command2.get_key())
 
-        # self.assertTrue(Journal.get_active_entries().count() > 0)
-        # ControlPlaneManager.process_active_journals()
-        # self.assertTrue(Journal.get_active_entries().count() == 0)
-        #
-        # updated_command = Journal.get_entry(command2.get_key())
-        # logger.debug(CmdUtil.to_json(updated_command))
+        command3 = ControlPlaneManager.commission_recipe(uuid=uuid)
+        self.assertEqual(command1.get_key(), command3.get_key())
 
-    @skip('skip / test_active_journal_processing')
-    def test_active_journal_processing(self):
+        self.assertEqual(command1.get_data("recipe_directive"), 'commission')
+        self.assertEqual(command2.get_data("recipe_directive"), 'decommission')
+        self.assertEqual(command3.get_data("recipe_directive"), 'commission')
+
+
+# ------------------------------------------------------
+# ------------------------------------------------------
+
+@skip('skip / ControlPlaneLifecycleTests')
+class ControlPlaneLifecycleTests(TestCase):
+
+    # @skip('skip / test_recipe_lifecycle')
+    def test_recipe_lifecycle(self):
+        """
+        """
 
         logger.info(self._testMethodName)
-        command = ControlPlaneManager.accept_recipe_directive(recipe=simple_recipe, directive='commission')
+        recipe_json_str = JsonUtil.dumps(recipe_properties)
+        command = ControlPlaneManager.create_recipe(recipe_string=recipe_json_str)
+        uuid = command.get_data('uuid')
 
-        self.assertTrue(Journal.get_active_entries().count() > 0)
-        ControlPlaneManager.process_active_journals()
-        self.assertTrue(Journal.get_active_entries().count() == 0)
+        ControlPlaneManager.commission_recipe(uuid=uuid)
 
-        updated_command = Journal.get_entry(command.get_key())
-        logger.debug(CmdUtil.to_json(updated_command))
+        logger.info(CmdUtil.to_json(command))
+        self.assertTrue(self.wait_for_journal_processing())
+
+        ControlPlaneManager.decommission_recipe(uuid=uuid)
+
+        logger.info(CmdUtil.to_json(command))
+        self.assertTrue(self.wait_for_journal_processing())
 
 
-@skip('skip / ControlPlaneJournalLeaseTest')
-class ControlPlaneJournalLeaseTest(TestCase):
+    def wait_for_journal_processing(self, max_passes = 10):
+        """
+        process until no more active journal entries are found, or we hit max pass limit.
+        """
 
-    def test_lease_management(self):
         logger.info(self._testMethodName)
 
-    def test_lease_recovery_and_resumption(self):
-        logger.info(self._testMethodName)
+        passes = 0
+        while passes < max_passes:
 
+            passes += 1
+            entries = Journal.get_active_entries()
+            if not entries:
+                return True
+
+            for entry in entries:
+                command = entry.get_cmd()
+                ControlPlaneManager.process_active_journal(command=command)
+                logger.info(f' process_active_journal -----------------------------------------------')
+                logger.info(f' kind / {command.get_kind()} / key {command.get_key()} / success / {command.is_success()}')
+                logger.info(CmdUtil.to_json(command))
+
+            time.sleep(10)
+
+
+        return False

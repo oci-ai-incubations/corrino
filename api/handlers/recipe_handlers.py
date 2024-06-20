@@ -65,16 +65,17 @@ class RecipeInferencingServiceHandler(object):
         YamlUtil.save_generated_yaml(archive_filename, yaml_manifest)
 
         yaml_objects = YamlUtil.load_all_yaml(yaml_manifest)
-        success, result_list = KubernetesDao.create_from_yaml_objects(yaml_objects=yaml_objects)
-        logger.debug(result_list)
+        result_list, error_list = KubernetesDao.create_from_yaml_objects(yaml_objects=yaml_objects)
 
-        if not success:
+        if error_list:
+            logger.debug(error_list)
 
-            for error in result_list:
+            for error in error_list:
                 message = str(error)
                 cmd.log_error(message)
             return False
 
+        logger.debug(result_list)
         for result in result_list:
 
             for k8s_object in result:
@@ -100,7 +101,7 @@ class RecipeInferencingServiceHandler(object):
         if deployment_name is None:
             return False
 
-        k8s_deployment = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
+        k8s_deployment, error = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
         latest_status = k8s_deployment.status.conditions[0].status
         latest_type = k8s_deployment.status.conditions[0].type
         cmd.add_log(f'Deployment / readiness / {deployment_name} / status / {latest_type}')
@@ -288,8 +289,10 @@ class RecipeDecommissionHandler(object):
         cmd.add_log(f'{cls.__name__}')
 
         try:
-            cls.delete_deployment_if_needed(cmd)
-            return cls.is_deployment_active(cmd)
+            if cls.is_deployment_available(cmd) is False:
+                return True
+
+            return cls.delete_deployment_if_needed(cmd)
 
         except Exception as ex:
             cmd.log_error(str(ex))
@@ -308,18 +311,20 @@ class RecipeDecommissionHandler(object):
         if deployment_name is None:
             return True
 
-        success, status_result = KubernetesDao.delete_deployment(name=deployment_name, namespace=namespace)
-        logger.debug(status_result)
+        status_result, error = KubernetesDao.delete_deployment(name=deployment_name, namespace=namespace)
 
-        if not success:
-            cmd.log_error(str(status_result))
+        if error:
+            logger.debug(error)
+            cmd.log_error(str(error))
             return False
 
+        logger.debug(status_result)
         status = status_result.status
+
         if 'Success' != status:
             raise ControlPlaneError(f'unable to delete deployment / {status}')
 
-        cmd.log_success(f'Deployment Deletion / {deployment_name} / decommissioned')
+        cmd.log_success(f'Deployment / delete / {deployment_name} / decommissioned')
         cmd.del_data('k8s_deployment_name')
         cmd.del_data('k8s_namespace')
         return True
@@ -327,7 +332,7 @@ class RecipeDecommissionHandler(object):
 
 
     @classmethod
-    def is_deployment_active(cls, cmd: Cmd):
+    def is_deployment_available(cls, cmd: Cmd):
 
         deployment_name = cmd.get_data('k8s_deployment_name')
         namespace = cmd.get_data('k8s_namespace')
@@ -335,14 +340,19 @@ class RecipeDecommissionHandler(object):
         if deployment_name is None:
             return False
 
-        success, status_result = KubernetesDao.delete_deployment(name=deployment_name, namespace=namespace)
-        logger.debug(status_result)
+        deployment, error = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
+        logger.debug(deployment)
+        logger.debug(error)
 
-        if not success:
-            cmd.log_error(str(status_result))
-            return True
+        if error:
+            if error.reason == 'Not found':
+                return True
+            else:
+                raise ControlPlaneError(f'unable to check deployment status')
 
-        cmd.add_log(f'Deployment / status check / {deployment_name} / not active')
-        return False
+        status = deployment.status.conditions[0].type
+
+        cmd.add_log(f'Deployment / status check / {deployment_name} / {status}')
+        return 'Available' == status
 
 

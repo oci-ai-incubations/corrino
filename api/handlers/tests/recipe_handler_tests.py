@@ -18,7 +18,7 @@ logger = logging.getLogger("test")
 # ------------------------------------------------------
 
 recipe_properties = {
-    "recipe_directive": "commission",
+
     "recipe_type": "inferencing",
     "recipe_name": "Test Recipe For Llama2B",
     "recipe_image_uri": 'hashicorp/http-echo',
@@ -73,11 +73,11 @@ class RecipeHandlerServiceLifecycleTests(TestCase):
         self.assertTrue(is_success, 'handler returns True if successful')
 
         recipe = cmd.get_data('recipe')
-        recipe['recipe_directive'] = 'decommission'
 
         is_success = RecipeDecommissionHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
         self.assertTrue(is_success, 'handler returns True if successful')
+
 
 
 
@@ -100,56 +100,6 @@ class RecipeHandlerJobLifecycleTests(TestCase):
         RecipeFinetuningJobHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
 
-
-# ------------------------------------------------------
-# ------------------------------------------------------
-
-@skip('skip / ControlPlaneLifecycleTests')
-class ControlPlaneLifecycleTests(TestCase):
-
-    # @skip('skip / test_recipe_lifecycle')
-    def test_recipe_lifecycle(self):
-        """
-        """
-
-        logger.info(self._testMethodName)
-        recipe_json_str = JsonUtil.dumps(recipe_properties)
-
-        comm_cmd = ControlPlaneManager.accept_recipe_directive(recipe=recipe_json_str, directive='commission')
-        logger.info(CmdUtil.to_json(comm_cmd))
-        self.assertTrue(self.wait_for_journal_processing())
-
-        decom_cmd = ControlPlaneManager.accept_recipe_directive(recipe=recipe_json_str, directive='decommission')
-        logger.info(CmdUtil.to_json(decom_cmd))
-        self.assertTrue(self.wait_for_journal_processing())
-
-
-    def wait_for_journal_processing(self, max_passes=10):
-        """
-        process until no more active journal entries are found, or we hit max pass limit.
-        """
-
-        logger.info(self._testMethodName)
-
-        passes = 0
-        while passes < max_passes:
-
-            passes += 1
-            entries = Journal.get_active_entries()
-            if not entries:
-                return True
-
-            for entry in entries:
-                command = entry.get_cmd()
-                ControlPlaneManager.process_active_journal(command=command)
-                logger.info(f' process_active_journal -----------------------------------------------')
-                logger.info(
-                    f' kind / {command.get_kind()} / key {command.get_key()} / success / {command.is_success()}')
-                logger.info(CmdUtil.to_json(command))
-
-            time.sleep(10)
-
-        return False
 
 
 # ------------------------------------------------------

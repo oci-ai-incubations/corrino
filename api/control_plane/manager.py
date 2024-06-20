@@ -1,5 +1,5 @@
 from api.handlers.addon_handlers import AddonHandler, AddonDecommissionHandler
-from api.handlers.handler_exceptions import ControlPlaneError
+from api.handlers.handler_exceptions import ControlPlaneError, LeaseBusyError, LeaseCollisionError
 from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
 from api.handlers.load_balancing_handlers import LoadBalancingHandler, LoadBalancingDecommissionHandler
 from api.handlers.node_pool_handlers import NodePoolHandler, NodePoolDecommissionHandler
@@ -77,45 +77,50 @@ import hashlib
 class ControlPlaneManager(object):
 
     @classmethod
-    def accept_recipe_directive(cls, recipe, uuid=None, directive='commission'):
+    def create_recipe(cls, recipe_string:str):
 
-        # if uuid is not passed, assign uuid the md5 hash value of recipe content
-        # if recipe uuid matches, update the existing journal directive and
-        # return to 'active' state to resume.  if recipe uuid is not found,
-        # create a new journal
-
-        if uuid is None:
-            uuid = cls.get_recipe_md5_hash(recipe)
-
-        results = Journal.objects.filter(uuid=uuid)
-        if results.count() == 0:
-            command = cls.create_new_command(directive=directive, recipe=recipe, uuid=uuid)
-        else:
-            command = results.first().get_cmd()
-            command = cls.update_command_directive(command=command, directive=directive)
-
+        uuid = cls.get_recipe_md5_hash(recipe_string)
+        command = cls.create_new_command(directive='commission', recipe_string=recipe_string, uuid=uuid)
         return command
 
 
     @classmethod
-    def create_new_command(cls, directive, recipe, uuid):
+    def get_recipe(cls, uuid):
 
-        recipe_list = JsonUtil.loads(recipe)
+        results = Journal.objects.get(uuid=uuid)
+        return results.get_cmd()
 
-        if isinstance(recipe_list, list) is False:
-            recipe_list = [recipe_list]
 
-        for recipe in recipe_list:
-            recipe_type = recipe.get('type')
+    @classmethod
+    def commission_recipe(cls, uuid):
 
-            if recipe_type == 'finetuning':
-                return cls.create_new_fine_tuning_command(directive, recipe, uuid)
+        results = Journal.objects.get(uuid=uuid)
+        command = cls.update_command_directive(command=results.get_cmd(), directive='commission')
+        return command
 
-            elif recipe_type == 'inferencing':
-                return cls.create_new_inference_command(directive, recipe, uuid)
 
-            else:
-                raise RuntimeError(f'recipe type not found / {recipe}')
+    @classmethod
+    def decommission_recipe(cls, uuid):
+
+        results = Journal.objects.get(uuid=uuid)
+        command = cls.update_command_directive(command=results.get_cmd(), directive='decommission')
+        return command
+
+
+    @classmethod
+    def create_new_command(cls, directive, recipe_string, uuid):
+
+        recipe = JsonUtil.loads(recipe_string)
+        recipe_type = recipe.get('recipe_type')
+
+        if recipe_type == 'finetuning':
+            return cls.create_new_fine_tuning_command(directive, recipe, uuid)
+
+        elif recipe_type == 'inferencing':
+            return cls.create_new_inference_command(directive, recipe, uuid)
+
+        else:
+            raise RuntimeError(f'recipe_type not found / {recipe}')
 
 
     @classmethod
@@ -172,13 +177,13 @@ class ControlPlaneManager(object):
         """
 
         try:
-            cls.acquire_lease(command)
+            ControlPlaneLeaseManager.acquire_lease(command)
             command.add_data('recipe_directive', directive)
             Journal.update_cmd_active(cmd=command)
             return command
 
         finally:
-            cls.discard_lease(command)
+            ControlPlaneLeaseManager.discard_lease(command)
 
 
     @classmethod
@@ -217,14 +222,14 @@ class ControlPlaneManager(object):
         """
 
         try:
-            cls.acquire_lease(command)
+            ControlPlaneLeaseManager.acquire_lease(command)
             cls.process_acquired_journal(command)
 
         # any exit from this routine should
         # assure that leases are discarded
 
         finally:
-            cls.discard_lease(command)
+            ControlPlaneLeaseManager.discard_lease(command)
 
     @classmethod
     def process_acquired_journal(cls, command: Cmd):
@@ -261,7 +266,7 @@ class ControlPlaneManager(object):
                 # after each handler call to be sure updates are durably persisted.
 
                 Journal.update_entry(command)
-                cls.reacquire_lease(command)
+                ControlPlaneLeaseManager.reacquire_lease(command)
 
             # IFF all step handlers reported True, the command should be marked as completed
 
@@ -276,38 +281,55 @@ class ControlPlaneManager(object):
             Journal.update_entry(command)
 
 
+class ControlPlaneLeaseManager(object):
+
+    local_leases = {}
+
+
+    """
+    only one process can actively process a journal at a time.
+    A lease is a journal table column with a random UUID generated by the worker thread.
+    An expiration date is returned.
+
+    If acquired:
+        the worker thread can proceed with a pass at processing the command steps.
+        the worker thread updates the journal in DB with new data, logs etc.
+        the journal update has a side effect of renewing the lease.
+
+    Timeouts:
+        if an API or other time-out occurs, the worker records
+        the state and relinquishes the journal (discards the lease).
+        That allows another process thread to acquire and try again at a later point in time.
+
+    Errors:
+        if an error is encountered, the worker records state as 'error' and relinquishes the journal (discards the lease).
+        The user must examine the problem, fix it and then clear the deployment state back to 'active'.
+        In that case, the journal will be eligible to resume where it left off.
+
+    After completing a pass:
+        the worker thread should explicitly discard the journal.
+
+    Abandoned leases:
+        If a worker thread fails to release a journal, another thread can acquire the journal after the expiration
+        time period has elapsed.
+    """
+
     @classmethod
     def acquire_lease(cls, command: Cmd):
-        """
-        only one process can actively process a journal at a time.
-        A lease is a journal table column with a random UUID generated by the worker thread.
-        An expiration date is returned.
 
-        If acquired:
-            the worker thread can proceed with a pass at processing the command steps.
-            the worker thread updates the journal in DB with new data, logs etc.
-            the journal update has a side effect of renewing the lease.
+        ident = threading.get_ident()
+        uuid = command.get_data('uuid', required=True)
+        current_holder = cls.local_leases.get(uuid)
 
-        Timeouts:
-            if an API or other time-out occurs, the worker records
-            the state and relinquishes the journal (discards the lease).
-            That allows another process thread to acquire and try again at a later point in time.
+        if current_holder is None:
+            cls.local_leases[uuid] = ident
+            return
 
-        Errors:
-            if an error is encountered, the worker records state as 'error' and relinquishes the journal (discards the lease).
-            The user must examine the problem, fix it and then clear the deployment state back to 'active'.
-            In that case, the journal will be eligible to resume where it left off.
+        if current_holder == ident:
+            return
 
-        After completing a pass:
-            the worker thread should explicitly discard the journal.
+        raise LeaseBusyError(f'unable to acquire lease / {uuid} ')
 
-        Abandoned leases:
-            If a worker thread fails to release a journal, another thread can acquire the journal after the expiration
-            time period has elapsed.
-        """
-
-        # TODO implement me (only required if we run more than one kubernetes pod replica)
-        pass
 
     @classmethod
     def reacquire_lease(cls, command: Cmd):
@@ -316,16 +338,27 @@ class ControlPlaneManager(object):
         simply confirms this thread is the owner and extends the expiration time out.
         """
 
-        # TODO implement me (only required if we run more than one kubernetes pod replica)
-        pass
+        cls.acquire_lease(command)
+
 
     @classmethod
     def discard_lease(cls, command: Cmd):
         """
         """
 
-        # TODO implement me
-        pass
+        ident = threading.get_ident()
+        uuid = command.get_data('uuid', required=True)
+        current_holder = cls.local_leases.get(uuid)
+
+        if current_holder is None:
+            return
+
+        if current_holder == ident:
+            del cls.local_leases[uuid]
+            return
+
+        raise LeaseCollisionError(f'unable to discard lease / another thread owns it !! / {uuid} ')
+
 
     @classmethod
     def reclaim_lease_orphans(cls):
