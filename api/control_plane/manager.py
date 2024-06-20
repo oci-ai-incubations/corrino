@@ -1,3 +1,4 @@
+from api.control_plane.recipe import RecipelHelper
 from api.handlers.addon_handlers import AddonHandler, AddonDecommissionHandler
 from api.handlers.handler_exceptions import ControlPlaneError, LeaseBusyError, LeaseCollisionError
 from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
@@ -79,8 +80,11 @@ class ControlPlaneManager(object):
     @classmethod
     def create_recipe(cls, recipe_string:str):
 
-        uuid = cls.get_recipe_md5_hash(recipe_string)
-        command = cls.create_new_command(directive='commission', recipe_string=recipe_string, uuid=uuid)
+        recipe = JsonUtil.loads(recipe_string)
+        canonical_name = RecipelHelper.get_recipe_canonical_name(recipe)
+        uuid = cls.get_recipe_md5_hash(canonical_name)
+
+        command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
         return command
 
 
@@ -108,9 +112,8 @@ class ControlPlaneManager(object):
 
 
     @classmethod
-    def create_new_command(cls, directive, recipe_string, uuid):
+    def create_new_command(cls, directive, recipe, uuid):
 
-        recipe = JsonUtil.loads(recipe_string)
         recipe_type = recipe.get('recipe_type')
 
         if recipe_type == 'finetuning':

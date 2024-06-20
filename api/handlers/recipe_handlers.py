@@ -1,4 +1,4 @@
-from api.control_plane.recipe import RecipeYamlHelper
+from api.control_plane.recipe import RecipelHelper
 from api.handlers.handler_exceptions import ControlPlaneError
 from api.sdk.k8s_client import KubernetesDao
 from utils import Cmd
@@ -41,7 +41,7 @@ class RecipeInferencingServiceHandler(object):
         # if present, we have nothing to do here.
 
         if deployment_name is not None:
-            cmd.add_log(f'Deployment / {deployment_name} / exists, continuing')
+            cmd.add_log(f'Deployment / {deployment_name} / exists / skipping')
             return
 
         # generate the manifest
@@ -53,15 +53,16 @@ class RecipeInferencingServiceHandler(object):
         namespace = recipe.get("k8s_namespace")
         namespace = namespace if namespace else 'default'
 
-        variables = RecipeYamlHelper.assemble_variables(cmd=cmd)
-        yaml_manifest = RecipeYamlHelper.generate_yaml(cmd=cmd, template_name=template_name, variables=variables)
+        variables = RecipelHelper.assemble_variables(cmd=cmd)
+        yaml_manifest = RecipelHelper.generate_yaml(cmd=cmd, template_name=template_name, variables=variables)
 
         logger.debug(yaml_manifest)
 
         # TODO: save every yaml manifest to persistent storage (object storage or the database).
         # FIXME: currently saving in a non-durable place for development.
 
-        archive_filename =  f'recipe.journal.{cmd.get_key()}.yaml'
+        recipe_canonical_name =  RecipelHelper.get_recipe_canonical_name(variables)
+        archive_filename =  f'recipe.{recipe_canonical_name}.{cmd.get_key()}.yaml'
         YamlUtil.save_generated_yaml(archive_filename, yaml_manifest)
 
         yaml_objects = YamlUtil.load_all_yaml(yaml_manifest)
@@ -148,7 +149,7 @@ class RecipeFinetuningJobHandler(object):
         if deployment_name is not None:
             return
 
-        yaml_manifest = RecipeYamlHelper.generate_finetuning_job_yaml(cmd=cmd)
+        yaml_manifest = RecipelHelper.generate_finetuning_job_yaml(cmd=cmd)
         logger.debug(yaml_manifest)
 
         # TODO: save every yaml manifest to object storage or the database for sanity / compliance / debugging
@@ -245,7 +246,7 @@ class RecipeFinetuningCleanupJobHandler(object):
         if deployment_name is not None:
             return
 
-        yaml_manifest = RecipeYamlHelper.generate_finetuning_cleanup_job_yaml(cmd=cmd)
+        yaml_manifest = RecipelHelper.generate_finetuning_cleanup_job_yaml(cmd=cmd)
         logger.debug(yaml_manifest)
 
         # TODO: save every yaml manifest to object storage or the database for sanity / compliance / debugging

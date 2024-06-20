@@ -4,7 +4,7 @@ from unittest import skip
 from django.test import TestCase
 
 from api.control_plane.manager import ControlPlaneManager
-from api.control_plane.recipe import RecipeYamlHelper
+from api.control_plane.recipe import RecipelHelper
 from api.handlers.recipe_handlers import RecipeFinetuningJobHandler, RecipeInferencingServiceHandler, \
     RecipeDecommissionHandler
 from journal.models import Journal
@@ -123,7 +123,7 @@ class RecipeYamlHelperTests(TestCase):
 
         cmd = Cmd()
         cmd.add_data('recipe', recipe_properties)
-        yaml = RecipeYamlHelper.generate_inferencing_service_yaml(cmd=cmd)
+        yaml = RecipelHelper.generate_inferencing_service_yaml(cmd=cmd)
         logger.info(yaml)
 
 
@@ -135,7 +135,7 @@ class RecipeYamlHelperTests(TestCase):
 
         cmd = Cmd()
         cmd.add_data('recipe', recipe_properties)
-        yaml = RecipeYamlHelper.generate_output_volume_pvc_yaml(cmd=cmd)
+        yaml = RecipelHelper.generate_output_volume_pvc_yaml(cmd=cmd)
         logger.info(yaml)
 
 
@@ -147,7 +147,7 @@ class RecipeYamlHelperTests(TestCase):
 
         cmd = Cmd()
         cmd.add_data('recipe', recipe_properties)
-        yaml = RecipeYamlHelper.generate_finetuning_job_yaml(cmd=cmd)
+        yaml = RecipelHelper.generate_finetuning_job_yaml(cmd=cmd)
         logger.info(yaml)
 
 
@@ -159,6 +159,6 @@ class RecipeYamlHelperTests(TestCase):
 
         cmd = Cmd()
         cmd.add_data('recipe', recipe_properties)
-        yaml = RecipeYamlHelper.generate_finetuning_cleanup_job_yaml(cmd=cmd)
+        yaml = RecipelHelper.generate_finetuning_cleanup_job_yaml(cmd=cmd)
         logger.info(yaml)
 

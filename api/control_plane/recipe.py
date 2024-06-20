@@ -12,7 +12,7 @@ logger = logging.getLogger("app")
 # ------------------------------------------------
 
 
-class RecipeYamlHelper(object):
+class RecipelHelper(object):
 
     @classmethod
     def assemble_variables(cls, cmd: Cmd):
@@ -33,6 +33,12 @@ class RecipeYamlHelper(object):
         variables['init_container_command_args'] = 'oci os ns get-metadata'
 
         return variables
+
+    @classmethod
+    def get_recipe_canonical_name(cls, variables: dict):
+        recipe_name = variables.get('recipe_name')
+        return cls.get_canonical_name(recipe_name)
+
 
     @classmethod
     def get_canonical_name(cls, name):
