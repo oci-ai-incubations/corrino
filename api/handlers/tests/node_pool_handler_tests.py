@@ -15,8 +15,8 @@ from utils.utils_json import JsonUtil
 logger = logging.getLogger("test")
 
 
-# @skip('skip / NodePoolHandlerTests')
-class NodePoolHandlerTests(TestCase):
+# @skip('skip / NodePoolHandlerLifecycleTests')
+class NodePoolHandlerLifecycleTests(TestCase):
 
     #  TODO - change to flat variables format
 
@@ -83,6 +83,9 @@ class NodePoolHandlerTests(TestCase):
 
         return False
 
+
+# @skip('skip / NodePoolHandlerSelectionTests')
+class NodePoolHandlerSelectionTests(TestCase):
 
     # @skip('skip / test_compatible_image_selection')
     def test_domain_selection(self):
