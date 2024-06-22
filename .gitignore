@@ -141,3 +141,5 @@ staticfiles/
 
 # data files
 data/
+
+generated*.yaml
