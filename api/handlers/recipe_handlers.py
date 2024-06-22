@@ -355,18 +355,18 @@ class RecipeDecommissionHandler(object):
             return False
 
         deployment, error = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
-        logger.debug(deployment)
-        logger.debug(error)
 
         if error:
+            logger.debug(error)
             if error.reason == 'Not found':
-                return True
+                return False
             else:
-                raise ControlPlaneError(f'unable to check deployment status')
+                raise ControlPlaneError(f'unable to check deployment status / confirm availability')
 
+        logger.debug(deployment)
         status = deployment.status.conditions[0].type
 
-        cmd.add_log(f'Deployment / status check / {deployment_name} / {status}')
+        cmd.add_log(f'Deployment / status / {deployment_name} / {status}')
         return 'Available' == status
 
 
