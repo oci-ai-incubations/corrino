@@ -1,4 +1,4 @@
-from api.control_plane.recipe import RecipelHelper
+from api.control_plane.recipe import RecipeUtil
 from api.handlers.handler_exceptions import ControlPlaneError
 from api.sdk.k8s_client import KubernetesDao
 from utils import Cmd
@@ -10,7 +10,7 @@ logger = logging.getLogger("app")
 # ------------------------------------------------
 
 
-class RecipeInferencingServiceHandler(object):
+class RecipeDeploymentHandler(object):
     """
     """
 
@@ -53,17 +53,21 @@ class RecipeInferencingServiceHandler(object):
         namespace = recipe.get("k8s_namespace")
         namespace = namespace if namespace else 'default'
 
-        variables = RecipelHelper.assemble_variables(cmd=cmd)
-        yaml_manifest = RecipelHelper.generate_yaml(cmd=cmd, template_name=template_name, variables=variables)
+        variables = RecipeUtil.assemble_variables(cmd=cmd)
+        yaml_manifest = RecipeUtil.generate_yaml(cmd=cmd, template_name=template_name, variables=variables)
 
         logger.debug(yaml_manifest)
 
         # TODO: save every yaml manifest to persistent storage (object storage or the database).
         # FIXME: currently saving in a non-durable place for development.
 
-        recipe_canonical_name =  RecipelHelper.get_recipe_canonical_name(variables)
+        recipe_canonical_name =  RecipeUtil.get_recipe_canonical_name(variables)
         archive_filename =  f'recipe.{recipe_canonical_name}.{cmd.get_key()}.yaml'
         YamlUtil.save_generated_yaml(archive_filename, yaml_manifest)
+
+        if cmd.get_data('control_plane_dry_run'):
+            cmd.add_log('control_plane_dry_run / skipping k8s apply')
+            return True
 
         yaml_objects = YamlUtil.load_all_yaml(yaml_manifest)
         result_list, error_list = KubernetesDao.create_from_yaml_objects(yaml_objects=yaml_objects)
@@ -102,6 +106,10 @@ class RecipeInferencingServiceHandler(object):
         if deployment_name is None:
             return False
 
+        if cmd.get_data('control_plane_dry_run'):
+            cmd.add_log('control_plane_dry_run / skipping k8s get_deployment_status check')
+            return True
+
         k8s_deployment, error = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
         latest_status = k8s_deployment.status.conditions[0].status
         latest_type = k8s_deployment.status.conditions[0].type
@@ -114,163 +122,168 @@ class RecipeInferencingServiceHandler(object):
 # ------------------------------------------------
 
 
-class RecipeFinetuningJobHandler(object):
-    """
-    """
+class RecipeFinetuningJobHandler(RecipeDeploymentHandler):
+    pass
 
-    @classmethod
-    def handle_step(cls, cmd: Cmd):
-        cmd.add_log(f'{cls.__name__} /')
-
-        """
-       CP entry point.
-        """
-
-        try:
-            cls.deploy_job_if_needed(cmd)
-            return cls.is_job_completed(cmd)
-
-        except Exception as ex:
-            cmd.log_error(str(ex))
-            raise ex
-
-
-    @classmethod
-    def deploy_job_if_needed(cls, cmd: Cmd):
-        """
-        """
-
-        deployment_name = cmd.get_data('recipe_job_deployment_name')
-        namespace = cmd.get_data('recipe_namespace')
-
-        # if a deployment name exists, that signifies a prior deployment.
-        # if present, nothing to do here.
-
-        if deployment_name is not None:
-            return
-
-        yaml_manifest = RecipelHelper.generate_finetuning_job_yaml(cmd=cmd)
-        logger.debug(yaml_manifest)
-
-        # TODO: save every yaml manifest to object storage or the database for sanity / compliance / debugging
-
-        response = KubernetesDao.create_from_yaml_objects(yaml_objects=[yaml_manifest])
-        deployment_name = response.deployment_name
-
-        cmd.add_data('recipe_job_deployment_name', deployment_name)
-        cmd.add_data('recipe_namespace', namespace)
-
-
-    @classmethod
-    def is_job_running(cls, cmd: Cmd):
-        deployment_name = cmd.get_data('recipe_job_deployment_name')
-        namespace = cmd.get_data('recipe_namespace')
-
-        if deployment_name is None:
-            return False
-
-        k8s_deployment_status = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
-        return k8s_deployment_status.status == 'running'
-
-
-    @classmethod
-    def is_job_completed(cls, cmd: Cmd):
-        deployment_name = cmd.get_data('recipe_job_deployment_name')
-        namespace = cmd.get_data('recipe_namespace')
-
-        if deployment_name is None:
-            return False
-
-        k8s_deployment_status = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
-        return k8s_deployment_status.status == 'completed'
-
+    #
+    # """
+    # """
+    #
+    # @classmethod
+    # def handle_step(cls, cmd: Cmd):
+    #     cmd.add_log(f'{cls.__name__} /')
+    #
+    #     """
+    #    CP entry point.
+    #     """
+    #
+    #     try:
+    #         cls.deploy_job_if_needed(cmd)
+    #         return cls.is_job_completed(cmd)
+    #
+    #     except Exception as ex:
+    #         cmd.log_error(str(ex))
+    #         raise ex
+    #
+    #
+    # @classmethod
+    # def deploy_job_if_needed(cls, cmd: Cmd):
+    #     """
+    #     """
+    #
+    #     deployment_name = cmd.get_data('recipe_job_deployment_name')
+    #     namespace = cmd.get_data('recipe_namespace')
+    #
+    #     # if a deployment name exists, that signifies a prior deployment.
+    #     # if present, nothing to do here.
+    #
+    #     if deployment_name is not None:
+    #         return
+    #
+    #     yaml_manifest = RecipeUtil.generate_finetuning_job_yaml(cmd=cmd)
+    #     logger.debug(yaml_manifest)
+    #
+    #     # TODO: save every yaml manifest to object storage or the database for sanity / compliance / debugging
+    #
+    #     response = KubernetesDao.create_from_yaml_objects(yaml_objects=[yaml_manifest])
+    #     deployment_name = response.deployment_name
+    #
+    #     cmd.add_data('recipe_job_deployment_name', deployment_name)
+    #     cmd.add_data('recipe_namespace', namespace)
+    #
+    #
+    # @classmethod
+    # def is_job_running(cls, cmd: Cmd):
+    #     deployment_name = cmd.get_data('recipe_job_deployment_name')
+    #     namespace = cmd.get_data('recipe_namespace')
+    #
+    #     if deployment_name is None:
+    #         return False
+    #
+    #     k8s_deployment_status = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
+    #     return k8s_deployment_status.status == 'running'
+    #
+    #
+    # @classmethod
+    # def is_job_completed(cls, cmd: Cmd):
+    #     deployment_name = cmd.get_data('recipe_job_deployment_name')
+    #     namespace = cmd.get_data('recipe_namespace')
+    #
+    #     if deployment_name is None:
+    #         return False
+    #
+    #     k8s_deployment_status = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
+    #     return k8s_deployment_status.status == 'completed'
+    #
 
 # ------------------------------------------------
 # ------------------------------------------------
 
 
-class RecipeFinetuningCleanupJobHandler(object):
-    """
-    """
+class RecipeFinetuningCleanupJobHandler(RecipeDeploymentHandler):
+    pass
 
-    @classmethod
-    def handle_step(cls, cmd: Cmd):
-        """
-       CP entry point.
-        """
-
-        cmd.add_log(f'{cls.__name__} /')
-
-        try:
-            if RecipeFinetuningJobHandler.is_job_running(cmd):
-                return
-
-            cls.deploy_cleanup_job_if_needed(cmd)
-            return cls.is_cleanup_job_deployment_completed(cmd)
-
-
-        except Exception as ex:
-            cmd.log_error(str(ex))
-            raise ex
-
-
-    @classmethod
-    def is_cleanup_job_running(cls, cmd: Cmd):
-        """
-        """
-
-        deployment_name = cmd.get_data('cleanup_job_deployment_name')
-        namespace = cmd.get_data('recipe_namespace')
-
-        if deployment_name is None:
-            return False
-
-        k8s_deployment_status = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
-        return k8s_deployment_status.status == 'running'
-
-
-    @classmethod
-    def deploy_cleanup_job_if_needed(cls, cmd: Cmd):
-        """
-        """
-
-        # if the primary job has completed, there may be an output PVC we need to capture to object storage.
-        # if so, deploy the output capture job, and wait for it
-
-        deployment_name = cmd.get_data('cleanup_job_deployment_name')
-        namespace = cmd.get_data('recipe_namespace')
-
-        # if a deployment name exists, that signifies a prior deployment.
-        # if present, nothing to do here.
-
-        if deployment_name is not None:
-            return
-
-        yaml_manifest = RecipelHelper.generate_finetuning_cleanup_job_yaml(cmd=cmd)
-        logger.debug(yaml_manifest)
-
-        # TODO: save every yaml manifest to object storage or the database for sanity / compliance / debugging
-
-        response = KubernetesDao.create_from_yaml_objects(yaml_objects=[yaml_manifest])
-        deployment_name = response.deployment_name
-
-        cmd.add_data('cleanup_job_deployment_name', deployment_name)
-        cmd.add_data('recipe_namespace', namespace)
-
-
-    @classmethod
-    def is_cleanup_job_deployment_completed(cls, cmd: Cmd):
-        """
-        """
-
-        deployment_name = cmd.get_data('cleanup_job_deployment_name')
-        namespace = cmd.get_data('recipe_namespace')
-
-        if deployment_name is None:
-            return False
-
-        k8s_deployment_status = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
-        return k8s_deployment_status.status == 'completed'
+    # """
+    # """
+    #
+    # @classmethod
+    # def handle_step(cls, cmd: Cmd):
+    #     """
+    #    CP entry point.
+    #     """
+    #
+    #     cmd.add_log(f'{cls.__name__} /')
+    #
+    #     try:
+    #         if RecipeFinetuningJobHandler.is_job_running(cmd):
+    #             return
+    #
+    #         cls.deploy_cleanup_job_if_needed(cmd)
+    #         return cls.is_cleanup_job_deployment_completed(cmd)
+    #
+    #
+    #     except Exception as ex:
+    #         cmd.log_error(str(ex))
+    #         raise ex
+    #
+    #
+    # @classmethod
+    # def is_cleanup_job_running(cls, cmd: Cmd):
+    #     """
+    #     """
+    #
+    #     deployment_name = cmd.get_data('cleanup_job_deployment_name')
+    #     namespace = cmd.get_data('recipe_namespace')
+    #
+    #     if deployment_name is None:
+    #         return False
+    #
+    #     k8s_deployment_status = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
+    #     return k8s_deployment_status.status == 'running'
+    #
+    #
+    # @classmethod
+    # def deploy_cleanup_job_if_needed(cls, cmd: Cmd):
+    #     """
+    #     """
+    #
+    #     # if the primary job has completed, there may be an output PVC we need to capture to object storage.
+    #     # if so, deploy the output capture job, and wait for it
+    #
+    #     deployment_name = cmd.get_data('cleanup_job_deployment_name')
+    #     namespace = cmd.get_data('recipe_namespace')
+    #
+    #     # if a deployment name exists, that signifies a prior deployment.
+    #     # if present, nothing to do here.
+    #
+    #     if deployment_name is not None:
+    #         return
+    #
+    #     yaml_manifest = RecipeUtil.generate_finetuning_cleanup_job_yaml(cmd=cmd)
+    #     logger.debug(yaml_manifest)
+    #
+    #     # TODO: save every yaml manifest to object storage or the database for sanity / compliance / debugging
+    #
+    #     response = KubernetesDao.create_from_yaml_objects(yaml_objects=[yaml_manifest])
+    #     deployment_name = response.deployment_name
+    #
+    #     cmd.add_data('cleanup_job_deployment_name', deployment_name)
+    #     cmd.add_data('recipe_namespace', namespace)
+    #
+    #
+    # @classmethod
+    # def is_cleanup_job_deployment_completed(cls, cmd: Cmd):
+    #     """
+    #     """
+    #
+    #     deployment_name = cmd.get_data('cleanup_job_deployment_name')
+    #     namespace = cmd.get_data('recipe_namespace')
+    #
+    #     if deployment_name is None:
+    #         return False
+    #
+    #     k8s_deployment_status = KubernetesDao.get_deployment_status(name=deployment_name, namespace=namespace)
+    #     return k8s_deployment_status.status == 'completed'
 
 
 # ------------------------------------------------
