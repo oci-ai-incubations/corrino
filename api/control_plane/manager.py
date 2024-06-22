@@ -1,10 +1,10 @@
-from api.control_plane.recipe import RecipelHelper
+from api.control_plane.recipe import RecipeUtil
 from api.handlers.addon_handlers import AddonHandler, AddonDecommissionHandler
 from api.handlers.handler_exceptions import ControlPlaneError, LeaseBusyError, LeaseCollisionError
 from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
 from api.handlers.load_balancing_handlers import LoadBalancingHandler, LoadBalancingDecommissionHandler
 from api.handlers.node_pool_handlers import NodePoolHandler, NodePoolDecommissionHandler
-from api.handlers.recipe_handlers import RecipeInferencingServiceHandler, RecipeFinetuningJobHandler, RecipeFinetuningCleanupJobHandler, \
+from api.handlers.recipe_handlers import RecipeDeploymentHandler, RecipeFinetuningJobHandler, RecipeFinetuningCleanupJobHandler, \
     RecipeDecommissionHandler
 from api.handlers.storage_handlers import OutputStorageHandler, OutputStorageDecommissionHandler
 from journal.models import Journal
@@ -23,7 +23,7 @@ handlers = {
     "provision_node_resources": NodePoolHandler,
     "provision_output_storage": OutputStorageHandler,
     "deploy_addons": AddonHandler,
-    "deploy_recipe_service": RecipeInferencingServiceHandler,
+    "deploy_recipe_service": RecipeDeploymentHandler,
     "deploy_public_access": PublicAccessHandler,
     "deploy_load_balancing": LoadBalancingHandler,
     "deploy_recipe_job": RecipeFinetuningJobHandler,
@@ -81,7 +81,7 @@ class ControlPlaneManager(object):
     def create_recipe(cls, recipe_string:str):
 
         recipe = JsonUtil.loads(recipe_string)
-        canonical_name = RecipelHelper.get_recipe_canonical_name(recipe)
+        canonical_name = RecipeUtil.get_recipe_canonical_name(recipe)
         uuid = cls.get_recipe_md5_hash(canonical_name)
 
         command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
@@ -370,6 +370,7 @@ class ControlPlaneLeaseManager(object):
         This should rarely (hopefully never) take place
         """
         # TODO implement me (only required if we run more than one kubernetes pod replica)
+        # TODO in that case, the lease logic has to be implemented via database mutex pattern.
         pass
 
 

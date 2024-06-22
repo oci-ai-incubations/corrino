@@ -12,7 +12,7 @@ logger = logging.getLogger("app")
 # ------------------------------------------------
 
 
-class RecipelHelper(object):
+class RecipeUtil(object):
 
     @classmethod
     def assemble_variables(cls, cmd: Cmd):
@@ -26,11 +26,9 @@ class RecipelHelper(object):
 
         variables['canonical_recipe_name'] = canonical_name
         variables['cleanup_job_name'] = f'{canonical_name}-cleanup'
-
         variables['input_volume_name'] = f'{canonical_name}-input-volume'
         variables['output_volume_name'] = f'{canonical_name}-output-volume'
         variables['init_container_name'] = f'{canonical_name}-init'
-        variables['init_container_command_args'] = 'oci os ns get-metadata'
 
         return variables
 

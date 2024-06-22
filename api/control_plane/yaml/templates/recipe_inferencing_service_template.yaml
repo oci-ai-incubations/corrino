@@ -29,24 +29,25 @@ spec:
       containers:
       - name: {{ canonical_recipe_name }}
         image: {{ recipe_image_uri }}
+        imagePullPolicy: Always
 
         {% if recipe_container_command %}
-        command:
-        - {{ recipe_container_command|safe }}
+        command: {{ recipe_container_command|safe }}
         {% endif %}
 
         {% if recipe_container_command_args %}
-        args:
-        - "{{ recipe_container_command_args }}"
+        args: {{ recipe_container_command_args|safe }}
         {% endif %}
 
         ports:
         - containerPort: {{ recipe_container_port }}
 
         volumeMounts:
+
           - name: {{ input_volume_name }}
             mountPath: {{ input_volume_mount }}
-            {% if output_volume_mount %}
+
+            {% if output_volume_enabled %}
           - name: {{ output_volume_name }}
             mountPath: {{ output_volume_mount }}
             {% endif %}
@@ -80,12 +81,11 @@ spec:
 
       initContainers:
       - name: {{ init_container_name }}
-
         image: {{ init_container_image_uri }}
         imagePullPolicy: Always
 
-        command: {{ init_container_command }}
-        args: {{ init_container_args }}
+        command: {{ init_container_command|safe }}
+        args: {{ init_container_args|safe }}
 
         env:
           - name: OCI_CLI_AUTH
@@ -93,7 +93,7 @@ spec:
 
         volumeMounts:
           - name: {{ input_volume_name }}
-            mountPath: /oracle{{ input_volume_mount }}
+            mountPath: /oracle{{ input_volume_mount|safe }}
 
       volumes:
         - name: {{ input_volume_name }}
@@ -102,7 +102,7 @@ spec:
             volumeClaimTemplate:
               metadata:
                 labels:
-                  type: {{ input_volume_name }}
+                  type: {{ init_container_name }}
               spec:
                 accessModes: [ "ReadWriteOncePod" ]
                 storageClassName: "oci-bv"
@@ -110,19 +110,24 @@ spec:
                   requests:
                     storage: {{ input_volume_size }}
 
+        {% if output_volume_enabled %}
         - name: {{ output_volume_name }}
-
           persistentVolumeClaim:
             claimName: {{ output_volume_name }}
+        {% endif %}
 
       nodeSelector:
+        {% if recipe_node_selector_enabled %}
         recipe: {{ canonical_recipe_name }}
+        {% endif %}
         {% if recipe_node_architecture %}
         kubernetes.io/arch: {{ recipe_node_architecture }}
         {% endif %}
 
       imagePullSecrets:
         - name: ocirsecret
+
+{% if output_volume_enabled %}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -135,4 +140,4 @@ spec:
   resources:
     requests:
       storage: {{ output_volume_size }}
-
+{% endif %}
