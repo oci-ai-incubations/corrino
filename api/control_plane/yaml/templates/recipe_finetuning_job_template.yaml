@@ -23,7 +23,7 @@ spec:
 
         {% if recipe_container_command_args %}
         args:
-        - "{{ recipe_container_command_args }}"
+        - "{{ recipe_container_command_args|safe }}"
         {% endif %}
 
         ports:

@@ -23,7 +23,7 @@ spec:
 
         {% if cleanup_job_container_command_args %}
         args:
-        - "{{ cleanup_job_container_command_args }}"
+        - "{{ cleanup_job_container_command_args|safe }}"
         {% endif %}
 
         volumeMounts:
