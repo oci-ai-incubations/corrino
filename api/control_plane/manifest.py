@@ -138,28 +138,6 @@ class CorrinoCmd(Cmd):
         return self.dry_run
 
 
-# class K8sManifestHandler(object):
-#     """
-#     """
-#
-#     @classmethod
-#     def handle_step(cls, cmd: CorrinoCmd):
-#         cmd.add_log(f'{cls.__name__}')
-#
-#         """
-#         CP entry point.
-#         """
-#
-#         try:
-#             K8sManifestInterface.deploy_if_needed(cmd=cmd)
-#             return K8sManifestInterface.is_ready(cmd=cmd)
-#
-#         except Exception as ex:
-#             cmd.log_error(str(ex))
-#             raise ex
-#
-
-
 
 class K8sManifestInterface(object):
     """
@@ -332,34 +310,5 @@ class K8sManifestInterface(object):
         cmd.set_manifest_deployed(False)
         cmd.log_success(f'{manifest_type} / {manifest_reference} / decommissioned')
         return True
-
-
-
-    # @classmethod
-    # def is_deployment_available(cls, cmd: CorrinoCmd):
-    #
-    #     # if not deployed, report not available.
-    #
-    #     if cmd.is_manifest_deployed() is False:
-    #         return False
-    #
-    #     manifest_type = cmd.get_manifest_type()
-    #     manifest_name = cmd.get_manifest_name()
-    #     manifest_namespace = cmd.get_namespace()
-    #
-    #     deployment, error = KubernetesDao.get_deployment_status(name=manifest_name, namespace=manifest_namespace)
-    #
-    #     if error:
-    #         logger.debug(error)
-    #         if error.reason == 'Not found':
-    #             return False
-    #         else:
-    #             raise ControlPlaneError(f'unable to check deployment status / confirm availability')
-    #
-    #     logger.debug(deployment)
-    #     status = deployment.status.conditions[0].type
-    #
-    #     cmd.add_log(f'{manifest_type} / {manifest_name} / status / {status}')
-    #     return 'Available' == status
 
 

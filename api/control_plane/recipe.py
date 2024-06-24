@@ -62,27 +62,3 @@ class RecipeUtil(object):
     def generate_yaml(cls, cmd: Cmd, template_name, variables):
         return cls.render_yaml(cmd=cmd, variables=variables, template_name=template_name)
 
-
-    @classmethod
-    def generate_inferencing_service_yaml(cls, cmd: Cmd):
-        variables = cls.assemble_variables(cmd=cmd)
-        return cls.render_yaml(cmd=cmd, variables=variables, template_name='recipe_inferencing_service_template.yaml')
-
-
-    @classmethod
-    def generate_finetuning_job_yaml(cls, cmd: Cmd):
-        variables = cls.assemble_variables(cmd=cmd)
-        return cls.render_yaml(cmd=cmd, variables=variables, template_name='recipe_finetuning_job_template.yaml')
-
-
-    @classmethod
-    def generate_finetuning_cleanup_job_yaml(cls, cmd: Cmd):
-        variables = cls.assemble_variables(cmd=cmd)
-        return cls.render_yaml(cmd=cmd, variables=variables, template_name='recipe_cleanup_job_template.yaml')
-
-
-    @classmethod
-    def generate_output_volume_pvc_yaml(cls, cmd: Cmd):
-        variables = cls.assemble_variables(cmd=cmd)
-        return cls.render_yaml(cmd=cmd, variables=variables, template_name='recipe_output_volume_pvc_template.yaml')
-

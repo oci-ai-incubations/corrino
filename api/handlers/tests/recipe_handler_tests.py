@@ -204,13 +204,12 @@ class RecipeHandlerServiceLifecycleTests(TestCase):
 
 
 
-
 # ------------------------------------------------------
 # ------------------------------------------------------
 
 
-# @skip('skip / RecipeHandlerJobLifecycleTests')
-class RecipeHandlerJobLifecycleTests(TestCase):
+# @skip('skip / FinetuningJobLifecycleTests')
+class FinetuningJobLifecycleTests(TestCase):
 
 
     # @skip('skip / RecipeYamlHelperTests')
@@ -218,6 +217,7 @@ class RecipeHandlerJobLifecycleTests(TestCase):
         """
         """
         logger.info(self._testMethodName)
+        logging.info(f'this is a long-running integration test -- expect a few minutes ')
 
         cmd = CorrinoCmd(context='inferencing')
 
@@ -264,54 +264,3 @@ class RecipeHandlerJobLifecycleTests(TestCase):
 # ------------------------------------------------------
 
 
-# @skip('skip / RecipeYamlHelperTests')
-# class RecipeYamlHelperTests(TestCase):
-#
-#
-#     # @skip('skip / test_generate_inferencing_yaml')
-#     def test_generate_inferencing_yaml(self):
-#         """
-#         """
-#         logger.info(self._testMethodName)
-#
-#         cmd = Cmd()
-#         cmd.add_data('recipe', echo_recipe_properties)
-#         yaml = RecipeUtil.generate_inferencing_service_yaml(cmd=cmd)
-#         logger.info(yaml)
-#
-#
-#     # @skip('skip / test_generate_output_pvc_yaml')
-#     def test_generate_output_pvc_yaml(self):
-#         """
-#         """
-#         logger.info(self._testMethodName)
-#
-#         cmd = Cmd()
-#         cmd.add_data('recipe', echo_recipe_properties)
-#         yaml = RecipeUtil.generate_output_volume_pvc_yaml(cmd=cmd)
-#         logger.info(yaml)
-#
-#
-#     # @skip('skip / test_generate_finetuning_yaml')
-#     def test_generate_finetuning_yaml(self):
-#         """
-#         """
-#         logger.info(self._testMethodName)
-#
-#         cmd = Cmd()
-#         cmd.add_data('recipe', echo_recipe_properties)
-#         yaml = RecipeUtil.generate_finetuning_job_yaml(cmd=cmd)
-#         logger.info(yaml)
-#
-#
-#     # @skip('skip / RecipeLifecycleTests')
-#     def test_generate_cleanup_job_yaml(self):
-#         """
-#         """
-#         logger.info(self._testMethodName)
-#
-#         cmd = Cmd()
-#         cmd.add_data('recipe', echo_recipe_properties)
-#         yaml = RecipeUtil.generate_finetuning_cleanup_job_yaml(cmd=cmd)
-#         logger.info(yaml)
-#
