@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ cleanup_job_name }}
+spec:
+  template:
+    spec:
+      containers:
+      - name: {{ cleanup_job_name }}
+        image: {{ cleanup_job_image_uri }}
+        imagePullPolicy: Always
+        command: ["/bin/sh","-c"]
+        args: ["ls -al {{ output_volume_mount }}; oci os object bulk-upload --bucket-name {{ output_volume_bucket }} --src-dir {{ output_volume_mount }}"]
+        env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+
+        volumeMounts:
+          - name: {{ output_volume_name }}
+            mountPath: {{ output_volume_mount }}
+
+      volumes:
+        - name: {{ output_volume_name }}
+          persistentVolumeClaim:
+            claimName: {{ output_volume_name }}
+
+      {% if cleanup_job_node_selector_arch %}
+      nodeSelector:
+        kubernetes.io/arch: {{ cleanup_job_node_selector_arch }}
+      {% endif %}
+
+      imagePullSecrets:
+        - name: ocirsecret
+
+      restartPolicy: Never
+  backoffLimit: 0
+

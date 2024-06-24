@@ -15,6 +15,7 @@ else:
 k8s_client = client.ApiClient()
 k8s_core_api = client.CoreV1Api(api_client=k8s_client)
 k8s_apps_api = client.AppsV1Api(api_client=k8s_client)
+k8s_batch_api = client.BatchV1Api(api_client=k8s_client)
 
 # --------------------------------
 # Get Methods
@@ -40,6 +41,12 @@ class KubernetesDao(object):
             logger.warning(e)
             error = e.api_exceptions
             return None, error
+
+    @classmethod
+    def get_job_status(cls, name, namespace):
+
+        result = k8s_batch_api.read_namespaced_job_status(name=name, namespace=namespace)
+        return result
 
 
     @classmethod
