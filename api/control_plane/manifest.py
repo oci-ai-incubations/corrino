@@ -99,7 +99,7 @@ class CorrinoCmd(Cmd):
 
 
     def get_manifest_audit_filename(self):
-        filename = f'{self.get_canonical_name()}.{self.get_context()}.{self.get_key()}.yaml'
+        filename = f'generated.{self.get_canonical_name()}.{self.get_context()}.yaml'
         return filename
 
 
