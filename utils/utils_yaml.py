@@ -3,6 +3,8 @@ import logging
 from django.conf import settings
 from yaml import load, dump, load_all, SafeLoader
 from yaml import Loader
+from django.template import Context, Template
+import os
 
 logger = logging.getLogger("app")
 
@@ -79,3 +81,22 @@ class YamlUtil(object):
 
         with open(filepath, "w") as file1:
             return file1.write(yaml_text)
+
+    @classmethod
+    def remove_whitespace_lines(cls, text):
+        return os.linesep.join([s for s in text.splitlines() if s.strip()])
+
+
+    @classmethod
+    def render_yaml_from_template(cls, template_name, variables):
+
+        text = YamlUtil.get_yaml_template_contents(template_name=template_name)
+        context = Context(variables)
+        template = Template(text)
+        text = template.render(context)
+        return cls.remove_whitespace_lines(text=text)
+
+    @classmethod
+    def generate_yaml(cls, template_name, variables):
+        return cls.render_yaml_from_template(variables=variables, template_name=template_name)
+

@@ -1,8 +1,6 @@
-from api.control_plane.recipe import RecipeUtil
 from api.handlers.handler_exceptions import ControlPlaneError
 from api.sdk.k8s_client import KubernetesDao
 from utils import Cmd
-from utils.utils_json import DictUtil
 from utils.utils_yaml import YamlUtil
 import logging
 logger = logging.getLogger("app")
@@ -264,11 +262,9 @@ class K8sManifestInterface(object):
         # generate the manifest
 
         template_name = cmd.get_template_name()
-        # variables = cmd.get_template_variables()
         recipe = cmd.get_recipe()
 
-        # yaml_manifest = RecipeUtil.generate_yaml(cmd=cmd, template_name=template_name, variables=variables)
-        yaml_manifest = RecipeUtil.render_yaml(cmd=cmd, template_name=template_name, variables=recipe)
+        yaml_manifest = YamlUtil.render_yaml_from_template(template_name=template_name, variables=recipe)
         logger.debug(yaml_manifest)
 
         YamlUtil.save_generated_yaml(cmd.get_manifest_audit_filename(), yaml_manifest)
