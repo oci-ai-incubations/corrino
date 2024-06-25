@@ -51,7 +51,6 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'api.apps.ApiConfig',
-    'journal.apps.JournalConfig',
     'utils.apps.UtilsConfig',
 ]
 

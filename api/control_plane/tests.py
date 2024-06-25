@@ -5,8 +5,9 @@ from unittest import skip
 from django.test import TestCase
 
 from api.control_plane.manager import ControlPlaneManager
+from api.models import Deployment
 from utils import Cmd, CmdUtil
-from journal.models import Journal
+# from journal.models import Journal
 from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("test")
@@ -104,15 +105,15 @@ class ControlPlaneLifecycleTests(TestCase):
         ControlPlaneManager.commission_recipe(uuid=uuid)
 
         logger.info(CmdUtil.to_json(command))
-        self.assertTrue(self.wait_for_journal_processing())
+        self.assertTrue(self.wait_for_deployment_processing())
 
         ControlPlaneManager.decommission_recipe(uuid=uuid)
 
         logger.info(CmdUtil.to_json(command))
-        self.assertTrue(self.wait_for_journal_processing())
+        self.assertTrue(self.wait_for_deployment_processing())
 
 
-    def wait_for_journal_processing(self, max_passes = 10):
+    def wait_for_deployment_processing(self, max_passes = 10):
         """
         process until no more active journal entries are found, or we hit max pass limit.
         """
@@ -123,14 +124,14 @@ class ControlPlaneLifecycleTests(TestCase):
         while passes < max_passes:
 
             passes += 1
-            entries = Journal.get_active_entries()
+            entries = Deployment.get_active_entries()
             if not entries:
                 return True
 
             for entry in entries:
                 command = entry.get_cmd()
                 ControlPlaneManager.process_active_journal(command=command)
-                logger.info(f' process_active_journal -----------------------------------------------')
+                logger.info(f' deployment -----------------------------------------------')
                 logger.info(f' kind / {command.get_kind()} / key {command.get_key()} / success / {command.is_success()}')
                 logger.info(CmdUtil.to_json(command))
 

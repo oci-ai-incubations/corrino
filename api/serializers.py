@@ -1,14 +1,14 @@
 
-from journal.models import Journal
+# from journal.models import Journal
 from django.contrib.auth.models import User, Group
 from rest_framework import serializers
 
 
-class JournalSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Journal
-        # fields = '__all__'
-        fields = ['url', 'id', 'created_at', 'state', 'command']
+# class JournalSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = Journal
+#         # fields = '__all__'
+#         fields = ['url', 'id', 'created_at', 'state', 'command']
 
 
 class UserSerializer(serializers.ModelSerializer):

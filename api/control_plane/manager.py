@@ -6,7 +6,7 @@ from api.handlers.node_pool_handlers import NodePoolHandler, NodePoolDecommissio
 from api.handlers.recipe_job_handlers import RecipeJobDeployHandler, RecipeJobWaitForCompletionHandler, \
     RecipeCleanupJobHandler, RecipeCleanupJobDecommissionHandler, RecipeJobDecommissionHandler
 from api.handlers.recipe_service_handlers import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
-from journal.models import Journal
+from api.models import Deployment
 from utils import Cmd
 from utils.utils_json import JsonUtil
 from django.conf import settings
@@ -86,14 +86,14 @@ class ControlPlaneManager(object):
     @classmethod
     def get_recipe(cls, uuid):
 
-        results = Journal.objects.get(uuid=uuid)
+        results = Deployment.objects.get(uuid=uuid)
         return results.get_cmd()
 
 
     @classmethod
     def commission_recipe(cls, uuid):
 
-        results = Journal.objects.get(uuid=uuid)
+        results = Deployment.objects.get(uuid=uuid)
         command = cls.update_command_directive(command=results.get_cmd(), directive='commission')
         return command
 
@@ -101,7 +101,7 @@ class ControlPlaneManager(object):
     @classmethod
     def decommission_recipe(cls, uuid):
 
-        results = Journal.objects.get(uuid=uuid)
+        results = Deployment.objects.get(uuid=uuid)
         command = cls.update_command_directive(command=results.get_cmd(), directive='decommission')
         return command
 
@@ -134,7 +134,7 @@ class ControlPlaneManager(object):
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
 
-        Journal.create_entry(cmd=command, uuid=uuid)
+        Deployment.create_entry(cmd=command, uuid=uuid)
         return command
 
     @classmethod
@@ -150,7 +150,7 @@ class ControlPlaneManager(object):
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
 
-        Journal.create_entry(cmd=command, uuid=uuid)
+        Deployment.create_entry(cmd=command, uuid=uuid)
         return command
 
     @classmethod
@@ -177,7 +177,7 @@ class ControlPlaneManager(object):
         try:
             ControlPlaneLeaseManager.acquire_lease(command)
             command.add_data('recipe_directive', directive)
-            Journal.update_cmd_active(cmd=command)
+            Deployment.update_cmd_active(cmd=command)
             return command
 
         finally:
@@ -190,38 +190,38 @@ class ControlPlaneManager(object):
 
 
     @classmethod
-    def process_active_journals(cls):
+    def process_active_deployments(cls):
         """
         This is the background processing entry point.
-        Selects all journals that are in 'active' state.
-        For each journal, process.
+        Selects all deployments that are in 'active' state.
+        For each deployment, process.
         """
 
-        # FIXME Journal model has different enumeration of states -- fix me
+        # FIXME Deployment model has different enumeration of states -- fix me
 
-        entries = Journal.get_active_entries()
+        entries = Deployment.get_active_entries()
         for entry in entries:
             command = entry.get_cmd()
 
             try:
-                cls.process_active_journal(command=command)
-                Journal.update_cmd_completed(cmd=command)
+                cls.process_active_deployment(command=command)
+                Deployment.update_cmd_completed(cmd=command)
 
             except Exception as e:
                 logger.exception(e)
                 command.log_error(e)
-                Journal.update_cmd_failed(command)
+                Deployment.update_cmd_failed(command)
 
     @classmethod
-    def process_active_journal(cls, command: Cmd):
+    def process_active_deployment(cls, command: Cmd):
         """
-        Acquire the journal.
+        Acquire the deployment.
         An error is returned to caller if lease acquisition fails.
         """
 
         try:
             ControlPlaneLeaseManager.acquire_lease(command)
-            cls.process_acquired_journal(command)
+            cls.process_acquired_deployment(command)
 
         # any exit from this routine should
         # assure that leases are discarded
@@ -230,17 +230,17 @@ class ControlPlaneManager(object):
             ControlPlaneLeaseManager.discard_lease(command)
 
     @classmethod
-    def process_acquired_journal(cls, command: Cmd):
+    def process_acquired_deployment(cls, command: Cmd):
         """
-        We have the journal lease and the Journal will be in active mode.
+        We have the deployment lease and the Deployment will be in active mode.
         Proceed down the steps list for directive.
         Every step (handler) has the change to evaluate current state.
         If a step returns True, it has completed its job, otherwise False means
         it needs time to finish.  Check again later!
         """
 
-        # TODO: we should only be processing ACTIVE journals here ... be sure that is the case.
-        # TODO: confirm that if Directive changes we reset the Journal state to ACTIVE.
+        # TODO: we should only be processing ACTIVE deployments here ... be sure that is the case.
+        # TODO: confirm that if Directive changes we reset the Deployment state to ACTIVE.
 
         try:
             steps = cls.get_directive_steps(command=command)
@@ -254,29 +254,29 @@ class ControlPlaneManager(object):
                 # the handler contract:
                 # return True if the step is completed and the control plane is free to move forward.from
                 # Otherwise a handler returning False means the step is still pending, in which case
-                # the CP suspends any further processing of this journal in this thread.
+                # the CP suspends any further processing of this deployment in this thread.
 
                 is_step_completed = handler.handle_step(cmd=command)
                 if is_step_completed is False:
                     return
 
-                # the journal contains the entire record for any given recipe.  It must be persisted
+                # the deployment contains the entire record for any given recipe.  It must be persisted
                 # after each handler call to be sure updates are durably persisted.
 
-                Journal.update_entry(command)
+                Deployment.update_entry(command)
                 ControlPlaneLeaseManager.reacquire_lease(command)
 
             # IFF all step handlers reported True, the command should be marked as completed
 
             command.log_success('CP / command completed')
-            Journal.update_cmd_completed(command)
+            Deployment.update_cmd_completed(command)
 
 
         # any exit from this routine should assure the
         # command changes have been persisted to the database.
 
         finally:
-            Journal.update_entry(command)
+            Deployment.update_entry(command)
 
 
 class ControlPlaneLeaseManager(object):
@@ -285,30 +285,30 @@ class ControlPlaneLeaseManager(object):
 
 
     """
-    only one process can actively process a journal at a time.
-    A lease is a journal table column with a random UUID generated by the worker thread.
+    only one process can actively process a deployment at a time.
+    A lease is a deployment table column with a random UUID generated by the worker thread.
     An expiration date is returned.
 
     If acquired:
         the worker thread can proceed with a pass at processing the command steps.
-        the worker thread updates the journal in DB with new data, logs etc.
-        the journal update has a side effect of renewing the lease.
+        the worker thread updates the deployment in DB with new data, logs etc.
+        the deployment update has a side effect of renewing the lease.
 
     Timeouts:
         if an API or other time-out occurs, the worker records
-        the state and relinquishes the journal (discards the lease).
+        the state and relinquishes the deployment (discards the lease).
         That allows another process thread to acquire and try again at a later point in time.
 
     Errors:
-        if an error is encountered, the worker records state as 'error' and relinquishes the journal (discards the lease).
+        if an error is encountered, the worker records state as 'error' and relinquishes the deployment (discards the lease).
         The user must examine the problem, fix it and then clear the deployment state back to 'active'.
-        In that case, the journal will be eligible to resume where it left off.
+        In that case, the deployment will be eligible to resume where it left off.
 
     After completing a pass:
-        the worker thread should explicitly discard the journal.
+        the worker thread should explicitly discard the deployment.
 
     Abandoned leases:
-        If a worker thread fails to release a journal, another thread can acquire the journal after the expiration
+        If a worker thread fails to release a deployment, another thread can acquire the deployment after the expiration
         time period has elapsed.
     """
 
@@ -361,7 +361,7 @@ class ControlPlaneLeaseManager(object):
     @classmethod
     def reclaim_lease_orphans(cls):
         """
-        Selects all journals that are in LEASED state but with an expired lease.
+        Selects all deployments that are in LEASED state but with an expired lease.
         This should rarely (hopefully never) take place
         """
         # TODO implement me (only required if we run more than one kubernetes pod replica)
@@ -388,7 +388,7 @@ class ControlPlaneBackgroundProcessor(object):
                 cls.passes += 1
                 time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
                 logger.info(f'background / passes / {cls.passes}')
-                ControlPlaneManager.process_active_journals()
+                ControlPlaneManager.process_active_deployments()
 
         except Exception as ex:
             logging.exception(ex)

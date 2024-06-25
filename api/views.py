@@ -3,8 +3,8 @@ import json
 from rest_framework import views, viewsets, renderers
 from rest_framework.response import Response
 
-from api.serializers import JournalSerializer, UserSerializer, GroupSerializer
-from journal.models import Journal
+from api.serializers import UserSerializer, GroupSerializer
+# from journal.models import Journal
 
 
 
@@ -48,31 +48,31 @@ from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import permissions
-
-
-class JournalViewSet(viewsets.ModelViewSet):
-
-    """
-    This viewset automatically provides `list`, `create`, `retrieve`,
-    `update` and `destroy` actions.
-
-    Additionally we also provide an extra `highlight` action.
-    """
-
-    queryset = Journal.objects.all()
-    serializer_class = JournalSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-    @action(detail=True, renderer_classes=[renderers.StaticHTMLRenderer])
-    def show_command_json(self, request, *args, **kwargs):
-        obj = self.get_object()
-        json_str = json.dumps(obj.command, indent=2)
-        return Response(json_str, content_type='application/json')
-
-    # def perform_create(self, serializer):
-    #     serializer.save(owner=self.request.user)
-
-
+#
+#
+# class JournalViewSet(viewsets.ModelViewSet):
+#
+#     """
+#     This viewset automatically provides `list`, `create`, `retrieve`,
+#     `update` and `destroy` actions.
+#
+#     Additionally we also provide an extra `highlight` action.
+#     """
+#
+#     queryset = Journal.objects.all()
+#     serializer_class = JournalSerializer
+#     permission_classes = [permissions.IsAuthenticated]
+#
+#     @action(detail=True, renderer_classes=[renderers.StaticHTMLRenderer])
+#     def show_command_json(self, request, *args, **kwargs):
+#         obj = self.get_object()
+#         json_str = json.dumps(obj.command, indent=2)
+#         return Response(json_str, content_type='application/json')
+#
+#     # def perform_create(self, serializer):
+#     #     serializer.save(owner=self.request.user)
+#
+#
 
 
 # TODO: if you use these, the submitted JSON most have a "command" top-level key.

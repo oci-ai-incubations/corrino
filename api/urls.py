@@ -1,6 +1,6 @@
 from django.urls import include, path
 from rest_framework import routers
-from api.views import JournalViewSet, UserViewSet, GroupViewSet
+from api.views import UserViewSet, GroupViewSet
 from api.drf.compartments import *
 from api.drf.kubernetes import *
 from api.drf.scaffold import *
@@ -20,7 +20,7 @@ router.register(r'addons', NotImplementedViewSet, basename='addons')
 router.register(r'deployments', NotImplementedViewSet, basename='deployments')
 router.register(r'recipes', NotImplementedViewSet, basename='recipes')
 router.register(r'activities', NotImplementedViewSet, basename='activities')
-router.register(r'journals', JournalViewSet)
+# router.register(r'journals', JournalViewSet)
 
 router.register(r'pods', K8sPodViewSet, basename='pods')
 
