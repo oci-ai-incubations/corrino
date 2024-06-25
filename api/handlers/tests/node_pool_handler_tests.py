@@ -1,16 +1,8 @@
-import logging
-import time
-from unittest import skip
-
 from django.test import TestCase
-
-from api.control_plane.manager import ControlPlaneManager
 from api.handlers.node_pool_handlers import NodePoolHandler
 from api.sdk.k8s_client import *
 from api.sdk.oci_dao import *
-from journal.models import Journal
-from utils import CmdUtil
-from utils.utils_json import JsonUtil
+
 
 logger = logging.getLogger("test")
 

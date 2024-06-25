@@ -2,12 +2,10 @@ import time
 from unittest import skip
 from django.test import TestCase
 from api.control_plane.manifest import CorrinoCmd
-from api.handlers.recipe_handlers import RecipeDeploymentHandler, RecipeDecommissionHandler
 from api.handlers.recipe_job_handlers import RecipeJobWaitForCompletionHandler, \
     RecipeCleanupJobHandler, RecipeJobDeployHandler, RecipeDeploymentDeletionHandler
 from api.handlers.recipe_service_handlers import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
-from utils import CmdUtil, Cmd
-from utils.utils_json import JsonUtil
+from utils import CmdUtil
 import logging
 
 logger = logging.getLogger("test")
