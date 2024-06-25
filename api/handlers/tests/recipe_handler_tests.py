@@ -4,7 +4,8 @@ from django.test import TestCase
 from api.control_plane.manifest import CorrinoCmd
 from api.handlers.recipe_handlers import RecipeDeploymentHandler, RecipeDecommissionHandler
 from api.handlers.recipe_job_handlers import RecipeJobWaitForCompletionHandler, \
-    RecipeCleanupJobHandler, RecipeJobDeployHandler
+    RecipeCleanupJobHandler, RecipeJobDeployHandler, RecipeDeploymentDeletionHandler
+from api.handlers.recipe_service_handlers import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
 from utils import CmdUtil, Cmd
 from utils.utils_json import JsonUtil
 import logging
@@ -14,41 +15,66 @@ logger = logging.getLogger("test")
 # ------------------------------------------------------
 # ------------------------------------------------------
 
+# echo_recipe_properties_OLD = {
+#
+#     "recipe_type": "inferencing",
+#     "recipe_name": "Test Recipe For Llama2B",
+#     "recipe_image_uri": 'hashicorp/http-echo',
+#     "recipe_replica_count": "1",
+#     "recipe_node_shape": "VM.Standard.A1.Flex",
+#     "recipe_node_architecture": "arm64",
+#
+#     "recipe_resources_enabled": True,
+#     "recipe_gpu_count": None,
+#     "recipe_cpu_count": "1",
+#     "recipe_ephemeral_storage_size": "10gi",
+#
+#     # "recipe_container_command": ["python","whatever.py"],
+#     "recipe_container_command_args": "-text=echo1",
+#     "recipe_container_port": "5678",
+#     "recipe_container_memory_size": "50Gi",
+#
+#     "input_volume_name": None,
+#     "input_volume_size": "100Gi",
+#     "input_volume_mount": "/input/models",
+#     "input_volume_bucket": "model_bucket_in",
+#     "input_volume_object": None,
+#
+#     "output_volume_name": None,
+#     "output_volume_size": "500Gi",
+#     "output_volume_mount": "/output/models",
+#     "output_volume_bucket": "model_bucket_out",
+#
+#     "init_container_name": None,
+#     "init_container_command_args": None,
+#
+#     "k8s_template_name": "echo_service_template.yaml"
+# }
+
 echo_recipe_properties = {
 
-    "recipe_type": "inferencing",
-    "recipe_name": "Test Recipe For Llama2B",
-    "recipe_image_uri": 'hashicorp/http-echo',
-    "recipe_replica_count": "1",
-    "recipe_node_shape": "VM.Standard.A1.Flex",
-    "recipe_node_architecture": "arm64",
-
-    "recipe_resources_enabled": True,
-    "recipe_gpu_count": None,
-    "recipe_cpu_count": "1",
-    "recipe_ephemeral_storage_size": "10gi",
-
-    # "recipe_container_command": ["python","whatever.py"],
-    "recipe_container_command_args": "-text=echo1",
+    "recipe_mode": "service",
+    "deployment_name": "Echo Recipe",
+    "recipe_image_uri": "hashicorp/http-echo",
+    "recipe_container_command_args": [
+        "-text=echo1"
+    ],
     "recipe_container_port": "5678",
-    "recipe_container_memory_size": "50Gi",
-
-    "input_volume_name": None,
-    "input_volume_size": "100Gi",
-    "input_volume_mount": "/input/models",
-    "input_volume_bucket": "model_bucket_in",
-    "input_volume_object": None,
-
-    "output_volume_name": None,
-    "output_volume_size": "500Gi",
-    "output_volume_mount": "/output/models",
-    "output_volume_bucket": "model_bucket_out",
-
-    "init_container_name": None,
-    "init_container_command_args": None,
-
-    "k8s_template_name": "echo_service_template.yaml"
+    "recipe_replica_count": 1,
+    "recipe_node_shape": "VM.Standard.A1.Flex",
+    "isFlexibleShape": True,
+    "recipe_flex_shape_ocpu_count": 1,
+    "recipe_flex_shape_memory_size_in_gbs": 100,
+    "input_block_volume_mount_location": "/input/models",
+    "input_object_storage_bucket_namespace": "nmobsa",
+    "input_object_storage_bucket": "corrino-input-bucket",
+    "input_block_volume_size_in_gbs": 50,
+    "output_block_volume_size_in_gbs": 50,
+    "output_block_volume_mount_location": "/output/models",
+    "output_object_storage_bucket_namespace": "nmobsa",
+    "output_volume_object_storage_bucket": "corrino-output-bucket",
 }
+
 
 # Ampere Inferencing Node Shape Requirements:
 # This worked on nmobsa
@@ -57,178 +83,224 @@ echo_recipe_properties = {
 # OCPU count: 64
 # Memory (GB): 360
 
-ampere_inferencing_recipe_properties = {
+ampere_service_recipe = {
 
-    "recipe_type": "inferencing",
-    "recipe_name": "Corrino Recipe Inference Ampere",
+    "recipe_mode": "service",
+    "deployment_name": "Inferencing Recipe",
     "recipe_image_uri": 'ghcr.io/amperecomputingai/llama.cpp:1.2.0',
-    "recipe_replica_count": "1",
-    "recipe_node_shape": "VM.Standard.A1.Flex",
-    "recipe_node_architecture": "arm64",
-
-    "recipe_resources_enabled": False,
-    "recipe_gpu_count": None,
-    "recipe_cpu_count": "32",
-    "recipe_ephemeral_storage_size": None,
-
-    "recipe_container_command": ["/bin/sh","-c"],
-    "recipe_container_command_args": ["pwd; ls -al; ./server -m /models/model.gguf -c 512 --host 0.0.0.0 --port 8084"],
-    # "recipe_container_command_args": ["pwd; ls -al; ./server -m /input/models/llama-2-7b-chat.Q4_K_M.gguf -c 512 --host 0.0.0.0 --port 8084"],
+    "recipe_container_command_args":  ["pwd; ls -al; ./server -m /input/models/llama-2-7b-chat.Q4_K_M.gguf -c 512 --host 0.0.0.0 --port 8084"],
     "recipe_container_port": "8084",
-    "recipe_container_memory_size": "310Gi",
-
-    # "input_volume_size": "500Gi",
-    "input_volume_size": "100Gi",
-    "input_volume_mount": "/models",
-    # "input_volume_mount": "/input/models",
-    "input_volume_bucket": "corrino-input-bucket",
-    "input_volume_object": None,
-
-    "output_volume_enabled": False,
-    # "output_volume_size": "500Gi",
-    # "output_volume_mount": "/output/models",
-    # "output_volume_bucket": "corrino-output-bucket",
-
-    "init_container_image_uri": "iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli",
-    "init_container_command": ["/bin/sh","-c"],
-    "init_container_args": ["oci os object get --bucket-name corrino-input-bucket --name llama-2-7b-chat.Q4_K_M.gguf --file /oracle/models/model.gguf"],
-    # "init_container_args": ["oci os object bulk-download --bucket-name corrino-input-bucket --dest-dir /oracle/input/models/"],
-    # "init_container_args": ["uname -a; pwd"],
-
-    "k8s_template_name": "recipe_inferencing_service_template.yaml",
+    "recipe_replica_count": 1,
+    "recipe_node_shape": "VM.Standard.A1.Flex",
+    "isFlexibleShape": True,
+    "recipe_flex_shape_ocpu_count": 1,
+    "recipe_flex_shape_memory_size_in_gbs": 100,
+    "input_block_volume_mount_location": "/input/models",
+    "input_object_storage_bucket_namespace": "nmobsa",
+    "input_object_storage_bucket": "corrino-input-bucket",
+    "input_block_volume_size_in_gbs": 50,
+    "output_block_volume_size_in_gbs": 50,
+    "output_block_volume_mount_location": "/output/models",
+    "output_object_storage_bucket_namespace": "nmobsa",
+    "output_volume_object_storage_bucket": "corrino-output-bucket",
+    "node_selector_arch": "arm64"
 }
 
-job_lifecycle_test_properties = {
 
-    "recipe_type": "inferencing",
-    "recipe_name": "Corrino Recipe Inference Ampere",
+# ampere_inferencing_recipe_properties = {
+#
+#     "recipe_type": "inferencing",
+#     "recipe_name": "Corrino Recipe Inference Ampere",
+#     "recipe_image_uri": 'ghcr.io/amperecomputingai/llama.cpp:1.2.0',
+#     "recipe_replica_count": "1",
+#     "recipe_node_shape": "VM.Standard.A1.Flex",
+#     "recipe_node_architecture": "arm64",
+#
+#     "recipe_resources_enabled": False,
+#     "recipe_gpu_count": None,
+#     "recipe_cpu_count": "32",
+#     "recipe_ephemeral_storage_size": None,
+#
+#     "recipe_container_command": ["/bin/sh","-c"],
+#     "recipe_container_command_args": ["pwd; ls -al; ./server -m /models/model.gguf -c 512 --host 0.0.0.0 --port 8084"],
+#     # "recipe_container_command_args": ["pwd; ls -al; ./server -m /input/models/llama-2-7b-chat.Q4_K_M.gguf -c 512 --host 0.0.0.0 --port 8084"],
+#     "recipe_container_port": "8084",
+#     "recipe_container_memory_size": "310Gi",
+#
+#     # "input_volume_size": "500Gi",
+#     "input_volume_size": "100Gi",
+#     "input_volume_mount": "/models",
+#     # "input_volume_mount": "/input/models",
+#     "input_volume_bucket": "corrino-input-bucket",
+#     "input_volume_object": None,
+#
+#     "output_volume_enabled": False,
+#     # "output_volume_size": "500Gi",
+#     # "output_volume_mount": "/output/models",
+#     # "output_volume_bucket": "corrino-output-bucket",
+#
+#     "init_container_image_uri": "iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli",
+#     "init_container_command": ["/bin/sh","-c"],
+#     "init_container_args": ["oci os object get --bucket-name corrino-input-bucket --name llama-2-7b-chat.Q4_K_M.gguf --file /oracle/models/model.gguf"],
+#     # "init_container_args": ["oci os object bulk-download --bucket-name corrino-input-bucket --dest-dir /oracle/input/models/"],
+#     # "init_container_args": ["uname -a; pwd"],
+#
+#     "k8s_template_name": "recipe_inferencing_service_template.yaml",
+# }
+
+# job_lifecycle_test_properties = {
+#
+#     "recipe_type": "inferencing",
+#     "recipe_name": "Corrino Recipe Inference Ampere",
+#     "recipe_image_uri": 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli',
+#     "recipe_replica_count": "1",
+#     "recipe_node_shape": "VM.Standard.A1.Flex",
+#     "recipe_node_architecture": "arm64",
+#
+#     "recipe_resources_enabled": False,
+#     "recipe_gpu_count": None,
+#     "recipe_cpu_count": "32",
+#     "recipe_ephemeral_storage_size": None,
+#
+#     "recipe_container_command": ["/bin/sh","-c"],
+#     "recipe_container_command_args": ["pwd; ls -al; oci os ns get-metadata; env > /output/models/env.out; sleep 10"],
+#     "recipe_container_port": "8084",
+#     "recipe_container_memory_size": "10Gi",
+#
+#     "input_volume_size": "50Gi",
+#     "input_volume_mount": "/input/models",
+#     "input_volume_bucket": "corrino-input-bucket",
+#     "input_volume_object": None,
+#
+#     "output_volume_enabled": True,
+#     "output_volume_size": "50Gi",
+#     "output_volume_mount": "/output/models",
+#     "output_volume_bucket": "corrino-output-bucket",
+#
+#     "init_container_image_uri": "iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli",
+#     "init_container_command": ["/bin/sh","-c"],
+#     "init_container_args": ["oci os object bulk-download --bucket-name corrino-input-bucket --dest-dir /oracle/input/models/"],
+# }
+
+cli_job_recipe = {
+
+    "recipe_mode": "job",
+    "deployment_name": "CLI Job",
     "recipe_image_uri": 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli',
-    "recipe_replica_count": "1",
-    "recipe_node_shape": "VM.Standard.A1.Flex",
-    "recipe_node_architecture": "arm64",
-
-    "recipe_resources_enabled": False,
-    "recipe_gpu_count": None,
-    "recipe_cpu_count": "32",
-    "recipe_ephemeral_storage_size": None,
-
     "recipe_container_command": ["/bin/sh","-c"],
     "recipe_container_command_args": ["pwd; ls -al; oci os ns get-metadata; env > /output/models/env.out; sleep 10"],
     "recipe_container_port": "8084",
-    "recipe_container_memory_size": "10Gi",
-
-    "input_volume_size": "50Gi",
-    "input_volume_mount": "/input/models",
-    "input_volume_bucket": "corrino-input-bucket",
-    "input_volume_object": None,
-
-    "output_volume_enabled": True,
-    "output_volume_size": "50Gi",
-    "output_volume_mount": "/output/models",
-    "output_volume_bucket": "corrino-output-bucket",
-
-    "init_container_image_uri": "iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli",
-    "init_container_command": ["/bin/sh","-c"],
-    "init_container_args": ["oci os object bulk-download --bucket-name corrino-input-bucket --dest-dir /oracle/input/models/"],
+    "recipe_replica_count": 1,
+    "recipe_node_shape": "VM.Standard.A1.Flex",
+    "isFlexibleShape": True,
+    "recipe_flex_shape_ocpu_count": 1,
+    "recipe_flex_shape_memory_size_in_gbs": 100,
+    "input_block_volume_mount_location": "/input/models",
+    "input_object_storage_bucket_namespace": "nmobsa",
+    "input_object_storage_bucket": "corrino-input-bucket",
+    "input_block_volume_size_in_gbs": 50,
+    "output_block_volume_size_in_gbs": 50,
+    "output_block_volume_mount_location": "/output/models",
+    "output_object_storage_bucket_namespace": "nmobsa",
+    "output_volume_object_storage_bucket": "corrino-output-bucket",
+    "node_selector_arch": "arm64"
 }
 
 
-@skip('skip / DumpRecipeTests')
-class DumpRecipeTests(TestCase):
+# # @skip('skip / DumpRecipeTests')
+# class DumpRecipeTests(TestCase):
+#
+#     def test_recipe_output(self):
+#         """
+#         """
+#         logger.info(self._testMethodName)
+#
+#         json_string = JsonUtil.dumps(echo_recipe_properties)
+#         logger.info(json_string)
+#
+#         json_string = JsonUtil.dumps(ampere_inferencing_recipe_properties)
+#         logger.info(json_string)
+#
 
-    def test_recipe_output(self):
+# ------------------------------------------------------
+# ------------------------------------------------------
+
+
+# @skip('skip / RecipeLifecycleTests')
+class RecipeLifecycleTests(TestCase):
+
+    @skip('skip / test_echo_service')
+    def test_echo_service(self):
         """
         """
         logger.info(self._testMethodName)
 
-        json_string = JsonUtil.dumps(echo_recipe_properties)
-        logger.info(json_string)
+        cmd = CorrinoCmd(context="primary")
+        cmd.set_canonical_name(self._testMethodName)
+        cmd.set_recipe(echo_recipe_properties)
+        cmd.set_manifest_type('deployment')
+        cmd.set_template_name('echo_service_template.yaml')
 
-        json_string = JsonUtil.dumps(ampere_inferencing_recipe_properties)
-        logger.info(json_string)
+        is_success = RecipeServiceDeployHandler.handle_step(cmd=cmd)
+
+        logger.info(CmdUtil.to_json(cmd))
+        self.assertTrue(is_success, 'handler returns True if successful')
+
+        logger.info('sleeping ...')
+        time.sleep(5)
+
+        is_success = RecipeServiceDecommissionHandler.handle_step(cmd=cmd)
+
+        logger.info(CmdUtil.to_json(cmd))
+        self.assertTrue(is_success, 'handler returns True if successful')
 
 
-# ------------------------------------------------------
-# ------------------------------------------------------
 
 
-@skip('skip / RecipeHandlerServiceLifecycleTests')
-class RecipeHandlerServiceLifecycleTests(TestCase):
-
-    @skip('skip / test_echo_service_lifecycle')
-    def test_echo_service_lifecycle(self):
+    @skip('skip / test_ampere_recipe_cycle')
+    def test_ampere_recipe_cycle(self):
         """
         """
         logger.info(self._testMethodName)
 
-        cmd = Cmd()
-        cmd.add_data('recipe', echo_recipe_properties)
+        cmd = CorrinoCmd(context="inferencing")
+        cmd.set_canonical_name(self._testMethodName)
+        cmd.set_recipe(ampere_service_recipe)
+        cmd.set_manifest_type('deployment')
+        cmd.set_template_name('recipe_service_template.yaml')
 
-        is_success = RecipeDeploymentHandler.handle_step(cmd=cmd)
-
-        logger.info(CmdUtil.to_json(cmd))
-        self.assertTrue(is_success, 'handler returns True if successful')
-
-        is_success = RecipeDecommissionHandler.handle_step(cmd=cmd)
+        is_success = RecipeServiceDeployHandler.handle_step(cmd=cmd)
 
         logger.info(CmdUtil.to_json(cmd))
         self.assertTrue(is_success, 'handler returns True if successful')
 
+        logger.info('sleeping ...')
+        time.sleep(15)
 
-    def test_ampere_inferencing_service_lifecycle(self):
-        """
-        """
-        logger.info(self._testMethodName)
-
-
-        cmd = Cmd()
-        cmd.add_data('recipe', ampere_inferencing_recipe_properties)
-
-        # enable this to avoid interacting with the k8s cluster
-        cmd.add_data('control_plane_dry_run', True)
-
-        is_success = RecipeDeploymentHandler.handle_step(cmd=cmd)
+        is_success = RecipeServiceDecommissionHandler.handle_step(cmd=cmd)
 
         logger.info(CmdUtil.to_json(cmd))
         self.assertTrue(is_success, 'handler returns True if successful')
 
-        # is_success = RecipeServiceDecommissionHandler.handle_step(cmd=cmd)
-        #
-        # logger.info(CmdUtil.to_json(cmd))
-        # self.assertTrue(is_success, 'handler returns True if successful')
 
-
-
-# ------------------------------------------------------
-# ------------------------------------------------------
-
-
-@skip('skip / RecipeJobLifecycleTests')
-class RecipeJobLifecycleTests(TestCase):
-
-
-    # @skip('skip / RecipeYamlHelperTests')
-    def test_recipe_job_handler(self):
+    @skip('skip / test_cli_recipe_cycle')
+    def test_cli_recipe_cycle(self):
         """
         """
+
         logger.info(self._testMethodName)
         logging.info(f'this is a long-running integration test -- expect a few minutes ')
 
-        cmd = CorrinoCmd(context='inferencing')
-
-        # TODO - derive canonical from recipe name
-        cmd.set_canonical_name('recipe-job-test')
-        cmd.set_recipe(job_lifecycle_test_properties)
-        cmd.add_recipe_to_template_variables()
-
+        cmd = CorrinoCmd(context="primary")
+        cmd.set_canonical_name(self._testMethodName)
+        cmd.set_recipe(cli_job_recipe)
         cmd.set_manifest_type('job')
-        cmd.set_manifest_name('finetuning')
         cmd.set_template_name('recipe_job_template.yaml')
 
         RecipeJobDeployHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
 
-        passes = 10
+        passes = 15
 
         while passes:
             logging.info(f'waiting for job to complete ... {passes}')
@@ -245,13 +317,19 @@ class RecipeJobLifecycleTests(TestCase):
         # with same command, change context and manifest
 
         cmd.set_context(context='cleanup')
-
         cmd.set_manifest_type('job')
-        cmd.set_manifest_name('cleanup')
         cmd.set_template_name('cleanup_job_template.yaml')
-        cmd.set_template_variable('cleanup_job_image_uri', 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli')
-        cmd.set_template_variable('cleanup_job_node_selector_arch', 'arm64')
+
+        cmd.get_recipe()['cleanup_job_node_selector_arch'] = 'arm64'
+        cmd.get_recipe()['cleanup_job_image_uri'] = 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli'
+
+
+        cmd.set_context(context='cleanup')
         RecipeCleanupJobHandler.handle_step(cmd=cmd)
+        logger.info(CmdUtil.to_json(cmd))
+
+        cmd.set_context(context='primary')
+        RecipeDeploymentDeletionHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
 
 

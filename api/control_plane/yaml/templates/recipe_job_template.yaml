@@ -10,13 +10,8 @@ spec:
         image: {{ recipe_image_uri }}
         imagePullPolicy: Always
 
-        {% if recipe_container_command %}
-        command: {{ recipe_container_command|safe }}
-        {% endif %}
-
-        {% if recipe_container_command_args %}
+        command: ["/bin/sh", "-c"]
         args: {{ recipe_container_command_args|safe }}
-        {% endif %}
 
         volumeMounts:
 
@@ -60,8 +55,8 @@ spec:
         image: {{ init_container_image_uri }}
         imagePullPolicy: Always
 
-        command: {{ init_container_command|safe }}
-        args: {{ init_container_args|safe }}
+        command: ["/bin/sh", "-c"]
+        args: ["oci os object bulk-download --bucket-name {{input_volume_bucket}} --dest-dir /oracle{{input_volume_mount}}"]
 
         env:
           - name: OCI_CLI_AUTH
@@ -93,15 +88,18 @@ spec:
         {% endif %}
 
       nodeSelector:
-        {% if recipe_node_selector_enabled %}
-        recipe: {{ canonical_name }}
-        {% endif %}
-        {% if recipe_node_architecture %}
-        kubernetes.io/arch: {{ recipe_node_architecture }}
+
+        {% if node_selector_canonical_name %}
+        recipe: {{ node_selector_canonical_name }}
         {% endif %}
 
+        {% if node_selector_arch %}
+        kubernetes.io/arch: {{ node_selector_arch }}
+        {% endif %}
+
+
       imagePullSecrets:
-        - name: ocirsecret
+        - name: {{ image_pull_secrets_name }}
 
       restartPolicy: Never
   backoffLimit: 0

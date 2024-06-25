@@ -4,9 +4,9 @@ from api.handlers.handler_exceptions import ControlPlaneError, LeaseBusyError, L
 from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
 from api.handlers.load_balancing_handlers import LoadBalancingHandler, LoadBalancingDecommissionHandler
 from api.handlers.node_pool_handlers import NodePoolHandler, NodePoolDecommissionHandler
-from api.handlers.recipe_handlers import RecipeDeploymentHandler, RecipeFinetuningJobHandler, RecipeFinetuningCleanupJobHandler, \
-    RecipeDecommissionHandler
-from api.handlers.storage_handlers import OutputStorageHandler, OutputStorageDecommissionHandler
+from api.handlers.recipe_job_handlers import RecipeJobDeployHandler, RecipeJobWaitForCompletionHandler, \
+    RecipeCleanupJobHandler, RecipeCleanupJobDecommissionHandler, RecipeJobDecommissionHandler
+from api.handlers.recipe_service_handlers import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
 from journal.models import Journal
 from utils import Cmd
 from utils.utils_json import JsonUtil
@@ -20,54 +20,51 @@ import time
 logger = logging.getLogger("app")
 
 handlers = {
-    "provision_node_resources": NodePoolHandler,
-    "provision_output_storage": OutputStorageHandler,
+    "deploy_node_resources": NodePoolHandler,
     "deploy_addons": AddonHandler,
-    "deploy_recipe_service": RecipeDeploymentHandler,
+    "deploy_recipe_service": RecipeServiceDeployHandler,
     "deploy_public_access": PublicAccessHandler,
     "deploy_load_balancing": LoadBalancingHandler,
-    "deploy_recipe_job": RecipeFinetuningJobHandler,
-    "wait_recipe_job_completion": RecipeFinetuningCleanupJobHandler,
+    "deploy_recipe_job": RecipeJobDeployHandler,
+    "deploy_recipe_cleanup_job": RecipeCleanupJobHandler,
+    "wait_recipe_job_completion": RecipeJobWaitForCompletionHandler,
     "decommission_public_access": PublicAccessDecommissionHandler,
-    "decommission_recipe_service": RecipeDecommissionHandler,
-    "decommission_object_storage": OutputStorageDecommissionHandler,
+    "decommission_recipe_service": RecipeServiceDecommissionHandler,
+    "decommission_recipe_job": RecipeJobDecommissionHandler,
+    "decommission_recipe_cleanup_job": RecipeCleanupJobDecommissionHandler,
     "decommission_addons": AddonDecommissionHandler,
     "decommission_node_resources": NodePoolDecommissionHandler,
     "decommission_load_balancing": LoadBalancingDecommissionHandler,
 }
 
-inferencing_commission_steps = [
-    "provision_node_resources",
-    "provision_output_storage",
+service_commission_steps = [
+    "deploy_node_resources",
     "deploy_addons",
     "deploy_recipe_service",
     "deploy_public_access",
     "deploy_load_balancing",
 ]
 
-inferencing_decommission_steps = [
+service_decommission_steps = [
     "decommission_load_balancing",
     "decommission_public_access",
     "decommission_recipe_service",
-    "decommission_object_storage",
     "decommission_node_resources",
     "decommission_addons",
 ]
 
-fine_tuning_commission_steps = [
-    "provision_node_resources",
-    "provision_output_storage",
+job_commission_steps = [
+    "deploy_node_resources",
     "deploy_addons",
     "deploy_recipe_job",
     "wait_recipe_job_completion",
-    "decommission_object_storage",
+    "deploy_recipe_cleanup_job",
     "decommission_node_resources",
     "decommission_addons",
 ]
 
-fine_tuning_decommission_steps = [
+job_decommission_steps = [
     "decommission_recipe_job",
-    "decommission_object_storage",
     "decommission_node_resources",
     "decommission_addons",
 ]
@@ -114,27 +111,27 @@ class ControlPlaneManager(object):
     @classmethod
     def create_new_command(cls, directive, recipe, uuid):
 
-        recipe_type = recipe.get('recipe_type')
+        recipe_mode = recipe.get('recipe_mode')
 
-        if recipe_type == 'finetuning':
-            return cls.create_new_fine_tuning_command(directive, recipe, uuid)
+        if recipe_mode == 'job':
+            return cls.create_job_command(directive, recipe, uuid)
 
-        elif recipe_type == 'inferencing':
-            return cls.create_new_inference_command(directive, recipe, uuid)
+        elif recipe_mode == 'service':
+            return cls.create_service_command(directive, recipe, uuid)
 
         else:
             raise RuntimeError(f'recipe_type not found / {recipe}')
 
 
     @classmethod
-    def create_new_inference_command(cls, directive, recipe, uuid):
+    def create_service_command(cls, directive, recipe, uuid):
 
-        command = Cmd(kind='inference')
+        command = Cmd(kind='corrino_service')
         command.add_data('recipe', recipe)
         command.add_data('uuid', uuid)
         command.add_data('recipe_directive', directive)
-        command.add_data('commission_steps', inferencing_commission_steps)
-        command.add_data('decommission_steps', inferencing_decommission_steps)
+        command.add_data('commission_steps', service_commission_steps)
+        command.add_data('decommission_steps', service_decommission_steps)
         command.add_data('compartment_id', settings.COMPARTMENT_ID)
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
@@ -143,14 +140,14 @@ class ControlPlaneManager(object):
         return command
 
     @classmethod
-    def create_new_fine_tuning_command(cls, directive, recipe, uuid):
+    def create_job_command(cls, directive, recipe, uuid):
 
-        command = Cmd(kind='fine_tuning')
+        command = Cmd(kind='corrino_job')
         command.add_data('recipe', recipe)
         command.add_data('uuid', uuid)
         command.add_data('recipe_directive', directive)
-        command.add_data('commission_steps', fine_tuning_commission_steps)
-        command.add_data('decommission_steps', fine_tuning_commission_steps)
+        command.add_data('commission_steps', job_commission_steps)
+        command.add_data('decommission_steps', job_decommission_steps)
         command.add_data('compartment_id', settings.COMPARTMENT_ID)
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
@@ -397,3 +394,24 @@ class ControlPlaneBackgroundProcessor(object):
 
         except Exception as ex:
             logging.exception(ex)
+
+
+class ControlPlaneValidator(object):
+
+    @classmethod
+    def validate(cls):
+
+        cls.validate_steps_list(service_commission_steps)
+        cls.validate_steps_list(service_decommission_steps)
+        cls.validate_steps_list(job_commission_steps)
+        cls.validate_steps_list(job_decommission_steps)
+
+    @classmethod
+    def validate_steps_list(cls, handler_list):
+
+        for handler_name in handler_list:            
+            if handlers.get(handler_name) is None:
+                raise ControlPlaneError(f'handler implementation not found / {handler_name}')
+
+
+ControlPlaneValidator.validate()

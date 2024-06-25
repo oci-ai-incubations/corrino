@@ -21,6 +21,7 @@ class RecipeJobDeployHandler(object):
         return K8sManifestInterface.is_ready(cmd=cmd)
 
 
+
 # ------------------------------------------------
 # ------------------------------------------------
 
@@ -35,6 +36,17 @@ class RecipeJobWaitForCompletionHandler(object):
 
         cmd.add_log(f'{cls.__name__}')
         return K8sManifestInterface.is_completed(cmd=cmd)
+
+
+class RecipeJobDecommissionHandler(object):
+    """
+    """
+
+    @classmethod
+    def handle_step(cls, cmd: CorrinoCmd):
+
+        cmd.add_log(f'{cls.__name__}')
+        return K8sManifestInterface.delete_deployment_if_needed(cmd=cmd)
 
 
 # ------------------------------------------------
@@ -59,6 +71,22 @@ class RecipeCleanupJobHandler(object):
 
 
 class RecipeCleanupJobDecommissionHandler(object):
+    """
+    """
+
+    @classmethod
+    def handle_step(cls, cmd: CorrinoCmd):
+
+        cmd.add_log(f'{cls.__name__}')
+        return K8sManifestInterface.delete_deployment_if_needed(cmd=cmd)
+
+
+
+# ------------------------------------------------
+# ------------------------------------------------
+
+
+class RecipeDeploymentDeletionHandler(object):
     """
     """
 

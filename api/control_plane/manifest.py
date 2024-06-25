@@ -17,14 +17,13 @@ class CorrinoCmd(Cmd):
         super().__init__(**kwargs)
         self.context = context
         self.dry_run = dry_run
-        self.template_variables = {}
 
     def get_canonical_name(self) -> str:
         return self.get_data('canonical_name')
 
     def set_canonical_name(self, name):
+        name = name.lower().replace(' ', '-').replace('_', '-')
         self.add_data('canonical_name', name)
-
 
     def get_context(self):
         return self.context
@@ -48,11 +47,11 @@ class CorrinoCmd(Cmd):
         self.get_context_object()['reference'] = name
 
 
-    def get_manifest_name(self) -> str:
-        return self.get_context_object().get('manifest_name')
-
-    def set_manifest_name(self, name):
-        self.get_context_object()['manifest_name'] = name
+    # def get_manifest_name(self) -> str:
+    #     return self.get_context_object().get('manifest_name')
+    #
+    # def set_manifest_name(self, name):
+    #     self.get_context_object()['manifest_name'] = name
 
 
     def add_context_data(self, key, data):
@@ -103,40 +102,146 @@ class CorrinoCmd(Cmd):
         return filename
 
 
-    def set_recipe(self, recipe: dict):
-        self.add_data('recipe', recipe)
+    def is_dry_run(self):
+        return self.dry_run
+
 
     def get_recipe(self):
         return self.get_data('recipe')
 
 
-    def get_template_variables(self):
+    # def get_template_variables(self):
+    #
+    #     variables = self.template_variables
+    #     canonical_name = self.get_canonical_name()
+    #     variables['canonical_name'] = canonical_name
+    #     variables['recipe_job_name'] = f'{canonical_name}-job'
+    #     variables['recipe_service_name'] = f'{canonical_name}-svc'
+    #     variables['cleanup_job_name'] = f'{canonical_name}-cleanup-job'
+    #     variables['input_volume_name'] = f'{canonical_name}-input-pvc'
+    #     variables['output_volume_name'] = f'{canonical_name}-output-pvc'
+    #     variables['init_container_name'] = f'{canonical_name}-init'
+    #     return variables
+    #
+    #
+    # def set_template_variable(self, key, value):
+    #     self.template_variables[key] = value
+    #
+    # def add_object_to_template_variables(self, obj:dict):
+    #     self.template_variables = DictUtil.merge_dictionaries(self.template_variables, obj)
+    #
+    # def add_recipe_to_template_variables(self):
+    #     variables = self.get_data('recipe')
+    #     self.add_object_to_template_variables(variables)
 
-        variables = self.template_variables
+    def set_recipe(self, contract_dict):
+
+        if self.get_canonical_name() is None:
+            raise ControlPlaneError('must set canonical name first')
+
+        self.add_data('recipe', {})
+        self.add_internal_template_properties()
+        self.ingest_contract_recipe(contract_dict)
+
+
+    def ingest_contract_recipe(self,contract_dict):
+
+        recipe = self.get_recipe()
+
+        for key, value in contract_dict.items():
+
+            if key == 'recipe_mode':
+                recipe[key] = value
+
+            elif key == 'deployment_name':
+                recipe[key] = value
+
+            elif key == 'recipe_image_uri':
+                recipe[key] = value
+
+            elif key == 'recipe_container_command':
+                recipe[key] = value
+
+            elif key == 'recipe_container_command_args':
+                recipe[key] = value
+
+            elif key == 'recipe_container_command_use_shell':
+                recipe['recipe_container_command'] = ["/bin/sh","-c"]
+
+            elif key == 'recipe_container_port':
+                recipe[key] = value
+
+            elif key == 'recipe_replica_count':
+                recipe[key] = value
+
+            elif key == 'recipe_node_shape':
+                recipe[key] = value
+
+            elif key == 'isFlexibleShape':
+                recipe[key] = value
+
+            elif key == 'recipe_flex_shape_ocpu_count':
+                recipe[key] = value
+
+            elif key == 'recipe_flex_shape_memory_size_in_gbs':
+                recipe[key] = f'{value}Gi'
+
+            elif key == 'input_block_volume_mount_location':
+                recipe['input_volume_mount'] = value
+
+            elif key == 'input_object_storage_bucket':
+                recipe['input_volume_bucket'] = value
+
+            elif key == 'input_block_volume_size_in_gbs':
+                recipe['input_volume_size'] = f'{value}Gi'
+
+            elif key == 'input_object_storage_bucket_namespace':
+                recipe[key] = value
+
+            elif key == 'output_block_volume_mount_location':
+                recipe['output_volume_mount'] = value
+                recipe['output_volume_enabled'] = True
+
+            elif key == 'output_volume_object_storage_bucket':
+                recipe['output_volume_bucket'] = value
+
+            elif key == 'output_block_volume_size_in_gbs':
+                recipe['output_volume_size'] = f'{value}Gi'
+
+            elif key == 'output_object_storage_bucket_namespace':
+                recipe[key] = value
+
+            elif key == 'node_selector_arch':
+                recipe[key] = value
+
+            elif key == 'node_selector_canonical_name':
+                recipe[key] = value
+
+            elif key == 'ml_flow_endpoint':
+                recipe[key] = value
+
+            else:
+                raise ControlPlaneError(f'unsupported recipe key / {key} / value / {value}')
+
+
+
+    def add_internal_template_properties(self):
+
         canonical_name = self.get_canonical_name()
-        variables['canonical_name'] = canonical_name
-        variables['recipe_job_name'] = f'{canonical_name}-job'
-        variables['recipe_service_name'] = f'{canonical_name}-svc'
-        variables['cleanup_job_name'] = f'{canonical_name}-cleanup-job'
-        variables['input_volume_name'] = f'{canonical_name}-input-pvc'
-        variables['output_volume_name'] = f'{canonical_name}-output-pvc'
-        variables['init_container_name'] = f'{canonical_name}-init'
-        return variables
+        recipe = self.get_recipe()
 
+        recipe['canonical_name'] = canonical_name
+        recipe['recipe_job_name'] = f'{canonical_name}-job'
+        recipe['recipe_service_name'] = f'{canonical_name}-svc'
+        recipe['cleanup_job_name'] = f'{canonical_name}-cleanup-job'
+        recipe['input_volume_name'] = f'{canonical_name}-input-pvc'
+        recipe['output_volume_name'] = f'{canonical_name}-output-pvc'
+        recipe['init_container_name'] = f'{canonical_name}-init'
 
-    def set_template_variable(self, key, value):
-        self.template_variables[key] = value
+        recipe['init_container_image_uri'] = 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli'
+        recipe['oci_cli_node_selector_arch'] = 'arm64'
 
-    def add_object_to_template_variables(self, obj:dict):
-        self.template_variables = DictUtil.merge_dictionaries(self.template_variables, obj)
-
-    def add_recipe_to_template_variables(self):
-        variables = self.get_data('recipe')
-        self.add_object_to_template_variables(variables)
-
-    def is_dry_run(self):
-        return self.dry_run
-
+        recipe['image_pull_secrets_name'] = 'ocirsecret'
 
 
 class K8sManifestInterface(object):
@@ -153,16 +258,17 @@ class K8sManifestInterface(object):
         # if present, we have nothing to do here.
 
         if cmd.is_manifest_deployed():
-            cmd.add_log(f'{cmd.get_manifest_name()} / deployed / skipping')
+            cmd.add_log(f'{cmd.get_context()} / deployed / skipping')
             return
 
         # generate the manifest
 
         template_name = cmd.get_template_name()
-        variables = cmd.get_template_variables()
+        # variables = cmd.get_template_variables()
+        recipe = cmd.get_recipe()
 
         # yaml_manifest = RecipeUtil.generate_yaml(cmd=cmd, template_name=template_name, variables=variables)
-        yaml_manifest = RecipeUtil.render_yaml(cmd=cmd, template_name=template_name, variables=variables)
+        yaml_manifest = RecipeUtil.render_yaml(cmd=cmd, template_name=template_name, variables=recipe)
         logger.debug(yaml_manifest)
 
         YamlUtil.save_generated_yaml(cmd.get_manifest_audit_filename(), yaml_manifest)

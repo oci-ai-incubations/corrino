@@ -10,7 +10,7 @@ spec:
         image: {{ cleanup_job_image_uri }}
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
-        args: ["ls -al {{ output_volume_mount }}; oci os object bulk-upload --bucket-name {{ output_volume_bucket }} --src-dir {{ output_volume_mount }}"]
+        args: ["oci os object bulk-upload --bucket-name {{output_volume_bucket}} --src-dir {{output_volume_mount}} --no-overwrite"]
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
@@ -24,13 +24,13 @@ spec:
           persistentVolumeClaim:
             claimName: {{ output_volume_name }}
 
-      {% if cleanup_job_node_selector_arch %}
+      {% if oci_cli_node_selector_arch %}
       nodeSelector:
-        kubernetes.io/arch: {{ cleanup_job_node_selector_arch }}
+        kubernetes.io/arch: {{ oci_cli_node_selector_arch }}
       {% endif %}
 
       imagePullSecrets:
-        - name: ocirsecret
+        - name: {{ image_pull_secrets_name }}
 
       restartPolicy: Never
   backoffLimit: 0

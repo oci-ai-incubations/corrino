@@ -1,5 +1,6 @@
 from django.template import Context, Template
 
+
 from utils import Cmd
 from utils.utils_yaml import YamlUtil
 import logging
@@ -19,7 +20,7 @@ class RecipeUtil(object):
 
         variables = cmd.get_data('recipe')
         recipe_name = variables.get('recipe_name')
-        canonical_name = cls.get_canonical_name(recipe_name)
+        canonical_name = cls.generate_canonical_name(recipe_name)
 
         # the following internal recipe variables
         # are expected by downstream processing logic
@@ -35,11 +36,11 @@ class RecipeUtil(object):
     @classmethod
     def get_recipe_canonical_name(cls, variables: dict):
         recipe_name = variables.get('recipe_name')
-        return cls.get_canonical_name(recipe_name)
+        return cls.generate_canonical_name(recipe_name)
 
 
     @classmethod
-    def get_canonical_name(cls, name):
+    def generate_canonical_name(cls, name):
         return name.lower().replace(' ', '-')
 
 

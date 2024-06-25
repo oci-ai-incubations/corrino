@@ -4,7 +4,6 @@ from unittest import skip
 
 from django.test import TestCase
 
-from api.sdk.oci_dao import OciWorkRequestDao, OciContainerEngineDao
 from api.control_plane.manager import ControlPlaneManager
 from utils import Cmd, CmdUtil
 from journal.models import Journal
