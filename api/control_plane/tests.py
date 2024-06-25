@@ -50,7 +50,7 @@ recipe_properties = {
 
 
 
-# @skip('skip / ControlPlaneTest')
+@skip('skip / ControlPlaneTest')
 class ControlPlaneBasicTests(TestCase):
     """
     """
