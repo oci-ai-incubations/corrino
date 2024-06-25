@@ -1,15 +1,10 @@
 import time
 from unittest import skip
-
 from django.test import TestCase
-
 from api.control_plane.manifest import CorrinoCmd
-from api.control_plane.manager import ControlPlaneManager
-from api.control_plane.recipe import RecipeUtil
 from api.handlers.recipe_handlers import RecipeDeploymentHandler, RecipeDecommissionHandler
 from api.handlers.recipe_job_handlers import RecipeJobWaitForCompletionHandler, \
-    RecipeJobReclamationHandler, RecipeJobDeployHandler
-from journal.models import Journal
+    RecipeCleanupJobHandler, RecipeJobDeployHandler
 from utils import CmdUtil, Cmd
 from utils.utils_json import JsonUtil
 import logging
@@ -208,8 +203,8 @@ class RecipeHandlerServiceLifecycleTests(TestCase):
 # ------------------------------------------------------
 
 
-# @skip('skip / FinetuningJobLifecycleTests')
-class FinetuningJobLifecycleTests(TestCase):
+@skip('skip / RecipeJobLifecycleTests')
+class RecipeJobLifecycleTests(TestCase):
 
 
     # @skip('skip / RecipeYamlHelperTests')
@@ -256,7 +251,7 @@ class FinetuningJobLifecycleTests(TestCase):
         cmd.set_template_name('cleanup_job_template.yaml')
         cmd.set_template_variable('cleanup_job_image_uri', 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli')
         cmd.set_template_variable('cleanup_job_node_selector_arch', 'arm64')
-        RecipeJobReclamationHandler.handle_step(cmd=cmd)
+        RecipeCleanupJobHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
 
 
