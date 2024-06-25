@@ -1,4 +1,5 @@
-from api.control_plane.manifest import CorrinoCmd, K8sManifestInterface
+from api.control_plane.kubernetes import KubernetesInterface
+from api.control_plane.cmd import CorrinoCmd
 import logging
 
 logger = logging.getLogger("app")
@@ -16,8 +17,8 @@ class RecipeServiceDeployHandler(object):
     def handle_step(cls, cmd: CorrinoCmd):
 
         cmd.add_log(f'{cls.__name__}')
-        K8sManifestInterface.deploy_if_needed(cmd=cmd)
-        return K8sManifestInterface.is_ready(cmd=cmd)
+        KubernetesInterface.deploy_if_needed(cmd=cmd)
+        return KubernetesInterface.is_ready(cmd=cmd)
 
 # ------------------------------------------------
 # ------------------------------------------------
@@ -31,5 +32,5 @@ class RecipeServiceDecommissionHandler(object):
     def handle_step(cls, cmd: CorrinoCmd):
 
         cmd.add_log(f'{cls.__name__}')
-        return K8sManifestInterface.delete_deployment_if_needed(cmd=cmd)
+        return KubernetesInterface.delete_deployment_if_needed(cmd=cmd)
 

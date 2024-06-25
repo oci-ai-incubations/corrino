@@ -1,4 +1,5 @@
-from api.control_plane.manifest import CorrinoCmd, K8sManifestInterface
+from api.control_plane.kubernetes import KubernetesInterface
+from api.control_plane.cmd import CorrinoCmd
 import logging
 
 logger = logging.getLogger("app")
@@ -17,8 +18,8 @@ class RecipeJobDeployHandler(object):
     def handle_step(cls, cmd: CorrinoCmd):
 
         cmd.add_log(f'{cls.__name__}')
-        K8sManifestInterface.deploy_if_needed(cmd=cmd)
-        return K8sManifestInterface.is_ready(cmd=cmd)
+        KubernetesInterface.deploy_if_needed(cmd=cmd)
+        return KubernetesInterface.is_ready(cmd=cmd)
 
 
 
@@ -35,7 +36,7 @@ class RecipeJobWaitForCompletionHandler(object):
     def handle_step(cls, cmd: CorrinoCmd):
 
         cmd.add_log(f'{cls.__name__}')
-        return K8sManifestInterface.is_completed(cmd=cmd)
+        return KubernetesInterface.is_completed(cmd=cmd)
 
 
 class RecipeJobDecommissionHandler(object):
@@ -46,7 +47,7 @@ class RecipeJobDecommissionHandler(object):
     def handle_step(cls, cmd: CorrinoCmd):
 
         cmd.add_log(f'{cls.__name__}')
-        return K8sManifestInterface.delete_deployment_if_needed(cmd=cmd)
+        return KubernetesInterface.delete_deployment_if_needed(cmd=cmd)
 
 
 # ------------------------------------------------
@@ -61,8 +62,8 @@ class RecipeCleanupJobHandler(object):
     def handle_step(cls, cmd: CorrinoCmd):
 
         cmd.add_log(f'{cls.__name__}')
-        K8sManifestInterface.deploy_if_needed(cmd=cmd)
-        return K8sManifestInterface.is_completed(cmd=cmd)
+        KubernetesInterface.deploy_if_needed(cmd=cmd)
+        return KubernetesInterface.is_completed(cmd=cmd)
 
 
 
@@ -78,7 +79,7 @@ class RecipeCleanupJobDecommissionHandler(object):
     def handle_step(cls, cmd: CorrinoCmd):
 
         cmd.add_log(f'{cls.__name__}')
-        return K8sManifestInterface.delete_deployment_if_needed(cmd=cmd)
+        return KubernetesInterface.delete_deployment_if_needed(cmd=cmd)
 
 
 
@@ -94,6 +95,6 @@ class RecipeDeploymentDeletionHandler(object):
     def handle_step(cls, cmd: CorrinoCmd):
 
         cmd.add_log(f'{cls.__name__}')
-        return K8sManifestInterface.delete_deployment_if_needed(cmd=cmd)
+        return KubernetesInterface.delete_deployment_if_needed(cmd=cmd)
 
 

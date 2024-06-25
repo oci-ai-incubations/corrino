@@ -1,4 +1,4 @@
-from api.control_plane.manifest import CorrinoCmd
+from api.control_plane.cmd import CorrinoCmd
 
 
 class AbstractHandler(object):

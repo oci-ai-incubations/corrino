@@ -1,6 +1,6 @@
 from unittest import skip
 from django.test import TestCase
-from api.control_plane.manifest import CorrinoCmd
+from api.control_plane.cmd import CorrinoCmd
 from api.handlers.recipe_job_handlers import RecipeJobDeployHandler
 from utils import CmdUtil
 import logging
