@@ -143,12 +143,80 @@ class LogSerializer(serializers.Serializer):
 
 # ----------------------------------------------------------------------------------------
 
+class CorrinoCmdRecord:
+
+    def __init__(self, cmd: dict):
+
+        self.cmd = cmd
+
+
+class CorrinoCmdSerializer(serializers.Serializer):
+
+    cmd = serializers.JSONField()
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
+
+class CorrinoCmdViewSet(ViewSet):
+
+    permission_classes = [IsAuthenticated]
+
+    def list(self, request):
+
+        try:
+            logger.debug(self.__class__.__name__)
+            items = Deployment.get_all_entries()
+
+            responses = []
+            for deployment in items:
+                record = CorrinoCmdRecord(deployment.command)
+                responses.append(record)
+
+            serializer = CorrinoCmdSerializer(responses, many=True, context={'request': request})
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            logger.exception(e)
+            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+    def retrieve(self, request, pk=None):
+
+        try:
+            logger.debug(self.__class__.__name__)
+            deployment = Deployment.objects.get(uuid=pk)
+            record = CorrinoCmdRecord(deployment.command)
+            serializer = CorrinoCmdSerializer(record, context={'request': request})
+
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Deployment.DoesNotExist as dne:
+            logger.warning(dne)
+            return Response(status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            logger.exception(e)
+            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
+
 
 class DeployViewSet(ViewSet):
 
     permission_classes = [IsAuthenticated]
 
     def list(self, request):
+        logger.debug(self.__class__.__name__)
         return Response(status=status.HTTP_400_BAD_REQUEST)
 
     def create(self, request):
