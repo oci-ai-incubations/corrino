@@ -68,7 +68,7 @@ class YamlUtil(object):
     @classmethod
     def get_yaml_template_contents(cls, template_name):
 
-        filepath = f'{settings.BASE_DIR}/api/control_plane/yaml/templates/{template_name}'
+        filepath = f'{settings.CP_YAML_TEMPLATE_DIR}{template_name}'
 
         with open(filepath, "r") as file1:
             return file1.read()
@@ -77,7 +77,7 @@ class YamlUtil(object):
     @classmethod
     def save_generated_yaml(cls, filename, yaml_text):
 
-        filepath = f'{settings.BASE_DIR}/api/control_plane/yaml/generated/{filename}'
+        filepath = f'{settings.CP_GENERATED_MANIFEST_OUTPUT_DIR}{filename}'
 
         with open(filepath, "w") as file1:
             return file1.write(yaml_text)

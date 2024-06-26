@@ -147,3 +147,19 @@ class Deployment(models.Model):
     def update_cmd_failed(cmd : Cmd):
         return Deployment.update_cmd_state(cmd, Deployment.States.FAILED)
 
+
+
+class Manifest(models.Model):
+    """
+    Kubernetes Manifest File Archive
+    """
+
+    created_at = models.DateTimeField(default=timezone.now)
+    uuid =  models.CharField(max_length=250, null=False, unique=False)
+    yaml = models.TextField(null=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return 'Manifest {} / {}'.format(self.id, self.uuid)

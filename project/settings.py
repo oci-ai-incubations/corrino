@@ -25,6 +25,8 @@ REGION_NAME = os.getenv('REGION_NAME', "not-configured")
 
 CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv('CP_BACKGROUND_PROCESSING_ENABLED', "False"))
 CP_BACKGROUND_INTERVAL_SECONDS = os.getenv('CP_BACKGROUND_INTERVAL_SECONDS', "10")
+CP_YAML_TEMPLATE_DIR = f'{BASE_DIR}/api/control_plane/yaml/templates/'
+CP_GENERATED_MANIFEST_OUTPUT_DIR = f'{BASE_DIR}/tmp/'
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/

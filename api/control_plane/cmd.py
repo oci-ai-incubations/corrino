@@ -13,6 +13,9 @@ class CorrinoCmd(Cmd):
         self.context = context
         self.dry_run = dry_run
 
+    def get_uuid(self) -> str:
+        return self.get_data('uuid')
+
     def get_canonical_name(self) -> str:
         return self.get_data('canonical_name')
 

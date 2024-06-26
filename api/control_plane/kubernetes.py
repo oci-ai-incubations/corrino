@@ -1,5 +1,6 @@
 from api.control_plane.cmd import CorrinoCmd
 from api.handlers.handler_exceptions import ControlPlaneError
+from api.models import Manifest
 from api.sdk.k8s_client import KubernetesDao
 from utils.utils_yaml import YamlUtil
 import logging
@@ -34,7 +35,11 @@ class KubernetesInterface(object):
         yaml_manifest = YamlUtil.render_yaml_from_template(template_name=template_name, variables=recipe)
         logger.debug(yaml_manifest)
 
+        # persist generated yaml manifests to database and local file system.
+
         YamlUtil.save_generated_yaml(cmd.get_manifest_audit_filename(), yaml_manifest)
+        manifest = Manifest(uuid=cmd.get_uuid(), yaml=yaml_manifest)
+        manifest.save()
 
         if cmd.is_dry_run():
             cmd.add_log('dry_run / skipping manifest apply')
