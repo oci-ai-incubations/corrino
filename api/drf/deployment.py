@@ -165,6 +165,27 @@ class CorrinoCmdSerializer(serializers.Serializer):
 
 # ----------------------------------------------------------------------------------------
 
+
+from rest_framework import viewsets
+
+
+class DeploymentDBModelSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Deployment
+        fields = ['id', 'state', 'uuid', 'command', 'created_at']
+
+
+class DeploymentDBModelViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    This viewset automatically provides `list` and `retrieve` actions.
+    """
+    queryset = Deployment.objects.all()
+    serializer_class = DeploymentDBModelSerializer
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
+
 class CorrinoCmdViewSet(ViewSet):
 
     permission_classes = [IsAuthenticated]
