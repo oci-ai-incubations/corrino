@@ -5,7 +5,7 @@ from rest_framework import serializers
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-
+from rest_framework.permissions import IsAuthenticated
 from api.control_plane.manager import ControlPlaneManager
 from api.models import Deployment
 
@@ -146,6 +146,8 @@ class LogSerializer(serializers.Serializer):
 
 class DeployViewSet(ViewSet):
 
+    permission_classes = [IsAuthenticated]
+
     def list(self, request):
         return Response(status=status.HTTP_400_BAD_REQUEST)
 
@@ -197,6 +199,8 @@ class DeployViewSet(ViewSet):
 
 class UndeployViewSet(ViewSet):
 
+    permission_classes = [IsAuthenticated]
+
     def list(self, request):
 
         logger.debug(self.__class__.__name__)
@@ -247,6 +251,8 @@ class UndeployViewSet(ViewSet):
 # ----------------------------------------------------------------------------------------
 
 class DeploymentViewSet(ViewSet):
+
+    permission_classes = [IsAuthenticated]
 
     def list(self, request):
 
@@ -353,6 +359,8 @@ class DeploymentLogsViewSet(ViewSet):
     """
 
     """
+
+    permission_classes = [IsAuthenticated]
 
     def list(self, request):
 
