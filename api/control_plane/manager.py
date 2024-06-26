@@ -1,3 +1,4 @@
+from api.control_plane.cmd import CorrinoCmd
 from api.handlers.addon_handlers import AddonHandler, AddonDecommissionHandler
 from api.handlers.handler_exceptions import ControlPlaneError, LeaseBusyError, LeaseCollisionError
 from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
@@ -74,6 +75,14 @@ import hashlib
 class ControlPlaneManager(object):
 
     @classmethod
+    def create_deployment(cls, recipe):
+
+        uuid = cls.get_recipe_md5_hash(recipe['deployment_name'])
+        command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
+        return command
+
+
+    @classmethod
     def create_recipe(cls, recipe_string:str):
 
         uuid = cls.get_recipe_md5_hash(recipe_string)
@@ -83,11 +92,12 @@ class ControlPlaneManager(object):
         return command
 
 
-    @classmethod
-    def get_recipe(cls, uuid):
 
-        results = Deployment.objects.get(uuid=uuid)
-        return results.get_cmd()
+    @classmethod
+    def get_recipe(cls, uuid) -> CorrinoCmd:
+
+        deployment = Deployment.objects.get(uuid=uuid)
+        return CorrinoCmd(deployment.command)
 
 
     @classmethod
@@ -176,9 +186,41 @@ class ControlPlaneManager(object):
 
         try:
             ControlPlaneLeaseManager.acquire_lease(command)
-            command.add_data('recipe_directive', directive)
-            Deployment.update_cmd_active(cmd=command)
+            current_directive = command.get_data('recipe_directive')
+
+            if current_directive != directive:
+                command.add_data('recipe_directive', directive)
+                command.add_log(f'setting directive / current / {current_directive} / changing to / {directive}')
+                Deployment.update_cmd_active(cmd=command)
+            else:
+                command.add_log(f'confirming directive / current / {current_directive} / unchanged')
+                Deployment.update_cmd_active(cmd=command)
+
             return command
+
+        finally:
+            ControlPlaneLeaseManager.discard_lease(command)
+
+
+    @classmethod
+    def delete_deployment(cls, uuid):
+        """
+        Delete the deployment if not busy.
+        """
+
+        deployment = Deployment.objects.get(uuid=uuid)
+        command = deployment.get_cmd()
+
+        try:
+            ControlPlaneLeaseManager.acquire_lease(command)
+
+            # TODO: add restrictions on whether a deployment is deletable
+            # TODO: what if state in active, etc?  Sh
+
+            if deployment.is_state_active():
+                logger.warning(f'deleting active deployment / {uuid}')
+
+            deployment.delete()
 
         finally:
             ControlPlaneLeaseManager.discard_lease(command)

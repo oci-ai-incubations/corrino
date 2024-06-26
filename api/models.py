@@ -37,6 +37,9 @@ class Deployment(models.Model):
     def get_cmd(self):
         return Cmd(self.command)
 
+    def is_state_active(self):
+        return self.state in [Deployment.States.ACTIVE]
+
     @staticmethod
     def create_entry(cmd : Cmd, uuid, state=States.ACTIVE):
         entry = Deployment()
@@ -59,6 +62,20 @@ class Deployment(models.Model):
             return entry
         except Deployment.DoesNotExist:
             logging.error('Queue.DoesNotExist unable to find entry {}'.format(entry_id))
+
+    @staticmethod
+    def delete_entry (entry_id):
+        try:
+            entry = Deployment.objects.get(pk=entry_id)
+            entry.delete()
+            return entry
+        except Deployment.DoesNotExist:
+            logging.error('Queue.DoesNotExist unable to find entry {}'.format(entry_id))
+
+    @staticmethod
+    def is_entry_state_active(entry_id):
+        entry = Deployment.objects.get(pk=entry_id)
+        return entry.state in [Deployment.States.ACTIVE]
 
     @staticmethod
     def get_all_entries ():
