@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ canonical_recipe_name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ canonical_recipe_name }}
+  replicas: {{ recipe_replica_count }}
+  template:
+    metadata:
+      labels:
+        app: {{ canonical_recipe_name }}
+    spec:
+      containers:
+      - name: {{ canonical_recipe_name }}
+        image: {{ recipe_image_uri }}
+
+        {% if recipe_container_command %}
+        command:
+        - {{ recipe_container_command|safe }}
+        {% endif %}
+
+        {% if recipe_container_command_args %}
+        args:
+        - "{{ recipe_container_command_args|safe }}"
+        {% endif %}
+
+        ports:
+        - containerPort: {{ recipe_container_port }}
+
+        volumeMounts:
+          - name: {{ input_volume_name }}
+            mountPath: {{ input_volume_mount }}
+            {% if output_volume_mount %}
+          - name: {{ output_volume_name }}
+            mountPath: {{ output_volume_mount }}
+            {% endif %}
+
+        {% if recipe_resources_enabled %}
+        resources:
+
+          requests:
+            {% if recipe_gpu_count %}
+            nvidia.com/gpu: {{ recipe_gpu_count }}
+            {% endif %}
+            {% if recipe_ephemeral_storage_size %}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size }}
+             {% endif %}
+             {% if recipe_container_memory_size %}
+            memory: {{ recipe_container_memory_size }}
+             {% endif %}
+
+          limits:
+            {% if recipe_gpu_count %}
+            nvidia.com/gpu: {{ recipe_gpu_count }}
+            {% endif %}
+            {% if recipe_ephemeral_storage_size %}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size }}
+             {% endif %}
+             {% if recipe_container_memory_size %}
+            memory: {{ recipe_container_memory_size }}
+             {% endif %}
+        {% endif %}
+
+
+      initContainers:
+      - name: {{ init_container_name }}
+
+        image: {{ init_container_image_uri }}
+        imagePullPolicy: Always
+
+        command: {{ init_container_command }}
+        args: {{ init_container_args }}
+
+        env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+
+        volumeMounts:
+          - name: {{ input_volume_name }}
+            mountPath: /oracle{{ input_volume_mount }}
+
+      volumes:
+        - name: {{ input_volume_name }}
+
+          ephemeral:
+            volumeClaimTemplate:
+              metadata:
+                labels:
+                  type: {{ input_volume_name }}
+              spec:
+                accessModes: [ "ReadWriteOncePod" ]
+                storageClassName: "oci-bv"
+                resources:
+                  requests:
+                    storage: {{ input_volume_size }}
+
+        - name: {{ output_volume_name }}
+
+          persistentVolumeClaim:
+            claimName: {{ output_volume_name }}
+
+      nodeSelector:
+        recipe: {{ canonical_recipe_name }}
+        {% if recipe_node_architecture %}
+        kubernetes.io/arch: {{ recipe_node_architecture }}
+        {% endif %}
+
+      imagePullSecrets:
+        - name: ocirsecret
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ output_volume_name }}
+spec:
+  storageClassName: "oci-bv"
+  accessModes:
+    - ReadWriteOncePod
+  resources:
+    requests:
+      storage: {{ output_volume_size }}
+

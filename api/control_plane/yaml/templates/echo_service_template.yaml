@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ recipe_service_name }}
+  annotations:
+    oci.oraclecloud.com/load-balancer-type: "lb"
+    service.beta.kubernetes.io/oci-load-balancer-shape: "flexible"
+spec:
+  ports:
+  - port: 80
+    targetPort: {{ recipe_container_port }}
+  selector:
+    app: {{ recipe_service_name }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ recipe_service_name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ recipe_service_name }}
+  replicas: {{ recipe_replica_count }}
+  template:
+    metadata:
+      labels:
+        app: {{ recipe_service_name }}
+    spec:
+      containers:
+      - name: {{ recipe_service_name }}
+        image: {{ recipe_image_uri }}
+
+        {% if recipe_container_command %}
+        command: {{ recipe_container_command|safe }}
+        {% endif %}
+
+        {% if recipe_container_command_args %}
+        args: {{ recipe_container_command_args|safe }}
+        {% endif %}
+
+        ports:
+        - containerPort: {{ recipe_container_port }}
+
+      imagePullSecrets:
+        - name: {{ image_pull_secrets_name }}
+

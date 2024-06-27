@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ cleanup_job_name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ cleanup_job_name }}
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: {{ cleanup_job_name }}
+    spec:
+      containers:
+      - name: {{ cleanup_job_name }}
+        image: {{ cleanup_job_image_uri }}
+
+        {% if cleanup_job_container_command %}
+        command:
+        - {{ cleanup_job_container_command|safe }}
+        {% endif %}
+
+        {% if cleanup_job_container_command_args %}
+        args:
+        - "{{ cleanup_job_container_command_args|safe }}"
+        {% endif %}
+
+        volumeMounts:
+          - name: {{ output_volume_name }}
+            mountPath: {{ output_volume_mount }}
+
+      volumes:
+        - name: {{ output_volume_name }}
+
+          persistentVolumeClaim:
+            claimName: {{ output_volume_name }}
+
+      imagePullSecrets:
+        - name: ocirsecret
+          
+

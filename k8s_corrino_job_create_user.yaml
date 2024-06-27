@@ -9,7 +9,8 @@ spec:
         - name: ocirsecret
       containers:
       - name: corrino-job-create-user
-        image: iad.ocir.io/nmobsa/corrino:1.0
+#        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
+        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
         args: ["python manage.py createsuperuser --noinput"]

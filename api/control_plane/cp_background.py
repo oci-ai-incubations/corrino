@@ -1,5 +1,0 @@
-
-
-class ControlPlaneBackgroundExecutor(object):
-    pass
-

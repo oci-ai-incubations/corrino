@@ -1,0 +1,120 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ recipe_job_name }}
+spec:
+  template:
+    spec:
+      containers:
+      - name: {{ recipe_job_name }}
+        image: {{ recipe_image_uri }}
+        imagePullPolicy: Always
+
+        command: ["/bin/sh", "-c"]
+        args: {{ recipe_container_command_args|safe }}
+
+        volumeMounts:
+
+          - name: {{ input_volume_name }}
+            mountPath: {{ input_volume_mount }}
+
+            {% if output_volume_enabled %}
+          - name: {{ output_volume_name }}
+            mountPath: {{ output_volume_mount }}
+            {% endif %}
+
+        {% if recipe_resources_enabled %}
+        resources:
+
+          requests:
+            {% if recipe_gpu_count %}
+            nvidia.com/gpu: {{ recipe_gpu_count }}
+            {% endif %}
+            {% if recipe_ephemeral_storage_size %}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size }}
+             {% endif %}
+             {% if recipe_container_memory_size %}
+            memory: {{ recipe_container_memory_size }}
+             {% endif %}
+
+          limits:
+            {% if recipe_gpu_count %}
+            nvidia.com/gpu: {{ recipe_gpu_count }}
+            {% endif %}
+            {% if recipe_ephemeral_storage_size %}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size }}
+             {% endif %}
+             {% if recipe_container_memory_size %}
+            memory: {{ recipe_container_memory_size }}
+             {% endif %}
+        {% endif %}
+
+
+      initContainers:
+      - name: {{ init_container_name }}
+        image: {{ init_container_image_uri }}
+        imagePullPolicy: Always
+
+        command: ["/bin/sh", "-c"]
+        args: ["oci os object bulk-download --bucket-name {{input_volume_bucket}} --dest-dir /oracle{{input_volume_mount}}"]
+
+        env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+
+        volumeMounts:
+          - name: {{ input_volume_name }}
+            mountPath: /oracle{{ input_volume_mount|safe }}
+
+      volumes:
+        - name: {{ input_volume_name }}
+
+          ephemeral:
+            volumeClaimTemplate:
+              metadata:
+                labels:
+                  type: {{ init_container_name }}
+              spec:
+                accessModes: [ "ReadWriteOncePod" ]
+                storageClassName: "oci-bv"
+                resources:
+                  requests:
+                    storage: {{ input_volume_size }}
+
+        {% if output_volume_enabled %}
+        - name: {{ output_volume_name }}
+          persistentVolumeClaim:
+            claimName: {{ output_volume_name }}
+        {% endif %}
+
+      nodeSelector:
+
+        {% if node_selector_canonical_name %}
+        recipe: {{ node_selector_canonical_name }}
+        {% endif %}
+
+        {% if node_selector_arch %}
+        kubernetes.io/arch: {{ node_selector_arch }}
+        {% endif %}
+
+
+      imagePullSecrets:
+        - name: {{ image_pull_secrets_name }}
+
+      restartPolicy: Never
+  backoffLimit: 0
+
+{% if output_volume_enabled %}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ output_volume_name }}
+spec:
+  storageClassName: "oci-bv"
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ output_volume_size }}
+{% endif %}

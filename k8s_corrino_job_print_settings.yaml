@@ -9,11 +9,15 @@ spec:
         - name: ocirsecret
       containers:
       - name: corrino-print-settings
-        image: iad.ocir.io/nmobsa/corrino:1.0
+#        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
+        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
         args: ["python manage.py print_settings"]
         env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+
           - name: LOGGING_LEVEL
             valueFrom:
               configMapKeyRef:
@@ -57,8 +61,6 @@ spec:
                 name: corrino-configmap
                 key: CSRF_TRUSTED_ORIGINS
 
-          - name: OCI_CLI_AUTH
-            value: "instance_principal"
           - name: TENANCY_ID
             valueFrom:
               configMapKeyRef:

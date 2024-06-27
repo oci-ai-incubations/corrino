@@ -19,7 +19,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEVELOPER_MODE = eval(os.getenv('DEVELOPER_MODE', "False"))
 OCI_CLI_PROFILE = os.getenv('OCI_CLI_PROFILE', "not-configured")
 TENANCY_ID = os.getenv('TENANCY_ID', "not-configured")
+COMPARTMENT_ID = os.getenv('COMPARTMENT_ID', "not-configured")
+OKE_CLUSTER_ID = os.getenv('OKE_CLUSTER_ID', "not-configured")
 REGION_NAME = os.getenv('REGION_NAME', "not-configured")
+
+CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv('CP_BACKGROUND_PROCESSING_ENABLED', "False"))
+CP_BACKGROUND_INTERVAL_SECONDS = os.getenv('CP_BACKGROUND_INTERVAL_SECONDS', "10")
+CP_YAML_TEMPLATE_DIR = f'{BASE_DIR}/api/control_plane/yaml/templates/'
+CP_GENERATED_MANIFEST_OUTPUT_DIR = f'{BASE_DIR}/tmp/'
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -43,12 +50,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django_extensions',
-    # 'background_task',
     'rest_framework',
     'rest_framework.authtoken',
     'api.apps.ApiConfig',
-    'journal.apps.JournalConfig',
-    # 'background.apps.BackgroundConfig',
     'utils.apps.UtilsConfig',
 ]
 
