@@ -104,6 +104,15 @@ spec:
               fieldRef:
                 fieldPath: spec.serviceAccountName
 
+        volumeMounts:
+          - name: psql-ca-certificate-volume
+            mountPath: /app
+
+      volumes:
+        - name: psql-ca-certificate-volume
+          configMap:
+            name: psql-ca-certificate.crt
+
       nodeSelector:
         kubernetes.io/arch: amd64
 
