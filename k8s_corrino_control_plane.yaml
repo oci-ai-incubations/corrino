@@ -140,7 +140,6 @@ spec:
       nodeSelector:
         kubernetes.io/arch: amd64
 
-# not needed -- oke-quickstart creates the cloudinit.sh that handles it for us
-#      imagePullSecrets:
-#        - name: ocirsecret
+      imagePullSecrets:
+        - name: ocirsecret
 
