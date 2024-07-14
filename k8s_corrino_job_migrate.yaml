@@ -13,7 +13,7 @@ spec:
         image: $CORRINO_CP_IMAGE_URI
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
-        args: ["python manage.py print_settings; python manage.py makemigrations; python manage.py migrate"]
+        args: ["pwd; ls -al; uname -a; whoami; python manage.py print_settings; python manage.py makemigrations; python manage.py migrate"]
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
