@@ -28,7 +28,8 @@ spec:
     spec:
       containers:
       - name: corrino-cp
-        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
+        image: $CORRINO_CP_IMAGE_URI
+#        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
 #        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
         imagePullPolicy: Always
         ports:
@@ -38,7 +39,7 @@ spec:
             valueFrom:
               configMapKeyRef:
                 name: corrino-configmap
-                key: LOGGING_LEVEL
+                key: $LOGGING_LEVEL
 
           - name: POSTGRES_HOST
             valueFrom:
