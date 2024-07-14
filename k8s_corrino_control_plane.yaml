@@ -126,8 +126,19 @@ spec:
               fieldRef:
                 fieldPath: spec.serviceAccountName
 
+        volumeMounts:
+          - name: corrino-db-cert-volume
+            mountPath: /app
+
+      volumes:
+        - name: corrino-db-cert-volume
+          configMap:
+            name: corrino-db-cert-configmap
+
+
       nodeSelector:
         kubernetes.io/arch: amd64
 
-      imagePullSecrets:
-        - name: ocirsecret
+# not needed -- oke-quickstart creates the cloudinit.sh that handles it for us
+#      imagePullSecrets:
+#        - name: ocirsecret
