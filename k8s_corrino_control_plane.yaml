@@ -39,7 +39,7 @@ spec:
             valueFrom:
               configMapKeyRef:
                 name: corrino-configmap
-                key: $LOGGING_LEVEL
+                key: LOGGING_LEVEL
 
           - name: POSTGRES_HOST
             valueFrom:
