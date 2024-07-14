@@ -10,7 +10,8 @@ spec:
       containers:
       - name: corrino-print-settings
 #        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
-        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
+#        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
+        image: $CORRINO_CP_IMAGE_URI
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
         args: ["python manage.py print_settings"]
