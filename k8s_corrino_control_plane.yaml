@@ -106,6 +106,12 @@ spec:
                 name: corrino-configmap
                 key: RECIPE_BUCKET_NAME
 
+          - name: OKE_CLUSTER_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: OKE_CLUSTER_ID
+
           - name: OKE_NODE_NAME
             valueFrom:
               fieldRef:

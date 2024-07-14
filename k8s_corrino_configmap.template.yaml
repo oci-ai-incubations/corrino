@@ -19,3 +19,4 @@ data:
   CSRF_TRUSTED_ORIGINS: ""
   TENANCY_ID: ""
   REGION_NAME: ""
+  OKE_CLUSTER_ID: ""
