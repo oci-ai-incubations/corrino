@@ -16,4 +16,6 @@ from api.control_plane.manager import ControlPlaneBackgroundProcessor
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'project.settings')
 
 application = get_wsgi_application()
-ControlPlaneBackgroundProcessor.enable()
+
+# TODO: Re-enable
+# ControlPlaneBackgroundProcessor.enable()
