@@ -27,6 +27,7 @@ CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv('CP_BACKGROUND_PROCESSING_ENAB
 CP_BACKGROUND_INTERVAL_SECONDS = os.getenv('CP_BACKGROUND_INTERVAL_SECONDS', "10")
 CP_YAML_TEMPLATE_DIR = f'{BASE_DIR}/api/control_plane/yaml/templates/'
 CP_GENERATED_MANIFEST_OUTPUT_DIR = f'{BASE_DIR}/tmp/'
+CP_DB_CERT_DIR = f'{BASE_DIR}/cert/'
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -118,7 +119,7 @@ else:
             'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
             'OPTIONS': {
                 'sslmode': 'verify-full',
-                'sslrootcert': os.path.join(BASE_DIR, 'ca-certificate.crt'),
+                'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
             },
         }
     }

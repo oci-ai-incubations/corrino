@@ -111,7 +111,7 @@ spec:
 
         volumeMounts:
           - name: psql-ca-certificate-volume
-            mountPath: /app
+            mountPath: /app/cert
 
       volumes:
         - name: psql-ca-certificate-volume
