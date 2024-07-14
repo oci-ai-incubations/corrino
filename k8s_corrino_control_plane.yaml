@@ -127,13 +127,13 @@ spec:
                 fieldPath: spec.serviceAccountName
 
         volumeMounts:
-          - name: corrino-db-cert-volume
+          - name: psql-ca-certificate-volume
             mountPath: /app
 
       volumes:
-        - name: corrino-db-cert-volume
+        - name: psql-ca-certificate-volume
           configMap:
-            name: corrino-db-cert-configmap
+            name: psql-ca-certificate.crt
 
 
       nodeSelector:
