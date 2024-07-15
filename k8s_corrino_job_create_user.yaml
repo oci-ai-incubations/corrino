@@ -9,8 +9,6 @@ spec:
         - name: ocirsecret
       containers:
       - name: corrino-job-create-user
-#        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
-#        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
         image: $CORRINO_CP_IMAGE_URI
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
@@ -18,11 +16,13 @@ spec:
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
+
           - name: LOGGING_LEVEL
             valueFrom:
               configMapKeyRef:
                 name: corrino-configmap
                 key: LOGGING_LEVEL
+
           - name: POSTGRES_HOST
             valueFrom:
               configMapKeyRef:
@@ -43,16 +43,8 @@ spec:
               configMapKeyRef:
                 name: corrino-configmap
                 key: POSTGRES_PASSWORD
-          - name: DJANGO_SECRET
-            valueFrom:
-              configMapKeyRef:
-                name: corrino-configmap
-                key: DJANGO_SECRET
-          - name: DJANGO_ALLOWED_HOSTS
-            valueFrom:
-              configMapKeyRef:
-                name: corrino-configmap
-                key: DJANGO_ALLOWED_HOSTS
+
+
           - name: DJANGO_SUPERUSER_USERNAME
             valueFrom:
               configMapKeyRef:
@@ -68,6 +60,33 @@ spec:
               configMapKeyRef:
                 name: corrino-configmap
                 key: DJANGO_SUPERUSER_EMAIL
+
+          - name: DJANGO_SECRET
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: DJANGO_SECRET
+          - name: DJANGO_ALLOWED_HOSTS
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: DJANGO_ALLOWED_HOSTS
+          - name: CSRF_TRUSTED_ORIGINS
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: CSRF_TRUSTED_ORIGINS
+
+          - name: TENANCY_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: TENANCY_ID
+          - name: REGION_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: REGION_NAME
           - name: COMPARTMENT_ID
             valueFrom:
               configMapKeyRef:
@@ -83,6 +102,7 @@ spec:
               configMapKeyRef:
                 name: corrino-configmap
                 key: RECIPE_BUCKET_NAME
+
           - name: OKE_CLUSTER_ID
             valueFrom:
               configMapKeyRef:
