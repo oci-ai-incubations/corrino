@@ -68,58 +68,6 @@ spec:
                 name: corrino-configmap
                 key: CSRF_TRUSTED_ORIGINS
 
-#          - name: TENANCY_ID
-#            valueFrom:
-#              configMapKeyRef:
-#                name: corrino-configmap
-#                key: TENANCY_ID
-#          - name: REGION_NAME
-#            valueFrom:
-#              configMapKeyRef:
-#                name: corrino-configmap
-#                key: REGION_NAME
-#          - name: COMPARTMENT_ID
-#            valueFrom:
-#              configMapKeyRef:
-#                name: corrino-configmap
-#                key: COMPARTMENT_ID
-#          - name: JOURNAL_BUCKET_NAME
-#            valueFrom:
-#              configMapKeyRef:
-#                name: corrino-configmap
-#                key: JOURNAL_BUCKET_NAME
-#          - name: RECIPE_BUCKET_NAME
-#            valueFrom:
-#              configMapKeyRef:
-#                name: corrino-configmap
-#                key: RECIPE_BUCKET_NAME
-
-#          - name: OKE_CLUSTER_ID
-#            valueFrom:
-#              configMapKeyRef:
-#                name: corrino-configmap
-#                key: OKE_CLUSTER_ID
-#          - name: OKE_NODE_NAME
-#            valueFrom:
-#              fieldRef:
-#                fieldPath: spec.nodeName
-#          - name: OKE_POD_NAME
-#            valueFrom:
-#              fieldRef:
-#                fieldPath: metadata.name
-#          - name: OKE_POD_NAMESPACE
-#            valueFrom:
-#              fieldRef:
-#                fieldPath: metadata.namespace
-#          - name: OKE_POD_IP
-#            valueFrom:
-#              fieldRef:
-#                fieldPath: status.podIP
-#          - name: OKE_POD_SERVICE_ACCOUNT
-#            valueFrom:
-#              fieldRef:
-#                fieldPath: spec.serviceAccountName
-
         volumeMounts:
           - name: psql-ca-certificate-volume
             mountPath: /app/cert
