@@ -10,7 +10,7 @@ spec:
   tls:
     - hosts:
         - $INGRESS_HOST
-      secretName: corrino-tls
+      secretName: $INGRESS_SERVICE-tls
   rules:
     - host: $INGRESS_HOST
       http:
