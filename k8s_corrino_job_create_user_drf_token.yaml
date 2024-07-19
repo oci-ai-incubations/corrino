@@ -54,11 +54,11 @@ spec:
               configMapKeyRef:
                 name: corrino-configmap
                 key: DJANGO_ALLOWED_HOSTS
-          - name: CSRF_TRUSTED_ORIGINS
+          - name: DJANGO_CSRF_TRUSTED_ORIGINS
             valueFrom:
               configMapKeyRef:
                 name: corrino-configmap
-                key: CSRF_TRUSTED_ORIGINS
+                key: DJANGO_CSRF_TRUSTED_ORIGINS
 
         volumeMounts:
           - name: psql-ca-certificate-volume

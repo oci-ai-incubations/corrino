@@ -35,11 +35,16 @@ CP_DB_CERT_DIR = f'{BASE_DIR}/cert/'
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('DJANGO_SECRET')
 
-# SECURITY WARNING: don't run with debug turned on in production!
+# SECURITY WARNING: don't run with DEBUG = True in production!
 DEBUG = DEVELOPER_MODE
 
-ALLOWED_HOSTS = [os.getenv('DJANGO_ALLOWED_HOSTS')]
-CSRF_TRUSTED_ORIGINS = [os.getenv('CSRF_TRUSTED_ORIGINS')]
+# list of allowed domains or '*' to allow all
+# environment variable can be comma-separated with no spaces
+ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS').split(',')
+
+# list of allowed domains which must include http:// or https:// protocol
+# environment variable can be comma-separated with no spaces
+CSRF_TRUSTED_ORIGINS = os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS').split(',')
 
 # Application definition
 
