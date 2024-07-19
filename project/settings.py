@@ -40,11 +40,11 @@ DEBUG = DEVELOPER_MODE
 
 # list of allowed domains or '*' to allow all
 # environment variable can be comma-separated with no spaces
-ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS').split(',')
+ALLOWED_HOSTS = os.getenv(key='DJANGO_ALLOWED_HOSTS', default='').split(',')
 
 # list of allowed domains which must include http:// or https:// protocol
 # environment variable can be comma-separated with no spaces
-CSRF_TRUSTED_ORIGINS = os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS').split(',')
+CSRF_TRUSTED_ORIGINS = os.getenv(key='DJANGO_CSRF_TRUSTED_ORIGINS', default='').split(',')
 
 # Application definition
 
