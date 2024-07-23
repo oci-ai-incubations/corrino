@@ -1,22 +1,20 @@
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:
-  name: simplest
+  name: corrino
 spec:
   config:
     receivers:
       otlp:
         protocols:
-          grpc:
-            endpoint: 0.0.0.0:4317
           http:
             endpoint: 0.0.0.0:4318
 
     exporters:
       prometheus:
-        endpoint: ":9090"
-      debug:
-        verbosity: detailed
+        endpoint: 0.0.0.0:9090
+        resource_to_telemetry_conversion:
+          enabled: true
 
     processors:
       batch:
@@ -28,15 +26,17 @@ spec:
         logs:
           level: "DEBUG"
           development: true
-          encoding: "json"
+#          encoding: "json"
       pipelines:
-        logs:
-          receivers: [otlp]
-          processors: [batch]
-          exporters: [debug]
+#        logs:
+#          receivers: [otlp]
+#          processors: [batch]
+#          exporters: [otlp]
         metrics:
           receivers: [otlp]
-          processors: [batch]
-          exporters: [prometheus, debug]
+#          processors: [batch]
+#          exporters: [prometheus, debug]
+          exporters: [prometheus]
 
 # https://opentelemetry.io/docs/collector/configuration/
+# https://opentelemetry.io/docs/collector/configuration/#exporters
