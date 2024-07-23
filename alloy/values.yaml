@@ -81,11 +81,15 @@ alloy:
   extraArgs: []
 
   # -- Extra ports to expose on the Alloy container.
-  extraPorts: []
+  extraPorts:
   # - name: "faro"
   #   port: 12347
   #   targetPort: 12347
   #   protocol: "TCP"
+    - name: "receiver"
+      port: 4318
+      targetPort: 4318
+      protocol: "TCP"
 
   mounts:
     # -- Mount /var/log from the host into the container for log collection.
