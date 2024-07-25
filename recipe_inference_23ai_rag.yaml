@@ -42,7 +42,20 @@ spec:
 #                  "/data/docs/q124-pressrelease-September-final.pdf",
 #                  "--model_path","/data/model"]
 
+# THIS IS WORKING !!!!
+#        args: ["pwd; ls -al; ls -al /data; \
+#        python3 rag23ai_gradio.py --wallet_location /data/docs/Wallet_oracle23ai_sr \
+#        --config_dir /data/docs/Wallet_oracle23ai_sr \
+#        --pdf_files \
+#        /data/docs/q424-pressrelease-June-final.pdf \
+#        /data/docs/q324-pressrelease-March-final.pdf \
+#        /data/docs/q224-pressrelease-December-final.pdf \
+#        /data/docs/q124-pressrelease-September-final.pdf \
+#        --model_path /data/model"]
+
+# ADDING PROTECTIVE bash loop in case the recipe Python file exits with an unchecked exception.
         args: ["pwd; ls -al; ls -al /data; \
+        for i in `seq 1 5000`; do \
         python3 rag23ai_gradio.py --wallet_location /data/docs/Wallet_oracle23ai_sr \
         --config_dir /data/docs/Wallet_oracle23ai_sr \
         --pdf_files \
@@ -50,8 +63,8 @@ spec:
         /data/docs/q324-pressrelease-March-final.pdf \
         /data/docs/q224-pressrelease-December-final.pdf \
         /data/docs/q124-pressrelease-September-final.pdf \
-        --model_path /data/model"]
-
+        --model_path /data/model \
+        ; done"]
         ports:
         - containerPort: 7860
 
