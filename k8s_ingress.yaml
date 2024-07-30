@@ -119,7 +119,7 @@ spec:
           path: "/"
           backend:
             service:
-              name: echo1
+              name: corrino-recipe-inference-ampere
               port:
                 number: 80
   - host: echo2.carl-downs.com
@@ -129,6 +129,6 @@ spec:
           path: "/"
           backend:
             service:
-              name: echo2
+              name: corrino-recipe-inference-23ai-rag
               port:
-                number: 80
+                number: 7860

@@ -1,39 +1,23 @@
-apiVersion: v1
-kind: Service
+apiVersion: batch/v1
+kind: Job
 metadata:
-  name: corrino-cp
-  annotations:
-    oci.oraclecloud.com/load-balancer-type: "lb"
-    service.beta.kubernetes.io/oci-load-balancer-shape: "flexible"
+  name: corrino-job-migrate
 spec:
-  selector:
-    app: corrino-cp
-  ports:
-  - port: 80
-    targetPort: 5000
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: corrino-cp
-spec:
-  selector:
-    matchLabels:
-      app: corrino-cp
-  replicas: 1
   template:
-    metadata:
-      labels:
-        app: corrino-cp
     spec:
+      imagePullSecrets:
+        - name: ocirsecret
       containers:
-      - name: corrino-cp
-        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
-#        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
+      - name: corrino-job-migrate
+#        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
+        image: $CORRINO_CP_IMAGE_URI
         imagePullPolicy: Always
-        ports:
-        - containerPort: 5000
+        command: ["/bin/sh","-c"]
+        args: ["pwd; ls -al; uname -a; whoami; python manage.py print_settings; python manage.py makemigrations; python manage.py migrate"]
         env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+
           - name: LOGGING_LEVEL
             valueFrom:
               configMapKeyRef:
@@ -71,14 +55,12 @@ spec:
               configMapKeyRef:
                 name: corrino-configmap
                 key: DJANGO_ALLOWED_HOSTS
-          - name: CSRF_TRUSTED_ORIGINS
+          - name: DJANGO_CSRF_TRUSTED_ORIGINS
             valueFrom:
               configMapKeyRef:
                 name: corrino-configmap
-                key: CSRF_TRUSTED_ORIGINS
+                key: DJANGO_CSRF_TRUSTED_ORIGINS
 
-          - name: OCI_CLI_AUTH
-            value: "instance_principal"
           - name: TENANCY_ID
             valueFrom:
               configMapKeyRef:
@@ -105,6 +87,11 @@ spec:
                 name: corrino-configmap
                 key: RECIPE_BUCKET_NAME
 
+          - name: OKE_CLUSTER_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: OKE_CLUSTER_ID
           - name: OKE_NODE_NAME
             valueFrom:
               fieldRef:
@@ -126,8 +113,18 @@ spec:
               fieldRef:
                 fieldPath: spec.serviceAccountName
 
+        volumeMounts:
+          - name: psql-ca-certificate-volume
+            mountPath: /app/cert
+
+      volumes:
+        - name: psql-ca-certificate-volume
+          configMap:
+            name: psql-ca-certificate.crt
+
       nodeSelector:
         kubernetes.io/arch: amd64
 
-      imagePullSecrets:
-        - name: ocirsecret
+      restartPolicy: Never
+  backoffLimit: 0
+

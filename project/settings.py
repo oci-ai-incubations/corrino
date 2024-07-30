@@ -27,6 +27,7 @@ CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv('CP_BACKGROUND_PROCESSING_ENAB
 CP_BACKGROUND_INTERVAL_SECONDS = os.getenv('CP_BACKGROUND_INTERVAL_SECONDS', "10")
 CP_YAML_TEMPLATE_DIR = f'{BASE_DIR}/api/control_plane/yaml/templates/'
 CP_GENERATED_MANIFEST_OUTPUT_DIR = f'{BASE_DIR}/tmp/'
+CP_DB_CERT_DIR = f'{BASE_DIR}/cert/'
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -34,11 +35,16 @@ CP_GENERATED_MANIFEST_OUTPUT_DIR = f'{BASE_DIR}/tmp/'
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('DJANGO_SECRET')
 
-# SECURITY WARNING: don't run with debug turned on in production!
+# SECURITY WARNING: don't run with DEBUG = True in production!
 DEBUG = DEVELOPER_MODE
 
-ALLOWED_HOSTS = [os.getenv('DJANGO_ALLOWED_HOSTS')]
-CSRF_TRUSTED_ORIGINS = [os.getenv('CSRF_TRUSTED_ORIGINS')]
+# list of allowed domains or '*' to allow all
+# environment variable can be comma-separated with no spaces
+ALLOWED_HOSTS = os.getenv(key='DJANGO_ALLOWED_HOSTS', default='').split(',')
+
+# list of allowed domains which must include http:// or https:// protocol
+# environment variable can be comma-separated with no spaces
+CSRF_TRUSTED_ORIGINS = os.getenv(key='DJANGO_CSRF_TRUSTED_ORIGINS', default='').split(',')
 
 # Application definition
 
@@ -90,7 +96,10 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.TokenAuthentication',
-    )
+    ),
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ]
 }
 
 # Database
@@ -118,7 +127,7 @@ else:
             'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
             'OPTIONS': {
                 'sslmode': 'verify-full',
-                'sslrootcert': os.path.join(BASE_DIR, 'ca-certificate.crt'),
+                'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
             },
         }
     }
@@ -180,83 +189,6 @@ STATICFILES_FINDERS = (
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-# ---------------------------------------
-# Redis RQ
-# ---------------------------------------
-
-REDIS_HOST = os.getenv('REDIS_HOST', 'not-configured')
-REDIS_PORT = os.getenv('REDIS_PORT', '6379')
-
-REDIS_URL = "redis://{host}:{port}/0".format(
-    host=REDIS_HOST,
-    port=REDIS_PORT,
-)
-
-RQ_QUEUES = {
-    'default': {
-        'HOST': REDIS_HOST,
-        'PORT': REDIS_PORT,
-        'DB': 0,
-        # 'PASSWORD': 'some-password',
-        'DEFAULT_TIMEOUT': 360,
-    }
-}
-
-RQ = {
-    'DEFAULT_RESULT_TTL': 5000,
-}
-
-# ---------------------------------------
-# ArangoDB
-# See https://hub.docker.com/_/arangodb/
-# ---------------------------------------
-
-ARANGO_HOSTS    = os.getenv('ARANGO_HOSTS', 'not-configured')
-ARANGO_USERNAME = os.getenv('ARANGO_USERNAME', 'not-configured')
-ARANGO_PASSWORD = os.getenv('ARANGO_PASSWORD', 'not-configured')
-
-# ---------------------------------------
-# Pinecone Vector Database
-# ---------------------------------------
-
-PINECONE_API_KEY = os.getenv('PINECONE_API_KEY', 'not-configured')
-PINECONE_ENVIRONMENT = os.getenv('PINECONE_ENVIRONMENT', 'not-configured')
-
-# ---------------------------------------
-# Milvus Vector Database
-# https://milvus.io/docs/install_standalone-docker.md
-# https://python.langchain.com/docs/modules/data_connection/vectorstores/integrations/milvus
-# ---------------------------------------
-
-MILVUS_SDK_HOST = os.getenv('MILVUS_SDK_HOST', 'not-configured')
-MILVUS_REST_HOST = os.getenv('MILVUS_REST_HOST', 'not-configured')
-
-# ---------------------------------------
-# Langchain Tool or Plugin APIs
-# ---------------------------------------
-
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', 'not-configured')
-SERPAPI_API_KEY = os.getenv('SERPAPI_API_KEY', 'not-configured')
-
-# ---------------------------------------
-# AI Exchange / Claire
-# ---------------------------------------
-
-CLAIRE_API_KEY = os.getenv('CLAIRE_API_KEY', 'not-configured')
-CLAIRE_RESOURCE_CONTENTS_URL = os.getenv('CLAIRE_RESOURCE_CONTENTS_URL', 'not-configured')
-CLAIRE_CONTENT_URL = os.getenv('CLAIRE_CONTENT_URL', 'not-configured')
-
-# ---------------------------------------
-# Django4 Background Tasks
-# https://django4-background-tasks.readthedocs.io/en/latest/#
-# ---------------------------------------
-
-# MAX_ATTEMPTS = 3
-# MAX_RUN_TIME = 3600
-# BACKGROUND_TASK_RUN_ASYNC = True
-# BACKGROUND_TASK_ASYNC_THREADS = 5
-# BACKGROUND_TASK_PRIORITY_ORDERING = "DESC"
 
 # ---------------------------------------
 # Logging

@@ -1,18 +1,20 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: corrino-job-migrate
+  name: corrino-job-print-settings
 spec:
   template:
     spec:
       imagePullSecrets:
         - name: ocirsecret
       containers:
-      - name: corrino-job-migrate
-        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
+      - name: corrino-print-settings
+#        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
+#        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
+        image: $CORRINO_CP_IMAGE_URI
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
-        args: ["python manage.py print_settings; python manage.py makemigrations; python manage.py migrate"]
+        args: ["python manage.py print_settings"]
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
@@ -54,11 +56,11 @@ spec:
               configMapKeyRef:
                 name: corrino-configmap
                 key: DJANGO_ALLOWED_HOSTS
-          - name: CSRF_TRUSTED_ORIGINS
+          - name: DJANGO_CSRF_TRUSTED_ORIGINS
             valueFrom:
               configMapKeyRef:
                 name: corrino-configmap
-                key: CSRF_TRUSTED_ORIGINS
+                key: DJANGO_CSRF_TRUSTED_ORIGINS
 
           - name: TENANCY_ID
             valueFrom:
@@ -86,6 +88,11 @@ spec:
                 name: corrino-configmap
                 key: RECIPE_BUCKET_NAME
 
+          - name: OKE_CLUSTER_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: OKE_CLUSTER_ID
           - name: OKE_NODE_NAME
             valueFrom:
               fieldRef:
@@ -106,6 +113,15 @@ spec:
             valueFrom:
               fieldRef:
                 fieldPath: spec.serviceAccountName
+
+        volumeMounts:
+          - name: psql-ca-certificate-volume
+            mountPath: /app/cert
+
+      volumes:
+        - name: psql-ca-certificate-volume
+          configMap:
+            name: psql-ca-certificate.crt
 
       nodeSelector:
         kubernetes.io/arch: amd64

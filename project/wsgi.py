@@ -8,12 +8,6 @@ https://docs.djangoproject.com/en/4.2/howto/deployment/wsgi/
 """
 
 import os
-
 from django.core.wsgi import get_wsgi_application
-
-from api.control_plane.manager import ControlPlaneBackgroundProcessor
-
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'project.settings')
-
 application = get_wsgi_application()
-ControlPlaneBackgroundProcessor.enable()

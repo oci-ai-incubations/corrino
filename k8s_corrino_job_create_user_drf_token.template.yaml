@@ -1,0 +1,76 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: corrino-job-create-user-token
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+        - name: ocirsecret
+      containers:
+      - name: corrino-job-create-user-token
+        image: $CORRINO_CP_IMAGE_URI
+        imagePullPolicy: Always
+        command: ["/bin/sh","-c"]
+        args: ["python manage.py drf_create_token $CORRINO_USER"]
+        env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+
+          - name: LOGGING_LEVEL
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: LOGGING_LEVEL
+
+          - name: POSTGRES_HOST
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: POSTGRES_HOST
+          - name: POSTGRES_DB
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: POSTGRES_DB
+          - name: POSTGRES_USER
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: POSTGRES_USER
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: POSTGRES_PASSWORD
+
+          - name: DJANGO_SECRET
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: DJANGO_SECRET
+          - name: DJANGO_ALLOWED_HOSTS
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: DJANGO_ALLOWED_HOSTS
+          - name: DJANGO_CSRF_TRUSTED_ORIGINS
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: DJANGO_CSRF_TRUSTED_ORIGINS
+
+        volumeMounts:
+          - name: psql-ca-certificate-volume
+            mountPath: /app/cert
+
+      volumes:
+        - name: psql-ca-certificate-volume
+          configMap:
+            name: psql-ca-certificate.crt
+
+      nodeSelector:
+        kubernetes.io/arch: amd64
+
+      restartPolicy: Never
+  backoffLimit: 0
