@@ -17,3 +17,5 @@ data:
   COMPARTMENT_ID: "$compartment_ocid"
   OKE_CLUSTER_ID: "$oke_cluster_ocid"
   REGION_NAME: "$region"
+  CP_BACKGROUND_PROCESSING_ENABLED: "True"
+  CP_BACKGROUND_INTERVAL_SECONDS: "10"

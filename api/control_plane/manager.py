@@ -421,7 +421,7 @@ class ControlPlaneBackgroundProcessor(object):
         if settings.CP_BACKGROUND_PROCESSING_ENABLED:
             cls.thread = threading.Thread(target=cls.entry_point, daemon=True)
             cls.thread.start()
-            logger.info('background / enabled')
+            logger.info('corrino control plane / background processing enabled')
 
     @classmethod
     def entry_point(cls):
@@ -429,7 +429,7 @@ class ControlPlaneBackgroundProcessor(object):
             while True:
                 cls.passes += 1
                 time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
-                logger.info(f'background / passes / {cls.passes}')
+                logger.info(f'corrino control plane / background passes / {cls.passes}')
                 ControlPlaneManager.process_active_deployments()
 
         except Exception as ex:
