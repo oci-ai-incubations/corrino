@@ -194,6 +194,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Logging
 # ---------------------------------------
 
+LOGGING_LEVEL =os.getenv('LOGGING_LEVEL', "INFO")
+LOGGING_LEVEL_DJANGO =os.getenv('LOGGING_LEVEL_DJANGO', "INFO")
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -204,14 +207,14 @@ LOGGING = {
         #     'filename': '/logs/django/debug.log',
         # },
         'console': {
-            'level': 'INFO',
+            'level': LOGGING_LEVEL,
             'class': 'logging.StreamHandler',
-            'formatter': 'simple'
+            'formatter': 'verbose'
         },
     },
     'formatters': {
         'verbose': {
-            'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
+            'format': '[{asctime}] [{process:d}]   [{levelname}] [{module}] {message}',
             'style': '{',
         },
         'simple': {
@@ -222,39 +225,24 @@ LOGGING = {
     'loggers': {
         'django': {
             'handlers': ['console'],
-            'level': 'INFO',
+            'level': LOGGING_LEVEL_DJANGO,
             'propagate': True,
         },
         'app': {
             'handlers': ['console'],
-            'level': 'DEBUG',
-            'propagate': False,
+            'level': LOGGING_LEVEL,
+            'propagate': True,
         },
         'api': {
             'handlers': ['console'],
-            'level': 'DEBUG',
+            'level': LOGGING_LEVEL,
             'propagate': True,
         },
         'background_task': {
             'handlers': ['console'],
-            'level': 'DEBUG',
+            'level': LOGGING_LEVEL,
             'propagate': True,
-        },
-        'test': {
-            'handlers': ['console'],
-            'level': 'DEBUG',
-            'propagate': False,
-        },
-        'rq_scheduler': {
-            'handlers': ['console'],
-            'level': 'INFO',
-            'propagate': True,
-        },
-        'rq.worker': {
-            'handlers': ['console'],
-            'level': 'INFO',
-            'propagate': True,
-        },
+        }
     },
 }
 
