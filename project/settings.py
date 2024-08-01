@@ -132,11 +132,15 @@ else:
         }
     }
 
-# Connection Lifetime
-# https://docs.djangoproject.com/en/2.1/ref/settings/#std:setting-CONN_MAX_AGE
-# Set connection age at forever (never discard)
+# Database Connections
+# https://docs.djangoproject.com/en/4.0/ref/settings/#std-setting-CONN_MAX_AGE
+# Setting to None did not work thus the specific timeout
 
 CONN_MAX_AGE = 500
+
+# https://docs.djangoproject.com/en/5.0/ref/settings/#conn-health-checks
+# We are currently using 4.2.2 ... this has no effect until we upgrade to 5x
+
 CONN_HEALTH_CHECKS = True
 
 # Password validation
