@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from api.sdk.k8s_client import KubernetesDao
-from utils.utils_performance import performance
+from utils import performance
 
 logger = logging.getLogger("app")
 

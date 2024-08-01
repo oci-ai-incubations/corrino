@@ -8,6 +8,7 @@ from rest_framework.viewsets import ViewSet
 from rest_framework.permissions import IsAuthenticated
 from api.control_plane.manager import ControlPlaneManager
 from api.models import Deployment
+from utils import performance
 
 logger = logging.getLogger("app")
 
@@ -190,11 +191,12 @@ class CorrinoCmdViewSet(ViewSet):
 
     permission_classes = [IsAuthenticated]
 
+    @performance(label='CorrinoCmdViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
         try:
-            logger.debug(self.__class__.__name__)
             items = Deployment.get_all_entries()
+            logger.debug("-------------------- working --------------------")
 
             responses = []
             for deployment in items:
@@ -209,10 +211,10 @@ class CorrinoCmdViewSet(ViewSet):
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+    @performance(label='CorrinoCmdViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
         try:
-            logger.debug(self.__class__.__name__)
             deployment = Deployment.objects.get(uuid=pk)
             record = CorrinoCmdRecord(deployment.command)
             serializer = CorrinoCmdSerializer(record, context={'request': request})
@@ -237,13 +239,12 @@ class DeployViewSet(ViewSet):
     permission_classes = [IsAuthenticated]
 
     def list(self, request):
-        logger.debug(self.__class__.__name__)
         return Response(status=status.HTTP_400_BAD_REQUEST)
 
+    @performance(label='DeployViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
         try:
-            logger.debug(self.__class__.__name__)
             serializer = UuidSerializer(data=request.data)
 
             # if recipe deployment created, show the list
@@ -264,10 +265,10 @@ class DeployViewSet(ViewSet):
     # def partial_update(self, request, pk=None):
     #     return self.update(request=request, pk=pk)
 
+    @performance(label='DeployViewSet.update', log_info=True, emit_metric=True)
     def update(self, request, pk=None):
 
         try:
-            logger.debug(self.__class__.__name__)
             ControlPlaneManager.commission_recipe(uuid=pk)
             return Response(status=status.HTTP_200_OK)
 
@@ -292,13 +293,12 @@ class UndeployViewSet(ViewSet):
 
     def list(self, request):
 
-        logger.debug(self.__class__.__name__)
         return Response(status=status.HTTP_400_BAD_REQUEST)
 
+    @performance(label='UndeployViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
         try:
-            logger.debug(self.__class__.__name__)
             serializer = UuidSerializer(data=request.data)
 
             # if recipe deployment created, show the list
@@ -313,16 +313,18 @@ class UndeployViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @performance(label='UndeployViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
         return self.update(request=request, pk=pk)
 
+    @performance(label='UndeployViewSet.partial_update', log_info=True, emit_metric=True)
     def partial_update(self, request, pk=None):
         return self.update(request=request, pk=pk)
 
+    @performance(label='UndeployViewSet.update', log_info=True, emit_metric=True)
     def update(self, request, pk=None):
 
         try:
-            logger.debug(self.__class__.__name__)
             ControlPlaneManager.decommission_recipe(uuid=pk)
             return Response(status=status.HTTP_200_OK)
 
@@ -343,10 +345,10 @@ class DeploymentViewSet(ViewSet):
 
     permission_classes = [IsAuthenticated]
 
+    @performance(label='DeploymentViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
         try:
-            logger.debug(self.__class__.__name__)
             items = Deployment.get_all_entries()
 
             responses = []
@@ -367,10 +369,10 @@ class DeploymentViewSet(ViewSet):
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+    @performance(label='DeploymentViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
         try:
-            logger.debug(self.__class__.__name__)
             deployment = Deployment.objects.get(uuid=pk)
             data = deployment.command.get('data')
 
@@ -392,10 +394,10 @@ class DeploymentViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @performance(label='DeploymentViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
         try:
-            logger.debug(self.__class__.__name__)
             serializer = RecipeSerializer(data=request.data)
 
             # if recipe deployment created, show the list
@@ -416,18 +418,16 @@ class DeploymentViewSet(ViewSet):
 
     # def update(self, request, pk=None):
     #
-    #     logger.debug(self.__class__.__name__)
     #     return Response(status=status.HTTP_400_BAD_REQUEST)
     #
     # def partial_update(self, request, pk=None):
     #
-    #     logger.debug(self.__class__.__name__)
     #     return Response(status=status.HTTP_400_BAD_REQUEST)
 
+    @performance(label='DeploymentViewSet.destroy', log_info=True, emit_metric=True)
     def destroy(self, request, pk=None):
 
         try:
-            logger.debug(self.__class__.__name__)
             ControlPlaneManager.delete_deployment(uuid=pk)
             return Response(status=status.HTTP_200_OK)
 
@@ -451,10 +451,10 @@ class DeploymentLogsViewSet(ViewSet):
 
     permission_classes = [IsAuthenticated]
 
+    @performance(label='DeploymentLogsViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
         try:
-            logger.debug(self.__class__.__name__)
             items = Deployment.get_all_entries()
 
             responses = []
@@ -469,10 +469,10 @@ class DeploymentLogsViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @performance(label='DeploymentLogsViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
         try:
-            logger.debug(self.__class__.__name__)
             deployment = Deployment.objects.get(uuid=pk)
             serializer = LogSerializer(self.build_log_record(deployment))
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -486,7 +486,6 @@ class DeploymentLogsViewSet(ViewSet):
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def build_log_record(self, deployment):
-        logger.debug(self.__class__.__name__)
         logs = deployment.command.get('log')
         return LogRecord(uuid=deployment.uuid, logs=logs)
 

@@ -19,7 +19,7 @@ def performance(label: str, log_info=True, emit_metric=False):
             elapsed = end - start
 
             if log_info is True:
-                logger.info('performance / {} / {:.2f} seconds'.format(label, elapsed))
+                logger.info('{} -> {:.2f} seconds'.format(label, elapsed))
 
             # if emit_metric is True:
             #     put_performance_metric(get_monitoring_client(), consumer=streaming_consumer_instance_name, method=label, time_lapsed=elapsed)

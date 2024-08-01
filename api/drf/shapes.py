@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from api.sdk.oci_dao import OciComputeDao
 from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
-from utils.utils_performance import performance
+from utils import performance
 
 logger = logging.getLogger("app")
 
