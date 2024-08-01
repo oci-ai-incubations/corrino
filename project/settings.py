@@ -136,7 +136,8 @@ else:
 # https://docs.djangoproject.com/en/2.1/ref/settings/#std:setting-CONN_MAX_AGE
 # Set connection age at forever (never discard)
 
-CONN_MAX_AGE = None
+CONN_MAX_AGE = 500
+CONN_HEALTH_CHECKS = True
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -194,8 +195,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Logging
 # ---------------------------------------
 
-LOGGING_LEVEL =os.getenv('LOGGING_LEVEL', "INFO")
-LOGGING_LEVEL_DJANGO =os.getenv('LOGGING_LEVEL_DJANGO', "INFO")
+LOGGING_LEVEL = os.getenv('LOGGING_LEVEL', "INFO")
+LOGGING_LEVEL_DJANGO = os.getenv('LOGGING_LEVEL_DJANGO', "INFO")
+LOGGING_LEVEL_OCI_CONN = os.getenv('LOGGING_LEVEL_OCI_CONN', "INFO")
+LOGGING_LEVEL_K8S_CLIENT_REST = os.getenv('LOGGING_LEVEL_K8S_CLIENT_REST', "INFO")
+LOGGING_LEVEL_GUNICORN_ACCESS = os.getenv('LOGGING_LEVEL_GUNICORN_ACCESS', "INFO")
+LOGGING_FORMAT = '[%(asctime)s] [%(process)d] %(levelname)-10s %(name)-16s  %(module)-12s %(message)s'
 
 LOGGING = {
     'version': 1,
@@ -214,35 +219,93 @@ LOGGING = {
     },
     'formatters': {
         'verbose': {
-            'format': '[{asctime}] [{process:d}]   [{levelname}] [{module}] {message}',
-            'style': '{',
+            'format': LOGGING_FORMAT,
         },
+        # 'verbose': {
+        #     'format': '[{asctime}] [{process:d}]    {levelname}   {module}  {message}',
+        #     'style': '{',
+        # },
         'simple': {
             'format': '{levelname} {message}',
             'style': '{',
         },
     },
     'loggers': {
+        '': {
+            'handlers': ['console'],
+            'level': LOGGING_LEVEL,
+            'propagate': True,
+        },
+        'gunicorn.access': {
+            'handlers': ['console'],
+            'level': LOGGING_LEVEL_GUNICORN_ACCESS,
+            'propagate': True,
+        },
+        'kubernetes.client.rest': {
+            'handlers': ['console'],
+            'level': LOGGING_LEVEL_K8S_CLIENT_REST,
+            'propagate': True,
+        },
         'django': {
             'handlers': ['console'],
             'level': LOGGING_LEVEL_DJANGO,
             'propagate': True,
         },
-        'app': {
+        'oci._vendor.urllib3.connectionpool': {
             'handlers': ['console'],
-            'level': LOGGING_LEVEL,
+            'level': LOGGING_LEVEL_OCI_CONN,
             'propagate': True,
         },
-        'api': {
-            'handlers': ['console'],
-            'level': LOGGING_LEVEL,
-            'propagate': True,
-        },
-        'background_task': {
-            'handlers': ['console'],
-            'level': LOGGING_LEVEL,
-            'propagate': True,
-        }
+        # 'api': {
+        #     'handlers': ['console'],
+        #     'level': LOGGING_LEVEL,
+        #     'propagate': True,
+        # },
+        # 'background_task': {
+        #     'handlers': ['console'],
+        #     'level': LOGGING_LEVEL,
+        #     'propagate': True,
+        # }
     },
 }
 
+# LOGGING = {
+#     'version': 1,
+#     'disable_existing_loggers': True,
+#     'formatters': {
+#         'standard': {
+#             # 'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
+#             'format': '[{asctime}] [{process:d}]   [{levelname}] [{module}] {message}',
+#         },
+#     },
+#     'handlers': {
+#         'default': {
+#             'level':'DEBUG',
+#             'class':'logging.handlers.RotatingFileHandler',
+#             'filename': 'logs/mylog.log',
+#             'maxBytes': 1024*1024*5, # 5 MB
+#             'backupCount': 5,
+#             'formatter':'standard',
+#         },
+#         'request_handler': {
+#             'level':'DEBUG',
+#             'class':'logging.handlers.RotatingFileHandler',
+#             'filename': 'logs/django_request.log',
+#             'maxBytes': 1024*1024*5, # 5 MB
+#             'backupCount': 5,
+#             'formatter':'standard',
+#         },
+#     },
+#     'loggers': {
+#         '': {
+#             'handlers': ['default'],
+#             'level': LOGGING_LEVEL,
+#             'propagate': True
+#         },
+#         'django.request': {
+#             'handlers': ['request_handler'],
+#             'level': LOGGING_LEVEL,
+#             'propagate': False
+#         },
+#     }
+# }

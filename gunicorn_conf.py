@@ -1,0 +1,18 @@
+from gunicorn import glogging
+import os
+from django.conf import settings
+
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'project.settings')
+
+standard_format = settings.LOGGING_FORMAT
+
+# standard_format = '[%(asctime)s] [%(process)d]    %(levelname)-18s   %(module)-18s  %(message)s'
+# glogging.Logger.error_fmt = '{"AppName": "%(name)s", "logLevel": "%(levelname)s", "Timestamp": "%(created)f", "Class_Name":"%(module)s", "Method_name": "%(funcName)s", "process_id":%(process)d, "message": "%(message)s"}'
+# glogging.Logger.access_fmt = '{"AppName": "%(name)s", "logLevel": "%(levelname)s", "Timestamp": "%(created)f","Class_Name":"%(module)s", "Method_name": "%(funcName)s", "process_id":%(process)d, "message": "%(message)s"}'
+# glogging.Logger.syslog_fmt = '{"AppName": "%(name)s", "logLevel": "%(levelname)s", "Timestamp": "%(created)f","Class_Name":"%(module)s", "Method_name": "%(funcName)s", "process_id":%(process)d, "message": "%(message)s"}'
+
+glogging.Logger.access_fmt = standard_format
+glogging.Logger.syslog_fmt = standard_format
+glogging.Logger.error_fmt = standard_format
+# glogging.Logger.datefmt = ""
