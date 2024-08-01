@@ -204,7 +204,7 @@ LOGGING_LEVEL_DJANGO = os.getenv('LOGGING_LEVEL_DJANGO', "INFO")
 LOGGING_LEVEL_OCI_CONN = os.getenv('LOGGING_LEVEL_OCI_CONN', "INFO")
 LOGGING_LEVEL_K8S_CLIENT_REST = os.getenv('LOGGING_LEVEL_K8S_CLIENT_REST', "INFO")
 LOGGING_LEVEL_GUNICORN_ACCESS = os.getenv('LOGGING_LEVEL_GUNICORN_ACCESS', "INFO")
-LOGGING_FORMAT = '[%(asctime)s] [%(process)d] %(levelname)-10s %(name)-16s  %(module)-12s %(message)s'
+LOGGING_FORMAT = '[%(asctime)s] [%(process)d] %(levelname)-7s %(name)-16s %(module)-12s %(message)s'
 
 LOGGING = {
     'version': 1,

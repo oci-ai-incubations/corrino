@@ -196,7 +196,6 @@ class CorrinoCmdViewSet(ViewSet):
 
         try:
             items = Deployment.get_all_entries()
-            logger.debug("-------------------- working --------------------")
 
             responses = []
             for deployment in items:
