@@ -1,7 +1,6 @@
-from api.control_plane.cmd import CorrinoCmd as Cmd
+from api.control_plane.cmd import CorrinoCmd
 from api.sdk.oci_dao import OciContainerEngineDao, OciIdentityDao, OciNetworkDao, OciComputeDao
 from api.handlers.handler_exceptions import RecipeError, CommissioningError, DecommissioningError
-from utils import Cmd
 from random import randrange
 
 import logging
@@ -24,7 +23,7 @@ class NodePoolHandler(object):
     compatible_image_map = None
 
     @classmethod
-    def handle_step(cls, cmd: Cmd):
+    def handle_step(cls, cmd: CorrinoCmd):
         """
        CP entry point.
         """
@@ -40,7 +39,7 @@ class NodePoolHandler(object):
 
 
     @classmethod
-    def is_node_pool_ready(cls, cmd: Cmd) -> bool:
+    def is_node_pool_ready(cls, cmd: CorrinoCmd) -> bool:
         """
         """
 
@@ -59,7 +58,7 @@ class NodePoolHandler(object):
 
 
     @classmethod
-    def is_work_request_completed(cls, cmd: Cmd) -> bool:
+    def is_work_request_completed(cls, cmd: CorrinoCmd) -> bool:
         """
         """
 
@@ -84,7 +83,7 @@ class NodePoolHandler(object):
     
 
     @classmethod
-    def create_node_pool_if_needed(cls, cmd: Cmd):
+    def create_node_pool_if_needed(cls, cmd: CorrinoCmd):
         """
         Marshals information for the OCI client call.
         """
@@ -95,8 +94,8 @@ class NodePoolHandler(object):
         if node_pool_create_request_id:
             return
 
-        recipe = cmd.get_data(Cmd.recipe_key, required=True)
-        recipe_name = recipe.get(Cmd.recipe_key_deployment_name)
+        recipe = cmd.get_data(CorrinoCmd.recipe_key, required=True)
+        recipe_name = recipe.get(CorrinoCmd.recipe_key_deployment_name)
 
         # node_desc = recipe.get('node')
 
@@ -109,10 +108,10 @@ class NodePoolHandler(object):
         # node_memory_in_gbs = node_desc.get("node_memory_in_gbs")
         # ocpu_count = node_desc.get("ocpu_count")
 
-        pool_size = recipe.get(Cmd.recipe_key_recipe_node_pool_size, default='1')
-        node_shape = recipe.get(Cmd.recipe_key_recipe_node_shape)
-        node_memory_in_gbs = recipe.get(Cmd.recipe_key_recipe_flex_shape_memory_size_in_gbs)
-        ocpu_count = recipe.get(Cmd.recipe_key_recipe_flex_shape_ocpu_count)
+        pool_size = recipe.get(CorrinoCmd.recipe_key_recipe_node_pool_size, default='1')
+        node_shape = recipe.get(CorrinoCmd.recipe_key_recipe_node_shape)
+        node_memory_in_gbs = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_memory_size_in_gbs)
+        ocpu_count = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_ocpu_count)
 
         # selections of subnet, AD and compute image are handled automatically.
         # we may need to introduce recipe controls for these selections at some point.
@@ -256,7 +255,7 @@ class NodePoolDecommissionHandler(object):
     """
 
     @classmethod
-    def handle_step(cls, cmd: Cmd):
+    def handle_step(cls, cmd: CorrinoCmd):
         """
        CP entry point.
         """
@@ -271,7 +270,7 @@ class NodePoolDecommissionHandler(object):
 
 
     @classmethod
-    def delete_node_pool_if_needed(cls, cmd: Cmd):
+    def delete_node_pool_if_needed(cls, cmd: CorrinoCmd):
 
         work_request_id = cmd.get_data('node_pool_delete_request_id')
         if work_request_id:
@@ -288,7 +287,7 @@ class NodePoolDecommissionHandler(object):
 
 
     @classmethod
-    def is_delete_node_pool_request_completed(cls, cmd: Cmd) -> bool:
+    def is_delete_node_pool_request_completed(cls, cmd: CorrinoCmd) -> bool:
 
         work_request_id = cmd.get_data('node_pool_delete_request_id')
         if work_request_id is None:
