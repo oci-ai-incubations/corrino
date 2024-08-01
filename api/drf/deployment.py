@@ -10,7 +10,7 @@ from api.control_plane.manager import ControlPlaneManager
 from api.models import Deployment
 from utils import performance
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------

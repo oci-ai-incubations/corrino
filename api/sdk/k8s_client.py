@@ -2,7 +2,7 @@ from django.conf import settings
 from kubernetes import client, config, utils
 import logging
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 # developer mode supports calls from your local running Django with cluster accessible via kubectl.
 # in-cluster mode requires the Kubernetes ClusterRole otherwise 403 not authorized is thrown.

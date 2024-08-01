@@ -4,7 +4,7 @@ from api.models import Manifest
 from api.sdk.k8s_client import KubernetesDao
 from utils.utils_yaml import YamlUtil
 import logging
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 # ------------------------------------------------
 # ------------------------------------------------

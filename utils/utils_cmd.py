@@ -5,7 +5,7 @@ import json
 
 from utils.utils_json_encoder import CustomJSONEncoder
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 
 # -------------------------------------

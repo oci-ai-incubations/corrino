@@ -1,7 +1,7 @@
 import logging
 import os
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 
 class FileUtil(object):

@@ -6,7 +6,7 @@ from yaml import Loader
 from django.template import Context, Template
 import os
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 
 class YamlUtil(object):

@@ -1,6 +1,6 @@
 import logging
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 class AbsHelmInterface(object):
     pass

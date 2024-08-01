@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from api.sdk.k8s_client import KubernetesDao
 from utils import performance
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 class K8sSerializer(serializers.Serializer):
     """

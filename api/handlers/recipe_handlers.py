@@ -4,7 +4,7 @@
 # from utils import Cmd
 # from utils.utils_yaml import YamlUtil
 # import logging
-# logger = logging.getLogger("app")
+# logger = logging.getLogger("corrino")
 #
 # # ------------------------------------------------
 # # ------------------------------------------------

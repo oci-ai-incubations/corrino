@@ -2,7 +2,7 @@ from api.control_plane.kubernetes import KubernetesInterface
 from api.control_plane.cmd import CorrinoCmd
 import logging
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 
 # ------------------------------------------------

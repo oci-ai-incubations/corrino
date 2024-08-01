@@ -4,7 +4,7 @@ from django.utils import timezone
 from utils import Cmd, CmdUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 class Deployment(models.Model):
     """

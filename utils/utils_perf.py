@@ -4,7 +4,7 @@
 import logging
 import time
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 def performance(label: str, log_info=True, emit_metric=False):
     """

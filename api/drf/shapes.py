@@ -12,7 +12,7 @@ from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 from utils import performance
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 class ShapeSerializer(serializers.Serializer):
     """

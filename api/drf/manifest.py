@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from api.control_plane.manager import ControlPlaneManager
 from api.models import Deployment, Manifest
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 
 

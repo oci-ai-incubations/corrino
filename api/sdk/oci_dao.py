@@ -6,7 +6,7 @@ import logging
 
 from api.handlers.handler_exceptions import ControlPlaneError, RecipeError
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 class OciIdentityDao(object):
 
