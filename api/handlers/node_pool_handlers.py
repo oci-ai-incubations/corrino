@@ -1,3 +1,4 @@
+from api.control_plane.cmd import CorrinoCmd as Cmd
 from api.sdk.oci_dao import OciContainerEngineDao, OciIdentityDao, OciNetworkDao, OciComputeDao
 from api.handlers.handler_exceptions import RecipeError, CommissioningError, DecommissioningError
 from utils import Cmd
@@ -94,20 +95,24 @@ class NodePoolHandler(object):
         if node_pool_create_request_id:
             return
 
-        recipe = cmd.get_data('recipe', required=True)
-        recipe_name = recipe.get('name')
-        node_desc = recipe.get('node')
+        recipe = cmd.get_data(Cmd.recipe_key, required=True)
+        recipe_name = recipe.get(Cmd.recipe_key_deployment_name)
 
-        if node_desc is None:
-            raise RecipeError(f'node descriptor / not found')
+        # node_desc = recipe.get('node')
 
         compartment_id = cmd.get_data('compartment_id', required=True)
         oke_cluster_id = cmd.get_data('oke_cluster_id', required=True)
         pool_name = cls.assign_pool_name(recipe_name)
-        node_count = node_desc.get("node_count")
-        node_shape = node_desc.get("node_shape")
-        node_memory_in_gbs = node_desc.get("node_memory_in_gbs")
-        ocpu_count = node_desc.get("ocpu_count")
+
+        # node_count = node_desc.get("node_count")
+        # node_shape = node_desc.get("node_shape")
+        # node_memory_in_gbs = node_desc.get("node_memory_in_gbs")
+        # ocpu_count = node_desc.get("ocpu_count")
+
+        pool_size = recipe.get(Cmd.recipe_key_recipe_node_pool_size, default='1')
+        node_shape = recipe.get(Cmd.recipe_key_recipe_node_shape)
+        node_memory_in_gbs = recipe.get(Cmd.recipe_key_recipe_flex_shape_memory_size_in_gbs)
+        ocpu_count = recipe.get(Cmd.recipe_key_recipe_flex_shape_ocpu_count)
 
         # selections of subnet, AD and compute image are handled automatically.
         # we may need to introduce recipe controls for these selections at some point.
@@ -127,7 +132,7 @@ class NodePoolHandler(object):
         work_request = OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
                                                                   cluster_id=oke_cluster_id,
                                                                   pool_name=pool_name,
-                                                                  pool_size=node_count,
+                                                                  pool_size=pool_size,
                                                                   node_shape=node_shape,
                                                                   node_memory_in_gbs=node_memory_in_gbs,
                                                                   node_ocpu_count=ocpu_count,

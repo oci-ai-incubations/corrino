@@ -6,6 +6,8 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework.permissions import IsAuthenticated
+
+from api.control_plane.cmd import CorrinoCmd
 from api.control_plane.manager import ControlPlaneManager
 from api.models import Deployment
 from utils import performance
@@ -353,8 +355,8 @@ class DeploymentViewSet(ViewSet):
             responses = []
             for deployment in items:
                 data = deployment.command.get('data')
-                recipe = data.get('recipe') if data else None
-                name = recipe.get('deployment_name') if recipe else None
+                recipe = data.get(CorrinoCmd.recipe_key) if data else None
+                name = recipe.get(CorrinoCmd.recipe_key_deployment_name) if recipe else None
                 record = StatusRecord(deployment_uuid=deployment.uuid,
                                       deployment_name=name,
                                       deployment_status=str(deployment.state))
@@ -375,8 +377,8 @@ class DeploymentViewSet(ViewSet):
             deployment = Deployment.objects.get(uuid=pk)
             data = deployment.command.get('data')
 
-            recipe = data.get('recipe') if data else None
-            name = recipe.get('deployment_name') if recipe else None
+            recipe = data.get(CorrinoCmd.recipe_key) if data else None
+            name = recipe.get(CorrinoCmd.recipe_key_deployment_name) if recipe else None
             record = DeploymentRecord(deployment_uuid=pk,
                                       deployment_name=name,
                                       deployment_status=deployment.state,
@@ -402,7 +404,7 @@ class DeploymentViewSet(ViewSet):
             # if recipe deployment created, show the list
 
             if serializer.is_valid():
-                ControlPlaneManager.create_deployment(serializer.validated_data['recipe'])
+                ControlPlaneManager.create_deployment(serializer.validated_data[CorrinoCmd.recipe_key])
                 return self.list(request)
 
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

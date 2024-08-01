@@ -1,4 +1,5 @@
 from api.control_plane.cmd import CorrinoCmd
+
 from api.handlers.addon_handlers import AddonHandler, AddonDecommissionHandler
 from api.handlers.handler_exceptions import ControlPlaneError, LeaseBusyError, LeaseCollisionError
 from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
@@ -17,7 +18,7 @@ import time
 
 
 
-logger = logging.getLogger("app")
+logger = logging.getLogger("corrino")
 
 handlers = {
     "deploy_node_resources": NodePoolHandler,
@@ -72,6 +73,7 @@ job_decommission_steps = [
 
 import hashlib
 
+
 class ControlPlaneManager(object):
 
     @classmethod
@@ -119,12 +121,12 @@ class ControlPlaneManager(object):
     @classmethod
     def create_new_command(cls, directive, recipe, uuid):
 
-        recipe_mode = recipe.get('recipe_mode')
+        recipe_mode = recipe.get(CorrinoCmd.recipe_key_recipe_mode)
 
-        if recipe_mode == 'job':
+        if recipe_mode == CorrinoCmd.recipe_key_recipe_mode_job:
             return cls.create_job_command(directive, recipe, uuid)
 
-        elif recipe_mode == 'service':
+        elif recipe_mode == CorrinoCmd.recipe_key_recipe_mode_service:
             return cls.create_service_command(directive, recipe, uuid)
 
         else:

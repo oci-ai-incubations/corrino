@@ -2,10 +2,78 @@ from api.handlers.handler_exceptions import ControlPlaneError
 from utils import Cmd
 
 
+
+# Example
+# {
+#   "recipe": {
+#     "recipe_mode": "service",
+#     "deployment_name": "Inferencing Recipe -- Ampere A1",
+#     "recipe_image_uri": "ghcr.io/amperecomputingai/llama.cpp:1.2.0",
+#     "recipe_container_command_args": [
+#       "pwd; ls -al; ./server -m /input/models/llama-2-7b-chat.Q4_K_M.gguf -c 512 --host 0.0.0.0 --port 8084"
+#     ],
+#     "recipe_container_port": "8084",
+#     "recipe_replica_count": 1,
+#     "recipe_node_shape": "VM.Standard.A1.Flex",
+#     "isFlexibleShape": true,
+#     "recipe_flex_shape_ocpu_count": 1,
+#     "recipe_flex_shape_memory_size_in_gbs": 100,
+#     "input_block_volume_mount_location": "/input/models",
+#     "input_object_storage_bucket_namespace": "nmobsa",
+#     "input_object_storage_bucket": "corrino-huggingface-models",
+#     "input_block_volume_size_in_gbs": 50,
+#     "output_block_volume_size_in_gbs": 50,
+#     "output_block_volume_mount_location": "/output/models",
+#     "output_object_storage_bucket_namespace": "nmobsa",
+#     "output_volume_object_storage_bucket": "corrino-output-bucket-1",
+#     "node_selector_arch": "arm64"
+#   }
+# }
+
 class CorrinoCmd(Cmd):
     """
 
     """
+
+    recipe_key = "recipe"
+
+    recipe_key_deployment_name = "deployment_name"
+
+    recipe_key_recipe_mode = "recipe_mode"
+    recipe_key_recipe_mode_job = "job"
+    recipe_key_recipe_mode_service = "service"
+
+    recipe_key_recipe_replica_count = "recipe_replica_count"
+    recipe_key_recipe_node_shape = "recipe_node_shape"
+
+    recipe_key_recipe_flex_shape_indicator = "isFlexibleShape"
+    recipe_key_recipe_flex_shape_ocpu_count = "recipe_flex_shape_ocpu_count"
+    recipe_key_recipe_flex_shape_memory_size_in_gbs = "recipe_flex_shape_memory_size_in_gbs"
+
+    recipe_key_recipe_container_image_uri = "recipe_image_uri"
+    recipe_key_recipe_container_command = "recipe_container_command"
+    recipe_key_recipe_container_port = "recipe_container_port"
+
+    recipe_key_input_block_volume_size_in_gbs = "input_block_volume_size_in_gbs"
+    recipe_key_input_block_volume_mount_location = "input_block_volume_mount_location"
+    recipe_key_input_object_storage_bucket_namespace = "input_object_storage_bucket_namespace"
+    recipe_key_input_object_storage_bucket = "input_object_storage_bucket"
+
+    recipe_key_output_block_volume_size_in_gbs = "output_block_volume_size_in_gbs"
+    recipe_key_output_block_volume_mount_location = "output_block_volume_mount_location"
+    recipe_key_output_object_storage_bucket_namespace = "output_object_storage_bucket_namespace"
+    recipe_key_output_volume_object_storage_bucket = "output_volume_object_storage_bucket"
+
+    # FixMe NOT IN THE SPEC
+    # FixMe NOT IN THE SPEC
+    # FixMe NOT IN THE SPEC
+
+    recipe_key_recipe_node_pool_size = "recipe_node_pool_size"
+    recipe_key_recipe_container_args = "recipe_container_command_args"
+
+    # FixMe NOT IN THE SPEC
+    # FixMe NOT IN THE SPEC
+    # FixMe NOT IN THE SPEC
 
     def __init__(self, context:str, dry_run = False, **kwargs):
 
