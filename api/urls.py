@@ -39,4 +39,4 @@ urlpatterns += router.urls
 
 # Enable background processing
 
-ControlPlaneBackgroundProcessor.enable()
+ControlPlaneBackgroundProcessor.init()

@@ -417,11 +417,13 @@ class ControlPlaneBackgroundProcessor(object):
     passes = 0
 
     @classmethod
-    def enable(cls):
+    def init(cls):
         if settings.CP_BACKGROUND_PROCESSING_ENABLED:
+            logger.info('corrino control plane / background processing initiated')
             cls.thread = threading.Thread(target=cls.entry_point, daemon=True)
             cls.thread.start()
-            logger.info('corrino control plane / background processing enabled')
+        else:
+            logger.warning('corrino control plane / background processing is DISABLED')
 
     @classmethod
     def entry_point(cls):

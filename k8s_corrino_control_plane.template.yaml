@@ -35,6 +35,18 @@ spec:
           ports:
             - containerPort: 5000
           env:
+            - name: CP_BACKGROUND_PROCESSING_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: CP_BACKGROUND_PROCESSING_ENABLED
+
+            - name: CP_BACKGROUND_INTERVAL_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: CP_BACKGROUND_INTERVAL_SECONDS
+
             - name: LOGGING_LEVEL
               valueFrom:
                 configMapKeyRef:
@@ -46,16 +58,19 @@ spec:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: POSTGRES_HOST
+
             - name: POSTGRES_DB
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: POSTGRES_DB
+
             - name: POSTGRES_USER
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: POSTGRES_USER
+
             - name: POSTGRES_PASSWORD
               valueFrom:
                 configMapKeyRef:
@@ -67,11 +82,13 @@ spec:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: DJANGO_SECRET
+
             - name: DJANGO_ALLOWED_HOSTS
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: DJANGO_ALLOWED_HOSTS
+
             - name: DJANGO_CSRF_TRUSTED_ORIGINS
               valueFrom:
                 configMapKeyRef:
@@ -85,21 +102,25 @@ spec:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: TENANCY_ID
+
             - name: REGION_NAME
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: REGION_NAME
+
             - name: COMPARTMENT_ID
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: COMPARTMENT_ID
+
             - name: JOURNAL_BUCKET_NAME
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: JOURNAL_BUCKET_NAME
+
             - name: RECIPE_BUCKET_NAME
               valueFrom:
                 configMapKeyRef:
@@ -116,18 +137,22 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: spec.nodeName
+
             - name: OKE_POD_NAME
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
+
             - name: OKE_POD_NAMESPACE
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
+
             - name: OKE_POD_IP
               valueFrom:
                 fieldRef:
                   fieldPath: status.podIP
+
             - name: OKE_POD_SERVICE_ACCOUNT
               valueFrom:
                 fieldRef:
