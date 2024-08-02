@@ -9,7 +9,6 @@ from api.handlers.recipe_job_handlers import RecipeJobDeployHandler, RecipeJobWa
     RecipeCleanupJobHandler, RecipeCleanupJobDecommissionHandler, RecipeJobDecommissionHandler
 from api.handlers.recipe_service_handlers import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
 from api.models import Deployment
-from utils import Cmd
 from utils.utils_json import JsonUtil
 from django.conf import settings
 import logging
@@ -136,7 +135,7 @@ class ControlPlaneManager(object):
     @classmethod
     def create_service_command(cls, directive, recipe, uuid):
 
-        command = Cmd(kind='corrino_service')
+        command = CorrinoCmd(kind='corrino_service')
         command.add_data('recipe', recipe)
         command.add_data('uuid', uuid)
         command.add_data('recipe_directive', directive)
@@ -152,7 +151,7 @@ class ControlPlaneManager(object):
     @classmethod
     def create_job_command(cls, directive, recipe, uuid):
 
-        command = Cmd(kind='corrino_job')
+        command = CorrinoCmd(kind='corrino_job')
         command.add_data('recipe', recipe)
         command.add_data('uuid', uuid)
         command.add_data('recipe_directive', directive)
@@ -170,7 +169,7 @@ class ControlPlaneManager(object):
         return directive == 'commission'
 
     @classmethod
-    def get_directive_steps(cls, command: Cmd):
+    def get_directive_steps(cls, command: CorrinoCmd):
         directive = command.get_data('recipe_directive', required=True)
 
         if cls.is_directive_commission(directive):
@@ -257,7 +256,7 @@ class ControlPlaneManager(object):
                 Deployment.update_cmd_failed(command)
 
     @classmethod
-    def process_active_deployment(cls, command: Cmd):
+    def process_active_deployment(cls, command: CorrinoCmd):
         """
         Acquire the deployment.
         An error is returned to caller if lease acquisition fails.
@@ -274,7 +273,7 @@ class ControlPlaneManager(object):
             ControlPlaneLeaseManager.discard_lease(command)
 
     @classmethod
-    def process_acquired_deployment(cls, command: Cmd):
+    def process_acquired_deployment(cls, command: CorrinoCmd):
         """
         We have the deployment lease and the Deployment will be in active mode.
         Proceed down the steps list for directive.
@@ -313,7 +312,7 @@ class ControlPlaneManager(object):
             # IFF all step handlers reported True, the command should be marked as completed
 
             command.log_success('CP / command completed')
-            Deployment.update_cmd_completed(command)
+            # Deployment.update_cmd_completed(command)
 
 
         # any exit from this routine should assure the
@@ -357,7 +356,7 @@ class ControlPlaneLeaseManager(object):
     """
 
     @classmethod
-    def acquire_lease(cls, command: Cmd):
+    def acquire_lease(cls, command: CorrinoCmd):
 
         ident = threading.get_ident()
         uuid = command.get_data('uuid', required=True)
@@ -374,7 +373,7 @@ class ControlPlaneLeaseManager(object):
 
 
     @classmethod
-    def reacquire_lease(cls, command: Cmd):
+    def reacquire_lease(cls, command: CorrinoCmd):
         """
         called when we already have the lease (or at least had it at one point.
         simply confirms this thread is the owner and extends the expiration time out.
@@ -384,7 +383,7 @@ class ControlPlaneLeaseManager(object):
 
 
     @classmethod
-    def discard_lease(cls, command: Cmd):
+    def discard_lease(cls, command: CorrinoCmd):
         """
         """
 
