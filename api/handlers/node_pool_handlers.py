@@ -28,14 +28,9 @@ class NodePoolHandler(object):
        CP entry point.
         """
 
-        try:
-            cls.create_node_pool_if_needed(cmd)
-            return cls.is_work_request_completed(cmd) and \
-                   cls.is_node_pool_ready(cmd)
-
-        except Exception as ex:
-            cmd.log_error(str(ex))
-            raise ex
+        cls.create_node_pool_if_needed(cmd)
+        return cls.is_work_request_completed(cmd) and \
+               cls.is_node_pool_ready(cmd)
 
 
     @classmethod
@@ -72,15 +67,9 @@ class NodePoolHandler(object):
                 cmd.add_log(f'{cls.__name__} / node pool successfully created')
                 return True
     
-            elif status == "ERROR":
-                logger.debug(work_request)
-                cmd.log_error(work_request)
+            elif status in ["ERROR", "FAILED"]:
+                cls.log_work_request_errors(cmd=cmd, work_request_id=work_request_id)
                 raise CommissioningError(f'{cls.__name__} / error during steps to provision node pool')
-
-            elif status == "FAILED":
-                logger.debug(work_request)
-                cmd.log_error(work_request)
-                raise CommissioningError(f'{cls.__name__} / failed to provision node pool')
 
             else:
                 # the work request is still processing ... need to wait
@@ -88,6 +77,18 @@ class NodePoolHandler(object):
 
         return False
     
+
+    @classmethod
+    def log_work_request_errors(cls, cmd: CorrinoCmd, work_request_id):
+        compartment_id = cmd.get_data('compartment_id', required=True)
+        errors = OciContainerEngineDao.get_oke_work_request_errors(compartment_id=compartment_id,
+                                                                   oke_work_request_id=work_request_id)
+
+        logger.debug(errors)
+        for error in errors:
+            message = error.message
+            cmd.log_error(message)
+
 
     @classmethod
     def create_node_pool_if_needed(cls, cmd: CorrinoCmd):
@@ -126,7 +127,9 @@ class NodePoolHandler(object):
         # Ransom selection of AD2 or AD3 if multi-AD region.
         # Random selection of compatible image for the given shape.
 
-        subnet_id = cls.select_subnet(oke_cluster_id=oke_cluster_id).id
+        cluster = OciContainerEngineDao.get_oke_cluster(cluster_id=oke_cluster_id)
+
+        subnet_id = cls.select_subnet(cluster=cluster).id
         cmd.add_data('subnet_id', subnet_id)
 
         availability_domain = cls.select_availability_domain().name
@@ -135,9 +138,7 @@ class NodePoolHandler(object):
         image_id = cls.select_node_image(node_shape).image_id
         cmd.add_data('image_id', image_id)
 
-        # FIXME -- I think the enhanced cluster is OCI_VCN_IP_NATIVE
-        cni_type = 'FLANNEL_OVERLAY'
-        # cni_type = 'OCI_VCN_IP_NATIVE'
+        cni_type = cls.get_cni_type(cluster=cluster)
 
         work_request = OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
                                                                   cluster_id=oke_cluster_id,
@@ -188,7 +189,7 @@ class NodePoolHandler(object):
 
 
     @classmethod
-    def select_subnet(cls, oke_cluster_id):
+    def select_subnet(cls, cluster):
         """
         Selection Convention:
 
@@ -199,7 +200,6 @@ class NodePoolHandler(object):
             "prohibit-public-ip-on-vnic": true,
         """
 
-        cluster = OciContainerEngineDao.get_oke_cluster(cluster_id=oke_cluster_id)
         vcn_id = cluster.vcn_id
         subnets = OciNetworkDao.get_subnets(vcn_id=vcn_id)
 
@@ -208,6 +208,15 @@ class NodePoolHandler(object):
                 return subnet
 
         raise CommissioningError(f'unable to locate suitable private subnet for vcn / {vcn_id}')
+
+
+    @classmethod
+    def get_cni_type(cls, cluster):
+        """
+        the CNI type of the cluster can change.  Whatever it is, we need the node pools to use it.
+        """
+
+        return cluster.cluster_pod_network_options[0].cni_type
 
 
     @classmethod

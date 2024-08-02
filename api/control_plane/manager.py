@@ -78,7 +78,7 @@ class ControlPlaneManager(object):
     @classmethod
     def create_deployment(cls, recipe):
 
-        uuid = cls.get_recipe_md5_hash(recipe['deployment_name'])
+        uuid = cls.get_recipe_md5_hash(recipe[CorrinoCmd.recipe_key_deployment_name])
         command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
         return command
 
@@ -144,6 +144,7 @@ class ControlPlaneManager(object):
         command.add_data('compartment_id', settings.COMPARTMENT_ID)
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
+        command.set_canonical_name(recipe.get(CorrinoCmd.recipe_key_deployment_name))
 
         Deployment.create_entry(cmd=command, uuid=uuid)
         return command
@@ -160,6 +161,7 @@ class ControlPlaneManager(object):
         command.add_data('compartment_id', settings.COMPARTMENT_ID)
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
+        command.set_canonical_name(recipe.get(CorrinoCmd.recipe_key_deployment_name))
 
         Deployment.create_entry(cmd=command, uuid=uuid)
         return command
@@ -288,7 +290,9 @@ class ControlPlaneManager(object):
         try:
             steps = cls.get_directive_steps(command=command)
             for step_name in steps:
-                command.add_log(f' CP / {step_name}')
+                logger.debug(f'canonical / {command.get_canonical_name()} / {command.get_uuid()} / {step_name}')
+
+                # command.add_log(f' CP / {step_name}')
                 handler = handlers.get(step_name)
 
                 if handler is None:
@@ -311,7 +315,7 @@ class ControlPlaneManager(object):
 
             # IFF all step handlers reported True, the command should be marked as completed
 
-            command.log_success('CP / command completed')
+            # command.log_success('CP / command completed')
             # Deployment.update_cmd_completed(command)
 
 
@@ -320,6 +324,7 @@ class ControlPlaneManager(object):
 
         finally:
             Deployment.update_entry(command)
+            logger.debug(f'canonical / {command.get_canonical_name()} / {command.get_uuid()} / --')
 
 
 class ControlPlaneLeaseManager(object):
@@ -413,18 +418,18 @@ class ControlPlaneLeaseManager(object):
 
 
 class ControlPlaneBackgroundProcessor(object):
+    """
+    Runs a background thread to process deployments that are in active state.
+    """
 
     thread = None
     passes = 0
 
     @classmethod
     def init(cls):
-        if settings.CP_BACKGROUND_PROCESSING_ENABLED:
-            logger.info('corrino control plane / background processing initiated')
-            cls.thread = threading.Thread(target=cls.entry_point, daemon=True)
-            cls.thread.start()
-        else:
-            logger.warning('corrino control plane / background processing is DISABLED')
+        logger.info('background processing initiated')
+        cls.thread = threading.Thread(target=cls.entry_point, daemon=True)
+        cls.thread.start()
 
     @classmethod
     def entry_point(cls):
@@ -432,11 +437,21 @@ class ControlPlaneBackgroundProcessor(object):
             while True:
                 cls.passes += 1
                 time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
-                logger.info(f'corrino control plane / background passes / {cls.passes}')
+                logger.info(f'background passes / {cls.passes}')
                 ControlPlaneManager.process_active_deployments()
 
         except Exception as ex:
             logging.exception(ex)
+
+    @classmethod
+    def init_in_development_mode(cls):
+        """
+        Normally we want background processing to happen in its own Pod as part of production.
+        During development, enabling these two settings will run it within the DRF Django server.
+        In production, we run a Django command executed in a dedicated Pod.  See background_processor.py.
+        """
+        if settings.DEVELOPER_MODE and settings.CP_BACKGROUND_PROCESSING_ENABLED:
+            cls.init()
 
 
 class ControlPlaneValidator(object):
@@ -458,3 +473,4 @@ class ControlPlaneValidator(object):
 
 
 ControlPlaneValidator.validate()
+ControlPlaneBackgroundProcessor.init_in_development_mode()

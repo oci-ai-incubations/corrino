@@ -24,7 +24,7 @@ class KubernetesInterface(object):
         # if present, we have nothing to do here.
 
         if cmd.is_manifest_deployed():
-            cmd.add_log(f'{cmd.get_context()} / deployed / skipping')
+            cmd.add_log(f'data context / {cmd.get_data_context()} / deployed / skipping')
             return
 
         # generate the manifest

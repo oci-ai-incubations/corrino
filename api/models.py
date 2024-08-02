@@ -1,7 +1,9 @@
 import logging
 from django.db import models
 from django.utils import timezone
-from utils import Cmd, CmdUtil
+
+from api.control_plane.cmd import CorrinoCmd
+from utils import CmdUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 
 logger = logging.getLogger("corrino")
@@ -35,13 +37,13 @@ class Deployment(models.Model):
         return self.id
 
     def get_cmd(self):
-        return Cmd(self.command)
+        return CorrinoCmd(self.command)
 
     def is_state_active(self):
         return self.state in [Deployment.States.ACTIVE]
 
     @staticmethod
-    def create_entry(cmd : Cmd, uuid, state=States.ACTIVE):
+    def create_entry(cmd : CorrinoCmd, uuid, state=States.ACTIVE):
         entry = Deployment()
         entry.state = state
         entry.uuid = uuid
@@ -113,14 +115,14 @@ class Deployment(models.Model):
         return result
 
     @staticmethod
-    def update_entry(cmd : Cmd):
+    def update_entry(cmd : CorrinoCmd):
         entry = Deployment.objects.get(pk=cmd.get_key())
         entry.command = cmd.get_dict()
         entry.save()
         return entry
 
     @staticmethod
-    def update_cmd_state(cmd : Cmd, state):
+    def update_cmd_state(cmd : CorrinoCmd, state):
         entry = Deployment.objects.get(pk=cmd.get_key())
         entry.command = cmd.get_dict()
         entry.state = state
@@ -128,23 +130,23 @@ class Deployment(models.Model):
         return entry
 
     @staticmethod
-    def update_cmd_active(cmd : Cmd):
+    def update_cmd_active(cmd : CorrinoCmd):
         return Deployment.update_cmd_state(cmd, Deployment.States.ACTIVE)
 
     @staticmethod
-    def update_cmd_completed(cmd : Cmd):
+    def update_cmd_completed(cmd : CorrinoCmd):
         return Deployment.update_cmd_state(cmd, Deployment.States.COMPLETED)
 
     @staticmethod
-    def update_cmd_scheduled(cmd : Cmd):
+    def update_cmd_scheduled(cmd : CorrinoCmd):
         return Deployment.update_cmd_state(cmd, Deployment.States.SCHEDULED)
 
     @staticmethod
-    def update_cmd_suspended(cmd : Cmd):
+    def update_cmd_suspended(cmd : CorrinoCmd):
         return Deployment.update_cmd_state(cmd, Deployment.States.SUSPENDED)
 
     @staticmethod
-    def update_cmd_failed(cmd : Cmd):
+    def update_cmd_failed(cmd : CorrinoCmd):
         return Deployment.update_cmd_state(cmd, Deployment.States.FAILED)
 
 

@@ -79,11 +79,17 @@ class CorrinoCmd(Cmd):
     # FixMe NOT IN THE SPEC
     # FixMe NOT IN THE SPEC
 
-    def __init__(self, context:str, dry_run = False, **kwargs):
+    # def __init__(self, kind = 'general', context = 'default', dry_run = False, **kwargs):
+    #
+    #     super().__init__(**kwargs)
+    #     self.context = context
+    #     self.dry_run = dry_run
 
-        super().__init__(**kwargs)
-        self.context = context
-        self.dry_run = dry_run
+    def __init__(self, iterable=(), **kwargs):
+
+        super().__init__(iterable, **kwargs)
+        self.context = self.get_data('context', default='default')
+        self.dry_run = self.get_bool_data('dry_run', default=False)
 
     def get_uuid(self) -> str:
         return self.get_data('uuid')
@@ -95,86 +101,8 @@ class CorrinoCmd(Cmd):
         name = name.lower().replace(' ', '-').replace('_', '-')
         self.add_data('canonical_name', name)
 
-    def get_context(self):
-        return self.context
-
-    def set_context(self, context):
-        self.context = context
-
-    def get_context_object(self):
-        context_object = self.get_data(self.context)
-        if context_object is not None:
-            return context_object
-
-        self.add_data(self.context, {})
-        return self.get_context_object()
-
-
-    def get_manifest_reference(self) -> str:
-        return self.get_context_object().get('reference')
-
-    def set_manifest_reference(self, name):
-        self.get_context_object()['reference'] = name
-
-
-    # def get_manifest_name(self) -> str:
-    #     return self.get_context_object().get('manifest_name')
-    #
-    # def set_manifest_name(self, name):
-    #     self.get_context_object()['manifest_name'] = name
-
-
-    def add_context_data(self, key, data):
-        self.get_context_object()[key] = data
-
-    def get_context_data(self, key):
-        return self.get_context_object().get(key)
-
-
-
-
-    def is_manifest_deployed(self) -> bool:
-        # key = f'{self.context}.manifest_deployed'
-        # return self.get_data(key, default=False)
-        return bool(self.get_context_object().get('manifest_deployed'))
-
-
-    def set_manifest_deployed(self, is_deployed: bool):
-        # key = f'{self.context}.manifest_deployed'
-        # self.add_data(key, is_deployed)
-        self.get_context_object()['manifest_deployed'] = is_deployed
-
-
-    def get_manifest_type(self) -> str:
-        return self.get_context_object().get('manifest_type')
-
-
-    def set_manifest_type(self, type_name):
-        self.get_context_object()['manifest_type'] = type_name
-
-
-    def get_namespace(self):
-        return self.get_context_object().get('namespace')
-
-    def set_namespace(self, namespace):
-        self.get_context_object()['namespace'] = namespace
-
-
-    def get_template_name(self):
-        return self.get_context_object().get('template_name')
-
-    def set_template_name(self, name):
-        self.get_context_object()['template_name'] = name
-
-
-    def get_manifest_audit_filename(self):
-        filename = f'generated.{self.get_canonical_name()}.{self.get_context()}.yaml'
-        return filename
-
-
     def is_dry_run(self):
         return self.dry_run
-
 
     def get_recipe(self):
         return self.get_data(self.recipe_key)
@@ -310,3 +238,93 @@ class CorrinoCmd(Cmd):
         recipe['oci_cli_node_selector_arch'] = 'arm64'
 
         recipe['image_pull_secrets_name'] = 'ocirsecret'
+
+    # ------------------------------------------------
+    # Data Context Helpers
+    # ------------------------------------------------
+
+    """
+    The Cmd base class maintains a single data dictionary.  As a convenience, we provide a 
+    way to set a data context which just means that, for problem domain-specific helper methods,
+    we can create and then use dictionary object within the cmd data dictionary as the place where gets and puts 
+    are directed.  This allows logic to read and write the same key/value pairs to different nested dictionaries.
+    """
+
+    def get_data_context(self):
+        return self.context
+
+    def set_data_context(self, context):
+        self.context = context
+
+    def get_data_context_object(self):
+        context_object = self.get_data(self.context)
+        if context_object is not None:
+            return context_object
+
+        self.add_data(self.context, {})
+        return self.get_data_context_object()
+
+    def add_context_data(self, key, data):
+        self.get_data_context_object()[key] = data
+
+    def get_context_data(self, key):
+        return self.get_data_context_object().get(key)
+
+
+    # ------------------------------------------------
+    # Data Context-Aware Methods
+    # ------------------------------------------------
+
+    def get_manifest_reference(self) -> str:
+        return self.get_data_context_object().get('reference')
+
+    def set_manifest_reference(self, name):
+        self.get_data_context_object()['reference'] = name
+
+
+    # def get_manifest_name(self) -> str:
+    #     return self.get_data_context_object().get('manifest_name')
+    #
+    # def set_manifest_name(self, name):
+    #     self.get_data_context_object()['manifest_name'] = name
+
+
+    def is_manifest_deployed(self) -> bool:
+        # key = f'{self.context}.manifest_deployed'
+        # return self.get_data(key, default=False)
+        return bool(self.get_data_context_object().get('manifest_deployed'))
+
+
+    def set_manifest_deployed(self, is_deployed: bool):
+        # key = f'{self.context}.manifest_deployed'
+        # self.add_data(key, is_deployed)
+        self.get_data_context_object()['manifest_deployed'] = is_deployed
+
+
+    def get_manifest_type(self) -> str:
+        return self.get_data_context_object().get('manifest_type')
+
+
+    def set_manifest_type(self, type_name):
+        self.get_data_context_object()['manifest_type'] = type_name
+
+
+    def get_namespace(self):
+        return self.get_data_context_object().get('namespace')
+
+    def set_namespace(self, namespace):
+        self.get_data_context_object()['namespace'] = namespace
+
+
+    def get_template_name(self):
+        return self.get_data_context_object().get('template_name')
+
+    def set_template_name(self, name):
+        self.get_data_context_object()['template_name'] = name
+
+
+    def get_manifest_audit_filename(self):
+        filename = f'generated.{self.get_canonical_name()}.{self.get_data_context()}.yaml'
+        return filename
+
+

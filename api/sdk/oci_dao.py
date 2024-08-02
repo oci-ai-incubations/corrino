@@ -148,6 +148,17 @@ class OciContainerEngineDao(object):
             logger.exception(e)
             raise ControlPlaneError(f'error / get_oke_work_request / {e}')
 
+    @classmethod
+    def get_oke_work_request_errors(cls, compartment_id, oke_work_request_id):
+        try:
+            response = get_ce_client().list_work_request_errors(compartment_id=compartment_id,
+                                                                work_request_id=oke_work_request_id)
+            return response.data
+
+        except Exception as e:
+            logger.exception(e)
+            raise ControlPlaneError(f'error / get_oke_work_request_errors / {e}')
+
 
     @classmethod
     def list_oke_work_requests(cls):

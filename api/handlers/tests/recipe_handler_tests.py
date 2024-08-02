@@ -314,7 +314,7 @@ class RecipeLifecycleTests(TestCase):
 
         # with same command, change context and manifest
 
-        cmd.set_context(context='cleanup')
+        cmd.set_data_context(context='cleanup')
         cmd.set_manifest_type('job')
         cmd.set_template_name('cleanup_job_template.yaml')
 
@@ -322,11 +322,11 @@ class RecipeLifecycleTests(TestCase):
         cmd.get_recipe()['cleanup_job_image_uri'] = 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli'
 
 
-        cmd.set_context(context='cleanup')
+        cmd.set_data_context(context='cleanup')
         RecipeCleanupJobHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
 
-        cmd.set_context(context='primary')
+        cmd.set_data_context(context='primary')
         RecipeDeploymentDeletionHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
 
