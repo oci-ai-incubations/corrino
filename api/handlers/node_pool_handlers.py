@@ -108,7 +108,7 @@ class NodePoolHandler(object):
         # node_memory_in_gbs = node_desc.get("node_memory_in_gbs")
         # ocpu_count = node_desc.get("ocpu_count")
 
-        pool_size = recipe.get(CorrinoCmd.recipe_key_recipe_node_pool_size, default='1')
+        pool_size = recipe.get(CorrinoCmd.recipe_key_recipe_node_pool_size)
         node_shape = recipe.get(CorrinoCmd.recipe_key_recipe_node_shape)
         node_memory_in_gbs = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_memory_size_in_gbs)
         ocpu_count = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_ocpu_count)

@@ -64,12 +64,16 @@ class CorrinoCmd(Cmd):
     recipe_key_output_object_storage_bucket_namespace = "output_object_storage_bucket_namespace"
     recipe_key_output_volume_object_storage_bucket = "output_volume_object_storage_bucket"
 
+    ml_flow_endpoint = "ml_flow_endpoint"
+
     # FixMe NOT IN THE SPEC
     # FixMe NOT IN THE SPEC
     # FixMe NOT IN THE SPEC
 
     recipe_key_recipe_node_pool_size = "recipe_node_pool_size"
     recipe_key_recipe_container_args = "recipe_container_command_args"
+    recipe_container_command_use_shell = "recipe_container_command_use_shell"
+    node_selector_arch = "node_selector_arch"
 
     # FixMe NOT IN THE SPEC
     # FixMe NOT IN THE SPEC
@@ -173,7 +177,7 @@ class CorrinoCmd(Cmd):
 
 
     def get_recipe(self):
-        return self.get_data('recipe')
+        return self.get_data(self.recipe_key)
 
 
     # def get_template_variables(self):
@@ -205,7 +209,8 @@ class CorrinoCmd(Cmd):
         if self.get_canonical_name() is None:
             raise ControlPlaneError('must set canonical name first')
 
-        self.add_data('recipe', {})
+        internal_recipe = {'node_selector_canonical_name', self.get_canonical_name()}
+        self.add_data(self.recipe_key, internal_recipe)
         self.add_internal_template_properties()
         self.ingest_contract_recipe(contract_dict)
 
@@ -216,74 +221,71 @@ class CorrinoCmd(Cmd):
 
         for key, value in contract_dict.items():
 
-            if key == 'recipe_mode':
+            if key == self.recipe_key_recipe_mode:
                 recipe[key] = value
 
-            elif key == 'deployment_name':
+            elif key == self.recipe_key_deployment_name:
                 recipe[key] = value
 
-            elif key == 'recipe_image_uri':
+            elif key == self.recipe_key_recipe_container_image_uri:
                 recipe[key] = value
 
-            elif key == 'recipe_container_command':
+            elif key == self.recipe_key_recipe_container_command:
                 recipe[key] = value
 
-            elif key == 'recipe_container_command_args':
+            elif key == self.recipe_key_recipe_container_args:
                 recipe[key] = value
 
-            elif key == 'recipe_container_command_use_shell':
-                recipe['recipe_container_command'] = ["/bin/sh","-c"]
+            elif key == self.recipe_container_command_use_shell:
+                recipe[self.recipe_key_recipe_container_command] = ["/bin/sh","-c"]
 
-            elif key == 'recipe_container_port':
+            elif key == self.recipe_key_recipe_container_port:
                 recipe[key] = value
 
-            elif key == 'recipe_replica_count':
+            elif key == self.recipe_key_recipe_replica_count:
                 recipe[key] = value
 
-            elif key == 'recipe_node_shape':
+            elif key == self.recipe_key_recipe_node_shape:
                 recipe[key] = value
 
-            elif key == 'isFlexibleShape':
+            elif key == self.recipe_key_recipe_flex_shape_indicator:
                 recipe[key] = value
 
-            elif key == 'recipe_flex_shape_ocpu_count':
+            elif key == self.recipe_key_recipe_flex_shape_ocpu_count:
                 recipe[key] = value
 
-            elif key == 'recipe_flex_shape_memory_size_in_gbs':
+            elif key == self.recipe_key_recipe_flex_shape_memory_size_in_gbs:
                 recipe[key] = f'{value}Gi'
 
-            elif key == 'input_block_volume_mount_location':
+            elif key == self.recipe_key_input_block_volume_mount_location:
                 recipe['input_volume_mount'] = value
 
-            elif key == 'input_object_storage_bucket':
+            elif key == self.recipe_key_input_object_storage_bucket:
                 recipe['input_volume_bucket'] = value
 
-            elif key == 'input_block_volume_size_in_gbs':
+            elif key == self.recipe_key_input_block_volume_size_in_gbs:
                 recipe['input_volume_size'] = f'{value}Gi'
 
-            elif key == 'input_object_storage_bucket_namespace':
+            elif key == self.recipe_key_input_object_storage_bucket_namespace:
                 recipe[key] = value
 
-            elif key == 'output_block_volume_mount_location':
+            elif key == self.recipe_key_output_block_volume_mount_location:
                 recipe['output_volume_mount'] = value
                 recipe['output_volume_enabled'] = True
 
-            elif key == 'output_volume_object_storage_bucket':
+            elif key == self.recipe_key_output_volume_object_storage_bucket:
                 recipe['output_volume_bucket'] = value
 
-            elif key == 'output_block_volume_size_in_gbs':
+            elif key == self.recipe_key_output_block_volume_size_in_gbs:
                 recipe['output_volume_size'] = f'{value}Gi'
 
-            elif key == 'output_object_storage_bucket_namespace':
+            elif key == self.recipe_key_output_object_storage_bucket_namespace:
                 recipe[key] = value
 
-            elif key == 'node_selector_arch':
+            elif key == self.node_selector_arch:
                 recipe[key] = value
 
-            elif key == 'node_selector_canonical_name':
-                recipe[key] = value
-
-            elif key == 'ml_flow_endpoint':
+            elif key == self.ml_flow_endpoint:
                 recipe[key] = value
 
             else:
