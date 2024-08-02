@@ -73,8 +73,15 @@ class NodePoolHandler(object):
                 return True
     
             elif status == "ERROR":
-                raise CommissioningError(f'{cls.__name__} / unable to provision node pool')
-    
+                logger.debug(work_request)
+                cmd.log_error(work_request)
+                raise CommissioningError(f'{cls.__name__} / error during steps to provision node pool')
+
+            elif status == "FAILED":
+                logger.debug(work_request)
+                cmd.log_error(work_request)
+                raise CommissioningError(f'{cls.__name__} / failed to provision node pool')
+
             else:
                 # the work request is still processing ... need to wait
                 cmd.add_log(f'{cls.__name__} / node pool provisioning state / {status}')

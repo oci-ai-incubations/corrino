@@ -249,7 +249,7 @@ class ControlPlaneManager(object):
 
             try:
                 cls.process_active_deployment(command=command)
-                Deployment.update_cmd_completed(cmd=command)
+                # Deployment.update_cmd_completed(cmd=command)
 
             except Exception as e:
                 logger.exception(e)
