@@ -195,4 +195,165 @@ roleRef:
   kind: ClusterRole
   name: corrino-rbac
   apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: corrino-cp-background
+spec:
+  selector:
+    matchLabels:
+      app: corrino-cp-background
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: corrino-cp-background
+    spec:
+      containers:
+        - name: corrino-cp-background
+          image: $CORRINO_CP_IMAGE_URI
+          imagePullPolicy: Always
+          command: ["/bin/sh","-c"]
+          args: ["python manage.py background_processor"]
+          env:
+            - name: CP_BACKGROUND_PROCESSING_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: CP_BACKGROUND_PROCESSING_ENABLED
+
+            - name: CP_BACKGROUND_INTERVAL_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: CP_BACKGROUND_INTERVAL_SECONDS
+
+            - name: LOGGING_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: LOGGING_LEVEL
+
+            - name: POSTGRES_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: POSTGRES_HOST
+
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: POSTGRES_DB
+
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: POSTGRES_USER
+
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: POSTGRES_PASSWORD
+
+            - name: DJANGO_SECRET
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: DJANGO_SECRET
+
+            - name: DJANGO_ALLOWED_HOSTS
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: DJANGO_ALLOWED_HOSTS
+
+            - name: DJANGO_CSRF_TRUSTED_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: DJANGO_CSRF_TRUSTED_ORIGINS
+
+            - name: OCI_CLI_AUTH
+              value: "instance_principal"
+            - name: TENANCY_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: TENANCY_ID
+
+            - name: REGION_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: REGION_NAME
+
+            - name: COMPARTMENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: COMPARTMENT_ID
+
+            - name: JOURNAL_BUCKET_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: JOURNAL_BUCKET_NAME
+
+            - name: RECIPE_BUCKET_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: RECIPE_BUCKET_NAME
+
+            - name: OKE_CLUSTER_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: OKE_CLUSTER_ID
+
+            - name: OKE_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+
+            - name: OKE_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+
+            - name: OKE_POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+
+            - name: OKE_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+
+            - name: OKE_POD_SERVICE_ACCOUNT
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.serviceAccountName
+
+          volumeMounts:
+            - name: psql-ca-certificate-volume
+              mountPath: /app/cert
+
+      volumes:
+        - name: psql-ca-certificate-volume
+          configMap:
+            name: psql-ca-certificate.crt
+
+
+      nodeSelector:
+        kubernetes.io/arch: amd64
+
+      imagePullSecrets:
+        - name: ocirsecret
+
 

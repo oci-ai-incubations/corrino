@@ -1,7 +1,6 @@
 from django.urls import include, path
 from rest_framework import routers
 
-from api.control_plane.manager import ControlPlaneBackgroundProcessor
 from api.drf.compartments import CompartmentViewSet, TenancyViewSet
 from api.drf.deployment import DeploymentViewSet, DeployViewSet, UndeployViewSet, DeploymentLogsViewSet, \
     CorrinoCmdViewSet, DeploymentDBModelViewSet
@@ -36,7 +35,3 @@ urlpatterns = [
 ]
 
 urlpatterns += router.urls
-
-# Enable background processing
-
-ControlPlaneBackgroundProcessor.init()
