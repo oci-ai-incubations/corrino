@@ -95,7 +95,7 @@ class OciContainerEngineDao(object):
     @classmethod
     def create_node_pool(cls, compartment_id, cluster_id, pool_name, pool_size,
                          node_shape, node_memory_in_gbs, node_ocpu_count,
-                         image_id, subnet_id, availability_domain, cni_type='OCI_VCN_IP_NATIVE',
+                         image_id, subnet_id, availability_domain, cni_type,
                          max_pods_per_node=1):
 
         """

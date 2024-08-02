@@ -128,6 +128,10 @@ class NodePoolHandler(object):
         image_id = cls.select_node_image(node_shape).image_id
         cmd.add_data('image_id', image_id)
 
+        # FIXME -- I think the enhanced cluster is OCI_VCN_IP_NATIVE
+        cni_type = 'FLANNEL_OVERLAY'
+        # cni_type = 'OCI_VCN_IP_NATIVE'
+
         work_request = OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
                                                                   cluster_id=oke_cluster_id,
                                                                   pool_name=pool_name,
@@ -137,7 +141,8 @@ class NodePoolHandler(object):
                                                                   node_ocpu_count=ocpu_count,
                                                                   availability_domain=availability_domain,
                                                                   subnet_id=subnet_id,
-                                                                  image_id=image_id)
+                                                                  image_id=image_id,
+                                                                  cni_type=cni_type)
 
         logger.debug(f'node_pool_create_request / {work_request}')
         cmd.add_data('node_pool_create_request_id', work_request.id)

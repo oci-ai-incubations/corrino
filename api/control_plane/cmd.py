@@ -72,8 +72,8 @@ class CorrinoCmd(Cmd):
 
     recipe_key_recipe_node_pool_size = "recipe_node_pool_size"
     recipe_key_recipe_container_args = "recipe_container_command_args"
-    recipe_container_command_use_shell = "recipe_container_command_use_shell"
-    node_selector_arch = "node_selector_arch"
+    recipe_key_recipe_container_command_use_shell = "recipe_key_recipe_container_command_use_shell"
+    recipe_key_recipe_node_selector_arch = "recipe_key_recipe_node_selector_arch"
 
     # FixMe NOT IN THE SPEC
     # FixMe NOT IN THE SPEC
@@ -236,7 +236,7 @@ class CorrinoCmd(Cmd):
             elif key == self.recipe_key_recipe_container_args:
                 recipe[key] = value
 
-            elif key == self.recipe_container_command_use_shell:
+            elif key == self.recipe_key_recipe_container_command_use_shell:
                 recipe[self.recipe_key_recipe_container_command] = ["/bin/sh","-c"]
 
             elif key == self.recipe_key_recipe_container_port:
@@ -282,7 +282,7 @@ class CorrinoCmd(Cmd):
             elif key == self.recipe_key_output_object_storage_bucket_namespace:
                 recipe[key] = value
 
-            elif key == self.node_selector_arch:
+            elif key == self.recipe_key_recipe_node_selector_arch:
                 recipe[key] = value
 
             elif key == self.ml_flow_endpoint:
