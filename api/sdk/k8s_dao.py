@@ -29,7 +29,7 @@ DEPLOYMENT_NAME = "nginx-deployment"
 
 
 def create_deployment_object():
-    # Configureate Pod template container
+    # Configure Pod template container
     container = client.V1Container(
         name="nginx",
         image="nginx:1.15.4",
