@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework.permissions import IsAuthenticated
 
-from api.control_plane.cmd import CorrinoCmd
+from api.cmd import CorrinoCmd
 from api.control_plane.manager import ControlPlaneManager
 from api.models import Deployment
 from utils import performance
