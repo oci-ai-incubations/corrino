@@ -1,17 +1,28 @@
+from api.handlers.abstract_handler import AbstractHandler
 from utils import Cmd
 
 
-class LoadBalancingHandler(object):
+class LoadBalancingHandler(AbstractHandler):
     """
     """
+
+    @classmethod
+    def get_display_name(cls):
+        return 'cross-recipe load balancing'
+
     @classmethod
     def handle_step(cls, cmd: Cmd):
-        cmd.add_log(f'{cls.__name__} /')
+        pass
 
 
-class LoadBalancingDecommissionHandler(object):
+class LoadBalancingDecommissionHandler(AbstractHandler):
     """
     """
+
+    @classmethod
+    def get_display_name(cls):
+        return 'cross-recipe load balancing'
+
     @classmethod
     def handle_step(cls, cmd: Cmd):
-        cmd.add_log(f'{cls.__name__} /')
+        pass

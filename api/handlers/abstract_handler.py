@@ -1,4 +1,4 @@
-from api.control_plane.cmd import CorrinoCmd
+from api.cmd import CorrinoCmd
 
 
 class AbstractHandler(object):
@@ -6,8 +6,8 @@ class AbstractHandler(object):
     """
 
     @classmethod
-    def get_name(cls) -> str:
-       pass
+    def get_display_name(cls) -> str:
+       return cls.__name__
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
