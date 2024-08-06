@@ -28,6 +28,11 @@ CP_BACKGROUND_INTERVAL_SECONDS = os.getenv('CP_BACKGROUND_INTERVAL_SECONDS', "10
 CP_YAML_TEMPLATE_DIR = f'{BASE_DIR}/api/control_plane/yaml/templates/'
 CP_GENERATED_MANIFEST_OUTPUT_DIR = f'{BASE_DIR}/tmp/'
 CP_DB_CERT_DIR = f'{BASE_DIR}/cert/'
+CP_CLOUDINIT_SH = f'{BASE_DIR}/compute_cloudinit.sh'
+CP_IMAGE_PULL_SECRETS_NAME,  = os.getenv('CP_IMAGE_PULL_SECRETS_NAME', "ocirsecret")
+CP_OCI_CLI_IMAGE_URI = os.getenv('CP_OCI_CLI_IMAGE_URI', "not-configured")
+CP_OCI_CLI_ARM64_IMAGE_URI = os.getenv('CP_OCI_CLI_ARM64_IMAGE_URI', "not-configured")
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
