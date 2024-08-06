@@ -52,10 +52,29 @@ class Cmd(object):
         self.data[key] = value
         return value
 
+    def add_context_data(self, context_key: str, data_key: str, value: any):
+        context_dict = self.data.get(context_key)
+        if context_dict is None:
+            context_dict = {}
+            self.data[context_key] = context_dict
+
+        context_dict [data_key] = value
+        return value
+
     def get_data(self, key: str, required=False, default=None):
         data = self.data.get(key, default)
         if required and not data:
             raise RuntimeError('required data "{}" not found'.format(key))
+        return data
+
+    def get_context_data(self, context_key:str, data_key: str, required=False, default=None):
+        context_dict = self.data.get(context_key)
+        if context_dict is None:
+            raise RuntimeError(f'context_key {context_key} was not found in Cmd data')
+
+        data = context_dict.get(data_key, default)
+        if required and not data:
+            raise RuntimeError('required data "{}" not found'.format(data_key))
         return data
 
     def del_data(self, key: str):
