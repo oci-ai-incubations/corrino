@@ -2,7 +2,7 @@ import logging
 from django.db import models
 from django.utils import timezone
 
-from api.control_plane.cmd import CorrinoCmd
+from api.cmd import CorrinoCmd
 from utils import CmdUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 
