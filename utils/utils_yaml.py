@@ -78,7 +78,7 @@ class YamlUtil(object):
     def save_generated_yaml(cls, filename, yaml_text):
 
         filepath = f'{settings.CP_GENERATED_MANIFEST_OUTPUT_DIR}{filename}'
-
+        os.makedirs(os.path.dirname(filepath), exist_ok=True)
         with open(filepath, "w") as file1:
             return file1.write(yaml_text)
 
@@ -88,15 +88,16 @@ class YamlUtil(object):
 
 
     @classmethod
-    def render_yaml_from_template(cls, template_name, variables):
+    def render_yaml_from_template(cls, template_name, variables, internals):
 
         text = YamlUtil.get_yaml_template_contents(template_name=template_name)
         context = Context(variables)
+        context.update(internals)
         template = Template(text)
         text = template.render(context)
         return cls.remove_whitespace_lines(text=text)
 
     @classmethod
-    def generate_yaml(cls, template_name, variables):
-        return cls.render_yaml_from_template(variables=variables, template_name=template_name)
+    def generate_yaml(cls, template_name, variables, internals):
+        return cls.render_yaml_from_template(variables=variables, internals=internals, template_name=template_name)
 
