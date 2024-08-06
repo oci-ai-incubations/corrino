@@ -18,6 +18,13 @@ class RecipeError(RuntimeError):
 class ProvisioningError(RuntimeError):
     pass
 
+class ProvisioningNoCapacityInAvailDomainError(RuntimeError):
+    pass
+
+class ProvisioningNodeShapeConfigError(RuntimeError):
+    pass
+
+
 class CommissioningError(RuntimeError):
     pass
 
