@@ -47,6 +47,18 @@ spec:
                   name: corrino-configmap
                   key: CP_BACKGROUND_INTERVAL_SECONDS
 
+            - name: CP_OCI_CLI_IMAGE_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: CP_OCI_CLI_IMAGE_URI
+
+            - name: CP_OCI_CLI_ARM64_IMAGE_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: CP_OCI_CLI_ARM64_IMAGE_URI
+
             - name: LOGGING_LEVEL
               valueFrom:
                 configMapKeyRef:
