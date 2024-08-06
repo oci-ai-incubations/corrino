@@ -1,20 +1,12 @@
-from api.control_plane.cmd import CorrinoCmd
-
-from api.handlers.addon_handlers import AddonHandler, AddonDecommissionHandler
-from api.handlers.handler_exceptions import ControlPlaneError, LeaseBusyError, LeaseCollisionError
-from api.handlers.ingress_handlers import PublicAccessHandler, PublicAccessDecommissionHandler
-from api.handlers.load_balancing_handlers import LoadBalancingHandler, LoadBalancingDecommissionHandler
-from api.handlers.node_pool_handlers import NodePoolHandler, NodePoolDecommissionHandler
-from api.handlers.recipe_job_handlers import RecipeJobDeployHandler, RecipeJobWaitForCompletionHandler, \
-    RecipeCleanupJobHandler, RecipeCleanupJobDecommissionHandler, RecipeJobDecommissionHandler
-from api.handlers.recipe_service_handlers import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
+from api.cmd import CorrinoCmd
+from api.exceptions import *
+from api.handlers import *
 from api.models import Deployment
-from utils.utils_json import JsonUtil
+from utils import JsonUtil
 from django.conf import settings
 import logging
 import threading
 import time
-
 
 
 logger = logging.getLogger("corrino")
@@ -39,23 +31,23 @@ handlers = {
 
 service_commission_steps = [
     "deploy_node_resources",
-    "deploy_addons",
+    # "deploy_addons",
     "deploy_recipe_service",
-    "deploy_public_access",
-    "deploy_load_balancing",
+    # "deploy_public_access",
+    # "deploy_load_balancing",
 ]
 
 service_decommission_steps = [
-    "decommission_load_balancing",
-    "decommission_public_access",
+    # "decommission_load_balancing",
+    # "decommission_public_access",
     "decommission_recipe_service",
     "decommission_node_resources",
-    "decommission_addons",
+    # "decommission_addons",
 ]
 
 job_commission_steps = [
     "deploy_node_resources",
-    "deploy_addons",
+    # "deploy_addons",
     "deploy_recipe_job",
     "wait_recipe_job_completion",
     "deploy_recipe_cleanup_job",
@@ -66,7 +58,7 @@ job_commission_steps = [
 job_decommission_steps = [
     "decommission_recipe_job",
     "decommission_node_resources",
-    "decommission_addons",
+    # "decommission_addons",
 ]
 
 
@@ -120,51 +112,81 @@ class ControlPlaneManager(object):
     @classmethod
     def create_new_command(cls, directive, recipe, uuid):
 
-        recipe_mode = recipe.get(CorrinoCmd.recipe_key_recipe_mode)
+        # create a new command and initialize it with the public (aka contract)
+        # form of the recipe.  this acceptable step adds several internal key/value
+        # pairs to the recipe to facilitate downstream processing.
 
-        if recipe_mode == CorrinoCmd.recipe_key_recipe_mode_job:
-            return cls.create_job_command(directive, recipe, uuid)
+        command = CorrinoCmd(kind='recipe-1.0.0')
+        command.accept_contract_recipe(recipe)
 
-        elif recipe_mode == CorrinoCmd.recipe_key_recipe_mode_service:
-            return cls.create_service_command(directive, recipe, uuid)
+        command.add_data('uuid', uuid)
+        command.add_data('recipe_directive', directive)
+        command.add_data('compartment_id', settings.COMPARTMENT_ID)
+        command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
+        command.add_data('region_name', settings.REGION_NAME)
 
+        # currently both commission and decommission steps are stored on the Command.
+        # this is likely to change shortly.
+
+        if command.is_recipe_job_mode():
+            command.add_data('commission_steps', job_commission_steps)
+            command.add_data('decommission_steps', job_decommission_steps)
         else:
-            raise RuntimeError(f'recipe_type not found / {recipe}')
-
-
-    @classmethod
-    def create_service_command(cls, directive, recipe, uuid):
-
-        command = CorrinoCmd(kind='corrino_service')
-        command.add_data('recipe', recipe)
-        command.add_data('uuid', uuid)
-        command.add_data('recipe_directive', directive)
-        command.add_data('commission_steps', service_commission_steps)
-        command.add_data('decommission_steps', service_decommission_steps)
-        command.add_data('compartment_id', settings.COMPARTMENT_ID)
-        command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
-        command.add_data('region_name', settings.REGION_NAME)
-        command.set_canonical_name(recipe.get(CorrinoCmd.recipe_key_deployment_name))
+            command.add_data('commission_steps', service_commission_steps)
+            command.add_data('decommission_steps', service_decommission_steps)
 
         Deployment.create_entry(cmd=command, uuid=uuid)
         return command
 
-    @classmethod
-    def create_job_command(cls, directive, recipe, uuid):
+    # @classmethod
+    # def create_new_command(cls, directive, recipe, uuid):
+    #
+    #     recipe_mode = recipe.get(CorrinoCmd.recipe_key_recipe_mode)
+    #
+    #     if recipe_mode == CorrinoCmd.recipe_key_recipe_mode_job:
+    #         return cls.create_job_command(directive, recipe, uuid)
+    #
+    #     elif recipe_mode == CorrinoCmd.recipe_key_recipe_mode_service:
+    #         return cls.create_service_command(directive, recipe, uuid)
+    #
+    #     else:
+    #         raise RuntimeError(f'recipe_type not found / {recipe}')
 
-        command = CorrinoCmd(kind='corrino_job')
-        command.add_data('recipe', recipe)
-        command.add_data('uuid', uuid)
-        command.add_data('recipe_directive', directive)
-        command.add_data('commission_steps', job_commission_steps)
-        command.add_data('decommission_steps', job_decommission_steps)
-        command.add_data('compartment_id', settings.COMPARTMENT_ID)
-        command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
-        command.add_data('region_name', settings.REGION_NAME)
-        command.set_canonical_name(recipe.get(CorrinoCmd.recipe_key_deployment_name))
 
-        Deployment.create_entry(cmd=command, uuid=uuid)
-        return command
+    # @classmethod
+    # def create_service_command(cls, directive, recipe, uuid):
+    #
+    #     command = CorrinoCmd(kind='corrino_service')
+    #     command.accept_contract_recipe(recipe)
+    #
+    #     command.add_data('uuid', uuid)
+    #     command.add_data('recipe_directive', directive)
+    #     command.add_data('commission_steps', service_commission_steps)
+    #     command.add_data('decommission_steps', service_decommission_steps)
+    #     command.add_data('compartment_id', settings.COMPARTMENT_ID)
+    #     command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
+    #     command.add_data('region_name', settings.REGION_NAME)
+    #     command.set_canonical_name(recipe.get(CorrinoCmd.recipe_key_deployment_name))
+    #
+    #     Deployment.create_entry(cmd=command, uuid=uuid)
+    #     return command
+    #
+    # @classmethod
+    # def create_job_command(cls, directive, recipe, uuid):
+    #
+    #     command = CorrinoCmd(kind='corrino_job')
+    #     command.accept_contract_recipe(recipe)
+    #
+    #     command.add_data('uuid', uuid)
+    #     command.add_data('recipe_directive', directive)
+    #     command.add_data('commission_steps', job_commission_steps)
+    #     command.add_data('decommission_steps', job_decommission_steps)
+    #     command.add_data('compartment_id', settings.COMPARTMENT_ID)
+    #     command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
+    #     command.add_data('region_name', settings.REGION_NAME)
+    #
+    #     Deployment.create_entry(cmd=command, uuid=uuid)
+    #     return command
 
     @classmethod
     def is_directive_commission(cls, directive):
@@ -290,13 +312,13 @@ class ControlPlaneManager(object):
         try:
             steps = cls.get_directive_steps(command=command)
             for step_name in steps:
-                logger.debug(f'canonical / {command.get_canonical_name()} / {command.get_uuid()} / {step_name}')
+                logger.info(f'action --> {command.get_canonical_name()} / {command.get_uuid()} / {step_name}')
 
                 # command.add_log(f' CP / {step_name}')
                 handler = handlers.get(step_name)
 
                 if handler is None:
-                    raise ControlPlaneError(f'CP / {step_name} / handler not found')
+                    raise ControlPlaneError(f'{step_name} / handler not found')
 
                 # the handler contract:
                 # return True if the step is completed and the control plane is free to move forward.from
@@ -304,8 +326,11 @@ class ControlPlaneManager(object):
                 # the CP suspends any further processing of this deployment in this thread.
 
                 is_step_completed = handler.handle_step(cmd=command)
-                if is_step_completed is False:
+                if is_step_completed is not None and is_step_completed is False:
+                    command.add_log(f'step / {handler.get_display_name()} / pending')
                     return
+
+                command.add_log(f'step / {handler.get_display_name()} / completed')
 
                 # the deployment contains the entire record for any given recipe.  It must be persisted
                 # after each handler call to be sure updates are durably persisted.
@@ -315,8 +340,8 @@ class ControlPlaneManager(object):
 
             # IFF all step handlers reported True, the command should be marked as completed
 
-            # command.log_success('CP / command completed')
-            # Deployment.update_cmd_completed(command)
+            command.log_success('success')
+            Deployment.update_cmd_completed(command)
 
 
         # any exit from this routine should assure the
@@ -324,7 +349,7 @@ class ControlPlaneManager(object):
 
         finally:
             Deployment.update_entry(command)
-            logger.debug(f'canonical / {command.get_canonical_name()} / {command.get_uuid()} / --')
+            # logger.debug(f'canonical / {command.get_canonical_name()} / {command.get_uuid()} / --')
 
 
 class ControlPlaneLeaseManager(object):
