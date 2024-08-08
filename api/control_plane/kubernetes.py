@@ -67,7 +67,6 @@ class KubernetesInterface(object):
 
         cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
 
-        # namespaces = {}
         resources = []
 
         logger.debug(result_list)
@@ -80,8 +79,7 @@ class KubernetesInterface(object):
                 metadata = k8s_object.metadata
                 name = metadata.name
                 namespace = metadata.namespace
-                # namespaces[namespace] = namespace
-                creation_timestamp = metadata.creation_timestamp
+                # creation_timestamp = metadata.creation_timestamp
 
                 descriptor = {
                     "kind": kind,
@@ -90,60 +88,10 @@ class KubernetesInterface(object):
                     # "creation_timestamp": str(creation_timestamp)
                 }
                 resources.append(descriptor)
-
-                # if kind == 'Job' or kind == 'Deployment':
-                #     cmd.set_manifest_reference(context_key=context_key, name=name)
-                # else:
-                #     logger.warning(f' unexpected k8s object kind / {kind}')
-
                 cmd.add_log(f'{kind} / {name} / deployed')
-
-        # expecting only one namespace per manifest.  Confirm this.
-
-        # if len(namespaces) > 1:
-        #     raise ControlPlaneError(f'unexpected condition / multiple manifest namespaces / {namespaces}')
-        # else:
-        #     cmd.set_namespace(context_key=context_key, namespace=next(iter(namespaces)))
 
         return True
 
-
-    # @classmethod
-    # def is_ready(cls, cmd: CorrinoCmd, context_key):
-    #
-    #
-    #     # if not deployed, report not ready
-    #
-    #     if cmd.is_manifest_deployed(context_key=context_key) is False:
-    #         return False
-    #
-    #     if cmd.is_dry_run():
-    #         cmd.add_log('dry_run / skipping k8s get_deployment_status check')
-    #         return True
-    #
-    #     manifest_type = cmd.get_manifest_type(context_key=context_key)
-    #     manifest_reference = cmd.get_manifest_reference(context_key=context_key)
-    #     manifest_namespace = cmd.get_namespace(context_key=context_key)
-    #
-    #     if 'deployment' == cmd.get_manifest_type(context_key=context_key):
-    #
-    #         deployment_status, error = KubernetesDao.get_deployment_status(name=manifest_reference, namespace=manifest_namespace)
-    #         latest_status = deployment_status.status.conditions[0].status
-    #         latest_type = deployment_status.status.conditions[0].type
-    #         cmd.add_log(f'{manifest_type} / {manifest_reference} / status / {latest_type}')
-    #         return 'Available' == latest_type
-    #
-    #     elif 'job' == cmd.get_manifest_type(context_key=context_key):
-    #
-    #         job = KubernetesDao.get_job_status(name=manifest_reference, namespace=manifest_namespace)
-    #         active = job.status.active
-    #         failed = job.status.failed
-    #         succeeded = job.status.succeeded
-    #         cmd.add_log(f'{manifest_type} / {manifest_reference} / status / active = {active} / failed = {failed} / succeeded = {succeeded}')
-    #         return active
-    #
-    #     else:
-    #         raise ControlPlaneError(f'unexpected manifest type / {cmd.get_manifest_type(context_key=context_key)}')
 
     @classmethod
     def is_healthy(cls, cmd: CorrinoCmd, context_key):
@@ -158,10 +106,6 @@ class KubernetesInterface(object):
             logger.debug('dry_run / skipping is_healthy check')
             return True
 
-        manifest_type = cmd.get_manifest_type(context_key=context_key)
-        # manifest_reference = cmd.get_manifest_reference(context_key=context_key)
-        # manifest_namespace = cmd.get_namespace(context_key=context_key)
-
         is_healthy = True
         resources = cmd.get_context_data(context_key=context_key, data_key='resources')
 
@@ -174,7 +118,7 @@ class KubernetesInterface(object):
                 if kind == 'Deployment':
 
                     status, error = KubernetesDao.get_deployment_status(name=name, namespace=namespace)
-                    is_healthy &= cls.evaluate_health(resource, status.status, error)
+                    is_healthy &= cls.is_resource_healthy(resource, status.status, error)
 
                 elif kind == 'Job':
 
@@ -189,17 +133,17 @@ class KubernetesInterface(object):
                 elif kind == 'Service':
 
                     status = KubernetesDao.get_service_status(name=name, namespace=namespace)
-                    is_healthy &= cls.evaluate_health(resource, status.status, None)
+                    is_healthy &= cls.is_resource_healthy(resource, status.status, None)
 
                 elif kind == 'PersistentVolumeClaim':
 
                     status = KubernetesDao.get_pvc_status(name=name, namespace=namespace)
-                    is_healthy &= cls.evaluate_health(resource, status.status, None)
+                    is_healthy &= cls.is_resource_healthy(resource, status.status, None)
 
                 elif kind == 'Ingress':
 
                     status = KubernetesDao.get_ingress_status(name=name, namespace=namespace)
-                    is_healthy &= cls.evaluate_health(resource, status.status, None)
+                    is_healthy &= cls.is_resource_healthy(resource, status.status, None)
 
                 else:
                     msg = f'{kind} / {name} / {namespace} / unexpected resource kind'
@@ -215,7 +159,7 @@ class KubernetesInterface(object):
 
 
     @classmethod
-    def evaluate_health(cls, resource, status, errors):
+    def is_resource_healthy(cls, resource, status, errors):
 
         is_healthy = True
 
@@ -241,11 +185,11 @@ class KubernetesInterface(object):
 
 
     @classmethod
-    def is_completed(cls, cmd: CorrinoCmd, context_key):
+    def is_job_completed(cls, cmd: CorrinoCmd, context_key):
 
         # if not deployed, report not ready
 
-        if cmd.is_manifest_deployed() is False:
+        if cmd.is_manifest_deployed(context_key=context_key) is False:
             return False
 
         if cmd.is_dry_run():
@@ -259,45 +203,14 @@ class KubernetesInterface(object):
         if 'job' == cmd.get_manifest_type(context_key=context_key):
 
             job = KubernetesDao.get_job_status(name=manifest_reference, namespace=manifest_namespace)
-            active = job.status.active
-            failed = job.status.failed
+            # active = job.status.active
+            # failed = job.status.failed
             succeeded = job.status.succeeded
             logger.debug(f'{manifest_type} / {manifest_reference} / status / succeeded / {succeeded}')
             return succeeded == True
 
         else:
             raise ControlPlaneError(f'unexpected manifest type / {cmd.get_manifest_type(context_key=context_key)}')
-
-
-    # @classmethod
-    # def delete_deployment_if_needed(cls, cmd: CorrinoCmd, context_key):
-    #
-    #     # if not deployed, nothing to do here.
-    #
-    #     if cmd.is_manifest_deployed(context_key=context_key) is False:
-    #         return True
-    #
-    #     manifest_type = cmd.get_manifest_type(context_key=context_key)
-    #     manifest_reference = cmd.get_manifest_reference(context_key=context_key)
-    #     manifest_namespace = cmd.get_namespace(context_key=context_key)
-    #
-    #     status_result, error = KubernetesDao.delete_deployment(name=manifest_reference, namespace=manifest_namespace)
-    #
-    #     if error:
-    #         logger.debug(error)
-    #         cmd.log_error(str(error))
-    #         return False
-    #
-    #     logger.debug(status_result)
-    #     status = status_result.status
-    #
-    #     if 'Success' != status:
-    #         raise ControlPlaneError(f'unable to delete deployment / {status}')
-    #
-    #     cmd.set_manifest_deployed(context_key=context_key, is_deployed=False)
-    #     cmd.log_success(f'{manifest_type} / {manifest_reference} / decommissioned')
-    #     return True
-    #
 
 
     @classmethod
@@ -307,10 +220,6 @@ class KubernetesInterface(object):
 
         if cmd.is_manifest_deployed(context_key=context_key) is False:
             return True
-
-        # manifest_type = cmd.get_manifest_type(context_key=context_key)
-        # manifest_reference = cmd.get_manifest_reference(context_key=context_key)
-        # manifest_namespace = cmd.get_namespace(context_key=context_key)
 
         resources = cmd.get_context_data(context_key=context_key, data_key='resources')
 
@@ -369,11 +278,9 @@ class KubernetesInterface(object):
 
         if is_successful:
             cmd.set_manifest_deployed(context_key=context_key, is_deployed=False)
-            # cmd.log_success(f'{manifest_type} / {manifest_reference} / decommissioned')
             return True
-        else:
-            # cmd.log_error(f'deployment deletion unsuccessful')
-            return False
+
+        return False
 
 
     @classmethod
