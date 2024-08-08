@@ -31,7 +31,7 @@ class RecipeJobDeployHandler(AbstractHandler):
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
         KubernetesInterface.deploy_if_needed(cmd=cmd, context_key=job_context)
-        return KubernetesInterface.is_ready(cmd=cmd, context_key=job_context)
+        return KubernetesInterface.is_healthy(cmd=cmd, context_key=job_context)
 
 
 # ------------------------------------------------
@@ -52,7 +52,7 @@ class RecipeJobWaitForCompletionHandler(AbstractHandler):
         cmd.add_log(f'context / {job_context}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
-        return KubernetesInterface.is_completed(cmd=cmd, context_key=job_context)
+        return KubernetesInterface.is_job_completed(cmd=cmd, context_key=job_context)
 
 
 class RecipeJobDecommissionHandler(AbstractHandler):
