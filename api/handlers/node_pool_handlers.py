@@ -1,14 +1,18 @@
-from api.control_plane.cmd import CorrinoCmd
+import base64
+
+import utils.utils_file
+from api.cmd import CorrinoCmd
+from api.exceptions import CommissioningError, DecommissioningError, RecipeError, \
+    ProvisioningNoCapacityInAvailDomainError
+from api.handlers.abstract_handler import AbstractHandler
 from api.sdk.oci_dao import OciContainerEngineDao, OciIdentityDao, OciNetworkDao, OciComputeDao
-from api.handlers.handler_exceptions import RecipeError, CommissioningError, DecommissioningError
-from random import randrange
+from django.conf import settings
 
 import logging
 
 logger = logging.getLogger("corrino")
 
-
-class NodePoolHandler(object):
+class NodePoolHandler(AbstractHandler):
     """
     If no node pool ID exists, attempt to provision the pool.  If errors occur, report and terminate.
     Ephemeral error examples are no shape instance available, a dependency is not available yet etc.
@@ -23,10 +27,17 @@ class NodePoolHandler(object):
     compatible_image_map = None
 
     @classmethod
+    def get_display_name(cls):
+        return 'Node Pool'
+
+    @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
         """
        CP entry point.
         """
+
+        if cmd.is_recipe_bypassing_node_pool_provisioning():
+            return True
 
         cls.create_node_pool_if_needed(cmd)
         return cls.is_work_request_completed(cmd) and \
@@ -47,7 +58,7 @@ class NodePoolHandler(object):
             if node_pool_state == 'ACTIVE':
                 return True
             else:
-                cmd.add_log(f'node pool lifecycle state / {node_pool_state} /details / {node_pool_state_details}')
+                cmd.add_log(f'Node Pool / lifecycle state / {node_pool_state} /details / {node_pool_state_details}')
 
         return False
 
@@ -64,16 +75,17 @@ class NodePoolHandler(object):
             status = work_request.status
     
             if status == 'SUCCEEDED':
-                cmd.add_log(f'{cls.__name__} / node pool successfully created')
+                cmd.add_log(f'Node Pool / node pool successfully created')
                 return True
     
             elif status in ["ERROR", "FAILED"]:
+                cmd.add_log(f'Node Pool / node pool creation failed')
                 cls.log_work_request_errors(cmd=cmd, work_request_id=work_request_id)
-                raise CommissioningError(f'{cls.__name__} / error during steps to provision node pool')
+                raise CommissioningError(f'error during steps to provision node pool')
 
             else:
                 # the work request is still processing ... need to wait
-                cmd.add_log(f'{cls.__name__} / node pool provisioning state / {status}')
+                logger.debug(f'Node Pool / provisioning state / {status}')
 
         return False
     
@@ -119,6 +131,7 @@ class NodePoolHandler(object):
         pool_size = recipe.get(CorrinoCmd.recipe_key_recipe_node_pool_size)
         node_shape = recipe.get(CorrinoCmd.recipe_key_recipe_node_shape)
         node_memory_in_gbs = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_memory_size_in_gbs)
+        node_boot_volume_size_in_gbs = recipe.get(CorrinoCmd.recipe_key_recipe_node_boot_volume_size_in_gbs)
         ocpu_count = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_ocpu_count)
 
         # selections of subnet, AD and compute image are handled automatically.
@@ -132,60 +145,93 @@ class NodePoolHandler(object):
         subnet_id = cls.select_subnet(cluster=cluster).id
         cmd.add_data('subnet_id', subnet_id)
 
-        availability_domain = cls.select_availability_domain().name
-        cmd.add_data('availability_domain', availability_domain)
-
         image_id = cls.select_node_image(node_shape).image_id
         cmd.add_data('image_id', image_id)
 
+        # match the CNI type of the cluster
+
         cni_type = cls.get_cni_type(cluster=cluster)
 
-        work_request = OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
-                                                                  cluster_id=oke_cluster_id,
-                                                                  pool_name=pool_name,
-                                                                  pool_size=pool_size,
-                                                                  node_shape=node_shape,
-                                                                  node_memory_in_gbs=node_memory_in_gbs,
-                                                                  node_ocpu_count=ocpu_count,
-                                                                  availability_domain=availability_domain,
-                                                                  subnet_id=subnet_id,
-                                                                  image_id=image_id,
-                                                                  cni_type=cni_type)
+        # we need to provide a cloudinit.sh in many cases where the boot volume has to
+        # be increased in size to accommodate larger ephemeral-storage
+        # see https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengusingcustomcloudinitscripts.htm
+        # --node-metadata '{"user_data": "'$(cat my-custom-cloud-init.yaml | base64)'"}'
 
-        logger.debug(f'node_pool_create_request / {work_request}')
-        cmd.add_data('node_pool_create_request_id', work_request.id)
+        node_metadata = {"user_data": cls.get_cloudinit_script_base64_encoded()}
 
-        resources = work_request.resources
-        for resource in resources:
-            if resource.entity_type == 'nodepool':
-                node_pool_id = resource.identifier
-                cmd.add_data('node_pool_id', node_pool_id)
-                cmd.add_log(f'{cls.__name__} / create_node_pool work request posted')
-                break
+        # this logic tries all availability domains in order, expecting that a given shape
+        # may only be available on one of them
+
+        availability_domains = OciIdentityDao.get_availability_domains()
+        for availability_domain in availability_domains:
+            try:
+                cmd.add_data('availability_domain', availability_domain.name)
+                work_request = \
+                    OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
+                                                           cluster_id=oke_cluster_id,
+                                                           pool_name=pool_name,
+                                                           pool_size=pool_size,
+                                                           node_shape=node_shape,
+                                                           node_memory_in_gbs=node_memory_in_gbs,
+                                                           node_boot_volume_size_in_gbs=node_boot_volume_size_in_gbs,
+                                                           node_ocpu_count=ocpu_count,
+                                                           node_metadata=node_metadata,
+                                                           availability_domain=availability_domain.name,
+                                                           subnet_id=subnet_id,
+                                                           image_id=image_id,
+                                                           cni_type=cni_type)
+
+                logger.debug(f'node_pool_create_request / {work_request}')
+                cmd.add_data('node_pool_create_request_id', work_request.id)
+
+                resources = work_request.resources
+                for resource in resources:
+                    if resource.entity_type == 'nodepool':
+                        node_pool_id = resource.identifier
+                        cmd.add_data('node_pool_id', node_pool_id)
+                        cmd.add_log(f'Node Pool / create_node_pool work request posted')
+                        return
+
+            except ProvisioningNoCapacityInAvailDomainError as e:
+                msg = f'no {node_shape} capacity in availability domain {availability_domain.name}'
+                logger.warning(msg)
+                cmd.add_log(msg)
+
+        raise ProvisioningNoCapacityInAvailDomainError(f'no {node_shape} capacity in any availability domain')
 
 
     @classmethod
     def assign_pool_name(cls, recipe_name):
         return recipe_name.lower().replace(' ', '-')
 
+    # @classmethod
+    # def select_availability_domain(cls):
+    #     """
+    #     Selection Convention:
+    #
+    #     The node pool needs to have a target availability domain.
+    #     Get a list for the region.  If single-AD region, done.
+    #     """
+    #
+    #     if cls.availability_domains is None:
+    #         cls.availability_domains = OciIdentityDao.get_availability_domains()
+    #
+    #     if len(cls.availability_domains) == 1:
+    #         return cls.availability_domains[0]
+    #
+    #     # If multi-AD region, randomly select between AD2 an AD3, avoiding AD1 as a rule.
+    #     selection = randrange(1,3)
+    #     return cls.availability_domains[selection]
+
+
     @classmethod
-    def select_availability_domain(cls):
-        """
-        Selection Convention:
+    def get_cloudinit_script_base64_encoded(cls):
 
-        The node pool needs to have a target availability domain.
-        Get a list for the region.  If single-AD region, done.
-        """
-
-        if cls.availability_domains is None:
-            cls.availability_domains = OciIdentityDao.get_availability_domains()
-
-        if len(cls.availability_domains) == 1:
-            return cls.availability_domains[0]
-
-        # If multi-AD region, randomly select between AD2 an AD3, avoiding AD1 as a rule.
-        selection = randrange(1,3)
-        return cls.availability_domains[selection]
+        content = utils.utils_file.FileUtil.read_contents(settings.CP_CLOUDINIT_SH)
+        utf8_bytes = content.encode('utf8')
+        base64_bytes = base64.b64encode(utf8_bytes)
+        base64_content = base64_bytes.decode('utf8')
+        return base64_content
 
 
     @classmethod
@@ -269,17 +315,24 @@ class NodePoolHandler(object):
         return cls.compatible_image_map
 
 
-class NodePoolDecommissionHandler(object):
+class NodePoolDecommissionHandler(AbstractHandler):
     """
     If a record of a node pool ID exists in the command, attempt to discard the pool. If errors occur,
     report and mark as fatal error.
     """
 
     @classmethod
+    def get_display_name(cls):
+        return 'node pool decommission'
+
+    @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
         """
        CP entry point.
         """
+
+        if cmd.is_recipe_bypassing_node_pool_provisioning():
+            return True
 
         try:
             cls.delete_node_pool_if_needed(cmd)
@@ -304,7 +357,7 @@ class NodePoolDecommissionHandler(object):
         work_request = OciContainerEngineDao.delete_node_pool(node_pool_id=node_pool_id)
         logger.debug(f'node_pool_delete_request / {work_request}')
         cmd.add_data('node_pool_delete_request_id', work_request.id)
-        cmd.add_log(f'{cls.__name__} / delete_node_pool work request posted')
+        cmd.add_log(f'Node Pool / delete_node_pool work request posted')
 
 
     @classmethod
@@ -318,15 +371,15 @@ class NodePoolDecommissionHandler(object):
         status = work_request.status
 
         if status == 'SUCCEEDED':
-            cmd.add_log(f'{cls.__name__} / node pool successfully deleted')
+            cmd.add_log(f'Node Pool / successfully deleted')
             return True
 
         elif status == "ERROR":
-            raise DecommissioningError(f'{cls.__name__} / unable to delete node pool')
+            raise DecommissioningError(f'Node Pool / unable to delete node pool')
 
         else:
             # the work request is still processing ... need to wait
-            cmd.add_log(f'{cls.__name__} / node pool delete state / {status}')
+            cmd.add_log(f'Node Pool / delete state / {status}')
             return False
 
 
