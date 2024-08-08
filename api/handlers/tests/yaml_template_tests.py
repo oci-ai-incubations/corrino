@@ -1,6 +1,5 @@
-from unittest import skip
 from django.test import TestCase
-from api.control_plane.cmd import CorrinoCmd
+from api.cmd import CorrinoCmd
 from api.handlers.recipe_job_handlers import RecipeJobDeployHandler
 from utils import CmdUtil
 import logging
@@ -45,13 +44,13 @@ class YamlTemplateTests(TestCase):
         """
         logger.info(self._testMethodName)
 
-        cmd = CorrinoCmd(context='dry-run', dry_run=True)
+        cmd = CorrinoCmd(dry_run=True)
 
         cmd.set_canonical_name(self._testMethodName)
         cmd.set_recipe(contract_example)
 
-        cmd.set_manifest_type('service')
-        cmd.set_template_name('echo_service_template.yaml')
+        cmd.set_manifest_type(context='dry-run', manifest_type='service')
+        cmd.set_template_name(context='dry-run', name= 'echo_service_template.yaml')
 
         RecipeJobDeployHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
@@ -62,13 +61,12 @@ class YamlTemplateTests(TestCase):
         """
         logger.info(self._testMethodName)
 
-        cmd = CorrinoCmd(context='dry-run', dry_run=True)
-
+        cmd = CorrinoCmd(dry_run=True)
         cmd.set_canonical_name(self._testMethodName)
         cmd.set_recipe(contract_example)
 
-        cmd.set_manifest_type('service')
-        cmd.set_template_name('recipe_service_template.yaml')
+        cmd.set_manifest_type(context='dry-run', manifest_type='service')
+        cmd.set_template_name(context='dry-run', name='echo_service_template.yaml')
 
         RecipeJobDeployHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
@@ -79,13 +77,13 @@ class YamlTemplateTests(TestCase):
         """
         logger.info(self._testMethodName)
 
-        cmd = CorrinoCmd(context='dry-run', dry_run=True)
+        cmd = CorrinoCmd(dry_run=True)
 
         cmd.set_canonical_name(self._testMethodName)
         cmd.set_recipe(contract_example)
 
-        cmd.set_manifest_type('job')
-        cmd.set_template_name('recipe_job_template.yaml')
+        cmd.set_manifest_type(context='dry-run', manifest_type='job')
+        cmd.set_template_name(ontext='dry-run', name='recipe_job_template.yaml')
 
         RecipeJobDeployHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
@@ -96,13 +94,13 @@ class YamlTemplateTests(TestCase):
         """
         logger.info(self._testMethodName)
 
-        cmd = CorrinoCmd(context='dry-run', dry_run=True)
+        cmd = CorrinoCmd(dry_run=True)
 
         cmd.set_canonical_name(self._testMethodName)
         cmd.set_recipe(contract_example)
 
-        cmd.set_manifest_type('job')
-        cmd.set_template_name('cleanup_job_template.yaml')
+        cmd.set_manifest_type(context='dry-run', manifest_type='job')
+        cmd.set_template_name(ontext='dry-run', name='cleanup_job_template.yaml')
 
         RecipeJobDeployHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))

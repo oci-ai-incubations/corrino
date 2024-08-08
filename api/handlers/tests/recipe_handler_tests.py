@@ -1,9 +1,10 @@
 import time
 from unittest import skip
 from django.test import TestCase
-from api.control_plane.cmd import CorrinoCmd
+from api.cmd import CorrinoCmd
+from api.handlers.recipe_job_cleanup_handlers import RecipeCleanupJobHandler
 from api.handlers.recipe_job_handlers import RecipeJobWaitForCompletionHandler, \
-    RecipeCleanupJobHandler, RecipeJobDeployHandler, RecipeDeploymentDeletionHandler
+    RecipeJobDeployHandler, RecipeJobDeploymentDeletionHandler
 from api.handlers.recipe_service_handlers import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
 from utils import CmdUtil
 import logging
@@ -233,11 +234,11 @@ class RecipeLifecycleTests(TestCase):
         """
         logger.info(self._testMethodName)
 
-        cmd = CorrinoCmd(context="primary")
+        cmd = CorrinoCmd(dry_run=False)
         cmd.set_canonical_name(self._testMethodName)
         cmd.set_recipe(echo_recipe_properties)
-        cmd.set_manifest_type('deployment')
-        cmd.set_template_name('echo_service_template.yaml')
+        cmd.set_manifest_type(context_key="primary", manifest_type='deployment')
+        cmd.set_template_name(context_key="primary", name='echo_service_template.yaml')
 
         is_success = RecipeServiceDeployHandler.handle_step(cmd=cmd)
 
@@ -261,11 +262,11 @@ class RecipeLifecycleTests(TestCase):
         """
         logger.info(self._testMethodName)
 
-        cmd = CorrinoCmd(context="inferencing")
+        cmd = CorrinoCmd(dry_run=False)
         cmd.set_canonical_name(self._testMethodName)
         cmd.set_recipe(ampere_service_recipe)
-        cmd.set_manifest_type('deployment')
-        cmd.set_template_name('recipe_service_template.yaml')
+        cmd.set_manifest_type(context_key="primary", manifest_type='deployment')
+        cmd.set_template_name(context_key="primary", name='recipe_service_template.yaml')
 
         is_success = RecipeServiceDeployHandler.handle_step(cmd=cmd)
 
@@ -289,11 +290,11 @@ class RecipeLifecycleTests(TestCase):
         logger.info(self._testMethodName)
         logging.info(f'this is a long-running integration test -- expect a few minutes ')
 
-        cmd = CorrinoCmd(context="primary")
+        cmd = CorrinoCmd(dry_run=False)
         cmd.set_canonical_name(self._testMethodName)
         cmd.set_recipe(cli_job_recipe)
-        cmd.set_manifest_type('job')
-        cmd.set_template_name('recipe_job_template.yaml')
+        cmd.set_manifest_type(context_key="primary", manifest_type='job')
+        cmd.set_template_name(context_key="primary", name='recipe_job_template.yaml')
 
         RecipeJobDeployHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
@@ -314,20 +315,16 @@ class RecipeLifecycleTests(TestCase):
 
         # with same command, change context and manifest
 
-        cmd.set_data_context(context='cleanup')
-        cmd.set_manifest_type('job')
-        cmd.set_template_name('cleanup_job_template.yaml')
-
+        cmd.set_manifest_type(context_key="cleanup", manifest_type='job')
+        cmd.set_template_name(context_key="cleanup", name='cleanup_job_template.yaml')
         cmd.get_recipe()['cleanup_job_node_selector_arch'] = 'arm64'
         cmd.get_recipe()['cleanup_job_image_uri'] = 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli'
 
 
-        cmd.set_data_context(context='cleanup')
         RecipeCleanupJobHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
 
-        cmd.set_data_context(context='primary')
-        RecipeDeploymentDeletionHandler.handle_step(cmd=cmd)
+        RecipeJobDeploymentDeletionHandler.handle_step(cmd=cmd)
         logger.info(CmdUtil.to_json(cmd))
 
 
