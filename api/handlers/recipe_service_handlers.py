@@ -21,19 +21,38 @@ class RecipeServiceDeployHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe service'
+        return context
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
 
-        cmd.add_log(f'context / {context}')
+        logger.debug(f'Context / {context}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
-        KubernetesInterface.deploy_if_needed(cmd=cmd, context_key=context)
-        return KubernetesInterface.is_ready(cmd=cmd, context_key=context)
+        return KubernetesInterface.deploy_if_needed(cmd=cmd, context_key=context)
 
-# ------------------------------------------------
-# ------------------------------------------------
+
+
+class RecipeServiceMonitoringHandler(AbstractHandler):
+    """
+    """
+
+    @classmethod
+    def get_display_name(cls):
+        return context
+
+    @classmethod
+    def handle_step(cls, cmd: CorrinoCmd):
+
+        logger.debug(f'Context / {context}')
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        is_healthy = KubernetesInterface.is_healthy(cmd=cmd, context_key=context)
+        # return KubernetesInterface.is_ready(cmd=cmd, context_key=context)
+
+        # Always return false to maintain monitoring
+        return False
+
 
 class RecipeServiceDecommissionHandler(AbstractHandler):
     """
@@ -42,13 +61,13 @@ class RecipeServiceDecommissionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe service'
+        return context
 
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
 
-        cmd.add_log(f'context / {context}')
+        logger.debug(f'Context / {context}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return KubernetesInterface.delete_deployment_if_needed(cmd=cmd, context_key=context)
@@ -60,14 +79,13 @@ class RecipeServiceDeploymentDeletionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe service'
+        return context
 
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
 
-        cmd.add_log(f'context / {context}')
-        cmd.add_log(f'context / {context}')
+        logger.debug(f'Context / {context}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return KubernetesInterface.delete_deployment_if_needed(cmd=cmd, context_key=context)
