@@ -185,28 +185,7 @@ spec:
 
       imagePullSecrets:
         - name: ocirsecret
----
-kind: ClusterRole
-apiVersion: rbac.authorization.k8s.io/v1
-metadata:
-  name: corrino-rbac
-rules:
-  - apiGroups: [ "" ]
-    resources: [ "*" ]
-    verbs: [ "*" ]
----
-kind: ClusterRoleBinding
-apiVersion: rbac.authorization.k8s.io/v1
-metadata:
-  name: corrino-rbac
-subjects:
-  - kind: ServiceAccount
-    name: default
-    namespace: default
-roleRef:
-  kind: ClusterRole
-  name: corrino-rbac
-  apiGroup: rbac.authorization.k8s.io
+
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -368,4 +347,28 @@ spec:
       imagePullSecrets:
         - name: ocirsecret
 
+---
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: corrino-rbac
+rules:
+  - apiGroups: [ "" ]
+    resources: [ "*" ]
+    verbs: [ "*" ]
+
+---
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: corrino-rbac
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: corrino-rbac
+  apiGroup: rbac.authorization.k8s.io
+---
 
