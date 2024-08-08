@@ -32,7 +32,7 @@ spec:
         imagePullPolicy: Always
 
         {% if recipe_container_command %}
-        command: {{ recipe_container_command }}
+        command: {{ recipe_container_command|safe }}
         {% endif %}
 
         {% if recipe_container_command_args %}
@@ -60,10 +60,10 @@ spec:
             nvidia.com/gpu: {{ recipe_gpu_count }}
             {% endif %}
             {% if recipe_ephemeral_storage_size %}
-            ephemeral-storage: {{ recipe_ephemeral_storage_size }}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size_with_units }}
              {% endif %}
              {% if recipe_container_memory_size %}
-            memory: {{ recipe_container_memory_size }}
+            memory: {{ recipe_container_memory_size_with_units }}
              {% endif %}
 
           limits:
@@ -71,10 +71,10 @@ spec:
             nvidia.com/gpu: {{ recipe_gpu_count }}
             {% endif %}
             {% if recipe_ephemeral_storage_size %}
-            ephemeral-storage: {{ recipe_ephemeral_storage_size }}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size_with_units }}
              {% endif %}
              {% if recipe_container_memory_size %}
-            memory: {{ recipe_container_memory_size }}
+            memory: {{ recipe_container_memory_size_with_units }}
              {% endif %}
         {% endif %}
 
@@ -108,7 +108,7 @@ spec:
                 storageClassName: "oci-bv"
                 resources:
                   requests:
-                    storage: {{ input_volume_size }}
+                    storage: {{ input_volume_size_with_units }}
 
         {% if output_volume_enabled %}
         - name: {{ output_volume_name }}
@@ -122,8 +122,8 @@ spec:
         recipe: {{ node_selector_canonical_name }}
         {% endif %}
 
-        {% if node_selector_arch %}
-        kubernetes.io/arch: {{ node_selector_arch }}
+        {% if recipe_node_selector_arch %}
+        kubernetes.io/arch: {{ recipe_node_selector_arch }}
         {% endif %}
 
       imagePullSecrets:
@@ -141,5 +141,5 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: {{ output_volume_size }}
+      storage: {{ output_volume_size_with_units }}
 {% endif %}

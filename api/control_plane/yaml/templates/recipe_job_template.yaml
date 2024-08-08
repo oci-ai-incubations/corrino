@@ -79,7 +79,7 @@ spec:
                 storageClassName: "oci-bv"
                 resources:
                   requests:
-                    storage: {{ input_volume_size }}
+                    storage: {{ input_volume_size_with_units }}
 
         {% if output_volume_enabled %}
         - name: {{ output_volume_name }}
@@ -116,5 +116,5 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: {{ output_volume_size }}
+      storage: {{ output_volume_size_with_units }}
 {% endif %}
