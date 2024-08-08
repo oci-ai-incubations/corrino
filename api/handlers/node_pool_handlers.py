@@ -75,7 +75,8 @@ class NodePoolHandler(AbstractHandler):
             status = work_request.status
     
             if status == 'SUCCEEDED':
-                cmd.add_log(f'Node Pool / node pool successfully created')
+                # this is too chatty
+                # cmd.add_log(f'Node Pool / node pool successfully created')
                 return True
     
             elif status in ["ERROR", "FAILED"]:
