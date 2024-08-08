@@ -22,7 +22,7 @@ class RecipeJobDeployHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe job'
+        return job_context
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
@@ -44,7 +44,7 @@ class RecipeJobWaitForCompletionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe job'
+        return job_context
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
@@ -61,7 +61,7 @@ class RecipeJobDecommissionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe job'
+        return job_context
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
@@ -82,7 +82,7 @@ class RecipeJobDeploymentDeletionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe job'
+        return job_context
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
