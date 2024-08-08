@@ -82,6 +82,8 @@ class CorrinoCmd(Cmd):
     # FixMe NOT IN THE SPEC
     # FixMe NOT IN THE SPEC
 
+    canonical_name_max_length = 25
+
     # def __init__(self, kind = 'general', context = 'default', dry_run = False, **kwargs):
     #
     #     super().__init__(**kwargs)
@@ -102,7 +104,7 @@ class CorrinoCmd(Cmd):
 
     def set_canonical_name(self, name):
         name = name.lower().replace(' ', '-').replace('_', '-')
-        self.add_data('canonical_name', name)
+        self.add_data('canonical_name', name[:self.canonical_name_max_length])
 
     def is_dry_run(self):
         return self.dry_run
@@ -310,12 +312,12 @@ class CorrinoCmd(Cmd):
 
         canonical_name = self.get_canonical_name()
         internals['canonical_name'] = canonical_name
-        internals['recipe_job_name'] = f'{canonical_name}-job'
-        internals['recipe_service_name'] = f'{canonical_name}-svc'
-        internals['cleanup_job_name'] = f'{canonical_name}-cleanup-job'
-        internals['input_volume_name'] = f'{canonical_name}-input-pvc'
-        internals['output_volume_name'] = f'{canonical_name}-output-pvc'
-        internals['init_container_name'] = f'{canonical_name}-init'
+        internals['recipe_service_name'] = f'recipe-{canonical_name}'
+        internals['recipe_job_name'] = f'recipe-{canonical_name}'
+        internals['cleanup_job_name'] = f'recipe-{canonical_name}-cleanup'
+        internals['input_volume_name'] = f'recipe-{canonical_name}-input'
+        internals['output_volume_name'] = f'recipe-{canonical_name}-output'
+        internals['init_container_name'] = f'recipe-{canonical_name}-init'
 
         # set up the ocir pull secret
         internals['image_pull_secrets_name'] = settings.CP_IMAGE_PULL_SECRETS_NAME
