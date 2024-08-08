@@ -30,7 +30,7 @@ class RecipeCleanupJobHandler(AbstractHandler):
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         KubernetesInterface.deploy_if_needed(cmd=cmd, context_key=context)
-        return KubernetesInterface.is_completed(cmd=cmd, context_key=context)
+        return KubernetesInterface.is_job_completed(cmd=cmd, context_key=context)
 
 
 # ------------------------------------------------
