@@ -80,7 +80,9 @@ class YamlUtil(object):
         filepath = f'{settings.CP_GENERATED_MANIFEST_OUTPUT_DIR}{filename}'
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
         with open(filepath, "w") as file1:
-            return file1.write(yaml_text)
+            file1.write(yaml_text)
+
+        return filepath
 
     @classmethod
     def remove_whitespace_lines(cls, text):
