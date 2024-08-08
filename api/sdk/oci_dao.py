@@ -1,10 +1,10 @@
+from api.exceptions import ControlPlaneError, RecipeError, ProvisioningNoCapacityInAvailDomainError, \
+    ProvisioningNodeShapeConfigError
 from api.sdk.oci_clients import get_identity_client, get_compute_client, get_ce_client, get_work_request_client, \
     get_network_client
 import oci
 from django.conf import settings
 import logging
-
-from api.handlers.handler_exceptions import ControlPlaneError, RecipeError
 
 logger = logging.getLogger("corrino")
 
@@ -82,6 +82,9 @@ class OciNetworkDao(object):
         return selection
 
 
+error_marker_no_capacity_in_ad ="Node shape is unavailable in subnet availability domain"
+error_invalid_shape_config = "Invalid ShapeConfig"
+
 class OciContainerEngineDao(object):
 
     compatible_image_map = None
@@ -95,8 +98,9 @@ class OciContainerEngineDao(object):
     @classmethod
     def create_node_pool(cls, compartment_id, cluster_id, pool_name, pool_size,
                          node_shape, node_memory_in_gbs, node_ocpu_count,
-                         image_id, subnet_id, availability_domain, cni_type,
-                         max_pods_per_node=1):
+                         image_id, node_boot_volume_size_in_gbs, subnet_id,
+                         availability_domain, cni_type,
+                         max_pods_per_node=1, node_metadata=None):
 
         """
         """
@@ -106,8 +110,10 @@ class OciContainerEngineDao(object):
         details.compartment_id = compartment_id
         details.cluster_id = cluster_id
         details.node_shape = node_shape
+        details.node_metadata = node_metadata
 
         node_source_details = oci.container_engine.models.NodeSourceViaImageDetails()
+        node_source_details.boot_volume_size_in_gbs = node_boot_volume_size_in_gbs
         node_source_details.image_id = image_id
 
         node_shape_config_details = oci.container_engine.models.CreateNodeShapeConfigDetails()
@@ -132,10 +138,21 @@ class OciContainerEngineDao(object):
         node_config_details.placement_configs = [placement_config_details]
         node_config_details.node_pool_pod_network_option_details = node_pool_pod_network_option_details
 
-        response = get_ce_client().create_node_pool(create_node_pool_details=details)
-        oke_work_request_id = response.headers.get('opc-work-request-id')
-        return cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
+        try:
 
+            response = get_ce_client().create_node_pool(create_node_pool_details=details)
+            oke_work_request_id = response.headers.get('opc-work-request-id')
+            return cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
+
+        except Exception as e:
+
+            msg = str(e)
+            if error_marker_no_capacity_in_ad in msg:
+                raise ProvisioningNoCapacityInAvailDomainError(msg)
+            if error_invalid_shape_config in msg:
+                raise ProvisioningNodeShapeConfigError(msg)
+
+            raise e
 
     @classmethod
     def get_oke_work_request(cls, oke_work_request_id):
