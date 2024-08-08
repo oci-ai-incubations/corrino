@@ -141,56 +141,6 @@ class ControlPlaneManager(object):
         Deployment.create_entry(cmd=command, uuid=uuid)
         return command
 
-    # @classmethod
-    # def create_new_command(cls, directive, recipe, uuid):
-    #
-    #     recipe_mode = recipe.get(CorrinoCmd.recipe_key_recipe_mode)
-    #
-    #     if recipe_mode == CorrinoCmd.recipe_key_recipe_mode_job:
-    #         return cls.create_job_command(directive, recipe, uuid)
-    #
-    #     elif recipe_mode == CorrinoCmd.recipe_key_recipe_mode_service:
-    #         return cls.create_service_command(directive, recipe, uuid)
-    #
-    #     else:
-    #         raise RuntimeError(f'recipe_type not found / {recipe}')
-
-
-    # @classmethod
-    # def create_service_command(cls, directive, recipe, uuid):
-    #
-    #     command = CorrinoCmd(kind='corrino_service')
-    #     command.accept_contract_recipe(recipe)
-    #
-    #     command.add_data('uuid', uuid)
-    #     command.add_data('recipe_directive', directive)
-    #     command.add_data('commission_steps', service_commission_steps)
-    #     command.add_data('decommission_steps', service_decommission_steps)
-    #     command.add_data('compartment_id', settings.COMPARTMENT_ID)
-    #     command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
-    #     command.add_data('region_name', settings.REGION_NAME)
-    #     command.set_canonical_name(recipe.get(CorrinoCmd.recipe_key_deployment_name))
-    #
-    #     Deployment.create_entry(cmd=command, uuid=uuid)
-    #     return command
-    #
-    # @classmethod
-    # def create_job_command(cls, directive, recipe, uuid):
-    #
-    #     command = CorrinoCmd(kind='corrino_job')
-    #     command.accept_contract_recipe(recipe)
-    #
-    #     command.add_data('uuid', uuid)
-    #     command.add_data('recipe_directive', directive)
-    #     command.add_data('commission_steps', job_commission_steps)
-    #     command.add_data('decommission_steps', job_decommission_steps)
-    #     command.add_data('compartment_id', settings.COMPARTMENT_ID)
-    #     command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
-    #     command.add_data('region_name', settings.REGION_NAME)
-    #
-    #     Deployment.create_entry(cmd=command, uuid=uuid)
-    #     return command
-
     @classmethod
     def is_directive_commission(cls, directive):
         return directive == 'commission'
