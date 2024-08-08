@@ -1,6 +1,7 @@
 from api.cmd import CorrinoCmd
 from api.exceptions import *
 from api.handlers import *
+from api.handlers.recipe_service_handlers import RecipeServiceMonitoringHandler
 from api.models import Deployment
 from utils import JsonUtil
 from django.conf import settings
@@ -15,6 +16,7 @@ handlers = {
     "deploy_node_resources": NodePoolHandler,
     "deploy_addons": AddonHandler,
     "deploy_recipe_service": RecipeServiceDeployHandler,
+    "monitor_recipe_service": RecipeServiceMonitoringHandler,
     "deploy_public_access": PublicAccessHandler,
     "deploy_load_balancing": LoadBalancingHandler,
     "deploy_recipe_job": RecipeJobDeployHandler,
@@ -35,6 +37,7 @@ service_commission_steps = [
     "deploy_recipe_service",
     # "deploy_public_access",
     # "deploy_load_balancing",
+    "monitor_recipe_service",
 ]
 
 service_decommission_steps = [
@@ -215,10 +218,10 @@ class ControlPlaneManager(object):
 
             if current_directive != directive:
                 command.add_data('recipe_directive', directive)
-                command.add_log(f'setting directive / current / {current_directive} / changing to / {directive}')
+                command.add_log(f'Directive / {directive} / executing ')
                 Deployment.update_cmd_active(cmd=command)
             else:
-                command.add_log(f'confirming directive / current / {current_directive} / unchanged')
+                command.add_log(f'Directive / {directive} / unchanged')
                 Deployment.update_cmd_active(cmd=command)
 
             return command
@@ -310,9 +313,11 @@ class ControlPlaneManager(object):
         # TODO: confirm that if Directive changes we reset the Deployment state to ACTIVE.
 
         try:
+            directive = command.get_data('recipe_directive', required=True)
             steps = cls.get_directive_steps(command=command)
+
             for step_name in steps:
-                logger.info(f'action --> {command.get_canonical_name()} / {command.get_uuid()} / {step_name}')
+                logger.info(f'Step / {command.get_canonical_name()} / {command.get_uuid()} / {step_name}')
 
                 # command.add_log(f' CP / {step_name}')
                 handler = handlers.get(step_name)
@@ -327,10 +332,10 @@ class ControlPlaneManager(object):
 
                 is_step_completed = handler.handle_step(cmd=command)
                 if is_step_completed is not None and is_step_completed is False:
-                    command.add_log(f'step / {handler.get_display_name()} / pending')
+                    logger.debug(f'Step / {handler.get_display_name()} / pending')
                     return
 
-                command.add_log(f'step / {handler.get_display_name()} / completed')
+                logger.debug(f'Step / {handler.get_display_name()} / completed')
 
                 # the deployment contains the entire record for any given recipe.  It must be persisted
                 # after each handler call to be sure updates are durably persisted.
@@ -340,7 +345,7 @@ class ControlPlaneManager(object):
 
             # IFF all step handlers reported True, the command should be marked as completed
 
-            command.log_success('success')
+            command.log_success(f'Directive / {directive} / completed')
             Deployment.update_cmd_completed(command)
 
 
@@ -466,7 +471,7 @@ class ControlPlaneBackgroundProcessor(object):
                 ControlPlaneManager.process_active_deployments()
 
         except Exception as ex:
-            logging.exception(ex)
+            logger.exception(ex)
 
     @classmethod
     def init_in_development_mode(cls):
