@@ -29,9 +29,9 @@ CP_YAML_TEMPLATE_DIR = f'{BASE_DIR}/api/control_plane/yaml/templates/'
 CP_GENERATED_MANIFEST_OUTPUT_DIR = f'{BASE_DIR}/tmp/'
 CP_DB_CERT_DIR = f'{BASE_DIR}/cert/'
 CP_CLOUDINIT_SH = f'{BASE_DIR}/compute_cloudinit.sh'
-CP_IMAGE_PULL_SECRETS_NAME,  = os.getenv('CP_IMAGE_PULL_SECRETS_NAME', "ocirsecret")
 CP_OCI_CLI_IMAGE_URI = os.getenv('CP_OCI_CLI_IMAGE_URI', "not-configured")
 CP_OCI_CLI_ARM64_IMAGE_URI = os.getenv('CP_OCI_CLI_ARM64_IMAGE_URI', "not-configured")
+CP_IMAGE_PULL_SECRETS_NAME = os.getenv('CP_IMAGE_PULL_SECRETS_NAME', "ocirsecret")
 
 
 # Quick-start development settings - unsuitable for production
@@ -209,7 +209,7 @@ LOGGING_LEVEL_DJANGO = os.getenv('LOGGING_LEVEL_DJANGO', "INFO")
 LOGGING_LEVEL_OCI_CONN = os.getenv('LOGGING_LEVEL_OCI_CONN', "INFO")
 LOGGING_LEVEL_K8S_CLIENT_REST = os.getenv('LOGGING_LEVEL_K8S_CLIENT_REST', "INFO")
 LOGGING_LEVEL_GUNICORN_ACCESS = os.getenv('LOGGING_LEVEL_GUNICORN_ACCESS', "INFO")
-LOGGING_FORMAT = '[%(asctime)s] [%(process)d] %(levelname)-7s %(name)-16s %(module)-12s %(message)s'
+LOGGING_FORMAT = '[%(asctime)s] [%(process)d] %(levelname)-7s %(name)-16s %(module)-25s %(message)s'
 
 LOGGING = {
     'version': 1,
