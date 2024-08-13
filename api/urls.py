@@ -1,6 +1,7 @@
 from django.urls import include, path
 from rest_framework import routers
 
+from api.drf.authentication import AuthenticationViewSet
 from api.drf.compartments import CompartmentViewSet, TenancyViewSet
 from api.drf.deployment import DeploymentViewSet, DeployViewSet, UndeployViewSet, DeploymentLogsViewSet, \
     CorrinoCmdViewSet, DeploymentDBModelViewSet
@@ -11,6 +12,7 @@ from api.drf.shapes import ShapeViewSet
 
 router = routers.DefaultRouter()
 
+router.register(r'login', AuthenticationViewSet, basename='login')
 router.register(r'cmd', CorrinoCmdViewSet, basename='cmd')
 router.register(r'deployment', DeploymentViewSet, basename='deployment')
 router.register(r'deployment_logs', DeploymentLogsViewSet, basename='deployment_logs')

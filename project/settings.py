@@ -33,6 +33,8 @@ CP_OCI_CLI_IMAGE_URI = os.getenv('CP_OCI_CLI_IMAGE_URI', "not-configured")
 CP_OCI_CLI_ARM64_IMAGE_URI = os.getenv('CP_OCI_CLI_ARM64_IMAGE_URI', "not-configured")
 CP_IMAGE_PULL_SECRETS_NAME = os.getenv('CP_IMAGE_PULL_SECRETS_NAME', "ocirsecret")
 
+IMAGE_PULL_SECRETS_NAME = os.getenv('IMAGE_PULL_SECRETS_NAME', "ocirsecret")
+IMAGE_REGISTRY_BASE_URI = os.getenv('IMAGE_REGISTRY_BASE_URI', "not-configured")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -104,6 +106,7 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
+        'rest_framework.permissions.AllowAny',
     ]
 }
 
