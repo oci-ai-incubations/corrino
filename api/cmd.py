@@ -325,9 +325,10 @@ class CorrinoCmd(Cmd):
         internals['image_pull_secrets_name'] = settings.IMAGE_PULL_SECRETS_NAME
         internals['image_registry_base_uri'] = settings.IMAGE_REGISTRY_BASE_URI
 
-        is_platform_arm64 = 'arm' in recipe.get(self.recipe_key_recipe_node_selector_arch)
-        init_image = 'oci-util-arm64' if is_platform_arm64 else 'oci-util-amd64'
-        internals['init_container_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{init_image}'
+        arch_selector = recipe.get(self.recipe_key_recipe_node_selector_arch)
+        is_platform_arm64 = arch_selector and 'arm64' in arch_selector
+        init_container_image = 'oci-util-arm64' if is_platform_arm64 else 'oci-util-amd64'
+        internals['init_container_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{init_container_image}'
 
         for key, value in recipe.items():
 
