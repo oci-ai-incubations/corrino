@@ -86,7 +86,7 @@ class NodePoolHandler(AbstractHandler):
 
             else:
                 # the work request is still processing ... need to wait
-                logger.debug(f'Node Pool / provisioning state / {status}')
+                cmd.add_log(f'Node Pool / provisioning state / {status}')
 
         return False
     
