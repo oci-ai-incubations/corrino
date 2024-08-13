@@ -56,6 +56,8 @@ class AuthenticationViewSet(ViewSet):
     """
     Usage:
 
+    URL:  {protocol}{host}:{port}/login/
+
     POST JSON in this form to get DRF Token returned
 
         {"username":"whatever", "password":"whatever"}
