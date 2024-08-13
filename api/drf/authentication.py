@@ -51,22 +51,22 @@ class AuthenticationSerializer(serializers.Serializer):
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------
 
+"""
+Usage:
+
+URL:  {protocol}{host}:{port}/login/
+
+POST JSON in this form to get DRF Token returned
+
+    {"username":"whatever", "password":"whatever"}
+
+POST JSON in this form to get DRF Token returned AND have user logged in to the backend.
+
+    {"username":"whatever", "password":"whatever", "login_user": true}
+
+"""
 
 class AuthenticationViewSet(ViewSet):
-    """
-    Usage:
-
-    URL:  {protocol}{host}:{port}/login/
-
-    POST JSON in this form to get DRF Token returned
-
-        {"username":"whatever", "password":"whatever"}
-
-    POST JSON in this form to get DRF Token returned AND have user logged in to the backend.
-
-        {"username":"whatever", "password":"whatever", "login_user": true}
-
-    """
 
     permission_classes = [AllowAny]
 
