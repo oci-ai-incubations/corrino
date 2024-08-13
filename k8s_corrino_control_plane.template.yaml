@@ -28,9 +28,7 @@ spec:
     spec:
       containers:
         - name: corrino-cp
-          image: $CORRINO_CP_IMAGE_URI
-          #        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
-          #        image: iad.ocir.io/nmobsa/corrino-ocir:1.0
+          image: $IMAGE_REGISTRY_BASE_URI:corrino-control-plane
           imagePullPolicy: Always
           ports:
             - containerPort: 5000
@@ -47,17 +45,11 @@ spec:
                   name: corrino-configmap
                   key: CP_BACKGROUND_INTERVAL_SECONDS
 
-            - name: CP_OCI_CLI_IMAGE_URI
+            - name: IMAGE_REGISTRY_BASE_URI
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
-                  key: CP_OCI_CLI_IMAGE_URI
-
-            - name: CP_OCI_CLI_ARM64_IMAGE_URI
-              valueFrom:
-                configMapKeyRef:
-                  name: corrino-configmap
-                  key: CP_OCI_CLI_ARM64_IMAGE_URI
+                  key: IMAGE_REGISTRY_BASE_URI
 
             - name: LOGGING_LEVEL
               valueFrom:
@@ -203,7 +195,7 @@ spec:
     spec:
       containers:
         - name: corrino-cp-background
-          image: $CORRINO_CP_IMAGE_URI
+          image: $IMAGE_REGISTRY_BASE_URI:corrino-control-plane
           imagePullPolicy: Always
           command: ["/bin/sh","-c"]
           args: ["python manage.py background_processor"]
@@ -220,17 +212,11 @@ spec:
                   name: corrino-configmap
                   key: CP_BACKGROUND_INTERVAL_SECONDS
 
-            - name: CP_OCI_CLI_IMAGE_URI
+            - name: IMAGE_REGISTRY_BASE_URI
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
-                  key: CP_OCI_CLI_IMAGE_URI
-
-            - name: CP_OCI_CLI_ARM64_IMAGE_URI
-              valueFrom:
-                configMapKeyRef:
-                  name: corrino-configmap
-                  key: CP_OCI_CLI_ARM64_IMAGE_URI
+                  key: IMAGE_REGISTRY_BASE_URI
 
             - name: LOGGING_LEVEL
               valueFrom:

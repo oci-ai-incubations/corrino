@@ -9,7 +9,7 @@ spec:
         - name: ocirsecret
       containers:
       - name: corrino-job-create-user-token
-        image: $CORRINO_CP_IMAGE_URI
+        image: $IMAGE_REGISTRY_BASE_URI:corrino-control-plane
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
         args: ["python manage.py drf_create_token $CORRINO_USER"]

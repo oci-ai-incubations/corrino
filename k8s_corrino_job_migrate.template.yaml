@@ -9,8 +9,7 @@ spec:
         - name: ocirsecret
       containers:
       - name: corrino-job-migrate
-#        image: iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-corrino-control-plane
-        image: $CORRINO_CP_IMAGE_URI
+        image: $IMAGE_REGISTRY_BASE_URI:corrino-control-plane
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
         args: ["pwd; ls -al; uname -a; whoami; python manage.py print_settings; python manage.py makemigrations; python manage.py migrate"]

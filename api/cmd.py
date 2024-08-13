@@ -309,6 +309,7 @@ class CorrinoCmd(Cmd):
 
         internals = dict()
         self.set_internals(internals)
+        recipe = self.get_recipe()
 
         canonical_name = self.get_canonical_name()
         internals['canonical_name'] = canonical_name
@@ -319,10 +320,15 @@ class CorrinoCmd(Cmd):
         internals['output_volume_name'] = f'recipe-{canonical_name}-output'
         internals['init_container_name'] = f'recipe-{canonical_name}-init'
 
-        # set up the ocir pull secret
-        internals['image_pull_secrets_name'] = settings.CP_IMAGE_PULL_SECRETS_NAME
+        # set up the ocir registry and utility images URIs
 
-        recipe = self.get_recipe()
+        internals['image_pull_secrets_name'] = settings.IMAGE_PULL_SECRETS_NAME
+        internals['image_registry_base_uri'] = settings.IMAGE_REGISTRY_BASE_URI
+
+        is_platform_arm64 = 'arm' in recipe.get(self.recipe_key_recipe_node_selector_arch)
+        init_image = 'oci-util-arm64' if is_platform_arm64 else 'oci-util-amd64'
+        internals['init_container_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{init_image}'
+
         for key, value in recipe.items():
 
             if key == self.recipe_key_recipe_container_command_use_shell:
@@ -357,14 +363,6 @@ class CorrinoCmd(Cmd):
         if recipe_image_uri is None:
             raise RecipeError('recipes require a recipe image URI')
 
-        # set up the OCI CLI URI.
-        # the utility has to be built for both X86 and arm64 architectures.
-        # the current approach requires a selector to be present in the recipe for arm64:
-
-        if 'arm64' == recipe.get(self.recipe_key_recipe_node_selector_arch):
-            internals['init_container_image_uri'] = settings.CP_OCI_CLI_ARM64_IMAGE_URI
-        else:
-            internals['init_container_image_uri'] = settings.CP_OCI_CLI_IMAGE_URI
 
     # ------------------------------------------------
     # Data Context Helpers
