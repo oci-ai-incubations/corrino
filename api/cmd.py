@@ -1,7 +1,7 @@
 from api.exceptions import ControlPlaneError, RecipeError
 from django.conf import settings
 from utils import Cmd
-
+import string
 
 
 # Example
@@ -103,7 +103,13 @@ class CorrinoCmd(Cmd):
         return self.get_data('canonical_name')
 
     def set_canonical_name(self, name):
-        name = name.lower().replace(' ', '-').replace('_', '-')
+        """
+        Remove any punctuation, convert to lower case,
+        replace spaces with dash and truncate if max length
+        """
+
+        translator = str.maketrans('', '', string.punctuation)
+        name = name.translate(translator).lower().replace(' ', '-')
         self.add_data('canonical_name', name[:self.canonical_name_max_length])
 
     def is_dry_run(self):
