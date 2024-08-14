@@ -160,12 +160,17 @@ class NodePoolHandler(AbstractHandler):
 
         cni_type = cls.get_cni_type(cluster=cluster)
 
-        # we need to provide a cloudinit.sh in many cases where the boot volume has to
-        # be increased in size to accommodate larger ephemeral-storage
+        # we need to provide a cloudinit.sh in many cases where the boot
+        # volume expansion is requested to accommodate larger ephemeral-storage requirements.
         # see https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengusingcustomcloudinitscripts.htm
         # --node-metadata '{"user_data": "'$(cat my-custom-cloud-init.yaml | base64)'"}'
 
-        node_metadata = {"user_data": cls.get_cloudinit_script_base64_encoded()}
+        node_metadata = {}
+        if cmd.is_recipe_boot_volume_expansion_requested():
+            msg = f'{cmd.get_canonical_name()} / boot volume expansion requested / using cloudinit.sh growfs'
+            logger.debug(msg)
+            cmd.add_log(msg)
+            node_metadata["user_data"] = cls.get_cloudinit_script_base64_encoded()
 
         # this logic tries all availability domains in order, expecting that a given shape
         # may only be available on one of them

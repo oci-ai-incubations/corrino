@@ -120,7 +120,9 @@ class CorrinoCmd(Cmd):
     def is_recipe_bypassing_node_pool_provisioning(self):
         return self.get_recipe().get(self.recipe_key_bypass_node_pool_provisioning)
 
-
+    def is_recipe_boot_volume_expansion_requested(self):
+        value =self.get_recipe().get(self.recipe_key_recipe_node_boot_volume_size_in_gbs)
+        return value is not None
 
     def accept_contract_recipe(self, contract_dict):
 
