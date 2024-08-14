@@ -9,5 +9,5 @@ RUN python manage.py collectstatic --noinput
 
 EXPOSE 5000
 RUN chmod +x gunicorn.sh
-#ENTRYPOINT ["./gunicorn.sh"]
-ENTRYPOINT ["./manage.py runserver 0.0.0.0:5000"]
+ENTRYPOINT ["./gunicorn.sh"]
+#ENTRYPOINT ["./manage.py runserver 0.0.0.0:5000"]
