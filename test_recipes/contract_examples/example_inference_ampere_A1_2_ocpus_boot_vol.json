@@ -1,7 +1,7 @@
 {
   "recipe": {
     "recipe_mode": "service",
-    "deployment_name": "Ampere A1.2",
+    "deployment_name": "Ampere 2 OCPUs",
     "recipe_image_uri": "ghcr.io/amperecomputingai/llama.cpp:1.2.0",
     "recipe_container_command_use_shell": true,
     "recipe_container_command_args": [
