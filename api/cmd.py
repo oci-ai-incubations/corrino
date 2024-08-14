@@ -4,36 +4,9 @@ from utils import Cmd
 import string
 
 
-# Example
-# {
-#   "recipe": {
-#     "recipe_mode": "service",
-#     "deployment_name": "Inferencing Recipe -- Ampere A1",
-#     "recipe_image_uri": "ghcr.io/amperecomputingai/llama.cpp:1.2.0",
-#     "recipe_container_command_args": [
-#       "pwd; ls -al; ./server -m /input/models/llama-2-7b-chat.Q4_K_M.gguf -c 512 --host 0.0.0.0 --port 8084"
-#     ],
-#     "recipe_container_port": "8084",
-#     "recipe_replica_count": 1,
-#     "recipe_node_shape": "VM.Standard.A1.Flex",
-#     "isFlexibleShape": true,
-#     "recipe_flex_shape_ocpu_count": 1,
-#     "recipe_flex_shape_memory_size_in_gbs": 100,
-#     "input_block_volume_mount_location": "/input/models",
-#     "input_object_storage_bucket_namespace": "nmobsa",
-#     "input_object_storage_bucket": "corrino-huggingface-models",
-#     "input_block_volume_size_in_gbs": 50,
-#     "output_block_volume_size_in_gbs": 50,
-#     "output_block_volume_mount_location": "/output/models",
-#     "output_object_storage_bucket_namespace": "nmobsa",
-#     "output_volume_object_storage_bucket": "corrino-output-bucket-1",
-#     "node_selector_arch": "arm64"
-#   }
-# }
-
 class CorrinoCmd(Cmd):
     """
-
+    Command pattern.
     """
 
     recipe_key = "recipe"
@@ -74,9 +47,9 @@ class CorrinoCmd(Cmd):
     recipe_key_recipe_container_args = "recipe_container_command_args"
     recipe_key_recipe_container_command_use_shell = "recipe_container_command_use_shell"
     recipe_key_recipe_node_pool_size = "recipe_node_pool_size"
-    recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
     recipe_key_recipe_node_boot_volume_size_in_gbs = "recipe_node_boot_volume_size_in_gbs"
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
+    recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
 
     # FixMe NOT IN THE SPEC
     # FixMe NOT IN THE SPEC
@@ -84,11 +57,10 @@ class CorrinoCmd(Cmd):
 
     canonical_name_max_length = 25
 
-    # def __init__(self, kind = 'general', context = 'default', dry_run = False, **kwargs):
-    #
-    #     super().__init__(**kwargs)
-    #     self.context = context
-    #     self.dry_run = dry_run
+    # recipes currently support dedicated node pools only.  This node_selector_pool_key
+    # l-value is used as a label to enforce correct k8s pod->node scheduling.
+    node_selector_pool_key = "recipe"
+
 
     def __init__(self, iterable=(), **kwargs):
 
@@ -149,29 +121,6 @@ class CorrinoCmd(Cmd):
         return self.get_recipe().get(self.recipe_key_bypass_node_pool_provisioning)
 
 
-    # def get_template_variables(self):
-    #
-    #     variables = self.template_variables
-    #     canonical_name = self.get_canonical_name()
-    #     variables['canonical_name'] = canonical_name
-    #     variables['recipe_job_name'] = f'{canonical_name}-job'
-    #     variables['recipe_service_name'] = f'{canonical_name}-svc'
-    #     variables['cleanup_job_name'] = f'{canonical_name}-cleanup-job'
-    #     variables['input_volume_name'] = f'{canonical_name}-input-pvc'
-    #     variables['output_volume_name'] = f'{canonical_name}-output-pvc'
-    #     variables['init_container_name'] = f'{canonical_name}-init'
-    #     return variables
-    #
-    #
-    # def set_template_variable(self, key, value):
-    #     self.template_variables[key] = value
-    #
-    # def add_object_to_template_variables(self, obj:dict):
-    #     self.template_variables = DictUtil.merge_dictionaries(self.template_variables, obj)
-    #
-    # def add_recipe_to_template_variables(self):
-    #     variables = self.get_data('recipe')
-    #     self.add_object_to_template_variables(variables)
 
     def accept_contract_recipe(self, contract_dict):
 
@@ -179,136 +128,6 @@ class CorrinoCmd(Cmd):
         self.set_canonical_name(contract_dict[CorrinoCmd.recipe_key_deployment_name])
         # self.validate_and_ingest_contract_recipe(contract_dict)
         self.add_internal_template_properties()
-
-        # internal_recipe = {'node_selector_canonical_name', self.get_canonical_name()}
-        # self.add_data(self.recipe_key, internal_recipe)
-
-
-    # def validate_and_ingest_contract_recipe(self,contract_dict):
-    #     """
-    #     This method validates that all key/value pairs present in the contract recipe are expected.
-    #     If that is true, then a recipe object is added to the command.
-    #     """
-    #
-    #     recipe = dict()
-    #     self.set_recipe(recipe)
-    #
-    #     for key, value in contract_dict.items():
-    #
-    #         if key == self.recipe_key_recipe_mode:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_deployment_name:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_container_image_uri:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_container_command:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_container_args:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_container_command_use_shell:
-    #             recipe[self.recipe_key_recipe_container_command] = ["/bin/sh","-c"]
-    #
-    #         elif key == self.recipe_key_recipe_container_port:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_replica_count:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_node_shape:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_node_pool_size:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_flex_shape_indicator:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_flex_shape_ocpu_count:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_flex_shape_memory_size_in_gbs:
-    #             recipe[key] = f'{value}Gi'
-    #
-    #         elif key == self.recipe_key_input_block_volume_mount_location:
-    #             recipe['input_volume_mount'] = value
-    #
-    #         elif key == self.recipe_key_input_object_storage_bucket:
-    #             recipe['input_volume_bucket'] = value
-    #
-    #         elif key == self.recipe_key_input_block_volume_size_in_gbs:
-    #             recipe['input_volume_size'] = f'{value}Gi'
-    #
-    #         elif key == self.recipe_key_input_object_storage_bucket_namespace:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_output_block_volume_mount_location:
-    #             recipe['output_volume_mount'] = value
-    #             recipe['output_volume_enabled'] = True
-    #
-    #         elif key == self.recipe_key_output_volume_object_storage_bucket:
-    #             recipe['output_volume_bucket'] = value
-    #
-    #         elif key == self.recipe_key_output_block_volume_size_in_gbs:
-    #             recipe['output_volume_size'] = f'{value}Gi'
-    #
-    #         elif key == self.recipe_key_output_object_storage_bucket_namespace:
-    #             recipe[key] = value
-    #
-    #         elif key == self.recipe_key_recipe_node_selector_arch:
-    #             recipe[key] = value
-    #
-    #         elif key == self.ml_flow_endpoint:
-    #             recipe[key] = value
-    #
-    #         else:
-    #             raise ControlPlaneError(f'unsupported recipe key / {key} / value / {value}')
-    #
-
-    # def add_internal_template_properties_from_contract(self):
-    #     """
-    #     This method validates that all key/value pairs present in the contract recipe are expected.
-    #     If that is true, then a recipe object is added to the command.
-    #     """
-    #
-    #     recipe = self.get_recipe()
-    #     internals =  self.get_internals()
-    #
-    #     for key, value in recipe.items():
-    #
-    #         if key == self.recipe_key_recipe_container_command_use_shell:
-    #             internals[self.recipe_key_recipe_container_command] = ["/bin/sh","-c"]
-    #
-    #         elif key == self.recipe_key_recipe_flex_shape_memory_size_in_gbs:
-    #             internals['shape_memory_size'] = value
-    #             internals['shape_memory_size_with_units'] = f'{value}Gi'
-    #
-    #         elif key == self.recipe_key_input_block_volume_mount_location:
-    #             internals['input_volume_mount'] = value
-    #
-    #         elif key == self.recipe_key_input_object_storage_bucket:
-    #             internals['input_volume_bucket'] = value
-    #
-    #         elif key == self.recipe_key_input_block_volume_size_in_gbs:
-    #             internals['input_volume_size'] = value
-    #             internals['input_volume_size_with_units'] = f'{value}Gi'
-    #
-    #         elif key == self.recipe_key_output_block_volume_mount_location:
-    #             internals['output_volume_mount'] = value
-    #             internals['output_volume_enabled'] = True
-    #
-    #         elif key == self.recipe_key_output_volume_object_storage_bucket:
-    #             internals['output_volume_bucket'] = value
-    #
-    #         elif key == self.recipe_key_output_block_volume_size_in_gbs:
-    #             internals['output_volume_size'] = value
-    #             internals['output_volume_size_with_units'] = f'{value}Gi'
-
-
 
 
     def add_internal_template_properties(self):
@@ -331,10 +150,23 @@ class CorrinoCmd(Cmd):
         internals['image_pull_secrets_name'] = settings.IMAGE_PULL_SECRETS_NAME
         internals['image_registry_base_uri'] = settings.IMAGE_REGISTRY_BASE_URI
 
+        # note that there is an architecture / platform specific nature to recipe scheduling.
+        # currently if a recipe is built to run on arm64 architecture, the
+        # "recipe_key_recipe_node_selector_arch" must be set in the recipe.
+
         arch_selector = recipe.get(self.recipe_key_recipe_node_selector_arch)
         is_platform_arm64 = arch_selector and 'arm64' in arch_selector
         init_container_image = 'oci-util-arm64' if is_platform_arm64 else 'oci-util-amd64'
         internals['init_container_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{init_container_image}'
+
+        # ensure that this recipe will only be scheduled on nodes(s) in the node pool it created.
+        # TODO: we may add a shared pool feature later, but at the moment
+        #       a recipe has exclusive ownership of its node pool.
+
+        internals['node_selector_pool_key'] = self.node_selector_pool_key
+        internals['node_selector_canonical_name'] = canonical_name
+
+        # add in helper internal properties that simplify the template conditionals
 
         for key, value in recipe.items():
 
@@ -381,27 +213,6 @@ class CorrinoCmd(Cmd):
     we can create and then use dictionary object within the cmd data dictionary as the place where gets and puts 
     are directed.  This allows logic to read and write the same key/value pairs to different nested dictionaries.
     """
-
-    # def get_data_context(self):
-    #     return self.context
-    #
-    # def set_data_context(self, context):
-    #     self.context = context
-    #
-    # def get_data_context_object(self):
-    #     context_object = self.get_data(self.context)
-    #     if context_object is not None:
-    #         return context_object
-    #
-    #     self.add_data(self.context, {})
-    #     return self.get_data_context_object()
-
-    # def add_context_data(self, key, data):
-    #     self.get_data_context_object()[key] = data
-    #
-    # def get_context_data(self, key):
-    #     return self.get_data_context_object().get(key)
-
 
     # ------------------------------------------------
     # Data Context-Aware Methods

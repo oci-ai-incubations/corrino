@@ -100,7 +100,8 @@ class OciContainerEngineDao(object):
                          node_shape, node_memory_in_gbs, node_ocpu_count,
                          image_id, node_boot_volume_size_in_gbs, subnet_id,
                          availability_domain, cni_type,
-                         max_pods_per_node=1, node_metadata=None):
+                         max_pods_per_node=1, node_metadata=None,
+                         node_labels=None):
 
         """
         """
@@ -111,6 +112,11 @@ class OciContainerEngineDao(object):
         details.cluster_id = cluster_id
         details.node_shape = node_shape
         details.node_metadata = node_metadata
+
+        if node_labels:
+            details.initial_node_labels = []
+            for k,v in node_labels.items():
+                details.initial_node_labels.append(oci.container_engine.models.KeyValue(key=k,value=v))
 
         node_source_details = oci.container_engine.models.NodeSourceViaImageDetails()
         node_source_details.boot_volume_size_in_gbs = node_boot_volume_size_in_gbs

@@ -117,6 +117,7 @@ class NodePoolHandler(AbstractHandler):
 
         recipe = cmd.get_data(CorrinoCmd.recipe_key, required=True)
         recipe_name = recipe.get(CorrinoCmd.recipe_key_deployment_name)
+        canonical_name = cmd.get_canonical_name()
 
         # node_desc = recipe.get('node')
 
@@ -149,6 +150,12 @@ class NodePoolHandler(AbstractHandler):
         image_id = cls.select_node_image(node_shape).image_id
         cmd.add_data('image_id', image_id)
 
+        # add init labels for any node that is provisioned in this pool.
+        # we add the canonical name of the recipe for each node and use this
+        # for selectors match.
+
+        node_labels = {cmd.node_selector_pool_key: canonical_name}
+
         # match the CNI type of the cluster
 
         cni_type = cls.get_cni_type(cluster=cluster)
@@ -180,7 +187,8 @@ class NodePoolHandler(AbstractHandler):
                                                            availability_domain=availability_domain.name,
                                                            subnet_id=subnet_id,
                                                            image_id=image_id,
-                                                           cni_type=cni_type)
+                                                           cni_type=cni_type,
+                                                           node_labels=node_labels)
 
                 logger.debug(f'node_pool_create_request / {work_request}')
                 cmd.add_data('node_pool_create_request_id', work_request.id)
