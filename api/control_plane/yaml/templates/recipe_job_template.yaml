@@ -23,30 +23,37 @@ spec:
             mountPath: {{ output_volume_mount }}
             {% endif %}
 
-        {% if recipe_resources_enabled %}
+        {% if resources_enabled %}
         resources:
 
           requests:
-            {% if recipe_gpu_count %}
-            nvidia.com/gpu: {{ recipe_gpu_count }}
+            {% if recipe_nvidia_gpu_count %}
+            nvidia.com/gpu: {{ recipe_nvidia_gpu_count }}
+            {% endif %}
+            {% if recipe_amd_gpu_count %}
+            amd.com/gpu: {{ recipe_amd_gpu_count }}
             {% endif %}
             {% if recipe_ephemeral_storage_size %}
-            ephemeral-storage: {{ recipe_ephemeral_storage_size }}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size_with_units }}
              {% endif %}
              {% if recipe_container_memory_size %}
-            memory: {{ recipe_container_memory_size }}
+            memory: {{ recipe_container_memory_size_with_units }}
              {% endif %}
 
           limits:
-            {% if recipe_gpu_count %}
-            nvidia.com/gpu: {{ recipe_gpu_count }}
+            {% if recipe_nvidia_gpu_count %}
+            nvidia.com/gpu: {{ recipe_nvidia_gpu_count }}
+            {% endif %}
+            {% if recipe_amd_gpu_count %}
+            amd.com/gpu: {{ recipe_amd_gpu_count }}
             {% endif %}
             {% if recipe_ephemeral_storage_size %}
-            ephemeral-storage: {{ recipe_ephemeral_storage_size }}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size_with_units }}
              {% endif %}
              {% if recipe_container_memory_size %}
-            memory: {{ recipe_container_memory_size }}
+            memory: {{ recipe_container_memory_size_with_units }}
              {% endif %}
+
         {% endif %}
 
 

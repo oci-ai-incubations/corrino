@@ -20,7 +20,10 @@ class CorrinoCmd(Cmd):
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
 
+    # FIXME deprecated
     recipe_key_recipe_flex_shape_indicator = "isFlexibleShape"
+    # FIXME deprecated
+
     recipe_key_recipe_flex_shape_ocpu_count = "recipe_flex_shape_ocpu_count"
     recipe_key_recipe_flex_shape_memory_size_in_gbs = "recipe_flex_shape_memory_size_in_gbs"
 
@@ -38,11 +41,9 @@ class CorrinoCmd(Cmd):
     recipe_key_output_object_storage_bucket_namespace = "output_object_storage_bucket_namespace"
     recipe_key_output_volume_object_storage_bucket = "output_volume_object_storage_bucket"
 
+    # FIXME deprecated
     ml_flow_endpoint = "ml_flow_endpoint"
-
-    # FixMe NOT IN THE SPEC
-    # FixMe NOT IN THE SPEC
-    # FixMe NOT IN THE SPEC
+    # FIXME deprecated
 
     recipe_key_recipe_container_args = "recipe_container_command_args"
     recipe_key_recipe_container_command_use_shell = "recipe_container_command_use_shell"
@@ -51,9 +52,12 @@ class CorrinoCmd(Cmd):
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
     recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
 
-    # FixMe NOT IN THE SPEC
-    # FixMe NOT IN THE SPEC
-    # FixMe NOT IN THE SPEC
+    # These map to Kubernetes 'resources' stanza to deal with Taints
+
+    recipe_key_recipe_nvidia_gpu_count = "recipe_nvidia_gpu_count"
+    recipe_key_recipe_amd_gpu_count = "recipe_amd_gpu_count"
+    recipe_key_recipe_ephemeral_storage_size = "recipe_ephemeral_storage_size"
+    recipe_key_recipe_container_memory_size = "recipe_container_memory_size"
 
     canonical_name_max_length = 25
 
@@ -81,8 +85,9 @@ class CorrinoCmd(Cmd):
         """
 
         translator = str.maketrans('', '', string.punctuation)
-        name = name.translate(translator).lower().replace(' ', '-')
-        self.add_data('canonical_name', name[:self.canonical_name_max_length])
+        modified_name = name.translate(translator).lower().replace(' ', '-')
+        self.add_data('canonical_name', modified_name[:self.canonical_name_max_length])
+        self.add_log(f'deployment / {name} / canonical name assignment / {self.get_canonical_name()}')
 
     def is_dry_run(self):
         return self.dry_run
@@ -162,8 +167,6 @@ class CorrinoCmd(Cmd):
         internals['init_container_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{init_container_image}'
 
         # ensure that this recipe will only be scheduled on nodes(s) in the node pool it created.
-        # TODO: we may add a shared pool feature later, but at the moment
-        #       a recipe has exclusive ownership of its node pool.
 
         internals['node_selector_pool_key'] = self.node_selector_pool_key
         internals['node_selector_canonical_name'] = canonical_name
@@ -181,6 +184,7 @@ class CorrinoCmd(Cmd):
 
             elif key == self.recipe_key_input_block_volume_mount_location:
                 internals['input_volume_mount'] = value
+                internals['input_volume_enabled'] = True
 
             elif key == self.recipe_key_input_object_storage_bucket:
                 internals['input_volume_bucket'] = value
@@ -199,6 +203,20 @@ class CorrinoCmd(Cmd):
             elif key == self.recipe_key_output_block_volume_size_in_gbs:
                 internals['output_volume_size'] = value
                 internals['output_volume_size_with_units'] = f'{value}Gi'
+
+            elif key == self.recipe_key_recipe_nvidia_gpu_count:
+                internals['resources_enabled'] = True
+
+            elif key == self.recipe_key_recipe_amd_gpu_count:
+                internals['resources_enabled'] = True
+
+            elif key == self.recipe_key_recipe_ephemeral_storage_size:
+                internals['resources_enabled'] = True
+                internals[f'{key}_with_units'] = f'{value}Gi'
+
+            elif key == self.recipe_key_recipe_container_memory_size:
+                internals['resources_enabled'] = True
+                internals[f'{key}_with_units'] = f'{value}Gi'
 
         recipe_image_uri = recipe.get(self.recipe_key_recipe_container_image_uri)
         if recipe_image_uri is None:

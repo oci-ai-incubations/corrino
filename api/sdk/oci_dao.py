@@ -106,8 +106,12 @@ class OciContainerEngineDao(object):
         """
         """
 
+        # -------------------------------
+        # CreateNodePoolDetails
+        # -------------------------------
+
         details = oci.container_engine.models.CreateNodePoolDetails()
-        details.name =pool_name
+        details.name = pool_name
         details.compartment_id = compartment_id
         details.cluster_id = cluster_id
         details.node_shape = node_shape
@@ -118,15 +122,38 @@ class OciContainerEngineDao(object):
             for k,v in node_labels.items():
                 details.initial_node_labels.append(oci.container_engine.models.KeyValue(key=k,value=v))
 
+        # -------------------------------
+        # NodeSourceViaImageDetails
+        # -------------------------------
+
         node_source_details = oci.container_engine.models.NodeSourceViaImageDetails()
-        node_source_details.boot_volume_size_in_gbs = node_boot_volume_size_in_gbs
+
+        if node_boot_volume_size_in_gbs:
+            node_source_details.boot_volume_size_in_gbs = node_boot_volume_size_in_gbs
+
         node_source_details.image_id = image_id
 
+        # -------------------------------
+        # CreateNodeShapeConfigDetails
+        # -------------------------------
+
         node_shape_config_details = oci.container_engine.models.CreateNodeShapeConfigDetails()
-        node_shape_config_details.memory_in_gbs = float(node_memory_in_gbs)
-        node_shape_config_details.ocpus = float(node_ocpu_count)
+
+        if node_memory_in_gbs:
+            node_shape_config_details.memory_in_gbs = float(node_memory_in_gbs)
+
+        if node_ocpu_count:
+            node_shape_config_details.ocpus = float(node_ocpu_count)
+
+        # -------------------------------
+        # CreateNodePoolNodeConfigDetails
+        # -------------------------------
 
         node_config_details = oci.container_engine.models.CreateNodePoolNodeConfigDetails()
+
+        if not pool_size:
+            pool_size = 1
+
         node_config_details.size = int(pool_size)
 
         node_pool_pod_network_option_details = oci.container_engine.models.OciVcnIpNativeNodePoolPodNetworkOptionDetails()
