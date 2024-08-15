@@ -13,7 +13,6 @@
     "recipe_node_pool_size": 1,
     "recipe_node_selector_arch": "arm64",
     "recipe_node_boot_volume_size_in_gbs": 200,
-    "isFlexibleShape": true,
     "recipe_flex_shape_ocpu_count": 2,
     "recipe_flex_shape_memory_size_in_gbs": 100,
     "input_block_volume_mount_location": "/input/models",

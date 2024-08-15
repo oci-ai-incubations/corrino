@@ -12,7 +12,6 @@
     "recipe_node_shape": "VM.Standard.A1.Flex",
     "recipe_node_pool_size": 1,
     "recipe_node_selector_arch": "arm64",
-    "isFlexibleShape": true,
     "recipe_flex_shape_ocpu_count": 8,
     "recipe_flex_shape_memory_size_in_gbs": 400,
     "input_block_volume_mount_location": "/input/models",
