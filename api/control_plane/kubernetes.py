@@ -41,7 +41,7 @@ class KubernetesInterface(object):
 
         # persist generated yaml manifests to database and local file system.
 
-        # yaml_filepath = YamlUtil.save_generated_yaml(cmd.get_manifest_audit_filename(context_key=context_key), yaml_manifest)
+        YamlUtil.save_generated_yaml(cmd.get_manifest_audit_filename(context_key=context_key), yaml_manifest)
         manifest = Manifest(uuid=cmd.get_uuid(), yaml=yaml_manifest)
         manifest.save()
 
