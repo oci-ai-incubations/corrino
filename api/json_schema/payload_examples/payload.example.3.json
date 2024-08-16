@@ -59,7 +59,6 @@
         "mount_location": "/output",
         "volume_size_in_gbs": 20
       }
-    ],
-    "input_block_volume_size_in_gbs": 50
+    ]
   }
 }

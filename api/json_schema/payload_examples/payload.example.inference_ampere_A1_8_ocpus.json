@@ -14,9 +14,12 @@
     "recipe_node_selector_arch": "arm64",
     "recipe_flex_shape_ocpu_count": 8,
     "recipe_flex_shape_memory_size_in_gbs": 400,
-    "input_block_volume_mount_location": "/input/models",
-    "input_object_storage_bucket_namespace": "nmobsa",
-    "input_object_storage_bucket": "corrino-huggingface-models",
-    "input_block_volume_size_in_gbs": 50
+    "input_object_storage": [
+      {
+        "bucket_name": "corrino-huggingface-models",
+        "mount_location": "/input/models",
+        "volume_size_in_gbs": 50
+      }
+    ]
   }
 }

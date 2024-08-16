@@ -86,12 +86,6 @@
         "recipe_container_memory_size": {
           "type": "integer"
         },
-        "input_block_volume_mount_location": {
-          "type": "string"
-        },
-        "input_object_storage_bucket_namespace": {
-          "type": "string"
-        },
         "input_object_storage": {
           "type": "array",
           "items": {
@@ -127,24 +121,6 @@
               }
             }
           }
-        },
-        "input_object_storage_bucket": {
-          "type": "string"
-        },
-        "input_block_volume_size_in_gbs": {
-          "type": "integer"
-        },
-        "output_block_volume_mount_location": {
-          "type": "string"
-        },
-        "output_object_storage_bucket_namespace": {
-          "type": "string"
-        },
-        "output_volume_object_storage_bucket": {
-          "type": "string"
-        },
-        "output_block_volume_size_in_gbs": {
-          "type": "integer"
         }
       },
       "required": [

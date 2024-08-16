@@ -44,15 +44,15 @@ spec:
 
         volumeMounts:
 
-            {% if input_volume_enabled %}
-          - name: {{ input_volume_name }}
-            mountPath: {{ input_volume_mount }}
-            {% endif %}
+            {% for volume in input_object_storage %}
+          - name: {{ volume.volume_name }}
+            mountPath: {{ volume.mount_location }}
+            {% endfor %}
 
-            {% if output_volume_enabled %}
-          - name: {{ output_volume_name }}
-            mountPath: {{ output_volume_mount }}
-            {% endif %}
+            {% for volume in output_object_storage %}
+          - name: {{ volume.volume_name }}
+            mountPath: {{ volume.mount_location }}
+            {% endfor %}
 
         {% if resources_enabled %}
         resources:
@@ -87,27 +87,28 @@ spec:
               
         {% endif %}
 
-      {% if input_volume_enabled %}
       initContainers:
-      - name: {{ init_container_name }}
+      {% for input_volume in input_object_storage %}
+      - name: {{ input_volume.volume_name }}
         image: {{ init_container_image_uri }}
         imagePullPolicy: Always
 
         command: ["/bin/sh", "-c"]
-        args: ["oci os object bulk-download --bucket-name {{input_volume_bucket}} --dest-dir /oracle{{input_volume_mount}}"]
+        args: ["oci os object bulk-download --bucket-name {{ input_volume.bucket_name }} --dest-dir /oracle{{ input_volume.mount_location|safe }}"]
 
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
 
         volumeMounts:
-          - name: {{ input_volume_name }}
-            mountPath: /oracle{{ input_volume_mount|safe }}
-      {% endif %}
+          - name: {{ input_volume.volume_name }}
+            mountPath: /oracle{{ input_volume.mount_location|safe }}
+      {% endfor %}
 
       volumes:
-        {% if input_volume_enabled %}
-        - name: {{ input_volume_name }}
+
+          {% for input_volume in input_object_storage %}
+        - name: {{ input_volume.volume_name }}
           ephemeral:
             volumeClaimTemplate:
               metadata:
@@ -118,14 +119,15 @@ spec:
                 storageClassName: "oci-bv"
                 resources:
                   requests:
-                    storage: {{ input_volume_size_with_units }}
-        {% endif %}
+                    storage: {{ input_volume.volume_size_in_gbs_with_units }}
+          {% endfor %}
 
-        {% if output_volume_enabled %}
-        - name: {{ output_volume_name }}
+          {% for output_volume in output_object_storage %}
+        - name: {{ output_volume.volume_name }}
           persistentVolumeClaim:
-            claimName: {{ output_volume_name }}
-        {% endif %}
+            claimName: {{ output_volume.volume_name }}
+          {% endfor %}
+
 
       nodeSelector:
 
@@ -140,17 +142,17 @@ spec:
       imagePullSecrets:
         - name: {{ image_pull_secrets_name }}
 
-{% if output_volume_enabled %}
+{% for output_volume in output_object_storage %}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ output_volume_name }}
+  name: {{ output_volume.volume_name }}
 spec:
   storageClassName: "oci-bv"
   accessModes:
     - ReadWriteOnce
   resources:
     requests:
-      storage: {{ output_volume_size_with_units }}
-{% endif %}
+      storage: {{ output_volume.volume_size_in_gbs_with_units }}
+{% endfor %}

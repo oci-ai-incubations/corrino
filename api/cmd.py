@@ -20,30 +20,23 @@ class CorrinoCmd(Cmd):
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
 
-    # FIXME deprecated
-    recipe_key_recipe_flex_shape_indicator = "isFlexibleShape"
-    # FIXME deprecated
-
     recipe_key_recipe_flex_shape_ocpu_count = "recipe_flex_shape_ocpu_count"
     recipe_key_recipe_flex_shape_memory_size_in_gbs = "recipe_flex_shape_memory_size_in_gbs"
 
     recipe_key_recipe_container_image_uri = "recipe_image_uri"
     recipe_key_recipe_container_command = "recipe_container_command"
     recipe_key_recipe_container_port = "recipe_container_port"
+    recipe_key_recipe_container_env = "recipe_container_env"
+    recipe_key_recipe_container_env_key = "key"
+    recipe_key_recipe_container_env_value = "value"
 
-    recipe_key_input_block_volume_size_in_gbs = "input_block_volume_size_in_gbs"
-    recipe_key_input_block_volume_mount_location = "input_block_volume_mount_location"
-    recipe_key_input_object_storage_bucket_namespace = "input_object_storage_bucket_namespace"
-    recipe_key_input_object_storage_bucket = "input_object_storage_bucket"
-
-    recipe_key_output_block_volume_size_in_gbs = "output_block_volume_size_in_gbs"
-    recipe_key_output_block_volume_mount_location = "output_block_volume_mount_location"
-    recipe_key_output_object_storage_bucket_namespace = "output_object_storage_bucket_namespace"
-    recipe_key_output_volume_object_storage_bucket = "output_volume_object_storage_bucket"
-
-    # FIXME deprecated
-    ml_flow_endpoint = "ml_flow_endpoint"
-    # FIXME deprecated
+    recipe_key_input_object_storage = "input_object_storage"
+    recipe_key_output_object_storage = "output_object_storage"
+    recipe_key_object_storage_bucket_name = "bucket_name"
+    recipe_key_object_storage_mount_location = "mount_location"
+    recipe_key_object_storage_volume_size = "volume_size_in_gbs"
+    recipe_key_object_storage_volume_size_w_units = "volume_size_in_gbs_with_units"
+    recipe_key_object_storage_volume_name = "volume_name"
 
     recipe_key_recipe_container_args = "recipe_container_command_args"
     recipe_key_recipe_container_command_use_shell = "recipe_container_command_use_shell"
@@ -133,7 +126,6 @@ class CorrinoCmd(Cmd):
 
         self.set_recipe(contract_dict)
         self.set_canonical_name(contract_dict[CorrinoCmd.recipe_key_deployment_name])
-        # self.validate_and_ingest_contract_recipe(contract_dict)
         self.add_internal_template_properties()
 
 
@@ -148,9 +140,6 @@ class CorrinoCmd(Cmd):
         internals['recipe_service_name'] = f'recipe-{canonical_name}'
         internals['recipe_job_name'] = f'recipe-{canonical_name}'
         internals['cleanup_job_name'] = f'recipe-{canonical_name}-cleanup'
-        internals['input_volume_name'] = f'recipe-{canonical_name}-input'
-        internals['output_volume_name'] = f'recipe-{canonical_name}-output'
-        internals['init_container_name'] = f'recipe-{canonical_name}-init'
 
         # set up the ocir registry and utility images URIs
 
@@ -173,6 +162,8 @@ class CorrinoCmd(Cmd):
 
         # add in helper internal properties that simplify the template conditionals
 
+        volume_number = 1
+
         for key, value in recipe.items():
 
             if key == self.recipe_key_recipe_container_command_use_shell:
@@ -182,27 +173,12 @@ class CorrinoCmd(Cmd):
                 internals['shape_memory_size'] = value
                 internals['shape_memory_size_with_units'] = f'{value}Gi'
 
-            elif key == self.recipe_key_input_block_volume_mount_location:
-                internals['input_volume_mount'] = value
-                internals['input_volume_enabled'] = True
-
-            elif key == self.recipe_key_input_object_storage_bucket:
-                internals['input_volume_bucket'] = value
-
-            elif key == self.recipe_key_input_block_volume_size_in_gbs:
-                internals['input_volume_size'] = value
-                internals['input_volume_size_with_units'] = f'{value}Gi'
-
-            elif key == self.recipe_key_output_block_volume_mount_location:
-                internals['output_volume_mount'] = value
-                internals['output_volume_enabled'] = True
-
-            elif key == self.recipe_key_output_volume_object_storage_bucket:
-                internals['output_volume_bucket'] = value
-
-            elif key == self.recipe_key_output_block_volume_size_in_gbs:
-                internals['output_volume_size'] = value
-                internals['output_volume_size_with_units'] = f'{value}Gi'
+            elif key in [self.recipe_key_input_object_storage, self.recipe_key_output_object_storage]:
+                for volume in value:
+                    volume_size_key = self.recipe_key_object_storage_volume_size
+                    volume[self.recipe_key_object_storage_volume_size_w_units] = f'{volume[volume_size_key]}Gi'
+                    volume[self.recipe_key_object_storage_volume_name] = f'recipe-{canonical_name}-vol-{volume_number}'
+                    volume_number += 1
 
             elif key == self.recipe_key_recipe_nvidia_gpu_count:
                 internals['resources_enabled'] = True

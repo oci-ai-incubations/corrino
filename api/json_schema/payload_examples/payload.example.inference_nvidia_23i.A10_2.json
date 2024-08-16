@@ -52,7 +52,6 @@
         "mount_location": "/data/docs",
         "volume_size_in_gbs": 10
       }
-    ],
-    "input_block_volume_size_in_gbs": 50
+    ]
   }
 }

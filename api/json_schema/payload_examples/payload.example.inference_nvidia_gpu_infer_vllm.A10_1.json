@@ -9,13 +9,19 @@
     "recipe_node_boot_volume_size_in_gbs": 800,
     "recipe_node_pool_size": 1,
     "recipe_nvidia_gpu_count": 1,
-    "input_block_volume_mount_location": "/input/models",
-    "input_object_storage_bucket_namespace": "nmobsa",
-    "input_object_storage_bucket": "corrino-huggingface-models",
-    "input_block_volume_size_in_gbs": 50,
-    "output_block_volume_size_in_gbs": 50,
-    "output_block_volume_mount_location": "/output/models",
-    "output_object_storage_bucket_namespace": "nmobsa",
-    "output_volume_object_storage_bucket": "corrino-output-bucket-1"
+    "input_object_storage": [
+      {
+        "bucket_name": "corrino-huggingface-models",
+        "mount_location": "/input/models",
+        "volume_size_in_gbs": 50
+      }
+    ],
+    "output_object_storage": [
+      {
+        "bucket_name": "corrino-output-bucket-1",
+        "mount_location": "/output/models",
+        "volume_size_in_gbs": 50
+      }
+    ]
   }
 }
