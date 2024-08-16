@@ -1,10 +1,10 @@
 {
-  "recipe": {
-    "recipe_mode": "service",
-    "deployment_name": "Minimal Recipe",
-    "recipe_image_uri": "hashicorp/http-echo",
-    "recipe_container_command_args": ["-text=corrino"],
-    "recipe_container_port": "5678",
-    "recipe_node_shape": "VM.Standard2.1"
-  }
+  "recipe_mode": "service",
+  "deployment_name": "Minimal Recipe",
+  "recipe_image_uri": "hashicorp/http-echo",
+  "recipe_container_command_args": [
+    "-text=corrino"
+  ],
+  "recipe_container_port": "5678",
+  "recipe_node_shape": "VM.Standard2.1"
 }

@@ -18,19 +18,19 @@ logger = logging.getLogger("corrino")
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------
 
-class RecipeRecord:
-
-    def __init__(self, recipe):
-        self.recipe = recipe
-
-    @classmethod
-    def get_recipe(cls, validated_data: dict):
-        return validated_data.get('recipe')
+# class RecipeRecord:
+#
+#     def __init__(self, recipe):
+#         self.recipe = recipe
+#
+#     @classmethod
+#     def get_recipe(cls, validated_data: dict):
+#         return validated_data.get('recipe')
 
 
 class RecipeSerializer(serializers.Serializer):
 
-    recipe = serializers.JSONField()
+    # recipe = serializers.JSONField()
 
     def update(self, instance, validated_data):
         pass

@@ -17,7 +17,11 @@
         "type": "string"
       }
     },
-    "required": ["deployment_uuid", "deployment_name", "deployment_status"],
+    "required": [
+      "deployment_uuid",
+      "deployment_name",
+      "deployment_status"
+    ],
     "additionalProperties": false
   }
 }
