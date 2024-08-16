@@ -15,6 +15,9 @@ class LeaseCollisionError(RuntimeError):
 class RecipeError(RuntimeError):
     pass
 
+class RecipeSchemaValidationError(RuntimeError):
+    pass
+
 class ProvisioningError(RuntimeError):
     pass
 

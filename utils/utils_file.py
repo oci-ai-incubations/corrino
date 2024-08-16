@@ -55,6 +55,21 @@ class FileUtil(object):
 
 
     @classmethod
+    def list_files_in_directory(cls, root_dir):
+        """
+        """
+
+        file_list = list()
+        for dir_, _, files in os.walk(root_dir):
+            for file_name in files:
+                # rel_dir = os.path.relpath(dir_, root_dir)
+                # rel_file = os.path.join(rel_dir, file_name)
+                file_list.append(file_name)
+
+        return file_list
+
+
+    @classmethod
     def read_contents(cls, filepath):
         with open(filepath, 'r') as f:
             text = f.read()

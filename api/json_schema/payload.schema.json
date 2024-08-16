@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payloadSchema",
+  "title": "payloadSchema",
+  "description": "payloadSchema",
+  "type": "object",
+  "properties": {
+    "recipe": {
+      "type": "object",
+      "properties": {
+        "deployment_name": {
+          "type": "string"
+        },
+        "recipe_mode": {
+          "enum": [
+            "service",
+            "job"
+          ]
+        },
+        "recipe_replica_count": {
+          "type": "integer"
+        },
+        "recipe_node_shape": {
+          "type": "string"
+        },
+        "recipe_node_pool_size": {
+          "type": "integer"
+        },
+        "recipe_node_boot_volume_size_in_gbs": {
+          "type": "integer"
+        },
+        "recipe_node_selector_arch": {
+          "type": "string"
+        },
+        "recipe_flex_shape_ocpu_count": {
+          "type": "integer"
+        },
+        "recipe_flex_shape_memory_size_in_gbs": {
+          "type": "integer"
+        },
+        "recipe_image_uri": {
+          "type": "string"
+        },
+        "recipe_container_command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recipe_container_command_args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recipe_container_env": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "recipe_container_port": {
+          "type": "string"
+        },
+        "recipe_container_command_use_shell": {
+          "type": "boolean"
+        },
+        "recipe_nvidia_gpu_count": {
+          "type": "integer"
+        },
+        "recipe_amd_gpu_count": {
+          "type": "integer"
+        },
+        "recipe_ephemeral_storage_size": {
+          "type": "integer"
+        },
+        "recipe_container_memory_size": {
+          "type": "integer"
+        },
+        "input_block_volume_mount_location": {
+          "type": "string"
+        },
+        "input_object_storage_bucket_namespace": {
+          "type": "string"
+        },
+        "input_object_storage": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+            "required": ["bucket_name","mount_location","volume_size_in_gbs"],
+            "properties": {
+              "bucket_name": {
+                "type": "string"
+              },
+              "mount_location": {
+                "type": "string"
+              },
+              "volume_size_in_gbs": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "output_object_storage": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+            "required": ["bucket_name","mount_location","volume_size_in_gbs"],
+            "properties": {
+              "bucket_name": {
+                "type": "string"
+              },
+              "mount_location": {
+                "type": "string"
+              },
+              "volume_size_in_gbs": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "input_object_storage_bucket": {
+          "type": "string"
+        },
+        "input_block_volume_size_in_gbs": {
+          "type": "integer"
+        },
+        "output_block_volume_mount_location": {
+          "type": "string"
+        },
+        "output_object_storage_bucket_namespace": {
+          "type": "string"
+        },
+        "output_volume_object_storage_bucket": {
+          "type": "string"
+        },
+        "output_block_volume_size_in_gbs": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "recipe_mode",
+        "deployment_name",
+        "recipe_node_shape",
+        "recipe_image_uri"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "recipe"
+  ],
+  "additionalProperties": false
+}

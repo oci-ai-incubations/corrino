@@ -6,7 +6,7 @@
     "recipe_container_port": "8000",
     "recipe_replica_count": 1,
     "recipe_node_shape": "VM.GPU.A10.2",
-    "recipe_node_boot_volume_size_in_gbs": 1000,
+    "recipe_node_boot_volume_size_in_gbs": 800,
     "recipe_node_pool_size": 1,
     "recipe_nvidia_gpu_count": 2,
     "input_block_volume_mount_location": "/input/models",

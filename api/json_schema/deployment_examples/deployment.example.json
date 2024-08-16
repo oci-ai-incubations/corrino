@@ -1,0 +1,17 @@
+[
+  {
+    "deployment_uuid": "6389783487c89b89fdd5253565c3d620",
+    "deployment_name": "1Tb Boot Volume",
+    "deployment_status": "completed"
+  },
+  {
+    "deployment_uuid": "2291c8b80851c8cbd733d2de015dd3b7",
+    "deployment_name": "Nvidia VLLM Big Boot",
+    "deployment_status": "completed"
+  },
+  {
+    "deployment_uuid": "cd9862ed6265221423f71a7ad1ad7757",
+    "deployment_name": "TTT Nvidia VLLM A10.1",
+    "deployment_status": "completed"
+  }
+]

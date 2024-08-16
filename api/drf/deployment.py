@@ -9,8 +9,9 @@ from rest_framework.permissions import IsAuthenticated
 
 from api.cmd import CorrinoCmd
 from api.control_plane.manager import ControlPlaneManager
+from api.exceptions import RecipeSchemaValidationError
 from api.models import Deployment
-from utils import performance
+from utils import performance, JsonUtil
 
 logger = logging.getLogger("corrino")
 
@@ -404,10 +405,16 @@ class DeploymentViewSet(ViewSet):
             # if recipe deployment created, show the list
 
             if serializer.is_valid():
+                schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+                JsonUtil.validate_json_schema(instance=serializer.validated_data, schema=schema)
                 ControlPlaneManager.create_deployment(serializer.validated_data[CorrinoCmd.recipe_key])
                 return self.list(request)
 
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        except RecipeSchemaValidationError as schema_error:
+            logger.warning(schema_error)
+            return Response(status=status.HTTP_400_BAD_REQUEST, data=str(schema_error))
 
         except db.utils.IntegrityError as ie:
             logger.warning(ie)

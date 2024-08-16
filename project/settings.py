@@ -29,6 +29,7 @@ CP_YAML_TEMPLATE_DIR = f'{BASE_DIR}/api/control_plane/yaml/templates/'
 CP_GENERATED_MANIFEST_OUTPUT_DIR = f'{BASE_DIR}/tmp/'
 CP_DB_CERT_DIR = f'{BASE_DIR}/cert/'
 CP_CLOUDINIT_SH = f'{BASE_DIR}/compute_cloudinit.sh'
+CP_JSON_SCHEMA_DIR = f'{BASE_DIR}/api/json_schema/'
 
 IMAGE_PULL_SECRETS_NAME = os.getenv('IMAGE_PULL_SECRETS_NAME', "ocirsecret")
 IMAGE_REGISTRY_BASE_URI = os.getenv('IMAGE_REGISTRY_BASE_URI', "not-configured")

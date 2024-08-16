@@ -1,0 +1,65 @@
+{
+  "recipe": {
+    "recipe_mode": "service",
+    "deployment_name": "Oracle 23ai Inference",
+    "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/rag_chatbot:v7",
+    "recipe_container_command": [
+      "/bin/sh",
+      "-c"
+    ],
+    "recipe_container_command_args": [
+      "pwd; ls -al;",
+      "python3 gradio_updated_2.py ",
+      "--wallet_location $wallet_location ",
+      "--config_dir $config_dir",
+      "--pdf_dir $pdf_dir",
+      "--model_path $model_path"
+    ],
+    "recipe_container_env": [
+      {
+        "key": "wallet_location",
+        "value": "/data/docs/Wallet_oracle23ai_sr"
+      },
+      {
+        "key": "config_dir",
+        "value": "/data/docs"
+      },
+      {
+        "key": "pdf_dir",
+        "value": "/data/docs/"
+      },
+      {
+        "key": "model_path",
+        "value": "/data/model"
+      }
+    ],
+    "recipe_container_port": "7860",
+    "recipe_replica_count": 1,
+    "recipe_node_shape": "VM.GPU.A10.2",
+    "recipe_node_boot_volume_size_in_gbs": 800,
+    "recipe_node_pool_size": 1,
+    "recipe_nvidia_gpu_count": 2,
+    "recipe_ephemeral_storage_size": 30,
+    "recipe_container_memory_size": 400,
+    "input_object_storage": [
+      {
+        "bucket_name": "Llama-2-7b-chat-hf",
+        "mount_location": "/data/model",
+        "volume_size_in_gbs": 20
+      },
+      {
+        "bucket_name": "corrino-rag-data",
+        "mount_location": "/data/docs",
+        "volume_size_in_gbs": 5
+      }
+    ],
+    "output_object_storage": [
+      {
+        "bucket_name": "output_bucket_one",
+        "mount_location": "/output",
+        "volume_size_in_gbs": 20
+      }
+    ],
+    "input_block_volume_size_in_gbs": 50
+  }
+}

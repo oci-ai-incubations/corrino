@@ -1,11 +1,31 @@
 import json
-import re
+from django.conf import settings
+from jsonschema import validate, exceptions
 
+from api.exceptions import RecipeSchemaValidationError
 from utils.utils_json_encoder import CustomJSONEncoder
 
 
 class JsonUtil(object):
 
+    @classmethod
+    def validate_json_schema(cls, instance, schema):
+        try:
+            validate(instance=instance, schema=schema)
+        except exceptions.ValidationError as ve:
+            raise RecipeSchemaValidationError(ve.message)
+
+    @classmethod
+    def get_json_schema_file_contents(cls, template_name):
+
+        filepath = f'{settings.CP_JSON_SCHEMA_DIR}{template_name}'
+        return cls.load_from_file(filepath=filepath)
+
+    @classmethod
+    def get_json_schema_example_file_contents(cls, example_name, example_subdir):
+
+        filepath = f'{settings.CP_JSON_SCHEMA_DIR}{example_subdir}{example_name}'
+        return cls.load_from_file(filepath=filepath)
 
     @classmethod
     def normalize_oci_response(cls, data):
