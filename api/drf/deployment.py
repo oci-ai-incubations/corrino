@@ -498,3 +498,41 @@ class DeploymentLogsViewSet(ViewSet):
         return LogRecord(uuid=deployment.uuid, logs=logs)
 
 
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
+
+class ValidateRecipeViewSet(ViewSet):
+
+    permission_classes = [IsAuthenticated]
+
+    @performance(label='ValidateRecipeViewSet.list', log_info=True, emit_metric=True)
+    def list(self, request):
+
+        return Response(status=status.HTTP_400_BAD_REQUEST)
+
+    @performance(label='ValidateRecipeViewSet.create', log_info=True, emit_metric=True)
+    def create(self, request):
+
+        try:
+            serializer = RecipeSerializer(data=request.data)
+
+            # if recipe deployment created, show the list
+
+            if serializer.is_valid():
+                schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+                JsonUtil.validate_json_schema(instance=serializer.validated_data, schema=schema)
+                return Response(status=status.HTTP_200_OK)
+
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        except RecipeSchemaValidationError as schema_error:
+            logger.warning(schema_error)
+            return Response(status=status.HTTP_400_BAD_REQUEST, data=str(schema_error))
+
+        except Exception as e:
+            logger.exception(e)
+            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
