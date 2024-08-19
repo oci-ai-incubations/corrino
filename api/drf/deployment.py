@@ -32,6 +32,11 @@ class RecipeSerializer(serializers.Serializer):
 
     # recipe = serializers.JSONField()
 
+    def validate(self, attrs):
+        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        JsonUtil.validate_json_schema(instance=self.initial_data, schema=schema)
+        return self.initial_data
+
     def update(self, instance, validated_data):
         pass
 
@@ -405,9 +410,7 @@ class DeploymentViewSet(ViewSet):
             # if recipe deployment created, show the list
 
             if serializer.is_valid():
-                schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
-                JsonUtil.validate_json_schema(instance=serializer.validated_data, schema=schema)
-                ControlPlaneManager.create_deployment(serializer.validated_data[CorrinoCmd.recipe_key])
+                ControlPlaneManager.create_deployment(serializer.validated_data)
                 return self.list(request)
 
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
