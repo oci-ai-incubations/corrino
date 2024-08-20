@@ -148,12 +148,12 @@ class CorrinoCmd(Cmd):
 
         # note that there is an architecture / platform specific nature to recipe scheduling.
         # currently if a recipe is built to run on arm64 architecture, the
-        # "recipe_key_recipe_node_selector_arch" must be set in the recipe.
+        # "recipe_node_selector_arch" property must be set in the recipe.
 
         arch_selector = recipe.get(self.recipe_key_recipe_node_selector_arch)
         is_platform_arm64 = arch_selector and 'arm64' in arch_selector
-        init_container_image = 'oci-util-arm64' if is_platform_arm64 else 'oci-util-amd64'
-        internals['init_container_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{init_container_image}'
+        corrino_util_image = 'oci-util-arm64' if is_platform_arm64 else 'oci-util-amd64'
+        internals['corrino_util_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{corrino_util_image}'
 
         # ensure that this recipe will only be scheduled on nodes(s) in the node pool it created.
 
@@ -235,14 +235,6 @@ class CorrinoCmd(Cmd):
 
     def set_manifest_type(self, context_key: str, manifest_type):
         return self.add_context_data(context_key=context_key, data_key='manifest_type', value=manifest_type)
-
-
-    def get_namespace(self, context_key: str):
-        return self.get_context_data(context_key=context_key, data_key='namespace')
-
-
-    def set_namespace(self, context_key: str, namespace):
-        return self.add_context_data(context_key=context_key, data_key='namespace', value=namespace)
 
 
     def get_template_name(self, context_key: str):
