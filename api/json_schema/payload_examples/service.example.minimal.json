@@ -1,4 +1,5 @@
 {
+  "recipe_id": "example",
   "recipe_mode": "service",
   "deployment_name": "Minimal Recipe",
   "recipe_image_uri": "hashicorp/http-echo",

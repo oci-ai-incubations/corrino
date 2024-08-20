@@ -1,4 +1,5 @@
 {
+  "recipe_id": "example",
   "recipe_mode": "service",
   "deployment_name": "Oracle 23ai Inference",
   "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/rag_chatbot:v7",

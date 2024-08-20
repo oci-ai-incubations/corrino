@@ -1,4 +1,5 @@
 {
+  "recipe_id": "example",
   "recipe_mode": "job",
   "deployment_name": "object storage i/o",
   "recipe_image_uri": "oraclelinux:7",

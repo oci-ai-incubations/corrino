@@ -1,4 +1,5 @@
 {
+  "recipe_id": "example",
   "recipe_mode": "service",
   "deployment_name": "Ampere 8 OCPUs",
   "recipe_image_uri": "ghcr.io/amperecomputingai/llama.cpp:1.2.0",

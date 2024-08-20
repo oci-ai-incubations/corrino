@@ -13,6 +13,7 @@ class CorrinoCmd(Cmd):
 
     recipe_key_deployment_name = "deployment_name"
 
+    recipe_key_recipe_id = "recipe_id"
     recipe_key_recipe_mode = "recipe_mode"
     recipe_key_recipe_mode_job = "job"
     recipe_key_recipe_mode_service = "service"
@@ -96,6 +97,11 @@ class CorrinoCmd(Cmd):
 
     def get_internals(self):
         return self.get_data('internals')
+
+    def get_recipe_id(self):
+        recipe = self.get_recipe()
+        return recipe.get(CorrinoCmd.recipe_key_recipe_id)
+
 
     def get_recipe_mode(self):
         recipe = self.get_recipe()

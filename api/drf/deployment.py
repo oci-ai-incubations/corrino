@@ -50,7 +50,8 @@ class RecipeSerializer(serializers.Serializer):
 
 class StatusRecord:
 
-    def __init__(self, deployment_uuid, deployment_name, deployment_status):
+    def __init__(self, recipe_id, deployment_uuid, deployment_name, deployment_status):
+        self.recipe_id = recipe_id
         self.deployment_uuid = deployment_uuid
         self.deployment_name = deployment_name
         self.deployment_status = deployment_status
@@ -61,6 +62,7 @@ class StatusRecord:
 
 class StatusSerializer(serializers.Serializer):
 
+    recipe_id = serializers.CharField()
     deployment_uuid = serializers.CharField()
     deployment_name = serializers.CharField()
     deployment_status = serializers.CharField()
@@ -78,7 +80,8 @@ class StatusSerializer(serializers.Serializer):
 
 class DeploymentRecord:
 
-    def __init__(self, deployment_uuid, deployment_name, deployment_status, inference_endpoint):
+    def __init__(self, recipe_id, deployment_uuid, deployment_name, deployment_status, inference_endpoint):
+        self.recipe_id = recipe_id
         self.deployment_uuid = deployment_uuid
         self.deployment_name = deployment_name
         self.deployment_status = deployment_status
@@ -90,6 +93,7 @@ class DeploymentRecord:
 
 class DeploymentSerializer(serializers.Serializer):
 
+    recipe_id = serializers.CharField()
     deployment_uuid = serializers.CharField()
     deployment_name = serializers.CharField()
     deployment_status = serializers.CharField()
@@ -363,7 +367,9 @@ class DeploymentViewSet(ViewSet):
                 data = deployment.command.get('data')
                 recipe = data.get(CorrinoCmd.recipe_key) if data else None
                 name = recipe.get(CorrinoCmd.recipe_key_deployment_name) if recipe else None
-                record = StatusRecord(deployment_uuid=deployment.uuid,
+                recipe_id = recipe.get(CorrinoCmd.recipe_key_recipe_id) if recipe else None
+                record = StatusRecord(recipe_id=recipe_id,
+                                      deployment_uuid=deployment.uuid,
                                       deployment_name=name,
                                       deployment_status=str(deployment.state))
                 responses.append(record)
@@ -385,7 +391,9 @@ class DeploymentViewSet(ViewSet):
 
             recipe = data.get(CorrinoCmd.recipe_key) if data else None
             name = recipe.get(CorrinoCmd.recipe_key_deployment_name) if recipe else None
-            record = DeploymentRecord(deployment_uuid=pk,
+            recipe_id = recipe.get(CorrinoCmd.recipe_key_recipe_id) if recipe else None
+            record = DeploymentRecord(recipe_id=recipe_id,
+                                      deployment_uuid=pk,
                                       deployment_name=name,
                                       deployment_status=deployment.state,
                                       inference_endpoint=None)

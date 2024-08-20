@@ -5,6 +5,9 @@
   "description": "payloadSchema",
   "type": "object",
   "properties": {
+    "recipe_id": {
+      "type": "string"
+    },
     "deployment_name": {
       "type": "string"
     },
@@ -128,6 +131,7 @@
     }
   },
   "required": [
+    "recipe_id",
     "recipe_mode",
     "deployment_name",
     "recipe_node_shape",

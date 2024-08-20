@@ -1,4 +1,5 @@
 {
+  "recipe_id": "example",
   "recipe_mode": "service",
   "deployment_name": "Nvidia VLLM A10.1",
   "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",

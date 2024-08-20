@@ -84,17 +84,6 @@ class ControlPlaneManager(object):
 
 
     @classmethod
-    def create_recipe(cls, recipe_string:str):
-
-        uuid = cls.get_recipe_md5_hash(recipe_string)
-        recipe = JsonUtil.loads(recipe_string)
-
-        command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
-        return command
-
-
-
-    @classmethod
     def get_recipe(cls, uuid) -> CorrinoCmd:
 
         deployment = Deployment.objects.get(uuid=uuid)
