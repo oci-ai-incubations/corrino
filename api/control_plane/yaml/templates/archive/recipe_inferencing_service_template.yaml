@@ -81,7 +81,7 @@ spec:
 
       initContainers:
       - name: {{ init_container_name }}
-        image: {{ init_container_image_uri }}
+        image: {{ corrino_util_image_uri }}
         imagePullPolicy: Always
 
         command: {{ init_container_command|safe }}
