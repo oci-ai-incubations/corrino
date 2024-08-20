@@ -10,18 +10,31 @@ spec:
         image: {{ recipe_image_uri }}
         imagePullPolicy: Always
 
-        command: ["/bin/sh", "-c"]
+        {% if recipe_container_command %}
+        command: {{ recipe_container_command|safe }}
+        {% endif %}
+
+        {% if recipe_container_command_args %}
         args: {{ recipe_container_command_args|safe }}
+        {% endif %}
+
+        env:
+        {% for env_pair in recipe_container_env %}
+          - name: {{ env_pair.key }}
+            value: "{{ env_pair.value|safe }}"
+        {% endfor %}
 
         volumeMounts:
 
-          - name: {{ input_volume_name }}
-            mountPath: {{ input_volume_mount }}
+            {% for volume in input_object_storage %}
+          - name: {{ volume.volume_name }}
+            mountPath: {{ volume.mount_location }}
+            {% endfor %}
 
-            {% if output_volume_enabled %}
-          - name: {{ output_volume_name }}
-            mountPath: {{ output_volume_mount }}
-            {% endif %}
+            {% for volume in output_object_storage %}
+          - name: {{ volume.volume_name }}
+            mountPath: {{ volume.mount_location }}
+            {% endfor %}
 
         {% if resources_enabled %}
         resources:
@@ -56,26 +69,29 @@ spec:
 
         {% endif %}
 
-
       initContainers:
-      - name: {{ init_container_name }}
-        image: {{ init_container_image_uri }}
+      {% for input_volume in input_object_storage %}
+      - name: {{ input_volume.volume_name }}
+        image: {{ corrino_util_image_uri }}
         imagePullPolicy: Always
 
         command: ["/bin/sh", "-c"]
-        args: ["oci os object bulk-download --bucket-name {{input_volume_bucket}} --dest-dir /oracle{{input_volume_mount}}"]
+        args: ["oci os object bulk-download --bucket-name {{ input_volume.bucket_name }} --dest-dir /oracle{{ input_volume.mount_location|safe }}"]
 
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
 
+
         volumeMounts:
-          - name: {{ input_volume_name }}
-            mountPath: /oracle{{ input_volume_mount|safe }}
+          - name: {{ input_volume.volume_name }}
+            mountPath: /oracle{{ input_volume.mount_location|safe }}
+      {% endfor %}
 
       volumes:
-        - name: {{ input_volume_name }}
 
+          {% for input_volume in input_object_storage %}
+        - name: {{ input_volume.volume_name }}
           ephemeral:
             volumeClaimTemplate:
               metadata:
@@ -86,13 +102,15 @@ spec:
                 storageClassName: "oci-bv"
                 resources:
                   requests:
-                    storage: {{ input_volume_size_with_units }}
+                    storage: {{ input_volume.volume_size_in_gbs_with_units }}
+          {% endfor %}
 
-        {% if output_volume_enabled %}
-        - name: {{ output_volume_name }}
+          {% for output_volume in output_object_storage %}
+        - name: {{ output_volume.volume_name }}
           persistentVolumeClaim:
-            claimName: {{ output_volume_name }}
-        {% endif %}
+            claimName: {{ output_volume.volume_name }}
+          {% endfor %}
+
 
       nodeSelector:
 
@@ -100,10 +118,9 @@ spec:
         {{ node_selector_pool_key }}: {{ node_selector_canonical_name }}
         {% endif %}
 
-        {% if node_selector_arch %}
-        kubernetes.io/arch: {{ node_selector_arch }}
+        {% if recipe_node_selector_arch %}
+        kubernetes.io/arch: {{ recipe_node_selector_arch }}
         {% endif %}
-
 
       imagePullSecrets:
         - name: {{ image_pull_secrets_name }}
@@ -111,17 +128,17 @@ spec:
       restartPolicy: Never
   backoffLimit: 0
 
-{% if output_volume_enabled %}
+{% for output_volume in output_object_storage %}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ output_volume_name }}
+  name: {{ output_volume.volume_name }}
 spec:
   storageClassName: "oci-bv"
   accessModes:
     - ReadWriteOnce
   resources:
     requests:
-      storage: {{ output_volume_size_with_units }}
-{% endif %}
+      storage: {{ output_volume.volume_size_in_gbs_with_units }}
+{% endfor %}

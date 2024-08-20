@@ -1,37 +1,44 @@
+{% for output_volume in output_object_storage %}
+---
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ cleanup_job_name }}
+  name: {{ output_volume.volume_name }}
 spec:
   template:
     spec:
       containers:
-      - name: {{ cleanup_job_name }}
-        image: {{ cleanup_job_image_uri }}
+      - name: {{ output_volume.volume_name }}
+        image: {{ corrino_util_image_uri }}
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
-        args: ["oci os object bulk-upload --bucket-name {{output_volume_bucket}} --src-dir {{output_volume_mount}} --no-overwrite"]
+        args: ["oci os object bulk-upload --bucket-name {{ output_volume.bucket_name }} --src-dir {{ output_volume.mount_location|safe }} --no-overwrite"]
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
 
         volumeMounts:
-          - name: {{ output_volume_name }}
-            mountPath: {{ output_volume_mount }}
+          - name: {{ output_volume.volume_name }}
+            mountPath: {{ output_volume.mount_location }}
 
       volumes:
-        - name: {{ output_volume_name }}
+        - name: {{ output_volume.volume_name }}
           persistentVolumeClaim:
-            claimName: {{ output_volume_name }}
+            claimName: {{ output_volume.volume_name }}
 
-      {% if oci_cli_node_selector_arch %}
       nodeSelector:
-        kubernetes.io/arch: {{ oci_cli_node_selector_arch }}
-      {% endif %}
+
+        {% if node_selector_pool_key %}
+        {{ node_selector_pool_key }}: {{ node_selector_canonical_name }}
+        {% endif %}
+
+        {% if recipe_node_selector_arch %}
+        kubernetes.io/arch: {{ recipe_node_selector_arch }}
+        {% endif %}
 
       imagePullSecrets:
         - name: {{ image_pull_secrets_name }}
 
       restartPolicy: Never
   backoffLimit: 0
-
+{% endfor %}
