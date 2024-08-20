@@ -9,7 +9,6 @@ from django.conf import settings
 import logging
 import threading
 import time
-import oci
 
 logger = logging.getLogger("corrino")
 
@@ -232,13 +231,6 @@ class ControlPlaneManager(object):
             try:
                 cls.process_active_deployment(command=command)
                 # Deployment.update_cmd_completed(cmd=command)
-
-            # for OCI related errors reaching this level, record them in
-            # django logs but do not mark the command a having an error.
-            # this can happen when OCI connections become stale for example.
-
-            except oci.exceptions.ServiceError as service_error:
-                logger.exception(service_error)
 
             except Exception as e:
                 logger.exception(e)

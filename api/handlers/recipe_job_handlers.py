@@ -26,19 +26,21 @@ class RecipeJobDeployHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
+        """
+        Deploy recipe in job (batch) mode
+        """
 
-        cmd.add_log(f'context / {job_context}')
+        logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
-        KubernetesInterface.deploy_if_needed(cmd=cmd, context_key=job_context)
-        return KubernetesInterface.is_healthy(cmd=cmd, context_key=job_context)
+        return KubernetesInterface.deploy_if_needed(cmd=cmd, context_key=job_context)
 
 
 # ------------------------------------------------
 # ------------------------------------------------
 
 
-class RecipeJobWaitForCompletionHandler(AbstractHandler):
+class RecipeJobMonitoringHandler(AbstractHandler):
     """
     """
 
@@ -48,15 +50,26 @@ class RecipeJobWaitForCompletionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
+        """
+        Remain on this step until job is completed
+        Monitor the deployment while we are waiting.
+        """
 
-        cmd.add_log(f'context / {job_context}')
+        logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
+        KubernetesInterface.monitor_deployment_health(cmd=cmd, context_key=job_context)
         return KubernetesInterface.is_job_completed(cmd=cmd, context_key=job_context)
+
+
+
+# ------------------------------------------------
+# ------------------------------------------------
 
 
 class RecipeJobDecommissionHandler(AbstractHandler):
     """
+    Delete the job deployment
     """
 
     @classmethod
@@ -66,7 +79,7 @@ class RecipeJobDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
 
-        cmd.add_log(f'context / {job_context}')
+        logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
         return KubernetesInterface.delete_deployment_if_needed(cmd=cmd, context_key=job_context)
@@ -76,20 +89,20 @@ class RecipeJobDecommissionHandler(AbstractHandler):
 # ------------------------------------------------
 
 
-class RecipeJobDeploymentDeletionHandler(AbstractHandler):
-    """
-    """
-
-    @classmethod
-    def get_display_name(cls):
-        return job_context
-
-    @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
-
-        cmd.add_log(f'context / {job_context}')
-        cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
-        cmd.set_template_name(context_key=job_context, name=template_name)
-        return KubernetesInterface.delete_deployment_if_needed(cmd=cmd, context_key=job_context)
-
-
+# class RecipeJobDeploymentDeletionHandler(AbstractHandler):
+#     """
+#     """
+#
+#     @classmethod
+#     def get_display_name(cls):
+#         return job_context
+#
+#     @classmethod
+#     def handle_step(cls, cmd: CorrinoCmd):
+#
+#         logger.debug(f'{cls.__name__}')
+#         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
+#         cmd.set_template_name(context_key=job_context, name=template_name)
+#         return KubernetesInterface.delete_deployment_if_needed(cmd=cmd, context_key=job_context)
+#
+#

@@ -27,8 +27,8 @@ class KubernetesInterface(object):
         # if present, we have nothing to do here.
 
         if cmd.is_manifest_deployed(context_key=context_key):
-            logger.debug(f'Context / {context_key} / deployed / skipping')
-            return
+            logger.debug(f'{context_key} / already deployed / skipping')
+            return True
 
         # generate the manifest
 
@@ -46,7 +46,7 @@ class KubernetesInterface(object):
         manifest.save()
 
         if cmd.is_dry_run():
-            logger.debug('dry_run / skipping manifest apply')
+            logger.debug(f'{context_key} / dry run / skipping')
             return True
 
         # convert manifest to YAML objects.
@@ -94,16 +94,16 @@ class KubernetesInterface(object):
 
 
     @classmethod
-    def is_healthy(cls, cmd: CorrinoCmd, context_key):
+    def monitor_deployment_health(cls, cmd: CorrinoCmd, context_key):
 
-
-        # if not deployed, report not ready
+        # if not deployed, nothing to do -- return True
 
         if cmd.is_manifest_deployed(context_key=context_key) is False:
+            logger.debug(f'{context_key} / not deployed / skipping')
             return True
 
         if cmd.is_dry_run():
-            logger.debug('dry_run / skipping is_healthy check')
+            logger.debug(f'{context_key} / dry run / skipping')
             return True
 
         is_healthy = True
@@ -117,33 +117,28 @@ class KubernetesInterface(object):
             try:
                 if kind == 'Deployment':
 
-                    status, error = KubernetesDao.get_deployment_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_resource_healthy(resource, status.status, error)
-
-                elif kind == 'Job':
-
-                    job = KubernetesDao.get_job_status(name=name, namespace=namespace)
-                    active = job.status.active
-                    failed = job.status.failed
-                    succeeded = job.status.succeeded
-                    msg = f'{name} / {namespace} / status / active = {active} / failed = {failed} / succeeded = {succeeded}'
-                    cmd.add_log(msg)
-                    resource['healthy'] = active == True
+                    result, error = KubernetesDao.get_deployment_status(name=name, namespace=namespace)
+                    is_healthy &= cls.is_deployment_healthy(resource, result.status, error)
 
                 elif kind == 'Service':
 
-                    status = KubernetesDao.get_service_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_resource_healthy(resource, status.status, None)
+                    result = KubernetesDao.get_service_status(name=name, namespace=namespace)
+                    is_healthy &= cls.is_service_healthy(resource, result.status)
+
+                elif kind == 'Job':
+
+                    result = KubernetesDao.get_job_status(name=name, namespace=namespace)
+                    is_healthy &= cls.is_job_healthy(resource, result.status)
 
                 elif kind == 'PersistentVolumeClaim':
 
-                    status = KubernetesDao.get_pvc_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_resource_healthy(resource, status.status, None)
+                    result = KubernetesDao.get_pvc_status(name=name, namespace=namespace)
+                    is_healthy &= cls.is_pvc_healthy(resource, result.status)
 
                 elif kind == 'Ingress':
 
-                    status = KubernetesDao.get_ingress_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_resource_healthy(resource, status.status, None)
+                    result = KubernetesDao.get_ingress_status(name=name, namespace=namespace)
+                    is_healthy &= cls.is_ingress_healthy(resource, result.status)
 
                 else:
                     msg = f'{kind} / {name} / {namespace} / unexpected resource kind'
@@ -158,8 +153,41 @@ class KubernetesInterface(object):
         return is_healthy
 
 
+    # @classmethod
+    # def is_job_working(cls, cmd: CorrinoCmd, context_key):
+    #
+    #     # if not deployed, report not ready
+    #
+    #     if cmd.is_manifest_deployed(context_key=context_key) is False:
+    #         raise ControlPlaneError(f'monitor_deployment_health:  manifest should be deployed already')
+    #
+    #     if cmd.is_dry_run():
+    #         logger.debug('dry_run / skipping ')
+    #         return True
+    #
+    #     resources = cmd.get_context_data(context_key=context_key, data_key='resources')
+    #
+    #     for resource in resources:
+    #         kind = resource.get('kind')
+    #         name = resource.get('name')
+    #         namespace = resource.get('namespace')
+    #
+    #         try:
+    #             if kind == 'Job':
+    #
+    #                 result = KubernetesDao.get_job_status(name=name, namespace=namespace)
+    #                 return cls.is_job_completed(resource, result.status) is False
+    #
+    #         except ApiException as ae:
+    #
+    #             logger.warning(str(ae))
+    #             resource['status'] = f'{ae.status} / {ae.reason} '
+    #
+    #     return False
+
+
     @classmethod
-    def is_resource_healthy(cls, resource, status, errors):
+    def is_deployment_healthy(cls, resource, status, errors):
 
         is_healthy = True
 
@@ -173,7 +201,53 @@ class KubernetesInterface(object):
             latest_status = condition.status
             latest_type = condition.type
             is_healthy = 'Available' == latest_type
-            # is_healthy = 'Available' == latest_type and latest_status == 'True'
+
+            if is_healthy is False:
+                resource['status'] = str(condition)
+            else:
+                resource['status'] = 'nominal'
+
+        resource['healthy'] = is_healthy
+        return is_healthy
+
+    # @classmethod
+    # def is_resource_healthy(cls, resource, status, errors):
+    #
+    #     monitor_deployment_health = True
+    #
+    #     if errors:
+    #         monitor_deployment_health = False
+    #         resource['errors'] = errors
+    #
+    #     # if conditions are present, only assess the latest one
+    #     if status.conditions:
+    #         condition = status.conditions[0]
+    #         latest_status = condition.status
+    #         latest_type = condition.type
+    #         monitor_deployment_health = 'Available' == latest_type
+    #         # monitor_deployment_health = 'Available' == latest_type and latest_status == 'True'
+    #
+    #         if monitor_deployment_health is False:
+    #             resource['status'] = str(condition)
+    #         else:
+    #             resource['status'] = 'nominal'
+    #
+    #     resource['healthy'] = monitor_deployment_health
+    #     return monitor_deployment_health
+
+
+    @classmethod
+    def is_service_healthy(cls, resource, status):
+
+        is_healthy = True
+
+        # if conditions are present, only assess the latest one
+        if status.conditions:
+            condition = status.conditions[0]
+            latest_status = condition.status
+            latest_type = condition.type
+            is_healthy = 'Available' == latest_type
+            # monitor_deployment_health = 'Available' == latest_type and latest_status == 'True'
 
             if is_healthy is False:
                 resource['status'] = str(condition)
@@ -185,32 +259,104 @@ class KubernetesInterface(object):
 
 
     @classmethod
+    def is_pvc_healthy(cls, resource, status):
+
+        is_healthy = True
+
+        # if conditions are present, only assess the latest one
+        if status.conditions:
+            condition = status.conditions[0]
+            latest_status = condition.status
+            latest_type = condition.type
+            is_healthy = 'Available' == latest_type
+            # monitor_deployment_health = 'Available' == latest_type and latest_status == 'True'
+
+            if is_healthy is False:
+                resource['status'] = str(condition)
+            else:
+                resource['status'] = 'nominal'
+
+        resource['healthy'] = is_healthy
+        return is_healthy
+
+
+    @classmethod
+    def is_ingress_healthy(cls, resource, status):
+
+        is_healthy = True
+
+        # if conditions are present, only assess the latest one
+        if status.conditions:
+            condition = status.conditions[0]
+            latest_status = condition.status
+            latest_type = condition.type
+            is_healthy = 'Available' == latest_type
+            # monitor_deployment_health = 'Available' == latest_type and latest_status == 'True'
+
+            if is_healthy is False:
+                resource['status'] = str(condition)
+            else:
+                resource['status'] = 'nominal'
+
+        resource['healthy'] = is_healthy
+        return is_healthy
+
+
+    @classmethod
+    def is_job_healthy(cls, resource, status):
+
+        resource['is_active'] = status.active
+        resource['is_failed'] = status.failed
+        resource['is_succeeded'] = status.succeeded
+        resource['is_terminating'] = status.terminating
+        resource['conditions'] = list()
+
+        if status.conditions:
+            for condition in status.conditions:
+                cond_descriptor = {
+                    'type' : condition.type,
+                    'msg' : condition.message,
+                    'reason' : condition.reason,
+                }
+                resource['conditions'].append(cond_descriptor)
+
+        resource['healthy'] = status.failed is None or status.failed == False
+        return resource['healthy']
+
+
+    @classmethod
     def is_job_completed(cls, cmd: CorrinoCmd, context_key):
 
-        # if not deployed, report not ready
+        # if not deployed, nothing to do -- return True
 
         if cmd.is_manifest_deployed(context_key=context_key) is False:
-            return False
-
-        if cmd.is_dry_run():
-            logger.debug('dry_run / skipping k8s get_deployment_status check')
+            logger.debug(f'{context_key} not deployed / skipping')
             return True
 
-        manifest_type = cmd.get_manifest_type(context_key=context_key)
-        manifest_reference = cmd.get_manifest_reference(context_key=context_key)
-        manifest_namespace = cmd.get_namespace(context_key=context_key)
+        if cmd.is_dry_run():
+            logger.debug(f'{context_key} / dry_run / skipping')
+            return True
 
-        if 'job' == cmd.get_manifest_type(context_key=context_key):
+        resources = cmd.get_context_data(context_key=context_key, data_key='resources')
+        for resource in resources:
+            kind = resource.get('kind')
+            name = resource.get('name')
+            namespace = resource.get('namespace')
 
-            job = KubernetesDao.get_job_status(name=manifest_reference, namespace=manifest_namespace)
-            # active = job.status.active
-            # failed = job.status.failed
-            succeeded = job.status.succeeded
-            logger.debug(f'{manifest_type} / {manifest_reference} / status / succeeded / {succeeded}')
-            return succeeded == True
+            try:
+                if kind == 'Job':
 
-        else:
-            raise ControlPlaneError(f'unexpected manifest type / {cmd.get_manifest_type(context_key=context_key)}')
+                    job = KubernetesDao.get_job_status(name=name, namespace=namespace)
+                    succeeded = job.status.succeeded
+                    logger.debug(f'{name} / status / succeeded / {succeeded}')
+                    return succeeded == True
+
+            except ApiException as ae:
+
+                logger.warning(str(ae))
+                resource['status'] = f'{ae.status} / {ae.reason} '
+
+        raise ControlPlaneError(f'No job was found in resources / {resources}')
 
 
     @classmethod
@@ -234,44 +380,53 @@ class KubernetesInterface(object):
                 if kind == 'Deployment':
 
                     status_result = KubernetesDao.delete_deployment(name=name, namespace=namespace)
-                    logger.debug(status_result)
-                    status = status_result.status
-                    success = 'Success' != status
-                    cls.update_resource(resource, success)
-                    is_successful &= success
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
 
                 elif kind == 'Service':
 
                     status_result = KubernetesDao.delete_service(name=name, namespace=namespace)
-                    logger.debug(status_result)
-                    status = status_result.status
-                    success = 'Success' != status
-                    cls.update_resource(resource, success)
-                    is_successful &= success
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
 
                 elif kind == 'Job':
 
                     status_result = KubernetesDao.delete_job(name=name, namespace=namespace)
-                    logger.debug(status_result)
-                    status = status_result.status
-                    success = 'Success' != status
-                    cls.update_resource(resource, success)
-                    is_successful &= success
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
 
                 elif kind == 'PersistentVolumeClaim':
 
                     status_result = KubernetesDao.delete_pvc(name=name, namespace=namespace)
-                    logger.debug(status_result)
-                    status = status_result.status
-                    success = 'Success' != status
-                    cls.update_resource(resource, success)
-                    is_successful &= success
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
+
+                else:
+                    raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
+
+                logger.debug(status_result)
+                status = status_result.status
+                success = 'Success' != status
+                cls.mark_resource_deleted(cmd, kind, name, resource, success)
+                is_successful &= success
 
             except ApiException as ae:
 
                 status = ae.status
                 if status == 404:
-                    cls.update_resource(resource, True)
+                    cls.mark_resource_deleted(cmd, kind, name, resource, True)
                     continue
 
                 raise ae
@@ -284,10 +439,13 @@ class KubernetesInterface(object):
 
 
     @classmethod
-    def update_resource(cls, resource, is_successful):
+    def mark_resource_deleted(cls, cmd, kind, name, resource, is_successful):
         if is_successful:
             resource['status'] = 'deleted'
             resource['healthy'] = None
+            cmd.add_log(f'{kind} / {name} / successfully deleted')
+        else:
+            cmd.add_log(f'{kind} / {name} / deletion pending')
 
 
 def has_errors(cmd, error):

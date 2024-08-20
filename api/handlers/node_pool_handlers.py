@@ -3,7 +3,7 @@ import base64
 import utils.utils_file
 from api.cmd import CorrinoCmd
 from api.exceptions import CommissioningError, DecommissioningError, RecipeError, \
-    ProvisioningNoCapacityInAvailDomainError
+    ProvisioningNoCapacityInAvailDomainError, ControlPlaneError
 from api.handlers.abstract_handler import AbstractHandler
 from api.sdk.oci_dao import OciContainerEngineDao, OciIdentityDao, OciNetworkDao, OciComputeDao
 from django.conf import settings
@@ -50,6 +50,7 @@ class NodePoolHandler(AbstractHandler):
         """
 
         node_pool_id = cmd.get_data('node_pool_id')
+
         if node_pool_id:
             node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
             node_pool_state = node_pool.lifecycle_state
@@ -385,6 +386,7 @@ class NodePoolDecommissionHandler(AbstractHandler):
         status = work_request.status
 
         if status == 'SUCCEEDED':
+            cmd.del_data('node_pool_id')
             cmd.add_log(f'Node Pool / successfully deleted')
             return True
 
