@@ -1,0 +1,45 @@
+{
+  "recipe_id": "lora",
+  "recipe_mode": "job",
+  "deployment_name": "lora finetuning",
+  "recipe_image_uri": "iad.ocir.io/nmobsa/corrino-devops-repository:corrino-recipe-finetune-lora-A10-2gpu",
+  "recipe_container_command": [
+    "python3",
+    "finetune_lora.py",
+    "--mlflow-endpoint",
+    "$mlflow",
+    "--data-dir",
+    "$data_dir"
+  ],
+  "recipe_container_env": [
+    {
+      "key": "mlflow",
+      "value": "http://corrino-mlflow:5000"
+    },
+    {
+      "key": "data_dir",
+      "value": "/data/model"
+    }
+  ],
+  "recipe_node_shape": "VM.GPU.A10.2",
+  "recipe_node_pool_size": 1,
+  "recipe_node_boot_volume_size_in_gbs": 800,
+  "recipe_nvidia_gpu_count": 2,
+  "recipe_replica_count": 1,
+  "recipe_ephemeral_storage_size": 100,
+  "recipe_container_memory_size": 400,
+  "input_object_storage": [
+    {
+      "bucket_name": "Llama-2-7b-chat-hf",
+      "mount_location": "/input",
+      "volume_size_in_gbs": 50
+    }
+  ],
+  "output_object_storage": [
+    {
+      "bucket_name": "corrino-output-bucket-1",
+      "mount_location": "/output",
+      "volume_size_in_gbs": 50
+    }
+  ]
+}
