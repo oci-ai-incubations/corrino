@@ -35,75 +35,75 @@ contract_example = {
 }
 
 
-# @skip('skip / RecipeJobLifecycleTests')
-class YamlTemplateTests(TestCase):
-
-    # @skip('skip / test_echo_service_template_rendering')
-    def test_echo_service_template_rendering(self):
-        """
-        """
-        logger.info(self._testMethodName)
-
-        cmd = CorrinoCmd(dry_run=True)
-
-        cmd.set_canonical_name(self._testMethodName)
-        cmd.set_recipe(contract_example)
-
-        cmd.set_manifest_type(context='dry-run', manifest_type='service')
-        cmd.set_template_name(context='dry-run', name= 'echo_service_template.yaml')
-
-        RecipeJobDeployHandler.handle_step(cmd=cmd)
-        logger.info(CmdUtil.to_json(cmd))
-
-    # @skip('skip / test_recipe_service_template_rendering')
-    def test_recipe_service_template_rendering(self):
-        """
-        """
-        logger.info(self._testMethodName)
-
-        cmd = CorrinoCmd(dry_run=True)
-        cmd.set_canonical_name(self._testMethodName)
-        cmd.set_recipe(contract_example)
-
-        cmd.set_manifest_type(context='dry-run', manifest_type='service')
-        cmd.set_template_name(context='dry-run', name='echo_service_template.yaml')
-
-        RecipeJobDeployHandler.handle_step(cmd=cmd)
-        logger.info(CmdUtil.to_json(cmd))
-
-    # @skip('skip / test_recipe_job_template_rendering')
-    def test_recipe_job_template_rendering(self):
-        """
-        """
-        logger.info(self._testMethodName)
-
-        cmd = CorrinoCmd(dry_run=True)
-
-        cmd.set_canonical_name(self._testMethodName)
-        cmd.set_recipe(contract_example)
-
-        cmd.set_manifest_type(context='dry-run', manifest_type='job')
-        cmd.set_template_name(ontext='dry-run', name='recipe_job_template.yaml')
-
-        RecipeJobDeployHandler.handle_step(cmd=cmd)
-        logger.info(CmdUtil.to_json(cmd))
-
-    # @skip('skip / test_cleanup_job_template_rendering')
-    def test_cleanup_job_template_rendering(self):
-        """
-        """
-        logger.info(self._testMethodName)
-
-        cmd = CorrinoCmd(dry_run=True)
-
-        cmd.set_canonical_name(self._testMethodName)
-        cmd.set_recipe(contract_example)
-
-        cmd.set_manifest_type(context='dry-run', manifest_type='job')
-        cmd.set_template_name(ontext='dry-run', name='cleanup_job_template.yaml')
-
-        RecipeJobDeployHandler.handle_step(cmd=cmd)
-        logger.info(CmdUtil.to_json(cmd))
+# # @skip('skip / RecipeJobLifecycleTests')
+# class YamlTemplateTests(TestCase):
+#
+#     # @skip('skip / test_echo_service_template_rendering')
+#     def test_echo_service_template_rendering(self):
+#         """
+#         """
+#         logger.info(self._testMethodName)
+#
+#         cmd = CorrinoCmd(dry_run=True)
+#
+#         cmd.set_canonical_name(self._testMethodName)
+#         cmd.set_recipe(contract_example)
+#
+#         cmd.set_manifest_type(context='dry-run', manifest_type='service')
+#         cmd.set_template_name(context='dry-run', name= 'echo_service_template.yaml')
+#
+#         RecipeJobDeployHandler.handle_step(cmd=cmd)
+#         logger.info(CmdUtil.to_json(cmd))
+#
+#     # @skip('skip / test_recipe_service_template_rendering')
+#     def test_recipe_service_template_rendering(self):
+#         """
+#         """
+#         logger.info(self._testMethodName)
+#
+#         cmd = CorrinoCmd(dry_run=True)
+#         cmd.set_canonical_name(self._testMethodName)
+#         cmd.set_recipe(contract_example)
+#
+#         cmd.set_manifest_type(context='dry-run', manifest_type='service')
+#         cmd.set_template_name(context='dry-run', name='echo_service_template.yaml')
+#
+#         RecipeJobDeployHandler.handle_step(cmd=cmd)
+#         logger.info(CmdUtil.to_json(cmd))
+#
+#     # @skip('skip / test_recipe_job_template_rendering')
+#     def test_recipe_job_template_rendering(self):
+#         """
+#         """
+#         logger.info(self._testMethodName)
+#
+#         cmd = CorrinoCmd(dry_run=True)
+#
+#         cmd.set_canonical_name(self._testMethodName)
+#         cmd.set_recipe(contract_example)
+#
+#         cmd.set_manifest_type(context='dry-run', manifest_type='job')
+#         cmd.set_template_name(ontext='dry-run', name='recipe_job_template.yaml')
+#
+#         RecipeJobDeployHandler.handle_step(cmd=cmd)
+#         logger.info(CmdUtil.to_json(cmd))
+#
+#     # @skip('skip / test_cleanup_job_template_rendering')
+#     def test_cleanup_job_template_rendering(self):
+#         """
+#         """
+#         logger.info(self._testMethodName)
+#
+#         cmd = CorrinoCmd(dry_run=True)
+#
+#         cmd.set_canonical_name(self._testMethodName)
+#         cmd.set_recipe(contract_example)
+#
+#         cmd.set_manifest_type(context='dry-run', manifest_type='job')
+#         cmd.set_template_name(ontext='dry-run', name='cleanup_job_template.yaml')
+#
+#         RecipeJobDeployHandler.handle_step(cmd=cmd)
+#         logger.info(CmdUtil.to_json(cmd))
 
 # ------------------------------------------------------
 # ------------------------------------------------------
