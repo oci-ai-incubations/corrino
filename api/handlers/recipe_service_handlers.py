@@ -26,7 +26,7 @@ class RecipeServiceDeployHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
 
-        logger.debug(f'Context / {context}')
+        logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return KubernetesInterface.deploy_if_needed(cmd=cmd, context_key=context)
@@ -44,13 +44,14 @@ class RecipeServiceMonitoringHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
 
-        logger.debug(f'Context / {context}')
+        logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
-        is_healthy = KubernetesInterface.is_healthy(cmd=cmd, context_key=context)
-        # return KubernetesInterface.is_ready(cmd=cmd, context_key=context)
+        KubernetesInterface.is_context_healthy(cmd=cmd, context_key=context)
 
-        # Always return false to maintain monitoring
+        # Monitoring runs forever -- return False to stay at this step
+        # until an 'Undeploy' directive is issued.
+
         return False
 
 
@@ -67,7 +68,7 @@ class RecipeServiceDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
 
-        logger.debug(f'Context / {context}')
+        logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return KubernetesInterface.delete_deployment_if_needed(cmd=cmd, context_key=context)
@@ -85,7 +86,7 @@ class RecipeServiceDeploymentDeletionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: CorrinoCmd):
 
-        logger.debug(f'Context / {context}')
+        logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return KubernetesInterface.delete_deployment_if_needed(cmd=cmd, context_key=context)
