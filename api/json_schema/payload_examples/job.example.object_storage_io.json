@@ -1,0 +1,42 @@
+{
+  "recipe_mode": "job",
+  "deployment_name": "object storage i/o",
+  "recipe_image_uri": "oraclelinux:7",
+
+  "recipe_container_command": [
+    "/bin/sh",
+    "-c"
+  ],
+  "recipe_container_command_args": [
+    "pwd; ls -al; env; ls -al /input; ps -efww > /output/process_status.out; env > /output/environment.out; sleep 30; echo complete"
+  ],
+  "recipe_container_env": [
+    {
+      "key": "ENV1",
+      "value": "HELLO CORRINO"
+    },
+    {
+      "key": "ENV2",
+      "value": "GOODBYE CORRINO"
+    }
+  ],
+  "recipe_replica_count": 1,
+  "recipe_node_shape": "VM.Standard.E5.Flex",
+  "recipe_flex_shape_memory_size_in_gbs": 200,
+  "recipe_flex_shape_ocpu_count": 4,
+  "recipe_node_pool_size": 1,
+  "input_object_storage": [
+    {
+      "bucket_name": "Llama-2-7b-chat-hf",
+      "mount_location": "/input",
+      "volume_size_in_gbs": 20
+    }
+  ],
+  "output_object_storage": [
+    {
+      "bucket_name": "corrino-output-bucket-1",
+      "mount_location": "/output",
+      "volume_size_in_gbs": 20
+    }
+  ]
+}
