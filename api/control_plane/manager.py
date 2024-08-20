@@ -1,6 +1,7 @@
 from api.cmd import CorrinoCmd
 from api.exceptions import *
 from api.handlers import *
+from api.handlers.recipe_job_cleanup_handlers import RecipeCleanupJobMonitoringHandler
 from api.handlers.recipe_service_handlers import RecipeServiceMonitoringHandler
 from api.models import Deployment
 from utils import JsonUtil
@@ -8,7 +9,7 @@ from django.conf import settings
 import logging
 import threading
 import time
-
+import oci
 
 logger = logging.getLogger("corrino")
 
@@ -16,12 +17,13 @@ handlers = {
     "deploy_node_resources": NodePoolHandler,
     "deploy_addons": AddonHandler,
     "deploy_recipe_service": RecipeServiceDeployHandler,
-    "monitor_recipe_service": RecipeServiceMonitoringHandler,
     "deploy_public_access": PublicAccessHandler,
     "deploy_load_balancing": LoadBalancingHandler,
     "deploy_recipe_job": RecipeJobDeployHandler,
     "deploy_recipe_cleanup_job": RecipeCleanupJobHandler,
-    "wait_recipe_job_completion": RecipeJobWaitForCompletionHandler,
+    "monitor_recipe_service": RecipeServiceMonitoringHandler,
+    "monitor_recipe_job": RecipeJobMonitoringHandler,
+    "monitor_cleanup_job": RecipeCleanupJobMonitoringHandler,
     "decommission_public_access": PublicAccessDecommissionHandler,
     "decommission_recipe_service": RecipeServiceDecommissionHandler,
     "decommission_recipe_job": RecipeJobDecommissionHandler,
@@ -52,14 +54,18 @@ job_commission_steps = [
     "deploy_node_resources",
     # "deploy_addons",
     "deploy_recipe_job",
-    "wait_recipe_job_completion",
+    "monitor_recipe_job",
     "deploy_recipe_cleanup_job",
+    "monitor_cleanup_job",
+    "decommission_recipe_job",
+    "decommission_recipe_cleanup_job",
     "decommission_node_resources",
-    "decommission_addons",
+    # "decommission_addons",
 ]
 
 job_decommission_steps = [
     "decommission_recipe_job",
+    "decommission_recipe_cleanup_job",
     "decommission_node_resources",
     # "decommission_addons",
 ]
@@ -226,6 +232,13 @@ class ControlPlaneManager(object):
             try:
                 cls.process_active_deployment(command=command)
                 # Deployment.update_cmd_completed(cmd=command)
+
+            # for OCI related errors reaching this level, record them in
+            # django logs but do not mark the command a having an error.
+            # this can happen when OCI connections become stale for example.
+
+            except oci.exceptions.ServiceError as service_error:
+                logger.exception(service_error)
 
             except Exception as e:
                 logger.exception(e)
