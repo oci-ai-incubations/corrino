@@ -39,6 +39,12 @@ spec:
         args: {{ recipe_container_command_args|safe }}
         {% endif %}
 
+        env:
+        {% for env_pair in recipe_container_env %}
+          - name: {{ env_pair.key }}
+            value: "{{ env_pair.value|safe }}"
+        {% endfor %}
+
         ports:
         - containerPort: {{ recipe_container_port }}
 
@@ -90,7 +96,7 @@ spec:
       initContainers:
       {% for input_volume in input_object_storage %}
       - name: {{ input_volume.volume_name }}
-        image: {{ init_container_image_uri }}
+        image: {{ corrino_util_image_uri }}
         imagePullPolicy: Always
 
         command: ["/bin/sh", "-c"]
