@@ -6,19 +6,28 @@
   "recipe_container_command": [
     "python3",
     "finetune_lora.py",
-    "--mlflow-endpoint",
-    "$mlflow",
-    "--data-dir",
-    "$data_dir"
+
+    "--num-train-epochs",
+    "$num-train-epochs",
+
+    "--model-id",
+    "$input_dir",
+
+    "--output-dir",
+    "$output_dir"
   ],
   "recipe_container_env": [
     {
-      "key": "mlflow",
-      "value": "http://corrino-mlflow:5000"
+      "key": "num-train-epochs",
+      "value": "2"
     },
     {
-      "key": "data_dir",
-      "value": "/data/model"
+      "key": "input_dir",
+      "value": "/input"
+    },
+    {
+      "key": "output_dir",
+      "value": "/output"
     }
   ],
   "recipe_node_shape": "VM.GPU.A10.2",
@@ -37,7 +46,7 @@
   ],
   "output_object_storage": [
     {
-      "bucket_name": "corrino-output-bucket-1",
+      "bucket_name": "corrino-lora-finetuning-output",
       "mount_location": "/output",
       "volume_size_in_gbs": 50
     }
