@@ -13,7 +13,7 @@ logger = logging.getLogger("corrino")
 # ------------------------------------------------
 
 
-class KubernetesInterface(object):
+class ClusterInterface(object):
     """
     """
 

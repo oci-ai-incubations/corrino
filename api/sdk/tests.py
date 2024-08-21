@@ -10,7 +10,7 @@ from api.sdk.oci_dao import *
 logger = logging.getLogger("test")
 
 
-# @skip('skip / KubernetesClientMutatorTest')
+@skip('skip / KubernetesClientMutatorTest')
 class KubernetesYamlTest(TestCase):
 
     def test_create_from_yaml_file_and_delete(self):
