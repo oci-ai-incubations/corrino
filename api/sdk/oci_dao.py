@@ -1,4 +1,4 @@
-from api.exceptions import ControlPlaneError, RecipeError, ProvisioningNoCapacityInAvailDomainError, \
+from api.exceptions import ControlPlaneError, RecipeError, ProvisioningNoHostCapacityError, \
     ProvisioningNodeShapeConfigError
 from api.sdk.oci_clients import get_identity_client, get_compute_client, get_ce_client, get_work_request_client, \
     get_network_client
@@ -181,7 +181,7 @@ class OciContainerEngineDao(object):
 
             msg = str(e)
             if error_marker_no_capacity_in_ad in msg:
-                raise ProvisioningNoCapacityInAvailDomainError(msg)
+                raise ProvisioningNoHostCapacityError(msg)
             if error_invalid_shape_config in msg:
                 raise ProvisioningNodeShapeConfigError(msg)
 

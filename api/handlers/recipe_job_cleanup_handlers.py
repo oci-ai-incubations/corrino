@@ -29,14 +29,14 @@ class RecipeCleanupJobHandler(AbstractHandler):
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
-        return ClusterInterface.deploy_if_needed(cmd=cmd, context_key=context)
+        return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
 
 
 # ------------------------------------------------
 # ------------------------------------------------
 
 
-class RecipeCleanupJobMonitoringHandler(AbstractHandler):
+class CleanupJobMonitoringHandler(AbstractHandler):
     """
     """
 
@@ -53,15 +53,15 @@ class RecipeCleanupJobMonitoringHandler(AbstractHandler):
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
-        ClusterInterface.monitor_deployment_health(cmd=cmd, context_key=context)
-        return ClusterInterface.is_job_completed(cmd=cmd, context_key=context)
+        ClusterInterface.monitor_manifest_health(cmd=cmd, context_key=context)
+        return ClusterInterface.is_manifest_job_completed(cmd=cmd, context_key=context)
 
 
 # ------------------------------------------------
 # ------------------------------------------------
 
 
-class RecipeCleanupJobDecommissionHandler(AbstractHandler):
+class CleanupJobDecommissionHandler(AbstractHandler):
     """
     """
 
@@ -76,7 +76,7 @@ class RecipeCleanupJobDecommissionHandler(AbstractHandler):
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
-        return ClusterInterface.delete_deployment_if_needed(cmd=cmd, context_key=context)
+        return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
 
 
 # ------------------------------------------------
@@ -97,6 +97,6 @@ class RecipeCleanupJobDecommissionHandler(AbstractHandler):
 #         logger.debug(f'{cls.__name__}')
 #         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
 #         cmd.set_template_name(context_key=context, name=template_name)
-#         return ClusterInterface.delete_deployment_if_needed(cmd=cmd, context_key=context)
+#         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
 #
 #
