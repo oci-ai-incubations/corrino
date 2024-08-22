@@ -21,7 +21,7 @@ spec:
         env:
         {% for env_pair in recipe_container_env %}
           - name: {{ env_pair.key }}
-            value: "{{ env_pair.value|safe }}"
+            value: '{{ env_pair.value|safe }}'
         {% endfor %}
 
         volumeMounts:
