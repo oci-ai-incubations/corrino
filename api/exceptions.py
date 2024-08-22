@@ -28,6 +28,12 @@ class ProvisioningNoHostCapacityError(RuntimeError):
     """
     pass
 
+class ProvisioningOCIServiceLimitError(RuntimeError):
+    """
+    This is raised when a service limit error is detected.
+    """
+    pass
+
 class ProvisioningNoCapacityInAnyAvailDomainError(RuntimeError):
     pass
 

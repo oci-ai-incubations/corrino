@@ -5,7 +5,8 @@ from kubernetes.client.rest import ApiException
 
 from api.cmd import CorrinoCmd
 from api.exceptions import ControlPlaneError, ProvisioningError, RecipeError, CommissioningError, \
-    ProvisioningNoHostCapacityError, DecommissioningError, ProvisioningNoCapacityInAnyAvailDomainError
+    ProvisioningNoHostCapacityError, DecommissioningError, ProvisioningNoCapacityInAnyAvailDomainError, \
+    ProvisioningOCIServiceLimitError
 from api.models import Manifest
 from api.sdk.k8s_client import KubernetesDao
 from api.sdk.oci_dao import OciContainerEngineDao, OciComputeDao, OciNetworkDao, OciIdentityDao
@@ -874,9 +875,11 @@ class ClusterInterface(object):
 
         opc_request_id = "opc-request-id"
         out_of_host_capacity = "Out of host capacity"
+        service_limit = "service limits were exceeded"
 
         opc_request_id_loc = message.find(opc_request_id)
         out_of_host_capacity_loc = message.find(out_of_host_capacity)
+        service_limit_loc = message.find(service_limit)
 
         if opc_request_id_loc > 0:
             message = message[0: opc_request_id_loc-1]
@@ -885,5 +888,9 @@ class ClusterInterface(object):
 
         if out_of_host_capacity_loc != -1:
             return ProvisioningNoHostCapacityError(message)
+
+        if service_limit_loc != -1:
+            return ProvisioningOCIServiceLimitError(message)
+
 
         return message
