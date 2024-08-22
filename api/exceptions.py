@@ -21,7 +21,14 @@ class RecipeSchemaValidationError(RuntimeError):
 class ProvisioningError(RuntimeError):
     pass
 
-class ProvisioningNoCapacityInAvailDomainError(RuntimeError):
+class ProvisioningNoHostCapacityError(RuntimeError):
+    """
+    This is a flow-of-control exception.
+    It signals when the nominated AD has no host capacity
+    """
+    pass
+
+class ProvisioningNoCapacityInAnyAvailDomainError(RuntimeError):
     pass
 
 class ProvisioningNodeShapeConfigError(RuntimeError):

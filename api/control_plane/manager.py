@@ -1,7 +1,7 @@
 from api.cmd import CorrinoCmd
 from api.exceptions import *
 from api.handlers import *
-from api.handlers.recipe_job_cleanup_handlers import RecipeCleanupJobMonitoringHandler
+from api.handlers.recipe_job_cleanup_handlers import CleanupJobMonitoringHandler
 from api.handlers.recipe_service_handlers import RecipeServiceMonitoringHandler
 from api.models import Deployment
 from utils import JsonUtil
@@ -12,21 +12,28 @@ import time
 
 logger = logging.getLogger("corrino")
 
+controller = {
+    "name" : "",
+    "handler" : ""
+}
+
+
+
 handlers = {
     "deploy_node_resources": NodePoolHandler,
     "deploy_addons": AddonHandler,
     "deploy_recipe_service": RecipeServiceDeployHandler,
+    "deploy_recipe_job": RecipeJobDeployHandler,
+    "deploy_cleanup_job": RecipeCleanupJobHandler,
     "deploy_public_access": PublicAccessHandler,
     "deploy_load_balancing": LoadBalancingHandler,
-    "deploy_recipe_job": RecipeJobDeployHandler,
-    "deploy_recipe_cleanup_job": RecipeCleanupJobHandler,
     "monitor_recipe_service": RecipeServiceMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
-    "monitor_cleanup_job": RecipeCleanupJobMonitoringHandler,
+    "monitor_cleanup_job": CleanupJobMonitoringHandler,
     "decommission_public_access": PublicAccessDecommissionHandler,
     "decommission_recipe_service": RecipeServiceDecommissionHandler,
     "decommission_recipe_job": RecipeJobDecommissionHandler,
-    "decommission_recipe_cleanup_job": RecipeCleanupJobDecommissionHandler,
+    "decommission_cleanup_job": CleanupJobDecommissionHandler,
     "decommission_addons": AddonDecommissionHandler,
     "decommission_node_resources": NodePoolDecommissionHandler,
     "decommission_load_balancing": LoadBalancingDecommissionHandler,
@@ -54,17 +61,17 @@ job_commission_steps = [
     # "deploy_addons",
     "deploy_recipe_job",
     "monitor_recipe_job",
-    "deploy_recipe_cleanup_job",
+    "deploy_cleanup_job",
     "monitor_cleanup_job",
     "decommission_recipe_job",
-    "decommission_recipe_cleanup_job",
+    "decommission_cleanup_job",
     "decommission_node_resources",
     # "decommission_addons",
 ]
 
 job_decommission_steps = [
     "decommission_recipe_job",
-    "decommission_recipe_cleanup_job",
+    "decommission_cleanup_job",
     "decommission_node_resources",
     # "decommission_addons",
 ]
@@ -121,6 +128,10 @@ class ControlPlaneManager(object):
         command.add_data('compartment_id', settings.COMPARTMENT_ID)
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
+
+        command.add_log(f'Command / initializing')
+        command.add_log(f'Canonical / name assignment / {command.get_canonical_name()} ')
+        command.add_log(f'Directive / {directive} / executing ')
 
         # currently both commission and decommission steps are stored on the Command.
         # this is likely to change shortly.

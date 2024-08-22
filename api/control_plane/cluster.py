@@ -1,11 +1,18 @@
+import base64
+import logging
+
+from kubernetes.client.rest import ApiException
+
 from api.cmd import CorrinoCmd
-from api.exceptions import ControlPlaneError, ProvisioningError
+from api.exceptions import ControlPlaneError, ProvisioningError, RecipeError, CommissioningError, \
+    ProvisioningNoHostCapacityError, DecommissioningError, ProvisioningNoCapacityInAnyAvailDomainError
 from api.models import Manifest
 from api.sdk.k8s_client import KubernetesDao
+from api.sdk.oci_dao import OciContainerEngineDao, OciComputeDao, OciNetworkDao, OciIdentityDao
+from project import settings
 from utils import JsonUtil
+from utils.utils_file import FileUtil
 from utils.utils_yaml import YamlUtil
-import logging
-from kubernetes.client.rest import ApiException
 
 logger = logging.getLogger("corrino")
 
@@ -15,11 +22,454 @@ logger = logging.getLogger("corrino")
 
 class ClusterInterface(object):
     """
+    This class is the AbstractHandler's interface to OCI Compute, OKE, Networking and Identity as well as Kubelet.
     """
+
+    availability_domains = None
+    compatible_image_map = None
+
+    # ---------------------------------
+    # Node Pool Methods
+    # ---------------------------------
+
+    @classmethod
+    def create_node_pool_if_needed(cls, cmd: CorrinoCmd):
+        """
+        Marshals information for the OCI client call.
+        """
+
+        # if there is an existing work request, done
+
+        node_pool_create_request_id = cmd.get_data('node_pool_create_request_id')
+        if node_pool_create_request_id:
+            return
+
+        recipe = cmd.get_data(CorrinoCmd.recipe_key, required=True)
+        recipe_name = recipe.get(CorrinoCmd.recipe_key_deployment_name)
+        canonical_name = cmd.get_canonical_name()
+
+        # node_desc = recipe.get('node')
+
+        compartment_id = cmd.get_data('compartment_id', required=True)
+        oke_cluster_id = cmd.get_data('oke_cluster_id', required=True)
+        pool_name = cls.select_pool_name(cmd)
+
+        # node_count = node_desc.get("node_count")
+        # node_shape = node_desc.get("node_shape")
+        # node_memory_in_gbs = node_desc.get("node_memory_in_gbs")
+        # ocpu_count = node_desc.get("ocpu_count")
+
+        pool_size = recipe.get(CorrinoCmd.recipe_key_recipe_node_pool_size)
+        node_shape = recipe.get(CorrinoCmd.recipe_key_recipe_node_shape)
+        node_memory_in_gbs = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_memory_size_in_gbs)
+        node_boot_volume_size_in_gbs = recipe.get(CorrinoCmd.recipe_key_recipe_node_boot_volume_size_in_gbs)
+        ocpu_count = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_ocpu_count)
+
+        # selections of subnet, AD and compute image are handled automatically.
+        # we may need to introduce recipe controls for these selections at some point.
+        # Selection of subnet - must be a private subnet.
+        # Ransom selection of AD2 or AD3 if multi-AD region.
+        # Random selection of compatible image for the given shape.
+
+        cluster = OciContainerEngineDao.get_oke_cluster(cluster_id=oke_cluster_id)
+
+        subnet_id = cls.select_subnet(cluster=cluster).id
+        cmd.add_data('subnet_id', subnet_id)
+
+        image_id = cls.select_node_image(node_shape).image_id
+        cmd.add_data('image_id', image_id)
+
+        # add init labels for any node that is provisioned in this pool.
+        # we add the canonical name of the recipe for each node and use this
+        # for selectors match.
+
+        node_labels = {cmd.node_selector_pool_key: canonical_name}
+
+        # match the CNI type of the cluster
+
+        cni_type = cls.select_cni_type(cluster=cluster)
+
+        # we need to provide a cloudinit.sh in many cases where the boot
+        # volume expansion is requested to accommodate larger ephemeral-storage requirements.
+        # see https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengusingcustomcloudinitscripts.htm
+        # --node-metadata '{"user_data": "'$(cat my-custom-cloud-init.yaml | base64)'"}'
+
+        node_metadata = {}
+        if cmd.is_recipe_boot_volume_expansion_requested():
+            msg = f'Node Pool / boot volume expansion / cloudinit.sh growfs'
+            logger.debug(msg)
+            cmd.add_log(msg)
+            node_metadata["user_data"] = cls.select_cloudinit_script_base64_encoded()
+
+        # this logic tries all availability domains in order, expecting that a given shape
+        # may only be available on one of them
+
+        # availability_domains = OciIdentityDao.get_availability_domains()
+        # for availability_domain in availability_domains:
+        #     try:
+        #         cmd.add_data('availability_domain', availability_domain.name)
+        #         work_request = \
+        #             OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
+        #                                                    cluster_id=oke_cluster_id,
+        #                                                    pool_name=pool_name,
+        #                                                    pool_size=pool_size,
+        #                                                    node_shape=node_shape,
+        #                                                    node_memory_in_gbs=node_memory_in_gbs,
+        #                                                    node_boot_volume_size_in_gbs=node_boot_volume_size_in_gbs,
+        #                                                    node_ocpu_count=ocpu_count,
+        #                                                    node_metadata=node_metadata,
+        #                                                    availability_domain=availability_domain.name,
+        #                                                    subnet_id=subnet_id,
+        #                                                    image_id=image_id,
+        #                                                    cni_type=cni_type,
+        #                                                    node_labels=node_labels)
+        #
+        #         logger.debug(f'node_pool_create_request / {work_request}')
+        #         cmd.add_data('node_pool_create_request_id', work_request.id)
+        #
+        #         resources = work_request.resources
+        #         for resource in resources:
+        #             if resource.entity_type == 'nodepool':
+        #                 node_pool_id = resource.identifier
+        #                 cmd.add_data('node_pool_id', node_pool_id)
+        #                 cmd.add_log(f'Node Pool / create_node_pool work request posted')
+        #                 return
+        #
+        #     except ProvisioningNoHostCapacityError as e:
+        #         msg = f'no {node_shape} capacity in availability domain {availability_domain.name}'
+        #         logger.warning(msg)
+        #         cmd.add_log(msg)
+        #
+        # raise ProvisioningNoHostCapacityError(f'no {node_shape} capacity in any availability domain')
+
+        nominated_ad = cls.nominate_availability_domain(cmd=cmd)
+        cmd.add_log(f'Node Pool / availability domain nominee / {nominated_ad}')
+
+        work_request = \
+            OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
+                                                   cluster_id=oke_cluster_id,
+                                                   pool_name=pool_name,
+                                                   pool_size=pool_size,
+                                                   node_shape=node_shape,
+                                                   node_memory_in_gbs=node_memory_in_gbs,
+                                                   node_boot_volume_size_in_gbs=node_boot_volume_size_in_gbs,
+                                                   node_ocpu_count=ocpu_count,
+                                                   node_metadata=node_metadata,
+                                                   availability_domain=nominated_ad,
+                                                   subnet_id=subnet_id,
+                                                   image_id=image_id,
+                                                   cni_type=cni_type,
+                                                   node_labels=node_labels)
+
+        logger.debug(f'node_pool_create_request / {work_request}')
+        cmd.add_data('node_pool_create_request_id', work_request.id)
+
+        resources = work_request.resources
+        for resource in resources:
+            if resource.entity_type == 'nodepool':
+                node_pool_id = resource.identifier
+                cmd.add_data('node_pool_id', node_pool_id)
+                cmd.add_log(f'Node Pool / create_node_pool work request posted')
+                return
 
 
     @classmethod
-    def deploy_if_needed(cls, cmd: CorrinoCmd, context_key):
+    def clear_node_pool_create_request_id(cls, cmd: CorrinoCmd):
+        """
+        This is used when we are retrying node pool creation, usually in a different AD.
+        We need to clear the command's record of a previous attempt.
+        """
+
+        cmd.del_data('node_pool_create_request_id')
+
+
+    @classmethod
+    def delete_node_pool_if_needed(cls, cmd: CorrinoCmd):
+
+        work_request_id = cmd.get_data('node_pool_delete_request_id')
+        if work_request_id:
+            return
+
+        node_pool_id = cmd.get_data('node_pool_id')
+        if node_pool_id is None:
+            raise DecommissioningError('node_pool_id not found')
+
+        work_request = OciContainerEngineDao.delete_node_pool(node_pool_id=node_pool_id)
+        logger.debug(f'node_pool_delete_request / {work_request}')
+        cmd.add_data('node_pool_delete_request_id', work_request.id)
+        cmd.add_log(f'Node Pool / delete_node_pool work request posted')
+
+
+    @classmethod
+    def select_pool_name(cls, cmd):
+        return f'{cmd.get_canonical_name()}-pool'
+
+
+    # ---------------------------------
+    # CloudInit Methods
+    # ---------------------------------
+
+    @classmethod
+    def select_cloudinit_script_base64_encoded(cls):
+
+        content = FileUtil.read_contents(settings.CP_CLOUDINIT_SH)
+        utf8_bytes = content.encode('utf8')
+        base64_bytes = base64.b64encode(utf8_bytes)
+        base64_content = base64_bytes.decode('utf8')
+        return base64_content
+
+
+    # ---------------------------------
+    # OKE Networking Methods
+    # ---------------------------------
+
+    @classmethod
+    def select_subnet(cls, cluster):
+        """
+        Selection Convention:
+
+        The nodes in the pool need to attach to one of the subnets of attached VCN.
+        We are expecting that one subnet will be private as signified by these properties:
+
+            "prohibit-internet-ingress": true,
+            "prohibit-public-ip-on-vnic": true,
+        """
+
+        vcn_id = cluster.vcn_id
+        subnets = OciNetworkDao.get_subnets(vcn_id=vcn_id)
+
+        for subnet in subnets:
+            if subnet.prohibit_internet_ingress and subnet.prohibit_public_ip_on_vnic:
+                return subnet
+
+        raise CommissioningError(f'unable to locate suitable private subnet for vcn / {vcn_id}')
+
+
+    @classmethod
+    def select_cni_type(cls, cluster):
+        """
+        the CNI type of the cluster can change.  Whatever it is, we need the node pools to use it.
+        """
+
+        return cluster.cluster_pod_network_options[0].cni_type
+
+    # ---------------------------------
+    # Compute Image Methods
+    # ---------------------------------
+
+    @classmethod
+    def select_node_image(cls, shape_name):
+        """
+        Returns an image that is compatible with the given shape.
+        """
+
+        compatible_images = cls.select_oke_compatible_image_map().get(shape_name)
+        if compatible_images is None:
+            raise RecipeError(f'no compatible images found for shape name / {shape_name}')
+
+        # We are just returning the first one in the list.
+        # TODO: if the recipe includes an Oracle Linux Version etc, we can further filter down.
+
+        return compatible_images[0]
+
+    @classmethod
+    def select_oke_compatible_image_map(cls):
+        """
+        This method builds a comprehensive map cataloging all compatible images for every OKE-supported shape:
+         {'shape_name' : [NodeSourceViaImageOption]}
+
+        This is a VERY expensive assembly process.
+        We lazy-init this map and keep it around once assembled as a class data member.
+        """
+
+        if cls.compatible_image_map is not None:
+            return cls.compatible_image_map
+
+        cls.compatible_image_map = dict()
+        options = OciContainerEngineDao.get_oke_node_pool_options()
+
+        for source in options.sources:
+            image_id = source.image_id
+
+            entries = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
+
+            for entry in entries:
+                shape_name = entry.shape
+
+                shape_image_list = cls.compatible_image_map.get(shape_name)
+                if shape_image_list is None:
+                    shape_image_list = []
+                    cls.compatible_image_map[shape_name] = shape_image_list
+
+                shape_image_list.append(source)
+
+        return cls.compatible_image_map
+
+
+    # ---------------------------------
+    # Work Request Methods
+    # ---------------------------------
+
+    @classmethod
+    def is_node_pool_ready(cls, cmd: CorrinoCmd) -> bool:
+        """
+        """
+
+        node_pool_id = cmd.get_data('node_pool_id')
+
+        if node_pool_id:
+            node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
+            node_pool_state = node_pool.lifecycle_state
+            node_pool_state_details = node_pool.lifecycle_details
+
+            if node_pool_state == 'ACTIVE':
+                return True
+            # else:
+            #     cmd.add_log(f'Node Pool / lifecycle state / {node_pool_state} /details / {node_pool_state_details}')
+
+        return False
+
+
+    @classmethod
+    def is_node_pool_work_request_completed(cls, cmd: CorrinoCmd) -> bool:
+        """
+        """
+
+        work_request_id = cmd.get_data('node_pool_create_request_id')
+        if work_request_id:
+
+            work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
+            status = work_request.status
+
+            if status == 'SUCCEEDED':
+                # this is too chatty
+                # cmd.add_log(f'Node Pool / node pool successfully created')
+                return True
+
+            elif status in ["ERROR", "FAILED"]:
+                cls.raise_control_plane_response(cmd=cmd, work_request_id=work_request_id)
+
+            else:
+                # the work request is still processing ... need to wait
+                cmd.add_log(f'Node Pool / provisioning state / {status}')
+
+        return False
+
+
+    @classmethod
+    def is_delete_node_pool_request_completed(cls, cmd: CorrinoCmd) -> bool:
+
+        work_request_id = cmd.get_data('node_pool_delete_request_id')
+        if work_request_id is None:
+            return False
+
+        work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
+        status = work_request.status
+
+        if status == 'SUCCEEDED':
+            cmd.del_data('node_pool_id')
+            cmd.add_log(f'Node Pool / successfully deleted')
+            return True
+
+        elif status == "ERROR":
+            raise DecommissioningError(f'Node Pool / unable to delete node pool')
+
+        else:
+            # the work request is still processing ... need to wait
+            cmd.add_log(f'Node Pool / delete state / {status}')
+            return False
+
+
+    # ---------------------------------
+    # Availability Domain Methods
+    # ---------------------------------
+
+    @classmethod
+    def nominate_availability_domain(cls, cmd: CorrinoCmd):
+        """
+        nominate an AD where we will attempt to provision the node pool.
+        previously nominated ADs did not have capacity or some other error occurred during provisioning.
+        therefore, nominate one of the others that has not been nominated (tried) yet.
+        """
+
+        resource = cls.get_availability_domain_resource(cmd=cmd)
+        for record in resource:
+            if record.get('nominated') is None:
+                record['nominated'] = True
+                return record.get('name')
+
+        raise ProvisioningNoCapacityInAnyAvailDomainError(f'no capacity in any availability domain')
+
+    @classmethod
+    def get_nominated_availability_domain(cls, cmd: CorrinoCmd):
+        """
+        return the VERY LAST AD marked as 'nominated'.
+        """
+
+        resource = cls.get_availability_domain_resource(cmd=cmd)
+        nominated = None
+        for record in resource:
+            if record.get('nominated'):
+                nominated = record.get('name')
+
+        return nominated
+
+    @classmethod
+    def mark_nominated_availability_domain_as_successful(cls, cmd: CorrinoCmd):
+        """
+        Only call this once we have successfully navigated node pool provisioning.
+        """
+
+        nominee = cls.get_nominated_availability_domain(cmd=cmd)
+        resource = cls.get_availability_domain_resource(cmd=cmd)
+        for record in resource:
+            if record.get('name') is nominee:
+                record['successful'] = True
+
+
+    @classmethod
+    def has_untried_availability_domains_nominations(cls, cmd: CorrinoCmd):
+        """
+        We need to know if there is an as-of-yet untried AD for node pool provisioning.
+        """
+
+        cmd_ad_list = cls.get_availability_domain_resource(cmd=cmd)
+        for record in cmd_ad_list:
+            if record.get('nominated') is None:
+                return True
+
+        return False
+
+
+    @classmethod
+    def get_availability_domain_resource(cls, cmd: CorrinoCmd) -> list:
+        """
+        Initializes this resource in the command if needed and returns the list.
+        """
+
+        if cls.availability_domains is None:
+            cls.availability_domains = OciIdentityDao.get_availability_domains()
+
+        resource = cmd.get_data(key='availability_domains')
+
+        if resource is None:
+            resource = list()
+            cmd.add_data(key='availability_domains', value=resource)
+
+        if len(resource) == 0:
+            for availability_domain in cls.availability_domains:
+                record = {'name': availability_domain.name}
+                resource.append(record)
+
+        return resource
+
+
+    # ----------------------------------------------
+    # Manifest Methods
+    # ----------------------------------------------
+
+    @classmethod
+    def apply_manifest_if_needed(cls, cmd: CorrinoCmd, context_key):
         """
         """
 
@@ -93,8 +543,138 @@ class ClusterInterface(object):
         return True
 
 
+
     @classmethod
-    def monitor_deployment_health(cls, cmd: CorrinoCmd, context_key):
+    def delete_manifest_if_needed(cls, cmd: CorrinoCmd, context_key):
+
+        # if not deployed, nothing to do here.
+
+        if cmd.is_manifest_deployed(context_key=context_key) is False:
+            return True
+
+        resources = cmd.get_context_data(context_key=context_key, data_key='resources')
+
+        is_successful = True
+        for resource in resources:
+            kind = resource.get('kind')
+            name = resource.get('name')
+            namespace = resource.get('namespace')
+
+            try:
+
+                if kind == 'Deployment':
+
+                    status_result = KubernetesDao.delete_deployment(name=name, namespace=namespace)
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
+
+                elif kind == 'Service':
+
+                    status_result = KubernetesDao.delete_service(name=name, namespace=namespace)
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
+
+                elif kind == 'Job':
+
+                    status_result = KubernetesDao.delete_job(name=name, namespace=namespace)
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
+
+                elif kind == 'PersistentVolumeClaim':
+
+                    status_result = KubernetesDao.delete_pvc(name=name, namespace=namespace)
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
+
+                else:
+                    raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
+
+                logger.debug(status_result)
+                status = status_result.status
+                success = 'Success' != status
+                cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
+                is_successful &= success
+
+            except ApiException as ae:
+
+                status = ae.status
+                if status == 404:
+                    cls.mark_manifest_resource_deleted(cmd, kind, name, resource, True)
+                    continue
+
+                raise ae
+
+        if is_successful:
+            cmd.set_manifest_deployed(context_key=context_key, is_deployed=False)
+            return True
+
+        return False
+
+    @classmethod
+    def mark_manifest_resource_deleted(cls, cmd, kind, name, resource, is_successful):
+        if is_successful:
+            resource['status'] = 'deleted'
+            resource['healthy'] = None
+            cmd.add_log(f'{kind} / {name} / successfully deleted')
+        else:
+            cmd.add_log(f'{kind} / {name} / deletion pending')
+
+    # -----------------------------------
+    # Manifest Job Methods
+    # -----------------------------------
+
+    @classmethod
+    def is_manifest_job_completed(cls, cmd: CorrinoCmd, context_key):
+
+        # if not deployed, nothing to do -- return True
+
+        if cmd.is_manifest_deployed(context_key=context_key) is False:
+            logger.debug(f'{context_key} not deployed / skipping')
+            return True
+
+        if cmd.is_dry_run():
+            logger.debug(f'{context_key} / dry_run / skipping')
+            return True
+
+        resources = cmd.get_context_data(context_key=context_key, data_key='resources')
+        for resource in resources:
+            kind = resource.get('kind')
+            name = resource.get('name')
+            namespace = resource.get('namespace')
+
+            try:
+                if kind == 'Job':
+                    job = KubernetesDao.get_job_status(name=name, namespace=namespace)
+                    succeeded = job.status.succeeded
+                    logger.debug(f'{name} / status / succeeded / {succeeded}')
+                    return succeeded == True
+
+            except ApiException as ae:
+
+                logger.warning(str(ae))
+                resource['status'] = f'{ae.status} / {ae.reason} '
+
+        raise ControlPlaneError(f'No job was found in resources / {resources}')
+
+
+    # ----------------------------------------------
+    # Manifest Monitoring Methods
+    # ----------------------------------------------
+
+    @classmethod
+    def monitor_manifest_health(cls, cmd: CorrinoCmd, context_key):
 
         # if not deployed, nothing to do -- return True
 
@@ -153,39 +733,6 @@ class ClusterInterface(object):
         return is_healthy
 
 
-    # @classmethod
-    # def is_job_working(cls, cmd: CorrinoCmd, context_key):
-    #
-    #     # if not deployed, report not ready
-    #
-    #     if cmd.is_manifest_deployed(context_key=context_key) is False:
-    #         raise ControlPlaneError(f'monitor_deployment_health:  manifest should be deployed already')
-    #
-    #     if cmd.is_dry_run():
-    #         logger.debug('dry_run / skipping ')
-    #         return True
-    #
-    #     resources = cmd.get_context_data(context_key=context_key, data_key='resources')
-    #
-    #     for resource in resources:
-    #         kind = resource.get('kind')
-    #         name = resource.get('name')
-    #         namespace = resource.get('namespace')
-    #
-    #         try:
-    #             if kind == 'Job':
-    #
-    #                 result = KubernetesDao.get_job_status(name=name, namespace=namespace)
-    #                 return cls.is_job_completed(resource, result.status) is False
-    #
-    #         except ApiException as ae:
-    #
-    #             logger.warning(str(ae))
-    #             resource['status'] = f'{ae.status} / {ae.reason} '
-    #
-    #     return False
-
-
     @classmethod
     def is_deployment_healthy(cls, resource, status, errors):
 
@@ -210,31 +757,6 @@ class ClusterInterface(object):
         resource['healthy'] = is_healthy
         return is_healthy
 
-    # @classmethod
-    # def is_resource_healthy(cls, resource, status, errors):
-    #
-    #     monitor_deployment_health = True
-    #
-    #     if errors:
-    #         monitor_deployment_health = False
-    #         resource['errors'] = errors
-    #
-    #     # if conditions are present, only assess the latest one
-    #     if status.conditions:
-    #         condition = status.conditions[0]
-    #         latest_status = condition.status
-    #         latest_type = condition.type
-    #         monitor_deployment_health = 'Available' == latest_type
-    #         # monitor_deployment_health = 'Available' == latest_type and latest_status == 'True'
-    #
-    #         if monitor_deployment_health is False:
-    #             resource['status'] = str(condition)
-    #         else:
-    #             resource['status'] = 'nominal'
-    #
-    #     resource['healthy'] = monitor_deployment_health
-    #     return monitor_deployment_health
-
 
     @classmethod
     def is_service_healthy(cls, resource, status):
@@ -247,7 +769,7 @@ class ClusterInterface(object):
             latest_status = condition.status
             latest_type = condition.type
             is_healthy = 'Available' == latest_type
-            # monitor_deployment_health = 'Available' == latest_type and latest_status == 'True'
+            # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
 
             if is_healthy is False:
                 resource['status'] = str(condition)
@@ -269,7 +791,7 @@ class ClusterInterface(object):
             latest_status = condition.status
             latest_type = condition.type
             is_healthy = 'Available' == latest_type
-            # monitor_deployment_health = 'Available' == latest_type and latest_status == 'True'
+            # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
 
             if is_healthy is False:
                 resource['status'] = str(condition)
@@ -291,7 +813,7 @@ class ClusterInterface(object):
             latest_status = condition.status
             latest_type = condition.type
             is_healthy = 'Available' == latest_type
-            # monitor_deployment_health = 'Available' == latest_type and latest_status == 'True'
+            # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
 
             if is_healthy is False:
                 resource['status'] = str(condition)
@@ -324,133 +846,44 @@ class ClusterInterface(object):
         return resource['healthy']
 
 
+    # ----------------------------------------------
+    # Flow of Control Methods
+    # ----------------------------------------------
+
     @classmethod
-    def is_job_completed(cls, cmd: CorrinoCmd, context_key):
+    def raise_control_plane_response(cls, cmd: CorrinoCmd, work_request_id):
 
-        # if not deployed, nothing to do -- return True
+        compartment_id = cmd.get_data('compartment_id', required=True)
+        errors = OciContainerEngineDao.get_oke_work_request_errors(compartment_id=compartment_id,
+                                                                   oke_work_request_id=work_request_id)
 
-        if cmd.is_manifest_deployed(context_key=context_key) is False:
-            logger.debug(f'{context_key} not deployed / skipping')
-            return True
+        logger.debug(errors)
+        if len(errors) != 1:
+            logger.warning('errors are more than one!')
 
-        if cmd.is_dry_run():
-            logger.debug(f'{context_key} / dry_run / skipping')
-            return True
+        for error in errors:
+            cp_response = cls.get_control_plane_response(cmd=cmd, message=error.message)
+            if isinstance(cp_response, RuntimeError):
+                raise cp_response
 
-        resources = cmd.get_context_data(context_key=context_key, data_key='resources')
-        for resource in resources:
-            kind = resource.get('kind')
-            name = resource.get('name')
-            namespace = resource.get('namespace')
-
-            try:
-                if kind == 'Job':
-
-                    job = KubernetesDao.get_job_status(name=name, namespace=namespace)
-                    succeeded = job.status.succeeded
-                    logger.debug(f'{name} / status / succeeded / {succeeded}')
-                    return succeeded == True
-
-            except ApiException as ae:
-
-                logger.warning(str(ae))
-                resource['status'] = f'{ae.status} / {ae.reason} '
-
-        raise ControlPlaneError(f'No job was found in resources / {resources}')
+        raise ControlPlaneError(str(errors))
 
 
     @classmethod
-    def delete_deployment_if_needed(cls, cmd: CorrinoCmd, context_key):
+    def get_control_plane_response(cls, cmd: CorrinoCmd, message):
 
-        # if not deployed, nothing to do here.
+        opc_request_id = "opc-request-id"
+        out_of_host_capacity = "Out of host capacity"
 
-        if cmd.is_manifest_deployed(context_key=context_key) is False:
-            return True
+        opc_request_id_loc = message.find(opc_request_id)
+        out_of_host_capacity_loc = message.find(out_of_host_capacity)
 
-        resources = cmd.get_context_data(context_key=context_key, data_key='resources')
+        if opc_request_id_loc > 0:
+            message = message[0: opc_request_id_loc-1]
 
-        is_successful = True
-        for resource in resources:
-            kind = resource.get('kind')
-            name = resource.get('name')
-            namespace = resource.get('namespace')
+        # cmd.add_log(message)
 
-            try:
+        if out_of_host_capacity_loc != -1:
+            return ProvisioningNoHostCapacityError(message)
 
-                if kind == 'Deployment':
-
-                    status_result = KubernetesDao.delete_deployment(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                elif kind == 'Service':
-
-                    status_result = KubernetesDao.delete_service(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                elif kind == 'Job':
-
-                    status_result = KubernetesDao.delete_job(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                elif kind == 'PersistentVolumeClaim':
-
-                    status_result = KubernetesDao.delete_pvc(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                else:
-                    raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
-
-                logger.debug(status_result)
-                status = status_result.status
-                success = 'Success' != status
-                cls.mark_resource_deleted(cmd, kind, name, resource, success)
-                is_successful &= success
-
-            except ApiException as ae:
-
-                status = ae.status
-                if status == 404:
-                    cls.mark_resource_deleted(cmd, kind, name, resource, True)
-                    continue
-
-                raise ae
-
-        if is_successful:
-            cmd.set_manifest_deployed(context_key=context_key, is_deployed=False)
-            return True
-
-        return False
-
-
-    @classmethod
-    def mark_resource_deleted(cls, cmd, kind, name, resource, is_successful):
-        if is_successful:
-            resource['status'] = 'deleted'
-            resource['healthy'] = None
-            cmd.add_log(f'{kind} / {name} / successfully deleted')
-        else:
-            cmd.add_log(f'{kind} / {name} / deletion pending')
-
-
-def has_errors(cmd, error):
-    if error:
-        logger.debug(error)
-        cmd.log_error(str(error))
-        return True
-    return False
+        return message

@@ -81,7 +81,7 @@ class CorrinoCmd(Cmd):
         translator = str.maketrans('', '', string.punctuation)
         modified_name = name.translate(translator).lower().replace(' ', '-')
         self.add_data('canonical_name', modified_name[:self.canonical_name_max_length])
-        self.add_log(f'deployment / {name} / canonical name assignment / {self.get_canonical_name()}')
+        # self.add_log(f'Deployment / {name} / canonical name / {self.get_canonical_name()}')
 
     def is_dry_run(self):
         return self.dry_run

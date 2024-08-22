@@ -33,7 +33,7 @@ class RecipeJobDeployHandler(AbstractHandler):
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
-        return ClusterInterface.deploy_if_needed(cmd=cmd, context_key=job_context)
+        return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=job_context)
 
 
 # ------------------------------------------------
@@ -58,8 +58,8 @@ class RecipeJobMonitoringHandler(AbstractHandler):
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
-        ClusterInterface.monitor_deployment_health(cmd=cmd, context_key=job_context)
-        return ClusterInterface.is_job_completed(cmd=cmd, context_key=job_context)
+        ClusterInterface.monitor_manifest_health(cmd=cmd, context_key=job_context)
+        return ClusterInterface.is_manifest_job_completed(cmd=cmd, context_key=job_context)
 
 
 
@@ -82,7 +82,7 @@ class RecipeJobDecommissionHandler(AbstractHandler):
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
-        return ClusterInterface.delete_deployment_if_needed(cmd=cmd, context_key=job_context)
+        return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=job_context)
 
 
 # ------------------------------------------------
@@ -103,6 +103,6 @@ class RecipeJobDecommissionHandler(AbstractHandler):
 #         logger.debug(f'{cls.__name__}')
 #         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
 #         cmd.set_template_name(context_key=job_context, name=template_name)
-#         return ClusterInterface.delete_deployment_if_needed(cmd=cmd, context_key=job_context)
+#         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=job_context)
 #
 #
