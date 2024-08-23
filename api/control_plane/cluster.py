@@ -193,7 +193,9 @@ class ClusterInterface(object):
 
         node_pool_id = cmd.get_data('node_pool_id')
         if node_pool_id is None:
-            raise DecommissioningError('node_pool_id not found')
+            msg = f'WARNING / uuid / {cmd.get_uuid()} / node_pool_id not found / ignoring'
+            logger.warning(msg)
+            return
 
         work_request = OciContainerEngineDao.delete_node_pool(node_pool_id=node_pool_id)
         logger.debug(f'node_pool_delete_request / {work_request}')
@@ -368,6 +370,7 @@ class ClusterInterface(object):
         status = work_request.status
 
         if status == 'SUCCEEDED':
+            cmd.add_data('node_pool_id_deleted', cmd.get_data('node_pool_id'))
             cmd.del_data('node_pool_id')
             cmd.add_log(f'Node Pool / successfully deleted')
             return True
