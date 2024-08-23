@@ -1,0 +1,28 @@
+{
+  "system": {
+    "tenancy_id": "",
+    "compartment_id": "",
+    "oke_cluster_id": "",
+    "database_id": "",
+    "public_ip": "",
+    "region": "",
+    "public_domain": "",
+    "service_url": null
+  },
+  "mlflow": {
+    "public_domain": "",
+    "service_url": ""
+  },
+  "grafana": {
+    "public_domain": "",
+    "service_url": ""
+  },
+  "prometheus": {
+    "public_domain": "",
+    "service_url": ""
+  },
+  "open_telemetry": {
+    "public_domain": "",
+    "service_url": ""
+  }
+}

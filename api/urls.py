@@ -9,17 +9,19 @@ from api.drf.kubernetes import K8sPodViewSet
 from api.drf.manifest import K8sManifestViewSet
 from api.drf.regions import RegionViewSet, RegionSubscriptionViewSet
 from api.drf.shapes import ShapeViewSet
+from api.drf.workspaces import WorkspaceViewSet
 
 router = routers.DefaultRouter()
 
 router.register(r'login', AuthenticationViewSet, basename='login')
-router.register(r'cmd', CorrinoCmdViewSet, basename='cmd')
+router.register(r'workspace', WorkspaceViewSet, basename='workspace')
 router.register(r'deployment', DeploymentViewSet, basename='deployment')
 router.register(r'deployment_logs', DeploymentLogsViewSet, basename='deployment_logs')
 router.register(r'deployment_model', DeploymentDBModelViewSet, basename='deployment_model')
 router.register(r'validate', ValidateRecipeViewSet, basename='validate_recipe')
 router.register(r'deploy', DeployViewSet, basename='deploy_deployment')
 router.register(r'undeploy', UndeployViewSet, basename='undeploy_deployment')
+router.register(r'cmd', CorrinoCmdViewSet, basename='cmd')
 
 router.register(r'oci-regions', RegionViewSet, basename='oci-regions')
 router.register(r'oci-region-subscriptions', RegionSubscriptionViewSet, basename='oci-region-subscriptions')

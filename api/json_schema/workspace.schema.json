@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WorkspacePayload",
+  "title": "WorkspacePayload",
+  "description": "WorkspacePayload",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tenancy_id": {
+          "type": ["string","null"]
+        },
+        "compartment_id": {
+          "type": ["string","null"]
+        },
+        "oke_cluster_id": {
+          "type": ["string","null"]
+        },
+        "database_id": {
+          "type": ["string","null"]
+        },
+        "region": {
+          "type": ["string","null"]
+        },
+        "public_ip": {
+          "type": ["string","null"]
+        },
+        "public_domain": {
+          "type": ["string","null"]
+        },
+        "service_url": {
+          "type": ["string","null"]
+        }
+      }
+    },
+    "mlflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "public_domain": {
+          "type": ["string","null"]
+        },
+        "service_url": {
+          "type": ["string","null"]
+        }
+      }
+    },
+    "grafana": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "public_domain": {
+          "type": ["string","null"]
+        },
+        "service_url": {
+          "type": ["string","null"]
+        }
+      }
+    },
+    "prometheus": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "public_domain": {
+          "type": ["string","null"]
+        },
+        "service_url": {
+          "type": ["string","null"]
+        }
+      }
+    },
+    "open_telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "public_domain": {
+          "type": ["string","null"]
+        },
+        "service_url": {
+          "type": ["string","null"]
+        }
+      }
+    }
+  }
+}
