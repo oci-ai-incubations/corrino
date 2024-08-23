@@ -28,10 +28,6 @@ spec:
 
       nodeSelector:
 
-        {% if node_selector_pool_key %}
-        {{ node_selector_pool_key }}: {{ node_selector_canonical_name }}
-        {% endif %}
-
         {% if recipe_node_selector_arch %}
         kubernetes.io/arch: {{ recipe_node_selector_arch }}
         {% endif %}

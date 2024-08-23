@@ -3,31 +3,26 @@
   "recipe_mode": "job",
   "deployment_name": "lora finetuning",
   "recipe_image_uri": "iad.ocir.io/nmobsa/corrino-devops-repository:corrino-recipe-finetune-lora-A10-2gpu",
-  "recipe_container_command": [
-    "python3",
-    "finetune_lora.py",
-
-    "--num-train-epochs",
-    "$num-train-epochs",
-
-    "--model-id",
-    "$input_dir",
-
-    "--output-dir",
-    "$output_dir"
+  "recipe_container_command": ["/bin/sh","-c"],
+  "recipe_container_command_args": [
+    "pwd; env; python3 finetune_lora.py --num-train-epochs 1 --model-id /input --output-dir /output"
   ],
   "recipe_container_env": [
     {
-      "key": "num-train-epochs",
-      "value": "2"
+      "key": "NUM_EPOCHS",
+      "value": 2
     },
     {
-      "key": "input_dir",
+      "key": "INPUT_DIR",
       "value": "/input"
     },
     {
-      "key": "output_dir",
+      "key": "OUTPUT_DIR",
       "value": "/output"
+    },
+    {
+      "key": "VERSION",
+      "value": "--version"
     }
   ],
   "recipe_node_shape": "VM.GPU.A10.2",
