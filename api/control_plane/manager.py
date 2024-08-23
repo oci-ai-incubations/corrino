@@ -9,6 +9,7 @@ from django.conf import settings
 import logging
 import threading
 import time
+import urllib3
 
 logger = logging.getLogger("corrino")
 
@@ -231,6 +232,13 @@ class ControlPlaneManager(object):
             try:
                 cls.process_active_deployment(command=command)
                 # Deployment.update_cmd_completed(cmd=command)
+
+            except urllib3.exceptions.ConnectTimeoutError as timeout:
+                """
+                This happens when the OCI clients have socket timeout.
+                Seems to be an ephemeral problem that rectifies by itself.  
+                """
+                logger.warning(timeout)
 
             except Exception as e:
                 logger.exception(e)
