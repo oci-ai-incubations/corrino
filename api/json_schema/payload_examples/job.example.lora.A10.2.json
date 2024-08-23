@@ -7,24 +7,6 @@
   "recipe_container_command_args": [
     "pwd; env; python3 finetune_lora.py --num-train-epochs 1 --model-id /input --output-dir /output"
   ],
-  "recipe_container_env": [
-    {
-      "key": "NUM_EPOCHS",
-      "value": 2
-    },
-    {
-      "key": "INPUT_DIR",
-      "value": "/input"
-    },
-    {
-      "key": "OUTPUT_DIR",
-      "value": "/output"
-    },
-    {
-      "key": "VERSION",
-      "value": "--version"
-    }
-  ],
   "recipe_node_shape": "VM.GPU.A10.2",
   "recipe_node_pool_size": 1,
   "recipe_node_boot_volume_size_in_gbs": 800,

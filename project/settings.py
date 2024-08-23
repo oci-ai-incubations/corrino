@@ -138,6 +138,7 @@ else:
         }
     }
 
+
 # Database Connections
 # https://docs.djangoproject.com/en/4.0/ref/settings/#std-setting-CONN_MAX_AGE
 # Setting to None did not work thus the specific timeout
