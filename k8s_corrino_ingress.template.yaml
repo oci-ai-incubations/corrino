@@ -21,4 +21,4 @@ spec:
               service:
                 name: $INGRESS_SERVICE
                 port:
-                  number: 80
+                  number: $INGRESS_SERVICE_PORT
