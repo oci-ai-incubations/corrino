@@ -19,7 +19,6 @@ controller = {
 }
 
 
-
 handlers = {
     "deploy_node_resources": NodePoolHandler,
     "deploy_addons": AddonHandler,
@@ -40,48 +39,82 @@ handlers = {
     "decommission_load_balancing": LoadBalancingDecommissionHandler,
 }
 
+# service_commission_steps = [
+#     "deploy_node_resources",
+#     # "deploy_addons",
+#     "deploy_recipe_service",
+#     # "deploy_public_access",
+#     # "deploy_load_balancing",
+#     "monitor_recipe_service",
+# ]
+
 service_commission_steps = [
-    "deploy_node_resources",
-    # "deploy_addons",
-    "deploy_recipe_service",
-    # "deploy_public_access",
-    # "deploy_load_balancing",
-    "monitor_recipe_service",
+    {"name": "deploy_node_resources", "state": "-"},
+    {"name": "deploy_recipe_service", "state": "-"},
+    {"name": "monitor_recipe_service", "state": "-"},
 ]
+
+# service_decommission_steps = [
+#     # "decommission_load_balancing",
+#     # "decommission_public_access",
+#     "decommission_recipe_service",
+#     "decommission_node_resources",
+#     # "decommission_addons",
+# ]
 
 service_decommission_steps = [
-    # "decommission_load_balancing",
-    # "decommission_public_access",
-    "decommission_recipe_service",
-    "decommission_node_resources",
-    # "decommission_addons",
+    {"name": "decommission_recipe_service", "state": "-"},
+    {"name": "decommission_node_resources", "state": "-"},
 ]
+
+# job_commission_steps = [
+#     "deploy_node_resources",
+#     # "deploy_addons",
+#     "deploy_recipe_job",
+#     "monitor_recipe_job",
+#     "deploy_cleanup_job",
+#     "monitor_cleanup_job",
+#     "decommission_recipe_job",
+#     "decommission_cleanup_job",
+#     "decommission_node_resources",
+#     # "decommission_addons",
+# ]
 
 job_commission_steps = [
-    "deploy_node_resources",
-    # "deploy_addons",
-    "deploy_recipe_job",
-    "monitor_recipe_job",
-    "deploy_cleanup_job",
-    "monitor_cleanup_job",
-    "decommission_recipe_job",
-    "decommission_cleanup_job",
-    "decommission_node_resources",
-    # "decommission_addons",
+    {"name": "deploy_node_resources", "state": "-"},
+    {"name": "deploy_recipe_job", "state": "-"},
+    {"name": "monitor_recipe_job", "state": "-"},
+    {"name": "deploy_cleanup_job", "state": "-"},
+    {"name": "monitor_cleanup_job", "state": "-"},
+    {"name": "decommission_recipe_job", "state": "-"},
+    {"name": "decommission_cleanup_job", "state": "-"},
+    {"name": "decommission_node_resources", "state": "-"},
 ]
+
+# job_decommission_steps = [
+#     "decommission_recipe_job",
+#     "decommission_cleanup_job",
+#     "decommission_node_resources",
+#     # "decommission_addons",
+# ]
 
 job_decommission_steps = [
-    "decommission_recipe_job",
-    "decommission_cleanup_job",
-    "decommission_node_resources",
-    # "decommission_addons",
+    {"name":"decommission_recipe_job", "state":"-"},
+    {"name": "decommission_cleanup_job", "state": "-"},
+    {"name": "decommission_node_resources", "state": "-"},
 ]
-
 
 import hashlib
 
 
 class ControlPlaneManager(object):
+
+    # @classmethod
+    # def create_deployment_old(cls, recipe):
+    #
+    #     uuid = cls.get_recipe_md5_hash(recipe[CorrinoCmd.recipe_key_deployment_name])
+    #     command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
+    #     return command
 
     @classmethod
     def create_deployment(cls, recipe):
@@ -98,11 +131,27 @@ class ControlPlaneManager(object):
         return CorrinoCmd(deployment.command)
 
 
+    # @classmethod
+    # def commission_recipe_old(cls, uuid):
+    #
+    #     results = Deployment.objects.get(uuid=uuid)
+    #     command = cls.update_command_directive(command=results.get_cmd(), directive='commission')
+    #     return command
+    #
+    #
+    # @classmethod
+    # def decommission_recipe_old(cls, uuid):
+    #
+    #     results = Deployment.objects.get(uuid=uuid)
+    #     command = cls.update_command_directive(command=results.get_cmd(), directive='decommission')
+    #     return command
+
+
     @classmethod
     def commission_recipe(cls, uuid):
 
         results = Deployment.objects.get(uuid=uuid)
-        command = cls.update_command_directive(command=results.get_cmd(), directive='commission')
+        command = cls.update_directive(command=results.get_cmd(), directive='commission')
         return command
 
 
@@ -110,9 +159,42 @@ class ControlPlaneManager(object):
     def decommission_recipe(cls, uuid):
 
         results = Deployment.objects.get(uuid=uuid)
-        command = cls.update_command_directive(command=results.get_cmd(), directive='decommission')
+        command = cls.update_directive(command=results.get_cmd(), directive='decommission')
         return command
 
+
+    # @classmethod
+    # def create_new_command_old(cls, directive, recipe, uuid):
+    #
+    #     # create a new command and initialize it with the public (aka contract)
+    #     # form of the recipe.  this acceptable step adds several internal key/value
+    #     # pairs to the recipe to facilitate downstream processing.
+    #
+    #     command = CorrinoCmd(kind='recipe-1.0.0')
+    #     command.accept_contract_recipe(recipe)
+    #
+    #     command.add_data('uuid', uuid)
+    #     command.add_data('recipe_directive', directive)
+    #     command.add_data('compartment_id', settings.COMPARTMENT_ID)
+    #     command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
+    #     command.add_data('region_name', settings.REGION_NAME)
+    #
+    #     command.add_log(f'Command / initializing')
+    #     command.add_log(f'Canonical / name assignment / {command.get_canonical_name()} ')
+    #     command.add_log(f'Directive / {directive} / executing ')
+    #
+    #     # currently both commission and decommission steps are stored on the Command.
+    #     # this is likely to change shortly.
+    #
+    #     if command.is_recipe_job_mode():
+    #         command.add_data('commission_steps', job_commission_steps)
+    #         command.add_data('decommission_steps', job_decommission_steps)
+    #     else:
+    #         command.add_data('commission_steps', service_commission_steps)
+    #         command.add_data('decommission_steps', service_decommission_steps)
+    #
+    #     Deployment.create_entry(cmd=command, uuid=uuid)
+    #     return command
 
     @classmethod
     def create_new_command(cls, directive, recipe, uuid):
@@ -121,11 +203,11 @@ class ControlPlaneManager(object):
         # form of the recipe.  this acceptable step adds several internal key/value
         # pairs to the recipe to facilitate downstream processing.
 
-        command = CorrinoCmd(kind='recipe-1.0.0')
+        command = CorrinoCmd(kind='recipe-1.0.1')
         command.accept_contract_recipe(recipe)
 
         command.add_data('uuid', uuid)
-        command.add_data('recipe_directive', directive)
+        command.set_directive(directive)
         command.add_data('compartment_id', settings.COMPARTMENT_ID)
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
@@ -134,15 +216,16 @@ class ControlPlaneManager(object):
         command.add_log(f'Canonical / name assignment / {command.get_canonical_name()} ')
         command.add_log(f'Directive / {directive} / executing ')
 
-        # currently both commission and decommission steps are stored on the Command.
-        # this is likely to change shortly.
-
         if command.is_recipe_job_mode():
-            command.add_data('commission_steps', job_commission_steps)
-            command.add_data('decommission_steps', job_decommission_steps)
+            if command.is_directive_commission():
+                command.set_steps(job_commission_steps)
+            else:
+                command.set_steps(job_decommission_steps)
         else:
-            command.add_data('commission_steps', service_commission_steps)
-            command.add_data('decommission_steps', service_decommission_steps)
+            if command.is_directive_commission():
+                command.set_steps(service_commission_steps)
+            else:
+                command.set_steps(service_decommission_steps)
 
         Deployment.create_entry(cmd=command, uuid=uuid)
         return command
@@ -151,40 +234,65 @@ class ControlPlaneManager(object):
     def is_directive_commission(cls, directive):
         return directive == 'commission'
 
+
+    # @classmethod
+    # def get_directive_steps(cls, command: CorrinoCmd):
+    #     directive = command.get_data('recipe_directive', required=True)
+    #
+    #     if cls.is_directive_commission(directive):
+    #         return command.get_data('commission_steps')
+    #
+    #     return command.get_data('decommission_steps')
+    #
+
+    # @classmethod
+    # def update_command_directive(cls, command, directive):
+    #     """
+    #     Set the directive AND set state to active.
+    #     This can be used to resume from state = 'error'
+    #     """
+    #
+    #     try:
+    #         ControlPlaneLeaseManager.acquire_lease(command)
+    #         current_directive = command.get_data('recipe_directive')
+    #
+    #         if current_directive != directive:
+    #             command.add_data('recipe_directive', directive)
+    #             command.add_log(f'Directive / {directive} / executing ')
+    #             Deployment.update_cmd_active(cmd=command)
+    #         else:
+    #             command.add_log(f'Directive / {directive} / unchanged')
+    #             Deployment.update_cmd_active(cmd=command)
+    #
+    #         return command
+    #
+    #     finally:
+    #         ControlPlaneLeaseManager.discard_lease(command)
+
     @classmethod
-    def get_directive_steps(cls, command: CorrinoCmd):
-        directive = command.get_data('recipe_directive', required=True)
-
-        if cls.is_directive_commission(directive):
-            return command.get_data('commission_steps')
-
-        return command.get_data('decommission_steps')
-
-
-    @classmethod
-    def update_command_directive(cls, command, directive):
-        """
-        Set the directive AND set state to active.
-        This can be used to resume from state = 'error'
-        """
+    def update_directive(cls, command: CorrinoCmd, directive):
 
         try:
             ControlPlaneLeaseManager.acquire_lease(command)
-            current_directive = command.get_data('recipe_directive')
+            command.set_directive(directive)
+            command.cancel_active_or_pending_steps()
 
-            if current_directive != directive:
-                command.add_data('recipe_directive', directive)
-                command.add_log(f'Directive / {directive} / executing ')
-                Deployment.update_cmd_active(cmd=command)
+            if command.is_recipe_job_mode():
+                if command.is_directive_commission():
+                    command.add_steps(job_commission_steps)
+                else:
+                    command.add_steps(job_decommission_steps)
             else:
-                command.add_log(f'Directive / {directive} / unchanged')
-                Deployment.update_cmd_active(cmd=command)
+                if command.is_directive_commission():
+                    command.add_steps(service_commission_steps)
+                else:
+                    command.add_steps(service_decommission_steps)
 
+            Deployment.update_cmd_active(cmd=command)
             return command
 
         finally:
             ControlPlaneLeaseManager.discard_lease(command)
-
 
     @classmethod
     def delete_deployment(cls, uuid):
@@ -263,6 +371,7 @@ class ControlPlaneManager(object):
         finally:
             ControlPlaneLeaseManager.discard_lease(command)
 
+
     @classmethod
     def process_acquired_deployment(cls, command: CorrinoCmd):
         """
@@ -273,39 +382,39 @@ class ControlPlaneManager(object):
         it needs time to finish.  Check again later!
         """
 
-        # TODO: we should only be processing ACTIVE deployments here ... be sure that is the case.
-        # TODO: confirm that if Directive changes we reset the Deployment state to ACTIVE.
-
         try:
-            directive = command.get_data('recipe_directive', required=True)
-            steps = cls.get_directive_steps(command=command)
+            directive = command.get_directive()
+            steps = command.get_steps()
 
-            for step_name in steps:
-                logger.info(f'Step / {command.get_canonical_name()} / {command.get_uuid()} / {step_name}')
+            for step in steps:
 
-                # command.add_log(f' CP / {step_name}')
-                handler = handlers.get(step_name)
+                if command.is_step_done(step) or command.is_step_canceled(step):
+                    continue
 
-                if handler is None:
-                    raise ControlPlaneError(f'{step_name} / handler not found')
+                logger.info(f'Step / {command.get_canonical_name()} / {command.get_uuid()} / {step}')
+                handler = handlers.get(command.get_step_name(step))
 
                 # the handler contract:
-                # return True if the step is completed and the control plane is free to move forward.from
-                # Otherwise a handler returning False means the step is still pending, in which case
+                # return True if the step is completed and the control plane is free to move forward
+                # Otherwise a handler returning False means the step is still active, in which case
                 # the CP suspends any further processing of this deployment in this thread.
 
-                is_step_completed = handler.handle_step(cmd=command)
-                if is_step_completed is not None and is_step_completed is False:
-                    logger.debug(f'Step / {handler.get_display_name()} / pending')
-                    return
-
-                logger.debug(f'Step / {handler.get_display_name()} / completed')
+                if handler.handle_step(cmd=command) is True:
+                    logger.debug(f'Deployment / {handler.get_display_name()} / completed')
+                    command.set_step_done(step)
+                else:
+                    command.set_step_active(step)
 
                 # the deployment contains the entire record for any given recipe.  It must be persisted
                 # after each handler call to be sure updates are durably persisted.
 
                 Deployment.update_entry(command)
                 ControlPlaneLeaseManager.reacquire_lease(command)
+
+                # if the current step is still active (pending) proceed no further.
+
+                if command.is_step_active(step):
+                    return
 
             # IFF all step handlers reported True, the command should be marked as completed
 
@@ -318,8 +427,65 @@ class ControlPlaneManager(object):
 
         finally:
             Deployment.update_entry(command)
-            # logger.debug(f'canonical / {command.get_canonical_name()} / {command.get_uuid()} / --')
 
+
+    # @classmethod
+    # def process_acquired_deployment(cls, command: CorrinoCmd):
+    #     """
+    #     We have the deployment lease and the Deployment will be in active mode.
+    #     Proceed down the steps list for directive.
+    #     Every step (handler) has the change to evaluate current state.
+    #     If a step returns True, it has completed its job, otherwise False means
+    #     it needs time to finish.  Check again later!
+    #     """
+    #
+    #     # TODO: we should only be processing ACTIVE deployments here ... be sure that is the case.
+    #     # TODO: confirm that if Directive changes we reset the Deployment state to ACTIVE.
+    #
+    #     try:
+    #         directive = command.get_data('recipe_directive', required=True)
+    #         steps = cls.get_directive_steps(command=command)
+    #
+    #         for step_name in steps:
+    #             logger.info(f'Step / {command.get_canonical_name()} / {command.get_uuid()} / {step_name}')
+    #
+    #             # command.add_log(f' CP / {step_name}')
+    #             handler = handlers.get(step_name)
+    #
+    #             if handler is None:
+    #                 raise ControlPlaneError(f'{step_name} / handler not found')
+    #
+    #             # the handler contract:
+    #             # return True if the step is completed and the control plane is free to move forward.from
+    #             # Otherwise a handler returning False means the step is still pending, in which case
+    #             # the CP suspends any further processing of this deployment in this thread.
+    #
+    #             is_step_completed = handler.handle_step(cmd=command)
+    #             if is_step_completed is not None and is_step_completed is False:
+    #                 logger.debug(f'Step / {handler.get_display_name()} / pending')
+    #                 return
+    #
+    #             logger.debug(f'Step / {handler.get_display_name()} / completed')
+    #
+    #             # the deployment contains the entire record for any given recipe.  It must be persisted
+    #             # after each handler call to be sure updates are durably persisted.
+    #
+    #             Deployment.update_entry(command)
+    #             ControlPlaneLeaseManager.reacquire_lease(command)
+    #
+    #         # IFF all step handlers reported True, the command should be marked as completed
+    #
+    #         command.log_success(f'Directive / {directive} / completed')
+    #         Deployment.update_cmd_completed(command)
+    #
+    #
+    #     # any exit from this routine should assure the
+    #     # command changes have been persisted to the database.
+    #
+    #     finally:
+    #         Deployment.update_entry(command)
+    #         # logger.debug(f'canonical / {command.get_canonical_name()} / {command.get_uuid()} / --')
+    #
 
 class ControlPlaneLeaseManager(object):
 
@@ -461,9 +627,10 @@ class ControlPlaneValidator(object):
         cls.validate_steps_list(job_decommission_steps)
 
     @classmethod
-    def validate_steps_list(cls, handler_list):
+    def validate_steps_list(cls, steps_list):
 
-        for handler_name in handler_list:            
+        for step in steps_list:
+            handler_name = CorrinoCmd.get_step_name(step)
             if handlers.get(handler_name) is None:
                 raise ControlPlaneError(f'handler implementation not found / {handler_name}')
 

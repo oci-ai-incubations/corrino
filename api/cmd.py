@@ -18,6 +18,11 @@ class CorrinoCmd(Cmd):
     recipe_key_recipe_mode_job = "job"
     recipe_key_recipe_mode_service = "service"
 
+    recipe_key_recipe_directive = "directive"
+    recipe_key_recipe_commission = "commission"
+    recipe_key_recipe_decommission = "decommission"
+    recipe_key_recipe_steps = "steps"
+
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
 
@@ -114,12 +119,80 @@ class CorrinoCmd(Cmd):
         return mode
 
 
+    def set_steps(self, steps):
+        self.add_data(self.recipe_key_recipe_steps, steps)
+
+    def get_steps(self):
+        steps = self.get_data(self.recipe_key_recipe_steps)
+        if steps is None:
+            steps = []
+            self.add_data(self.recipe_key_recipe_steps, steps)
+        return steps
+
+    def add_steps(self, steps_list):
+        steps = self.get_steps()
+        steps += steps_list
+        return steps
+
+    def cancel_active_or_pending_steps(self):
+        steps = self.get_steps()
+        for step in steps:
+            if not self.is_step_done(step):
+                self.set_step_canceled(step)
+
+    @classmethod
+    def get_step_name(cls, step):
+        return step['name']
+
+    @classmethod
+    def set_step_done(cls, step):
+        step['state'] = 'done'
+
+    @classmethod
+    def set_step_active(cls, step):
+        step['state'] = 'active'
+
+    @classmethod
+    def set_step_canceled(cls, step):
+        step['state'] = 'canceled'
+
+    @classmethod
+    def is_step_done(cls, step):
+        return step['state'] == 'done'
+
+    @classmethod
+    def is_step_active(cls, step):
+        return step['state'] == 'active'
+
+    @classmethod
+    def is_step_canceled(cls, step):
+        return step['state'] == 'canceled'
+
+    @classmethod
+    def is_step_pending(cls, step):
+        return step['state'] == '-'
+
+
+    def get_directive(self):
+        return self.get_data(self.recipe_key_recipe_directive)
+
+    def set_directive(self, directive):
+        self.add_data(self.recipe_key_recipe_directive, directive)
+
+    def is_directive_commission(self):
+        return self.get_directive() == CorrinoCmd.recipe_key_recipe_commission
+
+    def is_directive_decommission(self):
+        return self.get_directive() == CorrinoCmd.recipe_key_recipe_decommission
+
+
     def is_recipe_service_mode(self):
         return self.get_recipe_mode() == CorrinoCmd.recipe_key_recipe_mode_service
 
 
     def is_recipe_job_mode(self):
         return self.get_recipe_mode() == CorrinoCmd.recipe_key_recipe_mode_job
+
 
     def is_recipe_bypassing_node_pool_provisioning(self):
         return self.get_recipe().get(self.recipe_key_bypass_node_pool_provisioning)
