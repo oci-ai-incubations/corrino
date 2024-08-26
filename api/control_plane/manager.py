@@ -430,8 +430,10 @@ class ControlPlaneBackgroundProcessor(object):
             while True:
                 cls.passes += 1
                 time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
-                logger.info(f'background passes / {cls.passes}')
                 ControlPlaneManager.process_active_deployments()
+
+                if cls.passes % 100:
+                    logger.info(f'background cycles / {cls.passes}')
 
         except Exception as ex:
             logger.exception(ex)
