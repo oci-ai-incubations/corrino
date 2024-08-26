@@ -3,6 +3,9 @@
 class ControlPlaneError(RuntimeError):
     pass
 
+class CommandVersionNotSupportedError(RuntimeError):
+    pass
+
 class ControlPlaneEphemeralError(RuntimeError):
     pass
 

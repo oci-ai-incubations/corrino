@@ -1,4 +1,4 @@
-from api.exceptions import ControlPlaneError, RecipeError
+from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupportedError
 from django.conf import settings
 from utils import Cmd
 import string
@@ -70,6 +70,11 @@ class CorrinoCmd(Cmd):
         super().__init__(iterable, **kwargs)
         self.context = self.get_data('context', default='default')
         self.dry_run = self.get_bool_data('dry_run', default=False)
+
+
+    def assert_version_support(self, version):
+        if self.kind != version:
+            raise CommandVersionNotSupportedError(f'command version not supported {version} / {self.kind}')
 
     def get_uuid(self) -> str:
         return self.get_data('uuid')
