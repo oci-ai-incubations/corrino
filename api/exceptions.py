@@ -3,6 +3,10 @@
 class ControlPlaneError(RuntimeError):
     pass
 
+class ControlPlaneEphemeralError(RuntimeError):
+    pass
+
+
 class CommandError(RuntimeError):
     pass
 

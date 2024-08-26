@@ -233,12 +233,13 @@ class ControlPlaneManager(object):
                 cls.process_active_deployment(command=command)
                 # Deployment.update_cmd_completed(cmd=command)
 
-            except urllib3.exceptions.ConnectTimeoutError as timeout:
-                """
-                This happens when the OCI clients have socket timeout.
-                Seems to be an ephemeral problem that rectifies by itself.  
-                """
-                logger.warning(timeout)
+            except ControlPlaneEphemeralError as ephemeral:
+                logger.warning(ephemeral)
+
+            except ControlPlaneError as error:
+                logger.warning(error)
+                command.log_error(error)
+                Deployment.update_cmd_failed(command)
 
             except Exception as e:
                 logger.exception(e)

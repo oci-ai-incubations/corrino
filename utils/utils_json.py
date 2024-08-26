@@ -4,7 +4,7 @@ from jsonschema import validate, exceptions
 
 from api.exceptions import RecipeSchemaValidationError
 from utils.utils_json_encoder import CustomJSONEncoder
-
+import logging
 
 class JsonUtil(object):
 
@@ -55,6 +55,14 @@ class JsonUtil(object):
     @classmethod
     def loads(cls, string: str):
         return json.loads(string)
+
+    @classmethod
+    def loads_if_json(cls, string: str):
+        try:
+            return json.loads(string)
+        except Exception as ex:
+            logging.debug(f'loads_if_is_json / not valid JSON / {string}')
+            return None
 
 
     @classmethod
