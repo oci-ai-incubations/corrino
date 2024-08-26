@@ -22,3 +22,4 @@ spec:
                 name: $INGRESS_SERVICE_NAME
                 port:
                   number: $INGRESS_SERVICE_PORT
+
