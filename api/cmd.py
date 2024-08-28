@@ -183,6 +183,7 @@ class CorrinoCmd(Cmd):
 
     def set_directive(self, directive):
         self.add_data(self.recipe_key_recipe_directive, directive)
+        self.add_log(f"Directive / {directive} / accepted")
 
     def is_directive_commission(self):
         return self.get_directive() == CorrinoCmd.recipe_key_recipe_commission

@@ -119,7 +119,6 @@ class ControlPlaneManager(object):
 
         command.add_log(f'Command / initializing')
         command.add_log(f'Canonical / name assignment / {command.get_canonical_name()} ')
-        command.add_log(f'Directive / {directive} / executing ')
 
         if command.is_recipe_job_mode():
             if command.is_directive_commission():
