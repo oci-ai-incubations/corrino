@@ -79,6 +79,10 @@ class CorrinoCmd(Cmd):
     def get_uuid(self) -> str:
         return self.get_data('uuid')
 
+    def get_deployment_name(self):
+        recipe = self.get_recipe()
+        return recipe.get(self.recipe_key_deployment_name)
+
     def get_canonical_name(self) -> str:
         return self.get_data('canonical_name')
 
