@@ -37,7 +37,7 @@ spec:
               value: "instance_principal"
 
             - name: BACKEND_URL
-              value: "http://corrino-cp"
+              value: "corrino-cp"
 
             - name: TENANCY_ID
               valueFrom:
