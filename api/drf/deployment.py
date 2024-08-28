@@ -50,11 +50,12 @@ class RecipeSerializer(serializers.Serializer):
 
 class StatusRecord:
 
-    def __init__(self, recipe_id, deployment_uuid, deployment_name, deployment_status):
+    def __init__(self, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive):
         self.recipe_id = recipe_id
         self.deployment_uuid = deployment_uuid
         self.deployment_name = deployment_name
         self.deployment_status = deployment_status
+        self.deployment_directive = deployment_directive
 
     @classmethod
     def get_uuid(cls, validated_data: dict):
@@ -66,6 +67,7 @@ class StatusSerializer(serializers.Serializer):
     deployment_uuid = serializers.CharField()
     deployment_name = serializers.CharField()
     deployment_status = serializers.CharField()
+    deployment_directive = serializers.CharField()
 
     def update(self, instance, validated_data):
         pass
@@ -80,12 +82,12 @@ class StatusSerializer(serializers.Serializer):
 
 class DeploymentRecord:
 
-    def __init__(self, recipe_id, deployment_uuid, deployment_name, deployment_status, inference_endpoint):
+    def __init__(self, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive):
         self.recipe_id = recipe_id
         self.deployment_uuid = deployment_uuid
         self.deployment_name = deployment_name
         self.deployment_status = deployment_status
-        self.inference_endpoint = inference_endpoint
+        self.deployment_directive =  deployment_directive
 
     @classmethod
     def get_uuid(cls, validated_data: dict):
@@ -97,7 +99,7 @@ class DeploymentSerializer(serializers.Serializer):
     deployment_uuid = serializers.CharField()
     deployment_name = serializers.CharField()
     deployment_status = serializers.CharField()
-    inference_endpoint = serializers.CharField()
+    deployment_directive = serializers.CharField()
 
     def update(self, instance, validated_data):
         pass
@@ -156,16 +158,16 @@ class LogSerializer(serializers.Serializer):
 
 # ----------------------------------------------------------------------------------------
 
-class CorrinoCmdRecord:
+class DigestRecord:
 
     def __init__(self, cmd: dict):
 
-        self.cmd = cmd
+        self.digest = cmd
 
 
-class CorrinoCmdSerializer(serializers.Serializer):
+class DigestSerializer(serializers.Serializer):
 
-    cmd = serializers.JSONField()
+    digest = serializers.JSONField()
 
     def update(self, instance, validated_data):
         pass
@@ -199,11 +201,11 @@ class DeploymentDBModelViewSet(viewsets.ReadOnlyModelViewSet):
 
 # ----------------------------------------------------------------------------------------
 
-class CorrinoCmdViewSet(ViewSet):
+class DeploymentDigestViewSet(ViewSet):
 
     permission_classes = [IsAuthenticated]
 
-    @performance(label='CorrinoCmdViewSet.list', log_info=True, emit_metric=True)
+    @performance(label='DeploymentDigestViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
         try:
@@ -211,10 +213,10 @@ class CorrinoCmdViewSet(ViewSet):
 
             responses = []
             for deployment in items:
-                record = CorrinoCmdRecord(deployment.command)
+                record = DigestRecord(deployment.command)
                 responses.append(record)
 
-            serializer = CorrinoCmdSerializer(responses, many=True, context={'request': request})
+            serializer = DigestSerializer(responses, many=True, context={'request': request})
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except Exception as e:
@@ -222,13 +224,13 @@ class CorrinoCmdViewSet(ViewSet):
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-    @performance(label='CorrinoCmdViewSet.retrieve', log_info=True, emit_metric=True)
+    @performance(label='DeploymentDigestViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
         try:
             deployment = Deployment.objects.get(uuid=pk)
-            record = CorrinoCmdRecord(deployment.command)
-            serializer = CorrinoCmdSerializer(record, context={'request': request})
+            record = DigestRecord(deployment.command)
+            serializer = DigestSerializer(record, context={'request': request})
 
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -364,14 +366,16 @@ class DeploymentViewSet(ViewSet):
 
             responses = []
             for deployment in items:
-                data = deployment.command.get('data')
-                recipe = data.get(CorrinoCmd.recipe_key) if data else None
-                name = recipe.get(CorrinoCmd.recipe_key_deployment_name) if recipe else None
-                recipe_id = recipe.get(CorrinoCmd.recipe_key_recipe_id) if recipe else None
+
+                cmd = CorrinoCmd(deployment.command)
+                recipe_id = cmd.get_recipe_id()
+                name = cmd.get_deployment_name()
+                directive = cmd.get_directive()
                 record = StatusRecord(recipe_id=recipe_id,
                                       deployment_uuid=deployment.uuid,
                                       deployment_name=name,
-                                      deployment_status=str(deployment.state))
+                                      deployment_status=str(deployment.state),
+                                      deployment_directive=directive)
                 responses.append(record)
 
             serializer = StatusSerializer(responses, many=True)
@@ -387,16 +391,15 @@ class DeploymentViewSet(ViewSet):
 
         try:
             deployment = Deployment.objects.get(uuid=pk)
-            data = deployment.command.get('data')
-
-            recipe = data.get(CorrinoCmd.recipe_key) if data else None
-            name = recipe.get(CorrinoCmd.recipe_key_deployment_name) if recipe else None
-            recipe_id = recipe.get(CorrinoCmd.recipe_key_recipe_id) if recipe else None
+            cmd = CorrinoCmd(deployment.command)
+            recipe_id = cmd.get_recipe_id()
+            name =  cmd.get_deployment_name()
+            directive = cmd.get_directive()
             record = DeploymentRecord(recipe_id=recipe_id,
                                       deployment_uuid=pk,
                                       deployment_name=name,
-                                      deployment_status=deployment.state,
-                                      inference_endpoint=None)
+                                      deployment_status=str(deployment.state),
+                                      deployment_directive=directive)
 
             serializer = DeploymentSerializer(record)
             return Response(serializer.data, status=status.HTTP_200_OK)

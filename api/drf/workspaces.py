@@ -14,6 +14,15 @@ from api.models import Deployment
 from utils import performance, JsonUtil
 from django.conf import settings
 
+from rest_framework import serializers
+
+from rest_framework import viewsets
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+
+from api.sdk.k8s_client import KubernetesDao
+from utils import performance
+
 
 logger = logging.getLogger("corrino")
 
@@ -67,4 +76,23 @@ class WorkspaceViewSet(ViewSet):
 
         return Response(data=data)
 
+
+class WorkspacePodViewSet(viewsets.ViewSet):
+    """
+    A simple ViewSet for listing or retrieving data.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @performance(label='WorkspacePodViewSet', log_info=True, emit_metric=True)
+    def list(self, request):
+
+        items = KubernetesDao.get_pod_list_all()
+
+        response = []
+        for item in items:
+            metadata = item.metadata
+            response.append({"name": metadata.name, "namespace": metadata.namespace, "labels": metadata.labels})
+
+        return Response(data=response)
 

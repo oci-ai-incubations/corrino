@@ -3,34 +3,34 @@ from rest_framework import routers
 
 from api.drf.authentication import AuthenticationViewSet
 from api.drf.compartments import CompartmentViewSet, TenancyViewSet
-from api.drf.deployment import DeploymentViewSet, DeployViewSet, UndeployViewSet, DeploymentLogsViewSet, \
-    CorrinoCmdViewSet, DeploymentDBModelViewSet, ValidateRecipeViewSet
-from api.drf.kubernetes import K8sPodViewSet
-from api.drf.manifest import K8sManifestViewSet
+from api.drf.deployment import DeploymentViewSet, DeployViewSet, UndeployViewSet, DeploymentLogsViewSet,\
+    ValidateRecipeViewSet, DeploymentDigestViewSet
+from api.drf.manifest import WorkspaceManifestViewSet
 from api.drf.regions import RegionViewSet, RegionSubscriptionViewSet
 from api.drf.shapes import ShapeViewSet
-from api.drf.workspaces import WorkspaceViewSet
+from api.drf.workspaces import WorkspaceViewSet, WorkspacePodViewSet
 
 router = routers.DefaultRouter()
 
 router.register(r'login', AuthenticationViewSet, basename='login')
-router.register(r'workspace', WorkspaceViewSet, basename='workspace')
 router.register(r'deployment', DeploymentViewSet, basename='deployment')
 router.register(r'deployment_logs', DeploymentLogsViewSet, basename='deployment_logs')
-router.register(r'deployment_model', DeploymentDBModelViewSet, basename='deployment_model')
+router.register(r'deployment_digests', DeploymentDigestViewSet, basename='deployment_digests')
+# router.register(r'deployment_model', DeploymentDBModelViewSet, basename='deployment_model')
 router.register(r'validate', ValidateRecipeViewSet, basename='validate_recipe')
 router.register(r'deploy', DeployViewSet, basename='deploy_deployment')
 router.register(r'undeploy', UndeployViewSet, basename='undeploy_deployment')
-router.register(r'cmd', CorrinoCmdViewSet, basename='cmd')
 
-router.register(r'oci-regions', RegionViewSet, basename='oci-regions')
-router.register(r'oci-region-subscriptions', RegionSubscriptionViewSet, basename='oci-region-subscriptions')
-router.register(r'oci-compartments', CompartmentViewSet, basename='oci-compartments')
-router.register(r'oci-tenancy', TenancyViewSet, basename='oci-tenancy')
-router.register(r'oci-shapes', ShapeViewSet, basename='oci-shapes')
+router.register(r'workspace', WorkspaceViewSet, basename='workspace')
+router.register(r'workspace_pods', WorkspacePodViewSet, basename='workspace_pods')
+router.register(r'workspace_manifests', WorkspaceManifestViewSet, basename='workspace_manifests')
 
-router.register(r'k8s-pods', K8sPodViewSet, basename='k8s-pods')
-router.register(r'k8s-manifests', K8sManifestViewSet, basename='k8s-manifests')
+router.register(r'oci_regions', RegionViewSet, basename='oci_regions')
+router.register(r'oci_region_subscriptions', RegionSubscriptionViewSet, basename='oci_region_subscriptions')
+router.register(r'oci_compartments', CompartmentViewSet, basename='oci_compartments')
+router.register(r'oci_tenancy', TenancyViewSet, basename='oci_tenancy')
+router.register(r'oci_shapes', ShapeViewSet, basename='oci_shapes')
+
 
 # Wire up our API using automatic URL routing.
 # Additionally, we include login URLs for the browsable API.

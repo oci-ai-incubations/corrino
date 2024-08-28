@@ -27,7 +27,7 @@ class ManifestModelSerializer(serializers.ModelSerializer):
         fields = ['id', 'uuid', 'yaml', 'created_at']
 
 
-class K8sManifestViewSet(viewsets.ReadOnlyModelViewSet):
+class WorkspaceManifestViewSet(viewsets.ReadOnlyModelViewSet):
     """
     This viewset automatically provides `list` and `retrieve` actions.
     """
