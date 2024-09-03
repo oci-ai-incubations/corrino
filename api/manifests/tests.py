@@ -1,9 +1,7 @@
 import logging
-from unittest import skip
 from django.test import TestCase
-from jsonschema import exceptions
 
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 from utils import JsonUtil
 from django.conf import settings
 
@@ -29,7 +27,7 @@ class ManifestTest(TestCase):
             instance = JsonUtil.get_json_schema_example_file_contents(filename, "payload_examples/")
             JsonUtil.validate_json_schema(instance=instance, schema=schema)
 
-            cmd = CorrinoCmd()
+            cmd = Digest()
             cmd.accept_contract_recipe(instance)
             recipe = cmd.get_recipe()
             internals = cmd.get_internals()
@@ -53,7 +51,7 @@ class ManifestTest(TestCase):
             instance = JsonUtil.get_json_schema_example_file_contents(filename, "payload_examples/")
             JsonUtil.validate_json_schema(instance=instance, schema=schema)
 
-            cmd = CorrinoCmd()
+            cmd = Digest()
             cmd.accept_contract_recipe(instance)
             recipe = cmd.get_recipe()
             internals = cmd.get_internals()
@@ -76,7 +74,7 @@ class ManifestTest(TestCase):
             instance = JsonUtil.get_json_schema_example_file_contents(filename, "payload_examples/")
             JsonUtil.validate_json_schema(instance=instance, schema=schema)
 
-            cmd = CorrinoCmd()
+            cmd = Digest()
             cmd.accept_contract_recipe(instance)
             recipe = cmd.get_recipe()
             internals = cmd.get_internals()

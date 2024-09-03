@@ -13,11 +13,11 @@ from api.drf.workspaces import WorkspaceViewSet, WorkspacePodViewSet
 router = routers.DefaultRouter()
 
 router.register(r'login', AuthenticationViewSet, basename='login')
+router.register(r'validate', ValidateRecipeViewSet, basename='validate_recipe')
 router.register(r'deployment', DeploymentViewSet, basename='deployment')
 router.register(r'deployment_logs', DeploymentLogsViewSet, basename='deployment_logs')
 router.register(r'deployment_digests', DeploymentDigestViewSet, basename='deployment_digests')
 # router.register(r'deployment_model', DeploymentDBModelViewSet, basename='deployment_model')
-router.register(r'validate', ValidateRecipeViewSet, basename='validate_recipe')
 router.register(r'deploy', DeployViewSet, basename='deploy_deployment')
 router.register(r'undeploy', UndeployViewSet, basename='undeploy_deployment')
 

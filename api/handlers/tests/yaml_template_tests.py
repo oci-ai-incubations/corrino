@@ -1,7 +1,3 @@
-from django.test import TestCase
-from api.cmd import CorrinoCmd
-from api.handlers.recipe_job_handlers import RecipeJobDeployHandler
-from utils import CmdUtil
 import logging
 
 logger = logging.getLogger("test")
@@ -44,7 +40,7 @@ contract_example = {
 #         """
 #         logger.info(self._testMethodName)
 #
-#         cmd = CorrinoCmd(dry_run=True)
+#         cmd = Digest(dry_run=True)
 #
 #         cmd.set_canonical_name(self._testMethodName)
 #         cmd.set_recipe(contract_example)
@@ -61,7 +57,7 @@ contract_example = {
 #         """
 #         logger.info(self._testMethodName)
 #
-#         cmd = CorrinoCmd(dry_run=True)
+#         cmd = Digest(dry_run=True)
 #         cmd.set_canonical_name(self._testMethodName)
 #         cmd.set_recipe(contract_example)
 #
@@ -77,7 +73,7 @@ contract_example = {
 #         """
 #         logger.info(self._testMethodName)
 #
-#         cmd = CorrinoCmd(dry_run=True)
+#         cmd = Digest(dry_run=True)
 #
 #         cmd.set_canonical_name(self._testMethodName)
 #         cmd.set_recipe(contract_example)
@@ -94,7 +90,7 @@ contract_example = {
 #         """
 #         logger.info(self._testMethodName)
 #
-#         cmd = CorrinoCmd(dry_run=True)
+#         cmd = Digest(dry_run=True)
 #
 #         cmd.set_canonical_name(self._testMethodName)
 #         cmd.set_recipe(contract_example)

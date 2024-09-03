@@ -3,7 +3,7 @@ import logging
 
 from kubernetes.client.rest import ApiException
 
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 from api.exceptions import ControlPlaneError, ProvisioningError, RecipeError, CommissioningError, \
     ProvisioningNoHostCapacityError, DecommissioningError, ProvisioningNoCapacityInAnyAvailDomainError, \
     ProvisioningOCIServiceLimitError
@@ -34,7 +34,7 @@ class ClusterInterface(object):
     # ---------------------------------
 
     @classmethod
-    def create_node_pool_if_needed(cls, cmd: CorrinoCmd):
+    def create_node_pool_if_needed(cls, cmd: Digest):
         """
         Marshals information for the OCI client call.
         """
@@ -45,8 +45,8 @@ class ClusterInterface(object):
         if node_pool_create_request_id:
             return
 
-        recipe = cmd.get_data(CorrinoCmd.recipe_key, required=True)
-        recipe_name = recipe.get(CorrinoCmd.recipe_key_deployment_name)
+        recipe = cmd.get_data(Digest.recipe_key, required=True)
+        recipe_name = recipe.get(Digest.recipe_key_deployment_name)
         canonical_name = cmd.get_canonical_name()
 
         # node_desc = recipe.get('node')
@@ -60,11 +60,11 @@ class ClusterInterface(object):
         # node_memory_in_gbs = node_desc.get("node_memory_in_gbs")
         # ocpu_count = node_desc.get("ocpu_count")
 
-        pool_size = recipe.get(CorrinoCmd.recipe_key_recipe_node_pool_size)
-        node_shape = recipe.get(CorrinoCmd.recipe_key_recipe_node_shape)
-        node_memory_in_gbs = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_memory_size_in_gbs)
-        node_boot_volume_size_in_gbs = recipe.get(CorrinoCmd.recipe_key_recipe_node_boot_volume_size_in_gbs)
-        ocpu_count = recipe.get(CorrinoCmd.recipe_key_recipe_flex_shape_ocpu_count)
+        pool_size = recipe.get(Digest.recipe_key_recipe_node_pool_size)
+        node_shape = recipe.get(Digest.recipe_key_recipe_node_shape)
+        node_memory_in_gbs = recipe.get(Digest.recipe_key_recipe_flex_shape_memory_size_in_gbs)
+        node_boot_volume_size_in_gbs = recipe.get(Digest.recipe_key_recipe_node_boot_volume_size_in_gbs)
+        ocpu_count = recipe.get(Digest.recipe_key_recipe_flex_shape_ocpu_count)
 
         # selections of subnet, AD and compute image are handled automatically.
         # we may need to introduce recipe controls for these selections at some point.
@@ -175,7 +175,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def clear_node_pool_create_request_id(cls, cmd: CorrinoCmd):
+    def clear_node_pool_create_request_id(cls, cmd: Digest):
         """
         This is used when we are retrying node pool creation, usually in a different AD.
         We need to clear the command's record of a previous attempt.
@@ -185,7 +185,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def delete_node_pool_if_needed(cls, cmd: CorrinoCmd):
+    def delete_node_pool_if_needed(cls, cmd: Digest):
 
         work_request_id = cmd.get_data('node_pool_delete_request_id')
         if work_request_id:
@@ -314,7 +314,7 @@ class ClusterInterface(object):
     # ---------------------------------
 
     @classmethod
-    def is_node_pool_ready(cls, cmd: CorrinoCmd) -> bool:
+    def is_node_pool_ready(cls, cmd: Digest) -> bool:
         """
         """
 
@@ -334,7 +334,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def is_node_pool_work_request_completed(cls, cmd: CorrinoCmd) -> bool:
+    def is_node_pool_work_request_completed(cls, cmd: Digest) -> bool:
         """
         """
 
@@ -360,7 +360,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def is_delete_node_pool_request_completed(cls, cmd: CorrinoCmd) -> bool:
+    def is_delete_node_pool_request_completed(cls, cmd: Digest) -> bool:
 
         work_request_id = cmd.get_data('node_pool_delete_request_id')
         if work_request_id is None:
@@ -389,7 +389,7 @@ class ClusterInterface(object):
     # ---------------------------------
 
     @classmethod
-    def nominate_availability_domain(cls, cmd: CorrinoCmd):
+    def nominate_availability_domain(cls, cmd: Digest):
         """
         nominate an AD where we will attempt to provision the node pool.
         previously nominated ADs did not have capacity or some other error occurred during provisioning.
@@ -405,7 +405,7 @@ class ClusterInterface(object):
         raise ProvisioningNoCapacityInAnyAvailDomainError(f'no capacity in any availability domain')
 
     @classmethod
-    def get_nominated_availability_domain(cls, cmd: CorrinoCmd):
+    def get_nominated_availability_domain(cls, cmd: Digest):
         """
         return the VERY LAST AD marked as 'nominated'.
         """
@@ -419,7 +419,7 @@ class ClusterInterface(object):
         return nominated
 
     @classmethod
-    def mark_nominated_availability_domain_as_successful(cls, cmd: CorrinoCmd):
+    def mark_nominated_availability_domain_as_successful(cls, cmd: Digest):
         """
         Only call this once we have successfully navigated node pool provisioning.
         """
@@ -432,7 +432,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def has_untried_availability_domains_nominations(cls, cmd: CorrinoCmd):
+    def has_untried_availability_domains_nominations(cls, cmd: Digest):
         """
         We need to know if there is an as-of-yet untried AD for node pool provisioning.
         """
@@ -446,7 +446,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def get_availability_domain_resource(cls, cmd: CorrinoCmd) -> list:
+    def get_availability_domain_resource(cls, cmd: Digest) -> list:
         """
         Initializes this resource in the command if needed and returns the list.
         """
@@ -473,7 +473,7 @@ class ClusterInterface(object):
     # ----------------------------------------------
 
     @classmethod
-    def apply_manifest_if_needed(cls, cmd: CorrinoCmd, context_key):
+    def apply_manifest_if_needed(cls, cmd: Digest, context_key):
         """
         """
 
@@ -549,7 +549,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def delete_manifest_if_needed(cls, cmd: CorrinoCmd, context_key):
+    def delete_manifest_if_needed(cls, cmd: Digest, context_key):
 
         # if not deployed, nothing to do here.
 
@@ -640,7 +640,7 @@ class ClusterInterface(object):
     # -----------------------------------
 
     @classmethod
-    def is_manifest_job_completed(cls, cmd: CorrinoCmd, context_key):
+    def is_manifest_job_completed(cls, cmd: Digest, context_key):
 
         # if not deployed, nothing to do -- return True
 
@@ -678,7 +678,7 @@ class ClusterInterface(object):
     # ----------------------------------------------
 
     @classmethod
-    def monitor_manifest_health(cls, cmd: CorrinoCmd, context_key):
+    def monitor_manifest_health(cls, cmd: Digest, context_key):
 
         # if not deployed, nothing to do -- return True
 
@@ -855,7 +855,7 @@ class ClusterInterface(object):
     # ----------------------------------------------
 
     @classmethod
-    def raise_control_plane_response(cls, cmd: CorrinoCmd, work_request_id):
+    def raise_control_plane_response(cls, cmd: Digest, work_request_id):
 
         compartment_id = cmd.get_data('compartment_id', required=True)
         errors = OciContainerEngineDao.get_oke_work_request_errors(compartment_id=compartment_id,
@@ -874,7 +874,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def get_control_plane_response(cls, cmd: CorrinoCmd, message):
+    def get_control_plane_response(cls, cmd: Digest, message):
 
         opc_request_id = "opc-request-id"
         out_of_host_capacity = "Out of host capacity"

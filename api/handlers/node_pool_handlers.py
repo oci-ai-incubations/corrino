@@ -1,6 +1,6 @@
 import logging
 
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 from api.control_plane.cluster import ClusterInterface
 from api.exceptions import ProvisioningNoHostCapacityError
 from api.handlers.abstract_handler import AbstractHandler
@@ -14,7 +14,7 @@ class NodePoolHandler(AbstractHandler):
         return 'Node Pool'
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
         """
        CP entry point.
         """
@@ -40,7 +40,7 @@ class NodePoolHandler(AbstractHandler):
 
 
     @classmethod
-    def handle_no_host_capacity(cls, cmd: CorrinoCmd, no_capacity):
+    def handle_no_host_capacity(cls, cmd: Digest, no_capacity):
         """
         Confirm there are still additional availability domains to check.
         If so, clear node_pool_worker_request id and try again.
@@ -67,7 +67,7 @@ class NodePoolDecommissionHandler(AbstractHandler):
         return 'node pool decommission'
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
         """
        CP entry point.
         """

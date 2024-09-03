@@ -1,4 +1,4 @@
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 from api.exceptions import *
 from api.handlers import *
 from api.handlers.recipe_job_cleanup_handlers import CleanupJobMonitoringHandler
@@ -66,23 +66,23 @@ version = 'corrino-1.0.1'
 
 class ControlPlaneManager(object):
     """
-    This is the controller construct for the system.  It manages CorrinoCmd state and delegates
+    This is the controller construct for the system.  It manages Digest state and delegates
     use-case specific, stepwise processing to Handler implementations.
     """
 
     @classmethod
     def create_deployment(cls, recipe):
 
-        uuid = cls.get_recipe_md5_hash(recipe[CorrinoCmd.recipe_key_deployment_name])
+        uuid = cls.get_recipe_md5_hash(recipe[Digest.recipe_key_deployment_name])
         command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
         return command
 
 
     @classmethod
-    def get_recipe(cls, uuid) -> CorrinoCmd:
+    def get_recipe(cls, uuid) -> Digest:
 
         deployment = Deployment.objects.get(uuid=uuid)
-        return CorrinoCmd(deployment.command)
+        return Digest(deployment.command)
 
 
     @classmethod
@@ -108,7 +108,7 @@ class ControlPlaneManager(object):
         # form of the recipe.  this acceptable step adds several internal key/value
         # pairs to the recipe to facilitate downstream processing.
 
-        command = CorrinoCmd(kind=version)
+        command = Digest(kind=version)
         command.accept_contract_recipe(recipe)
 
         command.add_data('uuid', uuid)
@@ -140,7 +140,7 @@ class ControlPlaneManager(object):
 
 
     @classmethod
-    def update_directive(cls, command: CorrinoCmd, directive):
+    def update_directive(cls, command: Digest, directive):
 
         try:
             ControlPlaneLeaseManager.acquire_lease(command)
@@ -232,7 +232,7 @@ class ControlPlaneManager(object):
                 Deployment.update_cmd_failed(command)
 
     @classmethod
-    def process_active_deployment(cls, command: CorrinoCmd):
+    def process_active_deployment(cls, command: Digest):
         """
         Acquire the deployment.
         An error is returned to caller if lease acquisition fails.
@@ -250,7 +250,7 @@ class ControlPlaneManager(object):
 
 
     @classmethod
-    def process_acquired_deployment(cls, command: CorrinoCmd):
+    def process_acquired_deployment(cls, command: Digest):
         """
         We have the deployment lease and the Deployment will be in active mode.
         Proceed down the steps list for directive.
@@ -341,7 +341,7 @@ class ControlPlaneLeaseManager(object):
     """
 
     @classmethod
-    def acquire_lease(cls, command: CorrinoCmd):
+    def acquire_lease(cls, command: Digest):
 
         ident = threading.get_ident()
         uuid = command.get_data('uuid', required=True)
@@ -358,7 +358,7 @@ class ControlPlaneLeaseManager(object):
 
 
     @classmethod
-    def reacquire_lease(cls, command: CorrinoCmd):
+    def reacquire_lease(cls, command: Digest):
         """
         called when we already have the lease (or at least had it at one point.
         simply confirms this thread is the owner and extends the expiration time out.
@@ -368,7 +368,7 @@ class ControlPlaneLeaseManager(object):
 
 
     @classmethod
-    def discard_lease(cls, command: CorrinoCmd):
+    def discard_lease(cls, command: Digest):
         """
         """
 
@@ -450,7 +450,7 @@ class ControlPlaneValidator(object):
     def validate_steps_list(cls, steps_list):
 
         for step in steps_list:
-            handler_name = CorrinoCmd.get_step_name(step)
+            handler_name = Digest.get_step_name(step)
             if handlers.get(handler_name) is None:
                 raise ControlPlaneError(f'handler implementation not found / {handler_name}')
 

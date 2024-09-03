@@ -1,7 +1,7 @@
 # import time
 # from unittest import skip
 # from django.test import TestCase
-# from api.cmd import CorrinoCmd
+# from api.cmd import Digest
 # from api.handlers.recipe_job_cleanup_handlers import RecipeCleanupJobHandler
 # from api.handlers.recipe_job_handlers import RecipeJobMonitoringHandler, \
 #     RecipeJobDeployHandler, RecipeJobDeploymentDeletionHandler
@@ -234,7 +234,7 @@
 #         """
 #         logger.info(self._testMethodName)
 #
-#         cmd = CorrinoCmd(dry_run=False)
+#         cmd = Digest(dry_run=False)
 #         cmd.set_canonical_name(self._testMethodName)
 #         cmd.set_recipe(echo_recipe_properties)
 #         cmd.set_manifest_type(context_key="primary", manifest_type='deployment')
@@ -262,7 +262,7 @@
 #         """
 #         logger.info(self._testMethodName)
 #
-#         cmd = CorrinoCmd(dry_run=False)
+#         cmd = Digest(dry_run=False)
 #         cmd.set_canonical_name(self._testMethodName)
 #         cmd.set_recipe(ampere_service_recipe)
 #         cmd.set_manifest_type(context_key="primary", manifest_type='deployment')
@@ -290,7 +290,7 @@
 #         logger.info(self._testMethodName)
 #         logging.info(f'this is a long-running integration test -- expect a few minutes ')
 #
-#         cmd = CorrinoCmd(dry_run=False)
+#         cmd = Digest(dry_run=False)
 #         cmd.set_canonical_name(self._testMethodName)
 #         cmd.set_recipe(cli_job_recipe)
 #         cmd.set_manifest_type(context_key="primary", manifest_type='job')

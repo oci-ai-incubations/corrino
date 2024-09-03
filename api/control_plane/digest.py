@@ -4,7 +4,7 @@ from utils import Cmd
 import string
 
 
-class CorrinoCmd(Cmd):
+class Digest(Cmd):
     """
     Command pattern.
     """
@@ -76,6 +76,12 @@ class CorrinoCmd(Cmd):
         if self.kind != version:
             raise CommandVersionNotSupportedError(f'command version not supported {version} / {self.kind}')
 
+    def accept_contract_recipe(self, contract_dict):
+
+        self.set_recipe(contract_dict)
+        self.set_canonical_name(contract_dict[Digest.recipe_key_deployment_name])
+        self.add_internal_template_properties()
+
     def get_uuid(self) -> str:
         return self.get_data('uuid')
 
@@ -114,15 +120,15 @@ class CorrinoCmd(Cmd):
 
     def get_recipe_id(self):
         recipe = self.get_recipe()
-        return recipe.get(CorrinoCmd.recipe_key_recipe_id)
+        return recipe.get(Digest.recipe_key_recipe_id)
 
 
     def get_recipe_mode(self):
         recipe = self.get_recipe()
-        mode = recipe.get(CorrinoCmd.recipe_key_recipe_mode)
+        mode = recipe.get(Digest.recipe_key_recipe_mode)
 
-        if mode not in [CorrinoCmd.recipe_key_recipe_mode_job,
-                        CorrinoCmd.recipe_key_recipe_mode_service]:
+        if mode not in [Digest.recipe_key_recipe_mode_job,
+                        Digest.recipe_key_recipe_mode_service]:
             raise RecipeError(f'recipe mode is invalid / {recipe}')
 
         return mode
@@ -190,18 +196,18 @@ class CorrinoCmd(Cmd):
         self.add_log(f"Directive / {directive} / accepted")
 
     def is_directive_commission(self):
-        return self.get_directive() == CorrinoCmd.recipe_key_recipe_commission
+        return self.get_directive() == Digest.recipe_key_recipe_commission
 
     def is_directive_decommission(self):
-        return self.get_directive() == CorrinoCmd.recipe_key_recipe_decommission
+        return self.get_directive() == Digest.recipe_key_recipe_decommission
 
 
     def is_recipe_service_mode(self):
-        return self.get_recipe_mode() == CorrinoCmd.recipe_key_recipe_mode_service
+        return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_service
 
 
     def is_recipe_job_mode(self):
-        return self.get_recipe_mode() == CorrinoCmd.recipe_key_recipe_mode_job
+        return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_job
 
 
     def is_recipe_bypassing_node_pool_provisioning(self):
@@ -210,13 +216,6 @@ class CorrinoCmd(Cmd):
     def is_recipe_boot_volume_expansion_requested(self):
         value =self.get_recipe().get(self.recipe_key_recipe_node_boot_volume_size_in_gbs)
         return value is not None
-
-    def accept_contract_recipe(self, contract_dict):
-
-        self.set_recipe(contract_dict)
-        self.set_canonical_name(contract_dict[CorrinoCmd.recipe_key_deployment_name])
-        self.add_internal_template_properties()
-
 
     def add_internal_template_properties(self):
 

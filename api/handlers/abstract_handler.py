@@ -1,4 +1,4 @@
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 
 
 class AbstractHandler(object):
@@ -10,6 +10,6 @@ class AbstractHandler(object):
        return cls.__name__
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
        pass
 

@@ -1,5 +1,5 @@
 from api.control_plane.cluster import ClusterInterface
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 import logging
 
 from api.handlers.abstract_handler import AbstractHandler
@@ -24,7 +24,7 @@ class RecipeCleanupJobHandler(AbstractHandler):
         return context
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
 
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
@@ -45,7 +45,7 @@ class CleanupJobMonitoringHandler(AbstractHandler):
         return context
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
 
         # Monitor this deployment until cleanup job completes
         # stay at this step until cleanup job completes
@@ -71,7 +71,7 @@ class CleanupJobDecommissionHandler(AbstractHandler):
 
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
 
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
@@ -92,7 +92,7 @@ class CleanupJobDecommissionHandler(AbstractHandler):
 #         return context
 #
 #     @classmethod
-#     def handle_step(cls, cmd: CorrinoCmd):
+#     def handle_step(cls, cmd: Digest):
 #
 #         logger.debug(f'{cls.__name__}')
 #         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)

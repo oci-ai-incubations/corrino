@@ -1,5 +1,5 @@
 from api.control_plane.cluster import ClusterInterface
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 import logging
 
 from api.handlers.abstract_handler import AbstractHandler
@@ -25,7 +25,7 @@ class RecipeJobDeployHandler(AbstractHandler):
         return job_context
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
         """
         Deploy recipe in job (batch) mode
         """
@@ -49,7 +49,7 @@ class RecipeJobMonitoringHandler(AbstractHandler):
         return job_context
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
         """
         Remain on this step until job is completed
         Monitor the deployment while we are waiting.
@@ -77,7 +77,7 @@ class RecipeJobDecommissionHandler(AbstractHandler):
         return job_context
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
 
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
@@ -98,7 +98,7 @@ class RecipeJobDecommissionHandler(AbstractHandler):
 #         return job_context
 #
 #     @classmethod
-#     def handle_step(cls, cmd: CorrinoCmd):
+#     def handle_step(cls, cmd: Digest):
 #
 #         logger.debug(f'{cls.__name__}')
 #         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)

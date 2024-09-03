@@ -1,5 +1,5 @@
 from api.control_plane.cluster import ClusterInterface
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 import logging
 
 from api.handlers.abstract_handler import AbstractHandler
@@ -24,7 +24,7 @@ class RecipeServiceDeployHandler(AbstractHandler):
         return context
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
 
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
@@ -42,7 +42,7 @@ class RecipeServiceMonitoringHandler(AbstractHandler):
         return context
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
         """
         Monitoring runs forever -- return False to stay at this step
         """
@@ -65,7 +65,7 @@ class RecipeServiceDecommissionHandler(AbstractHandler):
 
 
     @classmethod
-    def handle_step(cls, cmd: CorrinoCmd):
+    def handle_step(cls, cmd: Digest):
 
         logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
@@ -83,7 +83,7 @@ class RecipeServiceDecommissionHandler(AbstractHandler):
 #
 #
 #     @classmethod
-#     def handle_step(cls, cmd: CorrinoCmd):
+#     def handle_step(cls, cmd: Digest):
 #
 #         logger.debug(f'{cls.__name__}')
 #         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)

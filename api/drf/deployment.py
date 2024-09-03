@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework.permissions import IsAuthenticated
 
-from api.cmd import CorrinoCmd
+from api.control_plane.digest import Digest
 from api.control_plane.manager import ControlPlaneManager
 from api.exceptions import RecipeSchemaValidationError
 from api.models import Deployment
@@ -367,7 +367,7 @@ class DeploymentViewSet(ViewSet):
             responses = []
             for deployment in items:
 
-                cmd = CorrinoCmd(deployment.command)
+                cmd = Digest(deployment.command)
                 recipe_id = cmd.get_recipe_id()
                 name = cmd.get_deployment_name()
                 directive = cmd.get_directive()
@@ -391,7 +391,7 @@ class DeploymentViewSet(ViewSet):
 
         try:
             deployment = Deployment.objects.get(uuid=pk)
-            cmd = CorrinoCmd(deployment.command)
+            cmd = Digest(deployment.command)
             recipe_id = cmd.get_recipe_id()
             name =  cmd.get_deployment_name()
             directive = cmd.get_directive()

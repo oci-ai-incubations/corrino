@@ -1,17 +1,8 @@
 import logging
 
-from django import db
-from rest_framework import serializers
-from rest_framework import status
-from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-from rest_framework.permissions import IsAuthenticated
 
-from api.cmd import CorrinoCmd
-from api.control_plane.manager import ControlPlaneManager
-from api.exceptions import RecipeSchemaValidationError
-from api.models import Deployment
-from utils import performance, JsonUtil
+from utils import JsonUtil
 from django.conf import settings
 
 from rest_framework import serializers
