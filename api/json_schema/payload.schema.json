@@ -57,6 +57,10 @@
       "type": "array",
       "items": {
         "additionalProperties": false,
+        "required": [
+          "key",
+          "value"
+        ],
         "properties": {
           "key": {
             "type": "string"
