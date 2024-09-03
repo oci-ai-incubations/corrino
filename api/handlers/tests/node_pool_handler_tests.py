@@ -1,5 +1,5 @@
 from django.test import TestCase
-from api.handlers.node_pool_handlers import NodePoolHandler
+from api.handlers.node_pools import NodePoolHandler
 from api.sdk.k8s_client import *
 from api.sdk.oci_dao import *
 
@@ -9,7 +9,7 @@ logger = logging.getLogger("test")
 
 
 # @skip('skip / NodePoolHandlerSelectionTests')
-class NodePoolHandlerSelectionTests(TestCase):
+class NodePoolHandlerSelectionTest(TestCase):
 
     # @skip('skip / test_compatible_image_selection')
     def test_domain_selection(self):

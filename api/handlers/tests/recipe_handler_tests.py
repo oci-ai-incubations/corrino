@@ -2,7 +2,7 @@
 # from unittest import skip
 # from django.test import TestCase
 # from api.cmd import Digest
-# from api.handlers.recipe_job_cleanup_handlers import RecipeCleanupJobHandler
+# from api.handlers.recipe_job_cleanup_handlers import StorageCollectionJobHandler
 # from api.handlers.recipe_job_handlers import RecipeJobMonitoringHandler, \
 #     RecipeJobDeployHandler, RecipeJobDeploymentDeletionHandler
 # from api.handlers.recipe_service_handlers import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
@@ -321,7 +321,7 @@
 #         cmd.get_recipe()['cleanup_job_image_uri'] = 'iad.ocir.io/hpc_limited_availability/corrino-ocir:oci-cli'
 #
 #
-#         RecipeCleanupJobHandler.handle_step(cmd=cmd)
+#         StorageCollectionJobHandler.handle_step(cmd=cmd)
 #         logger.info(CmdUtil.to_json(cmd))
 #
 #         RecipeJobDeploymentDeletionHandler.handle_step(cmd=cmd)

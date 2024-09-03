@@ -16,7 +16,7 @@ template_name = 'cleanup_job_template.yaml'
 # ------------------------------------------------
 
 
-class RecipeCleanupJobHandler(AbstractHandler):
+class StorageCollectionJobHandler(AbstractHandler):
     """
     """
     @classmethod
@@ -36,7 +36,7 @@ class RecipeCleanupJobHandler(AbstractHandler):
 # ------------------------------------------------
 
 
-class CleanupJobMonitoringHandler(AbstractHandler):
+class StorageCollectionMonitoringHandler(AbstractHandler):
     """
     """
 
@@ -61,7 +61,7 @@ class CleanupJobMonitoringHandler(AbstractHandler):
 # ------------------------------------------------
 
 
-class CleanupJobDecommissionHandler(AbstractHandler):
+class StorageCollectionJobDecommissionHandler(AbstractHandler):
     """
     """
 

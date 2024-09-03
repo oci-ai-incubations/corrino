@@ -1,8 +1,8 @@
 from api.control_plane.digest import Digest
 from api.exceptions import *
 from api.handlers import *
-from api.handlers.recipe_job_cleanup_handlers import CleanupJobMonitoringHandler
-from api.handlers.recipe_service_handlers import RecipeServiceMonitoringHandler
+from api.handlers.storage import StorageCollectionMonitoringHandler
+from api.handlers.recipe_services import RecipeServiceMonitoringHandler
 from api.models import Deployment
 from django.conf import settings
 import logging
@@ -19,16 +19,16 @@ handlers = {
     "deploy_addons": AddonHandler,
     "deploy_recipe_service": RecipeServiceDeployHandler,
     "deploy_recipe_job": RecipeJobDeployHandler,
-    "deploy_cleanup_job": RecipeCleanupJobHandler,
+    "deploy_storage_job": StorageCollectionJobHandler,
     "deploy_public_access": PublicAccessHandler,
     "deploy_load_balancing": LoadBalancingHandler,
     "monitor_recipe_service": RecipeServiceMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
-    "monitor_cleanup_job": CleanupJobMonitoringHandler,
+    "monitor_storage_job": StorageCollectionMonitoringHandler,
     "decommission_public_access": PublicAccessDecommissionHandler,
     "decommission_recipe_service": RecipeServiceDecommissionHandler,
     "decommission_recipe_job": RecipeJobDecommissionHandler,
-    "decommission_cleanup_job": CleanupJobDecommissionHandler,
+    "decommission_storage_job": StorageCollectionJobDecommissionHandler,
     "decommission_addons": AddonDecommissionHandler,
     "decommission_node_resources": NodePoolDecommissionHandler,
     "decommission_load_balancing": LoadBalancingDecommissionHandler,
@@ -49,16 +49,16 @@ job_commission_steps = [
     {"name": "deploy_node_resources", "state": "-"},
     {"name": "deploy_recipe_job", "state": "-"},
     {"name": "monitor_recipe_job", "state": "-"},
-    {"name": "deploy_cleanup_job", "state": "-"},
-    {"name": "monitor_cleanup_job", "state": "-"},
+    {"name": "deploy_storage_job", "state": "-"},
+    {"name": "monitor_storage_job", "state": "-"},
     {"name": "decommission_recipe_job", "state": "-"},
-    {"name": "decommission_cleanup_job", "state": "-"},
+    {"name": "decommission_storage_job", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
 
 job_decommission_steps = [
-    {"name":"decommission_recipe_job", "state":"-"},
-    {"name": "decommission_cleanup_job", "state": "-"},
+    {"name": "decommission_recipe_job", "state":"-"},
+    {"name": "decommission_storage_job", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
 
