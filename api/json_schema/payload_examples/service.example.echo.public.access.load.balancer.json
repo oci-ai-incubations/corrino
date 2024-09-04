@@ -10,11 +10,5 @@
     "-text=hello via a load balancer"
   ],
   "recipe_container_port": "5678",
-  "recipe_node_shape": "VM.Standard2.1",
-  "recipe_container_env": [
-    {
-      "key": "message",
-      "value": "Greetings.  This is a test message..."
-    }
-  ]
+  "recipe_node_shape": "VM.Standard2.1"
 }
