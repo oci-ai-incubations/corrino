@@ -4,85 +4,144 @@
   "title": "WorkspacePayload",
   "description": "WorkspacePayload",
   "type": "object",
-  "additionalProperties": false,
   "properties": {
-    "system": {
+    "env": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "tenancy_id": {
-          "type": ["string","null"]
+          "type": "string"
         },
         "compartment_id": {
-          "type": ["string","null"]
+          "type": "string"
         },
         "oke_cluster_id": {
-          "type": ["string","null"]
-        },
-        "database_id": {
-          "type": ["string","null"]
+          "type": "string"
         },
         "region": {
-          "type": ["string","null"]
-        },
-        "public_ip": {
-          "type": ["string","null"]
-        },
-        "public_domain": {
-          "type": ["string","null"]
-        },
-        "service_url": {
-          "type": ["string","null"]
+          "type": "string"
         }
       }
     },
-    "mlflow": {
+    "system": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "public_domain": {
-          "type": ["string","null"]
+        "corrino-cp": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "public_endpoint": {
+              "type": "string"
+            },
+            "public_ip": {
+              "type": "string"
+            }
+          }
         },
-        "service_url": {
-          "type": ["string","null"]
+        "corrino-portal": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "public_endpoint": {
+              "type": "string"
+            },
+            "public_ip": {
+              "type": "string"
+            }
+          }
+        },
+        "ingress-nginx-controller": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "public_endpoint": {
+              "type": "string"
+            },
+            "public_ip": {
+              "type": "string"
+            }
+          }
         }
       }
     },
-    "grafana": {
+    "add_ons": {
       "type": "object",
-      "additionalProperties": false,
       "properties": {
-        "public_domain": {
-          "type": ["string","null"]
+        "type": {
+          "type": "string",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "public_endpoint": {
+              "type": "string"
+            },
+            "public_ip": {
+              "type": "string"
+            }
+          }
         },
-        "service_url": {
-          "type": ["string","null"]
+        "name": {
+          "type": "string",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "public_endpoint": {
+              "type": "string"
+            },
+            "public_ip": {
+              "type": "string"
+            }
+          }
+        },
+        "public_endpoint": {
+          "type": "string",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "public_endpoint": {
+              "type": "string"
+            },
+            "public_ip": {
+              "type": "string"
+            }
+          }
         }
       }
     },
-    "prometheus": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "public_domain": {
-          "type": ["string","null"]
-        },
-        "service_url": {
-          "type": ["string","null"]
-        }
-      }
-    },
-    "open_telemetry": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "public_domain": {
-          "type": ["string","null"]
-        },
-        "service_url": {
-          "type": ["string","null"]
-        }
-      }
+    "recipes": {
+      "type": "object"
     }
   }
 }
+

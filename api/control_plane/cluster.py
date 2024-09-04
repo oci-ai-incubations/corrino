@@ -907,3 +907,109 @@ class ClusterInterface(object):
 
 
         return message
+
+    # ----------------------------------------------
+    # Workspace Methods
+    # ----------------------------------------------
+
+    from cachetools import TTLCache
+    cache = TTLCache(maxsize=1, ttl=60)
+
+    @classmethod
+    def get_workspace(cls):
+
+        workspace = cls.cache.get('workspace')
+        if workspace:
+            return workspace
+
+        recipes = {}
+        add_ons = {}
+        system = {}
+        env = {
+                "tenancy_id": settings.TENANCY_ID,
+                "compartment_id": settings.COMPARTMENT_ID,
+                "oke_cluster_id": settings.OKE_CLUSTER_ID,
+                "region": settings.REGION_NAME
+            }
+
+        workspace = {
+            "env": env,
+            "system": system,
+            "add_ons": add_ons,
+            "recipes": recipes
+        }
+
+        k8s_ingress_objects = KubernetesDao.get_ingress_list_all()
+        for k8s_ingress in k8s_ingress_objects:
+
+            entry = dict()
+            name = k8s_ingress.metadata.name
+            spec = k8s_ingress.spec
+            tls_list = spec.tls
+            hosts = tls_list[0].hosts[0]
+
+            entry['type'] = 'Ingress'
+            entry['name'] = name
+            entry['public_endpoint'] = hosts
+            short_name = name.removesuffix('-ingress')
+
+            if 'corrino' in name:
+                system[short_name] = entry
+
+            elif 'prometheus' in name:
+                add_ons[short_name] = entry
+
+            elif 'mlflow' in name:
+                add_ons[short_name] = entry
+
+            elif 'grafana' in name:
+                add_ons[short_name] = entry
+
+            elif 'recipe' in name:
+                short_name = short_name.removeprefix('recipe-')
+                recipes[short_name] = entry
+
+        k8s_service_objects = KubernetesDao.get_service_list_all()
+        for k8s_service in k8s_service_objects:
+
+            name = k8s_service.metadata.name
+            namespace = k8s_service.metadata.namespace
+            spec = k8s_service.spec
+            k8s_type = spec.type
+
+            if k8s_type == 'LoadBalancer':
+                entry = dict()
+
+                status = KubernetesDao.get_service_status(name, namespace)
+                public_ip = status.status.load_balancer.ingress[0].ip
+
+                if 'ingress-nginx-controller' in name:
+                    entry['type'] = k8s_type
+                    entry['name'] = name
+                    entry['public_ip'] = public_ip
+                    system[name] = entry
+
+                elif 'recipe' in name:
+                    short_name = name.removeprefix('recipe-')
+                    entry['type'] = k8s_type
+                    entry['name'] = name
+                    entry['public_ip'] = public_ip
+                    recipes[short_name] = entry
+
+        cls.cache['workspace'] = workspace
+
+        return workspace
+
+    @classmethod
+    def get_all_service_objects(cls):
+        pass
+
+    @classmethod
+    def get_all_ingress_objects(cls):
+        pass
+
+
+
+
+
+

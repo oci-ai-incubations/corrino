@@ -1,28 +1,49 @@
 {
-  "system": {
-    "tenancy_id": "",
-    "compartment_id": "",
-    "oke_cluster_id": "",
-    "database_id": "",
-    "public_ip": "",
-    "region": "",
-    "public_domain": "",
-    "service_url": null
-  },
-  "mlflow": {
-    "public_domain": "",
-    "service_url": ""
-  },
-  "grafana": {
-    "public_domain": "",
-    "service_url": ""
-  },
-  "prometheus": {
-    "public_domain": "",
-    "service_url": ""
-  },
-  "open_telemetry": {
-    "public_domain": "",
-    "service_url": ""
-  }
+    "env": {
+        "tenancy_id": "ocid1....",
+        "compartment_id": "ocid1....",
+        "oke_cluster_id": "ocid1....",
+        "region": "us-ashburn-1"
+    },
+    "system": {
+        "corrino-cp": {
+            "type": "Ingress",
+            "name": "corrino-cp-ingress",
+            "public_endpoint": "backend.example.com"
+        },
+        "corrino-portal": {
+            "type": "Ingress",
+            "name": "corrino-portal-ingress",
+            "public_endpoint": "portal.example.com"
+        },
+        "ingress-nginx-controller": {
+            "type": "LoadBalancer",
+            "name": "ingress-nginx-controller",
+            "public_ip": "129.80.118.145"
+        }
+    },
+    "add_ons": {
+        "grafana": {
+            "type": "Ingress",
+            "name": "grafana-ingress",
+            "public_endpoint": "grafana.example.com"
+        },
+        "prometheus-server": {
+            "type": "Ingress",
+            "name": "prometheus-server-ingress",
+            "public_endpoint": "prometheus.example.com"
+        },
+        "mlflow": {
+            "type": "Ingress",
+            "name": "mlflow-ingress",
+            "public_endpoint": "mlflow.example.com"
+        }
+    },
+    "recipes": {
+        "example": {
+            "type": "LoadBalancer",
+            "name": "recipe-example",
+            "public_ip": "129.80.99.218"
+        }
+    }
 }

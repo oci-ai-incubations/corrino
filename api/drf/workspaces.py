@@ -2,8 +2,8 @@ import logging
 
 from rest_framework.viewsets import ViewSet
 
+from api.control_plane.cluster import ClusterInterface
 from utils import JsonUtil
-from django.conf import settings
 
 from rest_framework import serializers
 
@@ -34,38 +34,10 @@ class WorkspaceViewSet(ViewSet):
     @performance(label='WorkspaceViewSet', log_info=True, emit_metric=True)
     def list(self, request):
 
-        data = {
-          "system": {
-            "tenancy_id": settings.TENANCY_ID,
-            "compartment_id": settings.COMPARTMENT_ID,
-            "oke_cluster_id": settings.OKE_CLUSTER_ID,
-            "region": settings.REGION_NAME,
-            "public_ip": None,
-            "public_domain": None,
-            "service_url": None
-          },
-          "mlflow": {
-            "public_domain": None,
-            "service_url": None
-          },
-          "grafana": {
-            "public_domain": None,
-            "service_url": None
-          },
-          "prometheus": {
-            "public_domain": None,
-            "service_url": None
-          },
-          "open_telemetry": {
-            "public_domain": None,
-            "service_url": None
-          }
-        }
-
+        workspace = ClusterInterface.get_workspace()
         schema = JsonUtil.get_json_schema_file_contents("workspace.schema.json")
-        JsonUtil.validate_json_schema(instance=data, schema=schema)
-
-        return Response(data=data)
+        JsonUtil.validate_json_schema(instance=workspace, schema=schema)
+        return Response(data=workspace)
 
 
 class WorkspacePodViewSet(viewsets.ViewSet):

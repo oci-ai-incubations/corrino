@@ -174,7 +174,10 @@ class KubernetesDao(object):
         ret = k8s_networking_api.read_namespaced_ingress_status(name=name, namespace=namespace)
         return ret
 
-
+    @classmethod
+    def get_ingress_list_all(cls):
+        ret = k8s_networking_api.list_ingress_for_all_namespaces()
+        return ret.items
 
     # --------------------------------
     # Create Methods
