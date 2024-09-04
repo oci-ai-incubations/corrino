@@ -602,6 +602,16 @@ class ClusterInterface(object):
                     # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
                     # is_successful &= success
 
+                elif kind == 'Ingress':
+
+                    status_result = KubernetesDao.delete_ingress(name=name, namespace=namespace)
+                    # logger.debug(status_result)
+                    # status = status_result.status
+                    # success = 'Success' != status
+                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
+                    # is_successful &= success
+
+
                 else:
                     raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
 

@@ -1,63 +1,60 @@
+from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
+import logging
+
 from api.handlers.abstract_handler import AbstractHandler
-from utils import Cmd
 
+logger = logging.getLogger("corrino")
 
+context = 'recipe_ingress'
+manifest_type = 'deployment'
+template_name = 'recipe_ingress_template.yaml'
 
-class PublicAccessHandler(AbstractHandler):
+class PublicAccessCommissionHandler(AbstractHandler):
+    """
+    """
 
     @classmethod
     def get_display_name(cls):
-        return 'ingress'
+        return context
 
-    """
-    """
     @classmethod
-    def handle_step(cls, cmd: Cmd):
-        pass
+    def handle_step(cls, cmd: Digest):
+
+        if cmd.is_public_access_type_load_balancer_enabled() is True:
+            cmd.add_log("Ingress / public service access / implemented via dedicated load balancer")
+            return True
+
+        if cmd.is_public_access_ingress_enabled() is False:
+            cmd.add_log("Ingress / public service access / disabled")
+            return True
+
+        logger.debug(f'{cls.__name__}')
+        cmd.add_log("Ingress / public service access / implemented via ingress controller & domain")
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
+
 
 
 class PublicAccessDecommissionHandler(AbstractHandler):
+    """
+    """
+
 
     @classmethod
     def get_display_name(cls):
-        return 'ingress'
+        return context
 
-    """
-    """
+
     @classmethod
-    def handle_step(cls, cmd: Cmd):
-        pass
+    def handle_step(cls, cmd: Digest):
 
+        if cmd.is_public_access_ingress_enabled() is False:
+            return True
 
+        logger.debug(f'{cls.__name__}')
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
 
-# class NginxIngressControllerInterface(object):
-#     """
-#     Note : class relies on the addon companion class for assuring nginx IC is installed.
-#     """
-#     pass
-#
-#
-#     @classmethod
-#     def generate_manifest(cls):
-#         pass
-#
-#     @classmethod
-#     def generate_service_manifest(cls):
-#         pass
-#
-#     @classmethod
-#     def generate_deployment_manifest(cls):
-#         pass
-#
-#     @classmethod
-#     def make_manifest_substitutions(cls):
-#         pass
-#
-#     @classmethod
-#     def apply_manifest(cls):
-#         pass
-#
-#     @classmethod
-#     def delete_manifest(cls):
-#         pass
-#

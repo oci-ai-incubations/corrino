@@ -1,7 +1,7 @@
 {
   "recipe_id": "example",
   "recipe_mode": "service",
-  "deployment_name": "Minimal Recipe",
+  "deployment_name": "echo",
   "recipe_image_uri": "hashicorp/http-echo",
   "recipe_container_command_args": [
     "-text=corrino"

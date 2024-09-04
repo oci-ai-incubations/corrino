@@ -45,12 +45,19 @@
     {
       "bucket_name": "Llama-2-7b-chat-hf",
       "mount_location": "/data/model",
-      "volume_size_in_gbs": 30
+      "volume_size_in_gbs": 20
     },
     {
       "bucket_name": "corrino-rag-data",
       "mount_location": "/data/docs",
-      "volume_size_in_gbs": 10
+      "volume_size_in_gbs": 5
+    }
+  ],
+  "output_object_storage": [
+    {
+      "bucket_name": "output_bucket_one",
+      "mount_location": "/output",
+      "volume_size_in_gbs": 20
     }
   ]
 }

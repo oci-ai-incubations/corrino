@@ -1,6 +1,7 @@
 from api.control_plane.digest import Digest
 from api.exceptions import *
 from api.handlers import *
+from api.handlers.ingress import PublicAccessCommissionHandler
 from api.handlers.storage import StorageCollectionMonitoringHandler
 from api.handlers.recipe_services import RecipeServiceMonitoringHandler
 from api.models import Deployment
@@ -20,7 +21,7 @@ handlers = {
     "deploy_recipe_service": RecipeServiceDeployHandler,
     "deploy_recipe_job": RecipeJobDeployHandler,
     "deploy_storage_job": StorageCollectionJobHandler,
-    "deploy_public_access": PublicAccessHandler,
+    "deploy_public_access": PublicAccessCommissionHandler,
     "deploy_load_balancing": LoadBalancingHandler,
     "monitor_recipe_service": RecipeServiceMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
@@ -37,10 +38,12 @@ handlers = {
 service_commission_steps = [
     {"name": "deploy_node_resources", "state": "-"},
     {"name": "deploy_recipe_service", "state": "-"},
+    {"name": "deploy_public_access", "state": "-"},
     {"name": "monitor_recipe_service", "state": "-"},
 ]
 
 service_decommission_steps = [
+    {"name": "decommission_public_access", "state": "-"},
     {"name": "decommission_recipe_service", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]

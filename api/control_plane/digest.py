@@ -23,6 +23,10 @@ class Digest(Cmd):
     recipe_key_recipe_decommission = "decommission"
     recipe_key_recipe_steps = "steps"
 
+    recipe_key_public_endpoint = "service_endpoint"
+    recipe_key_public_endpoint_domain = "domain"
+    recipe_key_public_endpoint_use_lb = "dedicated_load_balancer"
+
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
 
@@ -35,6 +39,8 @@ class Digest(Cmd):
     recipe_key_recipe_container_env = "recipe_container_env"
     recipe_key_recipe_container_env_key = "key"
     recipe_key_recipe_container_env_value = "value"
+    recipe_key_recipe_container_args = "recipe_container_command_args"
+    recipe_key_recipe_container_command_use_shell = "recipe_container_command_use_shell"
 
     recipe_key_input_object_storage = "input_object_storage"
     recipe_key_output_object_storage = "output_object_storage"
@@ -44,8 +50,6 @@ class Digest(Cmd):
     recipe_key_object_storage_volume_size_w_units = "volume_size_in_gbs_with_units"
     recipe_key_object_storage_volume_name = "volume_name"
 
-    recipe_key_recipe_container_args = "recipe_container_command_args"
-    recipe_key_recipe_container_command_use_shell = "recipe_container_command_use_shell"
     recipe_key_recipe_node_pool_size = "recipe_node_pool_size"
     recipe_key_recipe_node_boot_volume_size_in_gbs = "recipe_node_boot_volume_size_in_gbs"
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
@@ -112,12 +116,6 @@ class Digest(Cmd):
     def get_recipe(self):
         return self.get_data(self.recipe_key)
 
-    def set_internals(self, dictionary):
-        return self.add_data('internals', dictionary)
-
-    def get_internals(self):
-        return self.get_data('internals')
-
     def get_recipe_id(self):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_id)
@@ -133,6 +131,9 @@ class Digest(Cmd):
 
         return mode
 
+    # ----------------------------------------------
+    #  step helper methods
+    # ----------------------------------------------
 
     def set_steps(self, steps):
         self.add_data(self.recipe_key_recipe_steps, steps)
@@ -187,6 +188,9 @@ class Digest(Cmd):
     def is_step_pending(cls, step):
         return step['state'] == '-'
 
+    # ----------------------------------------------
+    #  directive helper methods
+    # ----------------------------------------------
 
     def get_directive(self):
         return self.get_data(self.recipe_key_recipe_directive)
@@ -216,6 +220,49 @@ class Digest(Cmd):
     def is_recipe_boot_volume_expansion_requested(self):
         value =self.get_recipe().get(self.recipe_key_recipe_node_boot_volume_size_in_gbs)
         return value is not None
+
+    # ----------------------------------------------
+    #  public access helper methods
+    # ----------------------------------------------
+
+    def is_public_access_ingress_enabled(self):
+        return self.get_public_access_ingress_domain() is not None
+
+    def get_public_access_declaration(self):
+
+        recipe = self.get_recipe()
+        return recipe.get(self.recipe_key_public_endpoint)
+
+    def get_public_access_ingress_domain(self):
+
+        endpoint_decl = self.get_public_access_declaration()
+        if endpoint_decl:
+            domain = endpoint_decl.get(self.recipe_key_public_endpoint_domain)
+            return domain
+        else:
+            return None
+
+    def is_public_access_type_load_balancer_enabled(self):
+
+        if self.is_public_access_ingress_enabled():
+            return False
+
+        endpoint_decl = self.get_public_access_declaration()
+        if endpoint_decl:
+            return endpoint_decl.get(self.recipe_key_public_endpoint_use_lb)
+        else:
+            return False
+
+
+    # ----------------------------------------------
+    # Internal template helpers
+    # ----------------------------------------------
+
+    def set_internals(self, dictionary):
+        return self.add_data('internals', dictionary)
+
+    def get_internals(self):
+        return self.get_data('internals')
 
     def add_internal_template_properties(self):
 
@@ -286,6 +333,10 @@ class Digest(Cmd):
         if recipe_image_uri is None:
             raise RecipeError('recipes require a recipe image URI')
 
+        if self.is_public_access_ingress_enabled():
+            internals['service_endpoint_domain'] = self.get_public_access_ingress_domain()
+        elif self.is_public_access_type_load_balancer_enabled():
+            internals['service_endpoint_type_load_balancer'] = True
 
     # ------------------------------------------------
     # Data Context Helpers

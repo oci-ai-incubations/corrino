@@ -259,4 +259,8 @@ class KubernetesDao(object):
         result = k8s_apps_api.delete_namespaced_deployment(name=name, namespace=namespace)
         return result
 
+    @classmethod
+    def delete_ingress(cls, name, namespace):
+        result = k8s_networking_api.delete_namespaced_ingress(name=name, namespace=namespace)
+        return result
 

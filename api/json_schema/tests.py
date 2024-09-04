@@ -12,7 +12,7 @@ logger = logging.getLogger("test")
 # @skip('skip / JsonSchemaTest')
 class JsonSchemaTest(TestCase):
 
-    @skip('skip / JsonSchemaTest')
+    # @skip('skip / JsonSchemaTest')
     def test_example_deployment_validity(self):
         logger.info(self._testMethodName)
 
@@ -20,7 +20,7 @@ class JsonSchemaTest(TestCase):
         instance = JsonUtil.get_json_schema_example_file_contents("deployment.example.json", "deployment_examples/")
         JsonUtil.validate_json_schema(instance=instance, schema=schema)
 
-    @skip('skip / JsonSchemaTest')
+    # @skip('skip / JsonSchemaTest')
     def test_example_payload_validity(self):
         logger.info(self._testMethodName)
 

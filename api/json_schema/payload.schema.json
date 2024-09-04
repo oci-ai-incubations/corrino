@@ -66,7 +66,10 @@
             "type": "string"
           },
           "value": {
-            "type": ["integer", "string"]
+            "type": [
+              "integer",
+              "string"
+            ]
           }
         }
       }
@@ -130,6 +133,17 @@
           "volume_size_in_gbs": {
             "type": "integer"
           }
+        }
+      }
+    },
+    "service_endpoint": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "dedicated_load_balancer": {
+          "type": "boolean"
         }
       }
     }
