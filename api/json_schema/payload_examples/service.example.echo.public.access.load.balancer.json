@@ -1,0 +1,20 @@
+{
+  "recipe_id": "example",
+  "recipe_mode": "service",
+  "deployment_name": "echo via lb",
+  "service_endpoint": {
+    "dedicated_load_balancer": true
+  },
+  "recipe_image_uri": "hashicorp/http-echo",
+  "recipe_container_command_args": [
+    "-text=hello via a load balancer"
+  ],
+  "recipe_container_port": "5678",
+  "recipe_node_shape": "VM.Standard2.1",
+  "recipe_container_env": [
+    {
+      "key": "message",
+      "value": "Greetings.  This is a test message..."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "recipe_id": "example",
+  "recipe_mode": "service",
+  "deployment_name": "echo via domain",
+  "service_endpoint": {
+    "domain": "recipe1.carl-downs.com"
+  },
+  "recipe_image_uri": "hashicorp/http-echo",
+  "recipe_container_command_args": [
+    "-text=hello via your domain"
+  ],
+  "recipe_container_port": "5678",
+  "recipe_node_shape": "VM.Standard2.1",
+  "recipe_container_env": [
+    {
+      "key": "message",
+      "value": "Greetings.  This is a test message..."
+    }
+  ]
+}
