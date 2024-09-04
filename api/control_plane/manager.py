@@ -346,16 +346,26 @@ class ControlPlaneLeaseManager(object):
     @classmethod
     def acquire_lease(cls, command: Digest):
 
-        ident = threading.get_ident()
+        passes = 0
+        max_attempts = 5
+        wait_between_attempts_secs = 1
         uuid = command.get_data('uuid', required=True)
-        current_holder = cls.local_leases.get(uuid)
 
-        if current_holder is None:
-            cls.local_leases[uuid] = ident
-            return
+        while passes < max_attempts:
 
-        if current_holder == ident:
-            return
+            passes += 1
+            ident = threading.get_ident()
+            current_holder = cls.local_leases.get(uuid)
+
+            if current_holder is None:
+                cls.local_leases[uuid] = ident
+                return
+
+            if current_holder == ident:
+                return
+
+            logger.warning(f'lease busy / waiting pass {passes} / {uuid}')
+            time.sleep(wait_between_attempts_secs)
 
         raise LeaseBusyError(f'unable to acquire lease / {uuid} ')
 
