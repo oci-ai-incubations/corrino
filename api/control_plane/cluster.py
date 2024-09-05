@@ -945,12 +945,22 @@ class ClusterInterface(object):
             entry = dict()
             name = k8s_ingress.metadata.name
             spec = k8s_ingress.spec
+
             tls_list = spec.tls
-            hosts = tls_list[0].hosts[0]
+            if tls_list is None:
+                continue
+
+            tls_entry = tls_list[0]
+            if tls_entry is None:
+                continue
+
+            first_host = tls_entry.hosts[0]
+            if first_host is None:
+                continue
 
             entry['type'] = 'Ingress'
             entry['name'] = name
-            entry['public_endpoint'] = hosts
+            entry['public_endpoint'] = first_host
             short_name = name.removesuffix('-ingress')
 
             if 'corrino' in name:
