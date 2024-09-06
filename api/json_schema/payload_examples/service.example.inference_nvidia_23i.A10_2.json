@@ -52,12 +52,5 @@
       "mount_location": "/data/docs",
       "volume_size_in_gbs": 5
     }
-  ],
-  "output_object_storage": [
-    {
-      "bucket_name": "output_bucket_one",
-      "mount_location": "/output",
-      "volume_size_in_gbs": 20
-    }
   ]
 }
