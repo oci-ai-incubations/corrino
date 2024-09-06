@@ -12,7 +12,7 @@ spec:
         image: $IMAGE_REGISTRY_BASE_URI:corrino-control-plane
         imagePullPolicy: Always
         command: ["/bin/sh","-c"]
-        args: ["python manage.py createsuperuser --noinput"]
+        args: ["python manage.py create_superuser_if_needed"]
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
@@ -43,7 +43,6 @@ spec:
               configMapKeyRef:
                 name: corrino-configmap
                 key: POSTGRES_PASSWORD
-
 
           - name: DJANGO_SUPERUSER_USERNAME
             value: "$CORRINO_USER"
