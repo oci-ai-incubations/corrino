@@ -32,13 +32,19 @@ spec:
           imagePullPolicy: Always
           ports:
             - containerPort: 3000
-         env:
-           - name: BACKEND_URL
-             value: "corrino-cp" 
-            
+        env:
+          - name: BACKEND_URL
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: BACKEND_URL
+
           - name: HTTPS
-            value: false
-          
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: FRONTEND_HTTPS_FLAG
+
           - name: COMPARTMENT_ID
             valueFrom:
               configMapKeyRef:
@@ -50,28 +56,24 @@ spec:
               configMapKeyRef:
                 name: corrino-configmap
                 key: TENANCY_ID
-          
+
           - name: REGION
             valueFrom:
               configMapKeyRef:
                 name: corrino-configmap
                 key: REGION_NAME
 
-            - name: RECIPE_BUCKET_NAME
-             valueFrom:
-               configMapKeyRef:
-                 name: corrino-configmap
-                 key: RECIPE_BUCKET_NAME
-            
-            - name: NAMESPACE_NAME
-             valueFrom:
-               configMapKeyRef:
-                 name: corrino-configmap
-                 key: NAMESPACE_NAME
+          - name: RECIPE_BUCKET_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: RECIPE_BUCKET_NAME
 
-
-
-
+          - name: NAMESPACE_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: NAMESPACE_NAME
 
       nodeSelector:
         kubernetes.io/arch: amd64
