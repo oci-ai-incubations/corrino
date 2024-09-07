@@ -122,9 +122,28 @@ class Cmd(object):
     def is_error(self):
         return self.get_data("error", default=False)
 
+    def add_log(self, log: str, area=None, focus=None, aggregate_duplicates=True):
+        """
+        add log entry.
+        If aggregate_duplicates is True:
+            And the last logged message is identical, increment a counter attribute
+            in lieu of adding duplicate logs.
+        """
 
-    def add_log(self, log: str, area=None, focus=None):
-        log_entry = {'ts': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f'), "msg": log}
+        ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
+        log_entry = {'ts': ts, "msg": log}
+
+        is_aggregate = False
+        if aggregate_duplicates:
+            if len(self.log):
+                last_entry =  self.log[-1]
+                msg = last_entry.get("msg")
+                count = last_entry.get("count")
+
+                if msg == log:
+                    count = 2 if count is None else count + 1
+                    log_entry["count"] = count
+                    is_aggregate = True
 
         if area:
             log_entry['area'] = area
@@ -132,7 +151,22 @@ class Cmd(object):
         if focus:
             log_entry['focus'] = focus
 
-        self.log.append(log_entry)
+        if is_aggregate:
+            self.log[-1] = log_entry
+        else:
+            self.log.append(log_entry)
+
+
+    # def add_log(self, log: str, area=None, focus=None):
+    #     log_entry = {'ts': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f'), "msg": log}
+    #
+    #     if area:
+    #         log_entry['area'] = area
+    #
+    #     if focus:
+    #         log_entry['focus'] = focus
+    #
+    #     self.log.append(log_entry)
 
     # def add_log(self, log: str):
     #     timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
