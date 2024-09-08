@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db23ai-test
+spec:
+  selector:
+    matchLabels:
+      app: db23ai-test
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: db23ai-test
+    spec:
+      imagePullSecrets:
+        - name: ocirsecret
+      containers:
+      - name: db23ai-test
+        image: iad.ocir.io/nmobsa/corrino-test-repository:db23ai-test
+        imagePullPolicy: Always
+        command: ["python3"]
+        args: ["hello_23ai.py"]
+        ports:
+        env:
+
+          - name: ORA_CONN
+            value: "db23ai-2:1521/FREE"
+
+          - name: ORA_USER
+            value: "system"
+
+          - name: ORA_PW
+            value: "FrodoBagginzzOK2##"
