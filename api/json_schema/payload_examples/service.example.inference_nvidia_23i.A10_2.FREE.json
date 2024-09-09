@@ -1,0 +1,59 @@
+{
+  "recipe_id": "23ai_rag",
+  "recipe_mode": "service",
+  "deployment_name": "Oracle 23ai Inference",
+  "recipe_image_uri": "iad.ocir.io/nmobsa/corrino-test-repository:corrino-recipe-23ai-rag",
+  "recipe_container_command": [
+    "/bin/sh",
+    "-c"
+  ],
+  "recipe_container_command_args": [
+    "ls -al /data/docs; ls -al /data/model; ls -al; env; python3 gradio_rag.py --dsn $db_connection --username $username --password $password --pdf_dir $pdf_dir --model_path $model_path"
+  ],
+  "recipe_container_env": [
+    {
+      "key": "username",
+      "value": "system"
+    },
+    {
+      "key": "password",
+      "value": "FrodoBagginzzOK2##"
+    },
+    {
+      "key": "db_connection",
+      "value": "db23ai-2:1521/FREE"
+    },
+    {
+      "key": "config_dir",
+      "value": "/data/docs"
+    },
+    {
+      "key": "pdf_dir",
+      "value": "/data/docs/"
+    },
+    {
+      "key": "model_path",
+      "value": "/data/model"
+    }
+  ],
+  "recipe_container_port": "7860",
+  "recipe_replica_count": 1,
+  "recipe_node_shape": "VM.GPU.A10.2",
+  "recipe_node_boot_volume_size_in_gbs": 800,
+  "recipe_node_pool_size": 1,
+  "recipe_nvidia_gpu_count": 2,
+  "recipe_ephemeral_storage_size": 30,
+  "recipe_container_memory_size": 400,
+  "input_object_storage": [
+    {
+      "bucket_name": "Llama-2-7b-chat-hf",
+      "mount_location": "/data/model",
+      "volume_size_in_gbs": 20
+    },
+    {
+      "bucket_name": "corrino-rag-data",
+      "mount_location": "/data/docs",
+      "volume_size_in_gbs": 5
+    }
+  ]
+}

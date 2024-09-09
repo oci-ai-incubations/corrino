@@ -15,12 +15,5 @@
       "mount_location": "/input/models",
       "volume_size_in_gbs": 50
     }
-  ],
-  "output_object_storage": [
-    {
-      "bucket_name": "corrino-output-bucket-1",
-      "mount_location": "/output/models",
-      "volume_size_in_gbs": 50
-    }
   ]
 }

@@ -1,5 +1,19 @@
+
+from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
+import logging
+
 from api.handlers.abstract_handler import AbstractHandler
-from utils import Cmd
+
+logger = logging.getLogger("corrino")
+
+context = 'addons'
+manifest_type = 'deployment'
+template_name = 'addon_template.yaml'
+
+# ------------------------------------------------
+# ------------------------------------------------
+
 
 
 class AddonHandler(AbstractHandler):
@@ -8,11 +22,19 @@ class AddonHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe addon'
+        return context
 
     @classmethod
-    def handle_step(cls, cmd: Cmd):
-        pass
+    def handle_step(cls, cmd: Digest):
+
+        if True:
+            logger.debug('Addons / disabled')
+            return True
+
+        logger.debug(f'{cls.__name__}')
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
 
 
 
@@ -20,44 +42,20 @@ class AddonDecommissionHandler(AbstractHandler):
     """
     """
 
+
     @classmethod
     def get_display_name(cls):
-        return 'recipe addon'
+        return context
+
 
     @classmethod
-    def handle_step(cls, cmd: Cmd):
-        pass
+    def handle_step(cls, cmd: Digest):
 
+        if True:
+            logger.debug('Addons / disabled')
+            return True
 
-# class NginxAddonInterface(object):
-#     pass
-#
-#
-# class NvidiaAddonInterface(object):
-#     pass
-#
-#
-# class PrometheusStackAddonInterface(object):
-#     pass
-#
-#
-# class MLFlowAddonInterface(object):
-#     pass
-
-
-#
-# class RecipeAddonInterface(object):
-#     """
-#     Interfaces to companion classes that handle installation of Addon services.
-#     """
-#
-#
-#     @classmethod
-#     def confirm_addons_ready(cls):
-#         pass
-#
-#     @classmethod
-#     def get_addon_service_url(cls):
-#         pass
-#
-
+        logger.debug(f'{cls.__name__}')
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)

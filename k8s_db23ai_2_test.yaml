@@ -1,26 +1,18 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: batch/v1
+kind: Job
 metadata:
   name: db23ai-test
 spec:
-  selector:
-    matchLabels:
-      app: db23ai-test
-  replicas: 1
   template:
-    metadata:
-      labels:
-        app: db23ai-test
     spec:
       imagePullSecrets:
         - name: ocirsecret
       containers:
-      - name: db23ai-test
+      - name: db23ai-test-job
         image: iad.ocir.io/nmobsa/corrino-test-repository:db23ai-test
         imagePullPolicy: Always
         command: ["python3"]
         args: ["hello_23ai.py"]
-        ports:
         env:
 
           - name: ORA_CONN
@@ -31,3 +23,9 @@ spec:
 
           - name: ORA_PW
             value: "FrodoBagginzzOK2##"
+
+      nodeSelector:
+        kubernetes.io/arch: amd64
+
+      restartPolicy: Never
+  backoffLimit: 0

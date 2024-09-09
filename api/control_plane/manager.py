@@ -37,6 +37,7 @@ handlers = {
 
 service_commission_steps = [
     {"name": "deploy_node_resources", "state": "-"},
+    {"name": "deploy_addons", "state": "-"},
     {"name": "deploy_recipe_service", "state": "-"},
     {"name": "deploy_public_access", "state": "-"},
     {"name": "monitor_recipe_service", "state": "-"},
@@ -45,11 +46,13 @@ service_commission_steps = [
 service_decommission_steps = [
     {"name": "decommission_public_access", "state": "-"},
     {"name": "decommission_recipe_service", "state": "-"},
+    {"name": "decommission_addons", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
 
 job_commission_steps = [
     {"name": "deploy_node_resources", "state": "-"},
+    {"name": "deploy_addons", "state": "-"},
     {"name": "deploy_recipe_job", "state": "-"},
     {"name": "monitor_recipe_job", "state": "-"},
     {"name": "deploy_storage_job", "state": "-"},
@@ -62,6 +65,7 @@ job_commission_steps = [
 job_decommission_steps = [
     {"name": "decommission_recipe_job", "state":"-"},
     {"name": "decommission_storage_job", "state": "-"},
+    {"name": "decommission_addons", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
 
