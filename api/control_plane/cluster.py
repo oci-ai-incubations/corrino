@@ -467,7 +467,6 @@ class ClusterInterface(object):
 
         return resource
 
-
     # ----------------------------------------------
     # Manifest Methods
     # ----------------------------------------------
