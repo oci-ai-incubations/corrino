@@ -367,7 +367,7 @@ class ClusterInterface(object):
         work_request_id = cmd.get_data('node_pool_delete_request_id')
 
         if node_pool_id is None:
-            msg = f'node_pool_id is not defined / assuming ok to proceed'
+            msg = f'node_pool_id is not defined / assuming ok to proceed / {cmd.get_uuid()}'
             logger.warning(msg)
             return True
 
