@@ -364,7 +364,9 @@ class ClusterInterface(object):
 
         work_request_id = cmd.get_data('node_pool_delete_request_id')
         if work_request_id is None:
-            return False
+            msg = f'Node Pool / node_pool_delete_request_id not found / continuing'
+            cmd.add_log(msg)
+            return True
 
         work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
         status = work_request.status
