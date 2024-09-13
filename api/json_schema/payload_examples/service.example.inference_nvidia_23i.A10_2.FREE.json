@@ -2,6 +2,9 @@
   "recipe_id": "23ai_rag",
   "recipe_mode": "service",
   "deployment_name": "Oracle 23ai Inference",
+  "service_endpoint":{
+    "domain": "whatever.example.com"
+  },
   "recipe_image_uri": "iad.ocir.io/nmobsa/corrino-test-repository:corrino-recipe-23ai-rag",
   "recipe_container_command": [
     "/bin/sh",
@@ -13,15 +16,15 @@
   "recipe_container_env": [
     {
       "key": "username",
-      "value": "system"
+      "value": "c##vector"
     },
     {
       "key": "password",
-      "value": "FrodoBagginzzOK2##"
+      "value": "whateverGOEShere##"
     },
     {
       "key": "db_connection",
-      "value": "db23ai-2:1521/FREE"
+      "value": "db23ai-instance:1521/FREE"
     },
     {
       "key": "config_dir",
