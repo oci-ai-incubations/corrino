@@ -363,11 +363,18 @@ class ClusterInterface(object):
     @classmethod
     def is_delete_node_pool_request_completed(cls, cmd: Digest) -> bool:
 
+        node_pool_id = cmd.get_data('node_pool_id')
         work_request_id = cmd.get_data('node_pool_delete_request_id')
-        if work_request_id is None:
-            msg = f'Node Pool / node_pool_delete_request_id not found / continuing'
-            cmd.add_log(msg)
+
+        if node_pool_id is None:
+            msg = f'node_pool_id is not defined / assuming ok to proceed'
+            logger.warning(msg)
             return True
+
+        if work_request_id is None:
+            msg = f'node_pool_delete_request_id is not defined / check for state issues / {cmd.get_uuid()}'
+            logger.error(msg)
+            return False
 
         work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
         status = work_request.status
