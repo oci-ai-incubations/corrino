@@ -275,6 +275,7 @@ class ClusterInterface(object):
 
         return compatible_images[0]
 
+
     @classmethod
     def select_oke_compatible_image_map(cls):
         """
