@@ -2,20 +2,20 @@
 import logging
 from django.test import TestCase
 
+from api.control_plane.digest import Digest
 from api.models import Deployment
-from utils import Cmd
 
 logger = logging.getLogger("test")
 
-class DeploymentTest(TestCase):
+class DeploymentModelTest(TestCase):
     """
     See https://docs.djangoproject.com/en/4.1/topics/db/queries/#querying-jsonfield
     """
 
-    def test_journal_filter_queries(self):
-        logger.info(self._testMethodName)
+    def test_deployment_filter_queries(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
-        cmd = Cmd()
+        cmd = Digest()
         cmd.add_data('a', True)
         cmd.add_data('b', {'whatever': 30, "what": False})
         cmd.add_data('c', 'ok')
@@ -36,7 +36,7 @@ class DeploymentTest(TestCase):
         self.assertTrue(len(results) == 2)
         for worker in results:
             cmd = worker.get_cmd()
-            self.assertIsInstance(cmd, Cmd)
+            self.assertIsInstance(cmd, Digest)
 
         # Boolean value
         results = Deployment.objects.filter(command__data__a=True)

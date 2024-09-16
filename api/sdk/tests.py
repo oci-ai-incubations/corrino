@@ -11,13 +11,14 @@ logger = logging.getLogger("test")
 
 
 @skip('skip / KubernetesClientMutatorTest')
-class KubernetesYamlTest(TestCase):
+class KubernetesClientMutatorTest(TestCase):
 
     def test_create_from_yaml_file_and_delete(self):
         """
         This applies the manifest.  Be sure to delete whatever is created.
         """
-        logger.info(self._testMethodName)
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         yaml_file = 'test_data/k8s_test1.yaml'
         apply_result = KubernetesDao.create_from_file(yaml_file)
         logging.info(apply_result)
@@ -47,63 +48,67 @@ class KubernetesYamlTest(TestCase):
 class KubernetesListObjectsTest(TestCase):
 
     def test_list_pods(self):
-        logger.info(self._testMethodName)
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         items = KubernetesDao.get_pod_list_all()
         for item in items:
             metadata = item.metadata
-            logger.info(f'{metadata.name} / {metadata.namespace} ')
+            # logger.debug(f'{metadata.name} / {metadata.namespace} ')
 
 
     def test_list_services(self):
-        logger.info(self._testMethodName)
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         items = KubernetesDao.get_service_list_all()
         for item in items:
             metadata = item.metadata
-            logger.info(f'{metadata.name} / {metadata.namespace} ')
+            # logger.debug(f'{metadata.name} / {metadata.namespace} ')
 
 
     def test_list_config_map(self):
-        logger.info(self._testMethodName)
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         items = KubernetesDao.get_config_map_list(namespace="default")
         for item in items:
             metadata = item.metadata
-            logger.info(f'{metadata.name} / {metadata.namespace} ')
+            # logger.debug(f'{metadata.name} / {metadata.namespace} ')
 
 
-@skip('skip / ContainerEngineDaoTest')
+# @skip('skip / ContainerEngineDaoTest')
 class ContainerEngineDaoTest(TestCase):
 
     # @skip('skip / test_ce_work_request_lists')
     def test_ce_work_request_lists(self):
 
-        logger.info(self._testMethodName)
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         response = OciContainerEngineDao.list_oke_work_requests()
-        logger.info(response)
+        # logger.debug(response)
 
 
     @skip('skip / test_ce_work_request_retrieval')
     def test_ce_work_request_retrieval(self):
 
-        logger.info(self._testMethodName)
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         request_id = 'ocid1.clustersworkrequest.oc1....'
         response = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=request_id)
-        logger.info(response)
+        # logger.debug(response)
 
 
     # @skip('skip / test_select_compatible_image')
     def test_oke_node_pool_options(self):
-        logger.info(self._testMethodName)
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         options = OciContainerEngineDao.get_oke_node_pool_options()
-        print(options)
+        # logger.debug(options)
 
 
-@skip('skip / WorkRequestDaoTest')
+# @skip('skip / WorkRequestDaoTest')
 class WorkRequestDaoTest(TestCase):
 
     # @skip('skip / test_work_request_retrieval')
     def test_work_request_lists(self):
 
-        logger.info(self._testMethodName)
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         response = OciWorkRequestDao.list_work_requests()
-        logger.info(response)
+        # logger.debug(response)
 

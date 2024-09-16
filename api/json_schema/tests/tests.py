@@ -14,7 +14,8 @@ class JsonSchemaTest(TestCase):
 
     # @skip('skip / JsonSchemaTest')
     def test_example_deployment_validity(self):
-        logger.info(self._testMethodName)
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         schema = JsonUtil.get_json_schema_file_contents("deployment.schema.json")
         instance = JsonUtil.get_json_schema_example_file_contents("deployment.example.json", "deployment_examples/")
@@ -22,24 +23,26 @@ class JsonSchemaTest(TestCase):
 
     # @skip('skip / JsonSchemaTest')
     def test_example_payload_validity(self):
-        logger.info(self._testMethodName)
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
         filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples/")
 
         for filename in filenames:
             instance = JsonUtil.get_json_schema_example_file_contents(filename, "payload_examples/")
-            logging.info(f'validating {filename}')
+            # logging.info(f'validating {filename}')
             JsonUtil.validate_json_schema(instance=instance, schema=schema)
 
 
     def test_example_workspace_validity(self):
-        logger.info(self._testMethodName)
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         schema = JsonUtil.get_json_schema_file_contents("workspace.schema.json")
         filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "workspace_examples/")
 
         for filename in filenames:
             instance = JsonUtil.get_json_schema_example_file_contents(filename, "workspace_examples/")
-            logging.info(f'validating {filename}')
+            # logging.info(f'validating {filename}')
             JsonUtil.validate_json_schema(instance=instance, schema=schema)
