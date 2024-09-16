@@ -1,0 +1,45 @@
+{% if addon_db23ai_is_enabled %}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{db23ai_sidb_name}}-secret
+  namespace: default
+type: Opaque
+stringData:
+  oracle_pwd: "{{db23ai_sidb_user_password}}"
+---
+apiVersion: database.oracle.com/v1alpha1
+kind: SingleInstanceDatabase
+metadata:
+  name: {{db23ai_sidb_name}}
+  namespace: default
+spec:
+
+  ## Use only alphanumeric characters for sid
+  sid: FREE
+
+  ## DB edition
+  edition: free
+
+  ## Secret containing SIDB password mapped to secretKey
+  adminPassword:
+    secretName: {{db23ai_sidb_name}}-secret
+
+  ## Database image details
+  image:
+    ## Oracle Database Free is only supported from DB version 23.2 onwards
+    pullFrom: container-registry.oracle.com/database/free:latest
+    prebuiltDB: true
+
+  ## size is the required minimum size of the persistent volume
+  ## storageClass is specified for automatic volume provisioning
+  ## accessMode can only accept one of ReadWriteOnce, ReadWriteMany
+  persistence:
+    size: {{ db23ai_sidb_storage_size_in_gbs }}Gi
+    ## oci-bv applies to OCI block volumes. Use "standard" storageClass for dynamic provisioning in Minikube. Update as appropriate for other cloud service providers
+    storageClass: "oci-bv"
+    accessMode: "ReadWriteOnce"
+
+  ## Count of Database Pods. Should be 1 for free edition.
+  replicas: 1
+{% endif %}
