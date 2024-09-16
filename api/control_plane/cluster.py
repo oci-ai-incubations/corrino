@@ -498,8 +498,12 @@ class ClusterInterface(object):
         template_name = cmd.get_template_name(context_key=context_key)
         recipe = cmd.get_recipe()
         internals = cmd.get_internals()
+        identifiers = cmd.get_identifiers()
 
-        yaml_manifest = YamlUtil.render_yaml_from_template(template_name=template_name, variables=recipe, internals=internals)
+        yaml_manifest = YamlUtil.render_yaml_from_template(template_name=template_name,
+                                                           variables=recipe,
+                                                           internals=internals,
+                                                           identifiers=identifiers)
         # logger.debug(yaml_manifest)
 
         # persist generated yaml manifests to database and local file system.
