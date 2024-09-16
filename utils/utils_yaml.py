@@ -90,16 +90,20 @@ class YamlUtil(object):
 
 
     @classmethod
-    def render_yaml_from_template(cls, template_name, variables, internals):
+    def render_yaml_from_template(cls, template_name, variables, internals, identifiers):
 
         text = YamlUtil.get_yaml_template_contents(template_name=template_name)
         context = Context(variables)
         context.update(internals)
+        context.update(identifiers)
         template = Template(text)
         text = template.render(context)
         return cls.remove_whitespace_lines(text=text)
 
     @classmethod
-    def generate_yaml(cls, template_name, variables, internals):
-        return cls.render_yaml_from_template(variables=variables, internals=internals, template_name=template_name)
+    def generate_yaml(cls, template_name, variables, internals, identifiers):
+        return cls.render_yaml_from_template(variables=variables,
+                                             internals=internals,
+                                             identifiers=identifiers,
+                                             template_name=template_name)
 
