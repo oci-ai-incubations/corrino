@@ -62,10 +62,26 @@ class Digest(Cmd):
     recipe_key_recipe_ephemeral_storage_size = "recipe_ephemeral_storage_size"
     recipe_key_recipe_container_memory_size = "recipe_container_memory_size"
 
-    canonical_name_max_length = 25
+    #  Addons
+
+    # recipe_key_addons = "addons"
+    # recipe_key_addons_db23ai = "db23ai"
+    # recipe_key_addons_db23ai_free_sidb_enabled = "sidb_free_mode_enabled"
+    # # recipe_key_addons_db23ai_generate_credentials = "generate_credentials"
+    # recipe_key_addons_db23ai_system_password = "system_password"
+    # recipe_key_addons_db23ai_username = "username"
+    # recipe_key_addons_db23ai_password = "password"
+    # recipe_key_addons_db23ai_storage_size_in_gbs = "storage_size_in_gbs"
+
+    # Canonical Name
+
+    canonical_name_max_length = 30
+
+    # Dedicated Node Pools
 
     # recipes currently support dedicated node pools only.  This node_selector_pool_key
     # l-value is used as a label to enforce correct k8s pod->node scheduling.
+
     node_selector_pool_key = "recipe"
 
 
@@ -89,6 +105,9 @@ class Digest(Cmd):
     def get_uuid(self) -> str:
         return self.get_data('uuid')
 
+    def get_identifiers(self):
+        return {'uuid': self.get_uuid(), 'key': self.get_key(), 'canonical_name': self.get_canonical_name()}
+
     def get_deployment_name(self):
         recipe = self.get_recipe()
         return recipe.get(self.recipe_key_deployment_name)
@@ -98,14 +117,18 @@ class Digest(Cmd):
 
     def set_canonical_name(self, name):
         """
-        Remove any punctuation, convert to lower case,
-        replace spaces with dash and truncate if max length
+        Canonical name created to be compatible with Kubernetes object naming constraints.
+        This routine does the following:
+            Replace any punctuation with ''
+            Strip leading and trailing whitespace
+            Convert to lower case
+            Replace spaces with dash
+            Truncate if > max length
         """
 
         translator = str.maketrans('', '', string.punctuation)
-        modified_name = name.translate(translator).lower().replace(' ', '-')
+        modified_name = name.translate(translator).strip().lower().replace(' ', '-')
         self.add_data('canonical_name', modified_name[:self.canonical_name_max_length])
-        # self.add_log(f'Deployment / {name} / canonical name / {self.get_canonical_name()}')
 
     def is_dry_run(self):
         return self.dry_run
@@ -252,6 +275,38 @@ class Digest(Cmd):
             return endpoint_decl.get(self.recipe_key_public_endpoint_use_lb)
         else:
             return False
+
+
+    # ----------------------------------------------
+    #  addon helper methods
+    # ----------------------------------------------
+
+    # def is_addons_enabled(self):
+    #     return self.get_addons_declaration() is not None
+    #
+    # def get_addons_declaration(self):
+    #
+    #     recipe = self.get_recipe()
+    #     return recipe.get(self.recipe_key_addons)
+
+
+    # ----------------------------------------------
+    #  Oracle 23ai Database addon helper methods
+    # ----------------------------------------------
+
+
+    # def get_addons_db23ai_declaration (self):
+    #
+    #     decl = self.get_addons_declaration()
+    #     return decl.get(self.recipe_key_addons_db23ai)
+    #
+    # def is_addons_db23ai_enabled(self):
+    #
+    #     decl = self.get_addons_db23ai_declaration()
+    #     if decl is None:
+    #         return False
+    #
+    #     return decl.get(self.recipe_key_addons_db23ai_free_sidb_enabled)
 
 
     # ----------------------------------------------
