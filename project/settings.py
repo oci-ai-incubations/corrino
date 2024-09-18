@@ -16,8 +16,14 @@ import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Developer Related Settings
+
 DEVELOPER_MODE = eval(os.getenv('DEVELOPER_MODE', "False"))
 OCI_CLI_PROFILE = os.getenv('OCI_CLI_PROFILE', "not-configured")
+TEST_ENABLE_INTEGRATION_TESTS = eval(os.getenv('TEST_ENABLE_INTEGRATION_TESTS', "False"))
+
+# Workspace Identifiers
+
 TENANCY_ID = os.getenv('TENANCY_ID', "not-configured")
 COMPARTMENT_ID = os.getenv('COMPARTMENT_ID', "not-configured")
 OKE_CLUSTER_ID = os.getenv('OKE_CLUSTER_ID', "not-configured")

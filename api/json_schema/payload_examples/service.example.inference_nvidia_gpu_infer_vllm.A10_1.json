@@ -9,6 +9,7 @@
   "recipe_node_boot_volume_size_in_gbs": 800,
   "recipe_node_pool_size": 1,
   "recipe_nvidia_gpu_count": 1,
+  "recipe_ephemeral_storage_size": 30,
   "input_object_storage": [
     {
       "bucket_name": "corrino-huggingface-models",

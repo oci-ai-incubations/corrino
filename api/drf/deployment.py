@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from api.control_plane.digest import Digest
 from api.control_plane.manager import ControlPlaneManager
+from api.control_plane.validator import RecipeValidator
 from api.exceptions import RecipeSchemaValidationError
 from api.models import Deployment
 from utils import performance, JsonUtil
@@ -534,8 +535,8 @@ class ValidateRecipeViewSet(ViewSet):
             # if recipe deployment created, show the list
 
             if serializer.is_valid():
-                schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
-                JsonUtil.validate_json_schema(instance=serializer.validated_data, schema=schema)
+                validator = RecipeValidator(serializer.validated_data)
+                validator.validate(throw_exception=True)
                 return Response(status=status.HTTP_200_OK)
 
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

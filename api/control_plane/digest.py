@@ -55,6 +55,11 @@ class Digest(Cmd):
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
     recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
 
+    # Architecture Constants
+
+    recipe_key_arch_arm64 = 'arm64'
+    recipe_key_arch_amd64 = 'amd64'
+
     # These map to Kubernetes 'resources' stanza to deal with Taints
 
     recipe_key_recipe_nvidia_gpu_count = "recipe_nvidia_gpu_count"
@@ -99,8 +104,9 @@ class Digest(Cmd):
     def accept_contract_recipe(self, contract_dict):
 
         self.set_recipe(contract_dict)
-        self.set_canonical_name(contract_dict[Digest.recipe_key_deployment_name])
+        self.set_canonical_name(contract_dict.get(Digest.recipe_key_deployment_name))
         self.add_internal_template_properties()
+        return self
 
     def get_uuid(self) -> str:
         return self.get_data('uuid')
@@ -126,6 +132,9 @@ class Digest(Cmd):
             Truncate if > max length
         """
 
+        if name is None:
+            raise RecipeError(f'{self.recipe_key_deployment_name} is required')
+
         translator = str.maketrans('', '', string.punctuation)
         modified_name = name.translate(translator).strip().lower().replace(' ', '-')
         self.add_data('canonical_name', modified_name[:self.canonical_name_max_length])
@@ -143,7 +152,6 @@ class Digest(Cmd):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_id)
 
-
     def get_recipe_mode(self):
         recipe = self.get_recipe()
         mode = recipe.get(Digest.recipe_key_recipe_mode)
@@ -153,6 +161,29 @@ class Digest(Cmd):
             raise RecipeError(f'recipe mode is invalid / {recipe}')
 
         return mode
+
+    def get_recipe_shape(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_node_shape)
+
+    def get_recipe_ephemeral_storage(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_ephemeral_storage_size)
+
+    def get_recipe_nvidia_gpu_count(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_nvidia_gpu_count)
+
+    def get_recipe_boot_volume_size(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_node_boot_volume_size_in_gbs)
+
+    def get_recipe_node_architecture(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_node_selector_arch)
+
+    def set_internals_architecture_to_arm64(self):
+        self.get_internals()[self.recipe_key_recipe_node_selector_arch] = self.recipe_key_arch_arm64
 
     # ----------------------------------------------
     #  step helper methods
