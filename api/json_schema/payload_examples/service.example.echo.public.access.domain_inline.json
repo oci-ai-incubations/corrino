@@ -1,0 +1,12 @@
+{
+  "recipe_id": "example",
+  "recipe_mode": "service",
+  "deployment_name": "echo via domain",
+  "service_endpoint_domain":"rock-band.recipe.carl-downs.com",
+  "recipe_image_uri": "hashicorp/http-echo",
+  "recipe_container_command_args": [
+    "-text=hello via your domain"
+  ],
+  "recipe_container_port": "5678",
+  "recipe_node_shape": "VM.Standard2.1"
+}

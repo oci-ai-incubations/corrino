@@ -23,9 +23,10 @@ class Digest(Cmd):
     recipe_key_recipe_decommission = "decommission"
     recipe_key_recipe_steps = "steps"
 
-    recipe_key_public_endpoint = "service_endpoint"
-    recipe_key_public_endpoint_domain = "domain"
-    recipe_key_public_endpoint_use_lb = "dedicated_load_balancer"
+    recipe_key_public_endpoint_object = "service_endpoint"
+    recipe_key_public_endpoint_object_prop_use_lb = "dedicated_load_balancer"
+    recipe_key_public_endpoint_object_prop_domain = "domain"
+    recipe_key_public_endpoint_domain = "service_endpoint_domain"
 
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
@@ -282,30 +283,43 @@ class Digest(Cmd):
     def is_public_access_ingress_enabled(self):
         return self.get_public_access_ingress_domain() is not None
 
-    def get_public_access_declaration(self):
-
-        recipe = self.get_recipe()
-        return recipe.get(self.recipe_key_public_endpoint)
-
-    def get_public_access_ingress_domain(self):
-
-        endpoint_decl = self.get_public_access_declaration()
-        if endpoint_decl:
-            domain = endpoint_decl.get(self.recipe_key_public_endpoint_domain)
-            return domain
-        else:
-            return None
 
     def is_public_access_type_load_balancer_enabled(self):
+        """
+        The json schema supports only one way of declaring dedicated load balancer based public IP.
+        That property is a boolean in the 'endpoint_object'.
+        """
 
         if self.is_public_access_ingress_enabled():
             return False
 
-        endpoint_decl = self.get_public_access_declaration()
-        if endpoint_decl:
-            return endpoint_decl.get(self.recipe_key_public_endpoint_use_lb)
+        endpoint_object = self.get_public_access_endpoint_object()
+        if endpoint_object:
+            return endpoint_object.get(self.recipe_key_public_endpoint_object_prop_use_lb)
         else:
             return False
+
+    def get_public_access_ingress_domain(self):
+        """
+        The json schema supports two ways of declaring an ingress domain.
+        One is via an 'endpoint_object' with a few properties, the other is as a simple property.
+        Handle either one seamlessly.
+        """
+
+        endpoint_object = self.get_public_access_endpoint_object()
+        if endpoint_object:
+            domain = endpoint_object.get(self.recipe_key_public_endpoint_object_prop_domain)
+            return domain
+
+        endpoint_domain = self.get_recipe().get(self.recipe_key_public_endpoint_domain)
+        if endpoint_domain is not None:
+            return endpoint_domain
+
+        return None
+
+    def get_public_access_endpoint_object(self):
+
+        return self.get_recipe().get(self.recipe_key_public_endpoint_object)
 
 
     # ----------------------------------------------

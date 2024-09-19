@@ -136,6 +136,9 @@
         }
       }
     },
+    "service_endpoint_domain": {
+      "type": "string"
+    },
     "service_endpoint": {
       "type": "object",
       "properties": {
