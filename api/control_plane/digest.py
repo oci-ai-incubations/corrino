@@ -410,9 +410,17 @@ class Digest(Cmd):
 
             elif key in [self.recipe_key_input_object_storage, self.recipe_key_output_object_storage]:
                 for volume in value:
+
                     volume_size_key = self.recipe_key_object_storage_volume_size
                     volume[self.recipe_key_object_storage_volume_size_w_units] = f'{volume[volume_size_key]}Gi'
                     volume[self.recipe_key_object_storage_volume_name] = f'recipe-{canonical_name}-vol-{volume_number}'
+
+                    volume_mount_location = volume[self.recipe_key_object_storage_mount_location]
+                    if volume_mount_location.startswith('/') is False:
+                        volume_mount_location = f'/{volume_mount_location}'
+                        volume[self.recipe_key_object_storage_mount_location] = volume_mount_location
+                        self.add_log(f'Digest / Auto-Repair / {self.recipe_key_object_storage_mount_location} requires leading slash ({volume_mount_location})')
+
                     volume_number += 1
 
             elif key == self.recipe_key_recipe_nvidia_gpu_count:

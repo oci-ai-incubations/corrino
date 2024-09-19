@@ -51,7 +51,7 @@ class RecipeValidatorTests(TestCase):
 
         for filename in filenames:
             validator = RecipeValidator(JsonUtil.load_from_file(filename))
-            self.assertTrue(validator.validate().is_valid())
+            self.assertTrue(validator.validate(throw_exception=False).is_valid())
 
     def test_invalid_recipe_missing_ephemeral(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
@@ -194,6 +194,47 @@ class RecipeValidatorTests(TestCase):
         validator = RecipeValidator(recipe)
         self.assertTrue(validator.validate().is_valid())
 
+    def test_valid_recipe_object_storage_mount_location_adjustment(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        recipe = {
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "Nvidia VLLM A10.1",
+            "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.GPU.A10.1",
+            "recipe_node_boot_volume_size_in_gbs": 800,
+            "recipe_node_pool_size": 1,
+            "recipe_nvidia_gpu_count": 1,
+            "recipe_ephemeral_storage_size": 30,
+            "output_object_storage": [
+                {
+                    "bucket_name": "corrino-huggingface-models",
+                    "mount_location": "input/models",
+                    "volume_size_in_gbs": 50
+                }],
+            "input_object_storage": [
+                {
+                    "bucket_name": "corrino-huggingface-models",
+                    "mount_location": "whatever/is/here",
+                    "volume_size_in_gbs": 50
+                }
+            ]
+        }
+
+        cmd = Digest()
+        cmd.accept_contract_recipe(recipe)
+
+        for key, value in recipe.items():
+            if key in [Digest.recipe_key_input_object_storage, Digest.recipe_key_output_object_storage]:
+                object_list = value
+                for obj in object_list:
+                    volume_mount_location = obj[Digest.recipe_key_object_storage_mount_location]
+                    self.assertTrue(volume_mount_location.startswith('/'))
+
+
     def test_invalid_recipe_json_schema(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
@@ -202,7 +243,7 @@ class RecipeValidatorTests(TestCase):
             "recipe_mode": "service",
             "deployment_name": "Nvidia VLLM A10.1",
             "recipe_image_uri": "whatever",
-        } # very much invalid
+        }  # very much invalid
 
         with self.assertRaises(RuntimeError):
             validator = RecipeValidator(recipe)
