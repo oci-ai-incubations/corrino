@@ -1,8 +1,9 @@
 {
   "recipe_id": "example",
   "recipe_mode": "service",
-  "deployment_name": "Nvidia VLLM A10.2",
-  "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
+  "deployment_name": "vllm v0.6.1.post2",
+  "service_endpoint_domain": "vllm-post2.dogfooding.corrino-oci.com",
+  "recipe_image_uri": "vllm/vllm-openai:v0.6.1.post2",
   "recipe_container_port": "8000",
   "recipe_replica_count": 1,
   "recipe_node_shape": "VM.GPU.A10.2",
@@ -12,7 +13,7 @@
   "recipe_ephemeral_storage_size": 30,
   "input_object_storage": [
     {
-      "bucket_name": "corrino-huggingface-models",
+      "bucket_name": "models-llama-2-7b",
       "mount_location": "/input/models",
       "volume_size_in_gbs": 50
     }
