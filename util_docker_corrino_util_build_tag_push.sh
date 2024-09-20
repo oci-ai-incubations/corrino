@@ -12,3 +12,6 @@ docker tag oci-util-amd64:1.0 $OCIR_NAME/$TENANCY_NAME/$OCIR_REPO_NAME:oci-util-
 
 docker push $OCIR_NAME/$TENANCY_NAME/$OCIR_REPO_NAME:oci-util-arm64
 docker push $OCIR_NAME/$TENANCY_NAME/$OCIR_REPO_NAME:oci-util-amd64
+
+cd ..
+cd ..
