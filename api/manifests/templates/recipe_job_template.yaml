@@ -76,7 +76,7 @@ spec:
         imagePullPolicy: Always
 
         command: ["/bin/sh", "-c"]
-        args: ["oci os object bulk-download --bucket-name {{ input_volume.bucket_name }} --dest-dir /oracle{{ input_volume.mount_location|safe }}"]
+        args: ["oci os object bulk-download --bucket-name {{ input_volume.bucket_name }} --dest-dir /oracle{{ input_volume.mount_location|safe }}  --overwrite"]
 
         env:
           - name: OCI_CLI_AUTH
