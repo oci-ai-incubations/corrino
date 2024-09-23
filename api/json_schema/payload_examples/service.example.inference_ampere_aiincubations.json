@@ -8,8 +8,7 @@
     {
       "bucket_name": "models-llama-2-7b",
       "mount_location": "/input/models",
-      "volume_size_in_gbs": 50,
-      "volume_size_in_gbs_with_units": "50Gi"
+      "volume_size_in_gbs": 50
     }
   ],
   "recipe_replica_count": 1,
