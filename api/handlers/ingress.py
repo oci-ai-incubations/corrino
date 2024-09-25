@@ -29,7 +29,7 @@ class PublicAccessCommissionHandler(AbstractHandler):
             cmd.add_log("Ingress / public service access / disabled")
             return True
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'{cls.__name__}')
         cmd.add_log("Ingress / public service access / implemented via ingress controller & domain")
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
@@ -53,7 +53,7 @@ class PublicAccessDecommissionHandler(AbstractHandler):
         if cmd.is_public_access_ingress_enabled() is False:
             return True
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
