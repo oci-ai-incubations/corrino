@@ -87,16 +87,22 @@ class ControlPlaneManager(object):
         command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
         return command
 
+    @classmethod
+    def archive_deployment(cls, uuid):
+
+        results = Deployment.objects.get(uuid=uuid)
+        Deployment.update_cmd_archived(cmd=results.get_cmd())
+
 
     @classmethod
-    def get_recipe(cls, uuid) -> Digest:
+    def get_digest(cls, uuid) -> Digest:
 
         deployment = Deployment.objects.get(uuid=uuid)
         return Digest(deployment.command)
 
 
     @classmethod
-    def commission_recipe(cls, uuid):
+    def commission_deployment(cls, uuid):
 
         results = Deployment.objects.get(uuid=uuid)
         command = cls.update_directive(command=results.get_cmd(), directive='commission')
@@ -104,7 +110,7 @@ class ControlPlaneManager(object):
 
 
     @classmethod
-    def decommission_recipe(cls, uuid):
+    def decommission_deployment(cls, uuid):
 
         results = Deployment.objects.get(uuid=uuid)
         command = cls.update_directive(command=results.get_cmd(), directive='decommission')

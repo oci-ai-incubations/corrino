@@ -210,7 +210,7 @@ class DeploymentDigestViewSet(ViewSet):
     def list(self, request):
 
         try:
-            items = Deployment.get_all_entries()
+            items = Deployment.get_all_current_entries()
 
             responses = []
             for deployment in items:
@@ -283,7 +283,7 @@ class DeployViewSet(ViewSet):
     def update(self, request, pk=None):
 
         try:
-            ControlPlaneManager.commission_recipe(uuid=pk)
+            ControlPlaneManager.commission_deployment(uuid=pk)
             return Response(status=status.HTTP_200_OK)
 
         except Deployment.DoesNotExist as dne:
@@ -339,7 +339,7 @@ class UndeployViewSet(ViewSet):
     def update(self, request, pk=None):
 
         try:
-            ControlPlaneManager.decommission_recipe(uuid=pk)
+            ControlPlaneManager.decommission_deployment(uuid=pk)
             return Response(status=status.HTTP_200_OK)
 
         except Deployment.DoesNotExist as dne:
@@ -350,6 +350,55 @@ class UndeployViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+
+class ArchiveViewSet(ViewSet):
+
+    permission_classes = [IsAuthenticated]
+
+    def list(self, request):
+
+        return Response(status=status.HTTP_400_BAD_REQUEST)
+
+    @performance(label='ArchiveViewSet.create', log_info=True, emit_metric=True)
+    def create(self, request):
+
+        try:
+            serializer = UuidSerializer(data=request.data)
+
+            # if recipe deployment created, show the list
+
+            if serializer.is_valid():
+                data = serializer.data
+                return self.update(request=request, pk=UuidRecord.get_uuid(data))
+
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            logger.exception(e)
+            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    @performance(label='ArchiveViewSet.retrieve', log_info=True, emit_metric=True)
+    def retrieve(self, request, pk=None):
+        return self.update(request=request, pk=pk)
+
+    @performance(label='ArchiveViewSet.partial_update', log_info=True, emit_metric=True)
+    def partial_update(self, request, pk=None):
+        return self.update(request=request, pk=pk)
+
+    @performance(label='ArchiveViewSet.update', log_info=True, emit_metric=True)
+    def update(self, request, pk=None):
+
+        try:
+            ControlPlaneManager.archive_deployment(uuid=pk)
+            return Response(status=status.HTTP_200_OK)
+
+        except Deployment.DoesNotExist as dne:
+            logger.warning(dne)
+            return Response(status=status.HTTP_404_NOT_FOUND)
+
+        except Exception as e:
+            logger.exception(e)
+            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 # ----------------------------------------------------------------------------------------
 
@@ -363,7 +412,7 @@ class DeploymentViewSet(ViewSet):
     def list(self, request):
 
         try:
-            items = Deployment.get_all_entries()
+            items = Deployment.get_all_current_entries()
 
             responses = []
             for deployment in items:
@@ -478,7 +527,7 @@ class DeploymentLogsViewSet(ViewSet):
     def list(self, request):
 
         try:
-            items = Deployment.get_all_entries()
+            items = Deployment.get_all_current_entries()
 
             responses = []
             for deployment in items:

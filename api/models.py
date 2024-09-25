@@ -85,6 +85,11 @@ class Deployment(models.Model):
         return result
 
     @staticmethod
+    def get_all_current_entries ():
+        result = Deployment.objects.filter(state__in=[Deployment.States.ACTIVE, Deployment.States.COMPLETED, Deployment.States.FAILED])
+        return result
+
+    @staticmethod
     def get_active_entries ():
         result = Deployment.objects.filter(state=Deployment.States.ACTIVE)
         return result
@@ -148,6 +153,10 @@ class Deployment(models.Model):
     @staticmethod
     def update_cmd_failed(cmd : Digest):
         return Deployment.update_cmd_state(cmd, Deployment.States.FAILED)
+
+    @staticmethod
+    def update_cmd_archived(cmd : Digest):
+        return Deployment.update_cmd_state(cmd, Deployment.States.ARCHIVED)
 
 
 
