@@ -3,9 +3,15 @@ import time
 import oci
 import urllib3
 
-from api.exceptions import ControlPlaneEphemeralError, ControlPlaneError
+from api.exceptions import ControlPlaneError, ProvisioningNoHostCapacityError, \
+    ProvisioningNodeShapeConfigError, ControlPlaneEphemeralError, OCINotFoundError
 
 logger = logging.getLogger("corrino")
+
+error_marker_no_capacity_in_ad ="Node shape is unavailable in subnet availability domain"
+error_invalid_shape_config = "Invalid ShapeConfig"
+error_code_conflict = "Conflict"
+error_code_not_auth_or_not_found = "NotAuthorizedOrNotFound"
 
 def control_plane_sentinel(label: str):
     """
@@ -46,9 +52,12 @@ def handle_exception(label, exception):
      or clean up an exception's presentation before it gets added to the command log.
     """
 
+    logger.warning(f'Sentinel / {label}')
+    # logger.warning(f'Sentinel / {exception}')
+
     if isinstance(exception, urllib3.exceptions.ConnectTimeoutError):
 
-        synopsis = f'{label} / {exception}'
+        synopsis = f'Sentinel / {label} / {exception}'
         return ControlPlaneEphemeralError(synopsis)
 
     elif isinstance(exception, oci.exceptions.ServiceError):
@@ -58,16 +67,26 @@ def handle_exception(label, exception):
         code = exception.code
         status = exception.status
         message = exception.message
-        # ts = exception.timestamp
+        ts = exception.timestamp
 
-        synopsis = f'{label} / {target_service} / {operation_name} / {code} / {status} / {message}'
+        synopsis = f'Sentinel / {label} / {target_service} / {operation_name} / {code} / {status} / {message}'
 
-        # We had this case for odd oke work requests ... but it appears they do get deleted at some point
-        # if label in ['get_oke_work_request']:
-        #     if target_service in ['container_engine']:
-        #         if code in ['NotAuthorizedOrNotFound']:
-        #             return ControlPlaneEphemeralError(synopsis)
+        if code in [error_code_conflict]:
+            return ControlPlaneEphemeralError(synopsis)
+
+        # OCI API throws this code for either of these cases.
+        # We are assuming they are 100% not found.
+
+        if code in [error_code_not_auth_or_not_found]:
+            return OCINotFoundError(synopsis)
+
+        if error_marker_no_capacity_in_ad in message:
+            return ProvisioningNoHostCapacityError(synopsis)
+
+        if error_invalid_shape_config in message:
+            return ProvisioningNodeShapeConfigError(synopsis)
 
         return ControlPlaneError(synopsis)
 
-    return exception
+    else:
+        return exception

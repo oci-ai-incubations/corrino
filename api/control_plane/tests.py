@@ -40,6 +40,20 @@ class DigestTests(TestCase):
         self.assertEqual('recipe-a13', digest.get_canonical_name())
 
 
+    def test_property_archival(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        digest = Digest()
+        digest.add_data('foo', 12345)
+        digest.add_data('bar', "ok")
+        digest.add_data('baz', {"this": "works"})
+
+        digest.archive_property('baz')
+        archives = digest.get_archived_properties()
+        self.assertEqual(archives, [{"baz":{"this": "works"}}])
+        self.assertIsNone(digest.get_data('baz'))
+
+
 # @skip('skip / RecipeValidatorTests')
 class RecipeValidatorTests(TestCase):
 

@@ -9,6 +9,8 @@ class CommandVersionNotSupportedError(RuntimeError):
 class ControlPlaneEphemeralError(RuntimeError):
     pass
 
+class OCINotFoundError(RuntimeError):
+    pass
 
 class CommandError(RuntimeError):
     pass
@@ -56,4 +58,3 @@ class DecommissioningError(RuntimeError):
 
 class APIError(RuntimeError):
     pass
-

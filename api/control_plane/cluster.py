@@ -6,7 +6,7 @@ from kubernetes.client.rest import ApiException
 from api.control_plane.digest import Digest
 from api.exceptions import ControlPlaneError, ProvisioningError, RecipeError, CommissioningError, \
     ProvisioningNoHostCapacityError, DecommissioningError, ProvisioningNoCapacityInAnyAvailDomainError, \
-    ProvisioningOCIServiceLimitError
+    ProvisioningOCIServiceLimitError, OCINotFoundError
 from api.models import Manifest
 from api.sdk.k8s_client import KubernetesDao
 from api.sdk.oci_dao import OciContainerEngineDao, OciComputeDao, OciNetworkDao, OciIdentityDao
@@ -175,13 +175,57 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def clear_node_pool_create_request_id(cls, cmd: Digest):
+    def archive_node_pool_create_request_id(cls, cmd: Digest):
         """
         This is used when we are retrying node pool creation, usually in a different AD.
         We need to clear the command's record of a previous attempt.
         """
 
-        cmd.del_data('node_pool_create_request_id')
+        cmd.archive_property('node_pool_create_request_id')
+
+
+    @classmethod
+    def is_node_pool_ready(cls, cmd: Digest) -> bool:
+        """
+        """
+
+        node_pool_id = cmd.get_data('node_pool_id')
+
+        if node_pool_id:
+            node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
+            node_pool_state = node_pool.lifecycle_state
+            node_pool_state_details = node_pool.lifecycle_details
+
+            # Allowed values for this property are:
+            # "DELETED", "CREATING", "ACTIVE", "UPDATING", "DELETING", "FAILED",
+            # "INACTIVE", "NEEDS_ATTENTION", 'UNKNOWN_ENUM_VALUE'.
+
+            if node_pool_state in ['ACTIVE']:
+                return cls.are_all_nodes_in_node_pool_ready(cmd=cmd, node_pool=node_pool)
+
+            if node_pool_state in ['CREATING','UPDATING']:
+                return False
+
+            else:
+                raise ProvisioningError(f'Node Pool / unable to provision / {node_pool_id} / {node_pool_state} / {node_pool_state_details}')
+
+
+    @classmethod
+    def are_all_nodes_in_node_pool_ready(cls, cmd: Digest, node_pool) -> bool:
+        """
+        """
+
+        nodes = node_pool.nodes
+
+        for node in nodes:
+            if node.lifecycle_state in ['ACTIVE']:
+                continue
+
+            else:
+                cmd.add_log(f'Node Pool / waiting for node readiness')
+                return False
+
+        return True
 
 
     @classmethod
@@ -201,6 +245,42 @@ class ClusterInterface(object):
         logger.debug(f'node_pool_delete_request / {work_request}')
         cmd.add_data('node_pool_delete_request_id', work_request.id)
         cmd.add_log(f'Node Pool / delete_node_pool work request posted')
+
+
+    @classmethod
+    def is_node_pool_deleted(cls, cmd: Digest) -> bool:
+        """
+        """
+
+        node_pool_id = cmd.get_data('node_pool_id')
+        response = None
+
+        try:
+            if node_pool_id:
+                node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
+                node_pool_state = node_pool.lifecycle_state
+                node_pool_state_details = node_pool.lifecycle_details
+
+                # Allowed values for this property are:
+                # "DELETED", "CREATING", "ACTIVE", "UPDATING", "DELETING", "FAILED",
+                # "INACTIVE", "NEEDS_ATTENTION", 'UNKNOWN_ENUM_VALUE'.
+
+                if node_pool_state in ['DELETED']:
+                    cmd.add_log(f'Node Pool / deleted')
+                    response =  True
+
+                elif node_pool_state in ['DELETING']:
+                    cmd.add_log(f'Node Pool / deleting')
+                    response = False
+
+                else:
+                    raise DecommissioningError(f'Node Pool / unable to delete {node_pool_id} / {node_pool_state} / {node_pool_state_details}')
+
+        except OCINotFoundError as not_found:
+            logger.warning(f'Node Pool / is_node_pool_deleted / node pool not found / expected condition ')
+            response = True
+
+        return response
 
 
     @classmethod
@@ -314,84 +394,64 @@ class ClusterInterface(object):
     # Work Request Methods
     # ---------------------------------
 
-    @classmethod
-    def is_node_pool_ready(cls, cmd: Digest) -> bool:
-        """
-        """
-
-        node_pool_id = cmd.get_data('node_pool_id')
-
-        if node_pool_id:
-            node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
-            node_pool_state = node_pool.lifecycle_state
-            node_pool_state_details = node_pool.lifecycle_details
-
-            if node_pool_state == 'ACTIVE':
-                return True
-            # else:
-            #     cmd.add_log(f'Node Pool / lifecycle state / {node_pool_state} /details / {node_pool_state_details}')
-
-        return False
-
-
-    @classmethod
-    def is_node_pool_work_request_completed(cls, cmd: Digest) -> bool:
-        """
-        """
-
-        work_request_id = cmd.get_data('node_pool_create_request_id')
-        if work_request_id:
-
-            work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
-            status = work_request.status
-
-            if status == 'SUCCEEDED':
-                # this is too chatty
-                # cmd.add_log(f'Node Pool / node pool successfully created')
-                return True
-
-            elif status in ["ERROR", "FAILED"]:
-                cls.raise_control_plane_response(cmd=cmd, work_request_id=work_request_id)
-
-            else:
-                # the work request is still processing ... need to wait
-                cmd.add_log(f'Node Pool / provisioning state / {status}')
-
-        return False
+    # @classmethod
+    # def is_node_pool_work_request_completed(cls, cmd: Digest) -> bool:
+    #     """
+    #     """
+    #
+    #     work_request_id = cmd.get_data('node_pool_create_request_id')
+    #     if work_request_id:
+    #
+    #         work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
+    #         status = work_request.status
+    #
+    #         if status == 'SUCCEEDED':
+    #             # this is too chatty
+    #             # cmd.add_log(f'Node Pool / node pool successfully created')
+    #             return True
+    #
+    #         elif status in ["ERROR", "FAILED"]:
+    #             cls.raise_control_plane_response(cmd=cmd, work_request_id=work_request_id)
+    #
+    #         else:
+    #             # the work request is still processing ... need to wait
+    #             cmd.add_log(f'Node Pool / provisioning state / {status}')
+    #
+    #     return False
 
 
-    @classmethod
-    def is_delete_node_pool_request_completed(cls, cmd: Digest) -> bool:
-
-        node_pool_id = cmd.get_data('node_pool_id')
-        work_request_id = cmd.get_data('node_pool_delete_request_id')
-
-        if node_pool_id is None:
-            msg = f'uuid / {cmd.get_uuid()} / node_pool_id is not defined / assuming ok to proceed'
-            logger.warning(msg)
-            return True
-
-        if work_request_id is None:
-            msg = f'uuid / {cmd.get_uuid()} / node_pool_delete_request_id is not defined / check for state issues'
-            logger.error(msg)
-            return False
-
-        work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
-        status = work_request.status
-
-        if status == 'SUCCEEDED':
-            cmd.add_data('node_pool_id_deleted', cmd.get_data('node_pool_id'))
-            cmd.del_data('node_pool_id')
-            cmd.add_log(f'Node Pool / successfully deleted')
-            return True
-
-        elif status == "ERROR":
-            raise DecommissioningError(f'Node Pool / unable to delete node pool')
-
-        else:
-            # the work request is still processing ... need to wait
-            cmd.add_log(f'Node Pool / delete state / {status}')
-            return False
+    # @classmethod
+    # def is_delete_node_pool_request_completed(cls, cmd: Digest) -> bool:
+    #
+    #     node_pool_id = cmd.get_data('node_pool_id')
+    #     work_request_id = cmd.get_data('node_pool_delete_request_id')
+    #
+    #     if node_pool_id is None:
+    #         msg = f'uuid / {cmd.get_uuid()} / node_pool_id is not defined / assuming ok to proceed'
+    #         logger.warning(msg)
+    #         return True
+    #
+    #     if work_request_id is None:
+    #         msg = f'uuid / {cmd.get_uuid()} / node_pool_delete_request_id is not defined / check for state issues'
+    #         logger.error(msg)
+    #         return False
+    #
+    #     work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
+    #     status = work_request.status
+    #
+    #     if status == 'SUCCEEDED':
+    #         cmd.add_data('node_pool_id_deleted', cmd.get_data('node_pool_id'))
+    #         cmd.del_data('node_pool_id')
+    #         cmd.add_log(f'Node Pool / successfully deleted')
+    #         return True
+    #
+    #     elif status == "ERROR":
+    #         raise DecommissioningError(f'Node Pool / unable to delete node pool')
+    #
+    #     else:
+    #         # the work request is still processing ... need to wait
+    #         cmd.add_log(f'Node Pool / delete state / {status}')
+    #         return False
 
 
     # ---------------------------------
@@ -715,6 +775,7 @@ class ClusterInterface(object):
 
         is_healthy = True
         resources = cmd.get_context_data(context_key=context_key, data_key='resources')
+        summary = []
 
         for resource in resources:
             kind = resource.get('kind')
@@ -725,27 +786,27 @@ class ClusterInterface(object):
                 if kind == 'Deployment':
 
                     result, error = KubernetesDao.get_deployment_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_deployment_healthy(resource, result.status, error)
+                    is_healthy &= cls.is_resource_healthy(summary, resource, result.status, error)
 
                 elif kind == 'Service':
 
                     result = KubernetesDao.get_service_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_service_healthy(resource, result.status)
+                    is_healthy &= cls.is_resource_healthy(summary, resource, result.status, None)
 
                 elif kind == 'Job':
 
                     result = KubernetesDao.get_job_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_job_healthy(resource, result.status)
+                    is_healthy &= cls.is_job_healthy(summary, resource, result.status)
 
                 elif kind == 'PersistentVolumeClaim':
 
                     result = KubernetesDao.get_pvc_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_pvc_healthy(resource, result.status)
+                    is_healthy &= cls.is_resource_healthy(summary, resource, result.status, None)
 
                 elif kind == 'Ingress':
 
                     result = KubernetesDao.get_ingress_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_ingress_healthy(resource, result.status)
+                    is_healthy &= cls.is_resource_healthy(summary, resource, result.status, None)
 
                 else:
                     msg = f'{kind} / {name} / {namespace} / unexpected resource kind'
@@ -757,102 +818,112 @@ class ClusterInterface(object):
                 resource['healthy'] = False
                 resource['status'] = f'{ae.status} / {ae.reason} '
 
+
+        if len(summary) > 0:
+            combined_message = ' '.join(summary)
+            cmd.add_log(f'Monitor / issues / {combined_message}')
+        else:
+            cmd.add_log(f'Monitor / nominal')
+
         return is_healthy
 
 
     @classmethod
-    def is_deployment_healthy(cls, resource, status, errors):
+    def is_resource_healthy(cls, summary, resource, status, errors):
 
         is_healthy = True
+        details = []
 
         if errors:
-            is_healthy = False
-            resource['errors'] = errors
+            is_healthy &= False
+            details.append(errors)
 
-        # if conditions are present, only assess the latest one
         if status.conditions:
-            condition = status.conditions[0]
-            latest_status = condition.status
-            latest_type = condition.type
-            is_healthy = 'Available' == latest_type
+            for condition in status.conditions:
+                is_healthy &= condition.status == 'True'
+                detail = f'{condition.type} is {condition.status} / {condition.message} / {condition.reason}'
+                details.append(detail)
 
-            if is_healthy is False:
-                resource['status'] = str(condition)
-            else:
-                resource['status'] = 'nominal'
-
+        resource['status'] = details
         resource['healthy'] = is_healthy
+
+        kind = resource.get('kind')
+        name = resource.get('name')
+
+        if not is_healthy:
+            summary.append(f'{kind} {name} unhealthy! ... ')
+
         return is_healthy
+
+    #
+    # @classmethod
+    # def is_service_healthy(cls, messages, resource, status):
+    #
+    #     is_healthy = True
+    #
+    #     # if conditions are present, only assess the latest one
+    #     if status.conditions:
+    #         condition = status.conditions[0]
+    #         latest_status = condition.status
+    #         latest_type = condition.type
+    #         is_healthy = 'Available' == latest_type
+    #         # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
+    #
+    #         if is_healthy is False:
+    #             resource['status'] = str(condition)
+    #         else:
+    #             resource['status'] = 'nominal'
+    #
+    #     resource['healthy'] = is_healthy
+    #     return is_healthy
+
+
+    # @classmethod
+    # def is_pvc_healthy(cls, messages, resource, status):
+    #
+    #     is_healthy = True
+    #
+    #     # if conditions are present, only assess the latest one
+    #     if status.conditions:
+    #         condition = status.conditions[0]
+    #         latest_status = condition.status
+    #         latest_type = condition.type
+    #         is_healthy = 'Available' == latest_type
+    #         # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
+    #
+    #         if is_healthy is False:
+    #             resource['status'] = str(condition)
+    #         else:
+    #             resource['status'] = 'nominal'
+    #
+    #     resource['healthy'] = is_healthy
+    #     return is_healthy
+
+
+    # @classmethod
+    # def is_ingress_healthy(cls, messages, resource, status):
+    #
+    #     is_healthy = True
+    #
+    #     # if conditions are present, only assess the latest one
+    #     if status.conditions:
+    #         condition = status.conditions[0]
+    #         latest_status = condition.status
+    #         latest_type = condition.type
+    #         is_healthy = 'Available' == latest_type
+    #         # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
+    #
+    #         if is_healthy is False:
+    #             resource['status'] = str(condition)
+    #         else:
+    #             resource['status'] = 'nominal'
+    #
+    #     resource['healthy'] = is_healthy
+    #     return is_healthy
 
 
     @classmethod
-    def is_service_healthy(cls, resource, status):
-
-        is_healthy = True
-
-        # if conditions are present, only assess the latest one
-        if status.conditions:
-            condition = status.conditions[0]
-            latest_status = condition.status
-            latest_type = condition.type
-            is_healthy = 'Available' == latest_type
-            # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
-
-            if is_healthy is False:
-                resource['status'] = str(condition)
-            else:
-                resource['status'] = 'nominal'
-
-        resource['healthy'] = is_healthy
-        return is_healthy
-
-
-    @classmethod
-    def is_pvc_healthy(cls, resource, status):
-
-        is_healthy = True
-
-        # if conditions are present, only assess the latest one
-        if status.conditions:
-            condition = status.conditions[0]
-            latest_status = condition.status
-            latest_type = condition.type
-            is_healthy = 'Available' == latest_type
-            # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
-
-            if is_healthy is False:
-                resource['status'] = str(condition)
-            else:
-                resource['status'] = 'nominal'
-
-        resource['healthy'] = is_healthy
-        return is_healthy
-
-
-    @classmethod
-    def is_ingress_healthy(cls, resource, status):
-
-        is_healthy = True
-
-        # if conditions are present, only assess the latest one
-        if status.conditions:
-            condition = status.conditions[0]
-            latest_status = condition.status
-            latest_type = condition.type
-            is_healthy = 'Available' == latest_type
-            # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
-
-            if is_healthy is False:
-                resource['status'] = str(condition)
-            else:
-                resource['status'] = 'nominal'
-
-        resource['healthy'] = is_healthy
-        return is_healthy
-
-
-    @classmethod
-    def is_job_healthy(cls, resource, status):
+    def is_job_healthy(cls, summary, resource, status):
 
         resource['is_active'] = status.active
         resource['is_failed'] = status.failed
@@ -862,15 +933,18 @@ class ClusterInterface(object):
 
         if status.conditions:
             for condition in status.conditions:
-                cond_descriptor = {
-                    'type' : condition.type,
-                    'msg' : condition.message,
-                    'reason' : condition.reason,
-                }
+                cond_descriptor = f'{condition.type} / {condition.message} / {condition.reason}'
                 resource['conditions'].append(cond_descriptor)
 
-        resource['healthy'] = status.failed is None or status.failed == False
-        return resource['healthy']
+        is_healthy = status.failed is None or status.failed == False
+
+        if not is_healthy:
+            kind = resource.get('kind')
+            name = resource.get('name')
+            summary.append(f'{kind} {name} unhealthy! ... ')
+
+        resource['healthy'] = is_healthy
+        return is_healthy
 
 
     # ----------------------------------------------

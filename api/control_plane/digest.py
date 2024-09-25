@@ -355,6 +355,29 @@ class Digest(Cmd):
 
 
     # ----------------------------------------------
+    # Archive Helpers
+    # ----------------------------------------------
+
+    def get_archived_properties(self) -> list:
+        archive = self.get_data('archive')
+
+        if archive is None:
+            archive = []
+            self.add_data('archive', archive)
+
+        return archive
+
+
+    def archive_property(self, property_key):
+
+        property_value = self.get_data(property_key)
+        if property_value is not None:
+            archive = self.get_archived_properties()
+            archive.append({property_key: property_value})
+            self.del_data(property_key)
+
+
+    # ----------------------------------------------
     # Internal template helpers
     # ----------------------------------------------
 

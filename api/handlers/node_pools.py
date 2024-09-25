@@ -2,7 +2,7 @@ import logging
 
 from api.control_plane.digest import Digest
 from api.control_plane.cluster import ClusterInterface
-from api.exceptions import ProvisioningNoHostCapacityError
+from api.exceptions import ProvisioningNoHostCapacityError, OCINotFoundError
 from api.handlers.abstract_handler import AbstractHandler
 
 logger = logging.getLogger("corrino")
@@ -25,13 +25,14 @@ class NodePoolHandler(AbstractHandler):
         while True:
             try:
                 ClusterInterface.create_node_pool_if_needed(cmd)
-                request_completed = ClusterInterface.is_node_pool_work_request_completed(cmd)
-                node_pool_ready = ClusterInterface.is_node_pool_ready(cmd)
+                is_node_pool_ready = ClusterInterface.is_node_pool_ready(cmd)
 
-                if request_completed and node_pool_ready:
+                if is_node_pool_ready:
+                    cmd.add_log(f'Node Pool / ready')
                     ClusterInterface.mark_nominated_availability_domain_as_successful(cmd)
                     return True
 
+                cmd.add_log(f'Node Pool / not ready / waiting')
                 return False
 
             except ProvisioningNoHostCapacityError as no_capacity:
@@ -49,7 +50,7 @@ class NodePoolHandler(AbstractHandler):
         if ClusterInterface.has_untried_availability_domains_nominations(cmd=cmd) is True:
             current_nominee = ClusterInterface.get_nominated_availability_domain(cmd=cmd)
             cmd.add_log(f'Node Pool / {current_nominee} / no host capacity')
-            ClusterInterface.clear_node_pool_create_request_id(cmd=cmd)
+            ClusterInterface.archive_node_pool_create_request_id(cmd=cmd)
             return True
 
         raise no_capacity
@@ -58,8 +59,8 @@ class NodePoolHandler(AbstractHandler):
 
 class NodePoolDecommissionHandler(AbstractHandler):
     """
-    If a record of a node pool ID exists in the command, attempt to discard the pool. If errors occur,
-    report and mark as fatal error.
+    If a record of a node pool ID exists in the command, attempt to discard the pool.
+    Some variant cases are handled such as we have a node pool ID, but the pool no longer exists.
     """
 
     @classmethod
@@ -72,15 +73,23 @@ class NodePoolDecommissionHandler(AbstractHandler):
        CP entry point.
         """
 
-        if cmd.is_recipe_bypassing_node_pool_provisioning():
-            return True
-
         try:
-            ClusterInterface.delete_node_pool_if_needed(cmd)
-            return ClusterInterface.is_delete_node_pool_request_completed(cmd)
 
-        except Exception as ex:
-            cmd.log_error(str(ex))
-            raise ex
+            if cmd.is_recipe_bypassing_node_pool_provisioning():
+                response = True
+            else:
+                ClusterInterface.delete_node_pool_if_needed(cmd)
+                response = ClusterInterface.is_node_pool_deleted(cmd)
+
+        except OCINotFoundError as not_found:
+            cmd.add_log(f'Node Pool / no longer in service / proceeding')
+            response = True
+
+        if response is True:
+            cmd.archive_property('node_pool_id')
+            cmd.archive_property('node_pool_create_request_id')
+            cmd.archive_property('node_pool_delete_request_id')
+
+        return response
 
 

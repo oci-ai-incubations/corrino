@@ -83,9 +83,6 @@ class OciNetworkDao(object):
         return selection
 
 
-error_marker_no_capacity_in_ad ="Node shape is unavailable in subnet availability domain"
-error_invalid_shape_config = "Invalid ShapeConfig"
-
 class OciContainerEngineDao(object):
 
     compatible_image_map = None
@@ -174,21 +171,10 @@ class OciContainerEngineDao(object):
         node_config_details.placement_configs = [placement_config_details]
         node_config_details.node_pool_pod_network_option_details = node_pool_pod_network_option_details
 
-        try:
+        response = get_ce_client().create_node_pool(create_node_pool_details=details)
+        oke_work_request_id = response.headers.get('opc-work-request-id')
+        return cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
 
-            response = get_ce_client().create_node_pool(create_node_pool_details=details)
-            oke_work_request_id = response.headers.get('opc-work-request-id')
-            return cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
-
-        except Exception as e:
-
-            msg = str(e)
-            if error_marker_no_capacity_in_ad in msg:
-                raise ProvisioningNoHostCapacityError(msg)
-            if error_invalid_shape_config in msg:
-                raise ProvisioningNodeShapeConfigError(msg)
-
-            raise e
 
     @classmethod
     @control_plane_sentinel(label='get_oke_work_request')
