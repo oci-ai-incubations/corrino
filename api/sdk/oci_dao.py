@@ -1,8 +1,5 @@
 from api.control_plane.sentinel import control_plane_sentinel
-from api.exceptions import ControlPlaneError, RecipeError, ProvisioningNoHostCapacityError, \
-    ProvisioningNodeShapeConfigError
-from api.sdk.oci_clients import get_identity_client, get_compute_client, get_ce_client, get_work_request_client, \
-    get_network_client
+from api.sdk.oci_client import *
 import oci
 from django.conf import settings
 import logging
@@ -12,34 +9,41 @@ logger = logging.getLogger("corrino")
 class OciIdentityDao(object):
 
     @classmethod
+    @control_plane_sentinel(label='get_compartment_id')
     def get_compartment_id(cls):
         return settings.COMPARTMENT_ID
 
     @classmethod
+    @control_plane_sentinel(label='get_compartments')
     def get_compartments(cls):
         response = get_identity_client().list_compartments(compartment_id=cls.get_compartment_id())
         return response.data
 
     @classmethod
+    @control_plane_sentinel(label='get_tenancy_id')
     def get_tenancy_id(cls):
         return settings.TENANCY_ID
 
     @classmethod
+    @control_plane_sentinel(label='get_tenancy')
     def get_tenancy(cls):
         response = get_identity_client().get_tenancy(tenancy_id=cls.get_tenancy_id())
         return response.data
 
     @classmethod
+    @control_plane_sentinel(label='get_regions')
     def get_regions(cls):
         response = get_identity_client().list_regions()
         return response.data
 
     @classmethod
+    @control_plane_sentinel(label='get_region_subscriptions')
     def get_region_subscriptions(cls):
         response = get_identity_client().list_region_subscriptions(tenancy_id=cls.get_tenancy_id())
         return response.data
 
     @classmethod
+    @control_plane_sentinel(label='get_availability_domains')
     def get_availability_domains(cls):
         response = get_identity_client().list_availability_domains(compartment_id=OciIdentityDao.get_compartment_id())
         return response.data
@@ -48,21 +52,25 @@ class OciIdentityDao(object):
 class OciComputeDao(object):
 
     @classmethod
+    @control_plane_sentinel(label='get_compute_shapes')
     def get_compute_shapes(cls):
         response = get_compute_client().list_shapes(compartment_id=OciIdentityDao.get_compartment_id())
         return response.data
 
     @classmethod
+    @control_plane_sentinel(label='get_compute_images')
     def get_compute_images(cls):
         response = get_compute_client().list_images(compartment_id=OciIdentityDao.get_compartment_id())
         return response.data
 
     @classmethod
+    @control_plane_sentinel(label='get_image_shape_compatibility_entries')
     def get_image_shape_compatibility_entries(cls, image_id):
         response = get_compute_client().list_image_shape_compatibility_entries(image_id=image_id)
         return response.data
 
     @classmethod
+    @control_plane_sentinel(label='get_image_shape_compatibility_entry')
     def get_image_shape_compatibility_entry(cls, image_id, shape_name):
         response = get_compute_client().get_image_shape_compatibility_entry(image_id=image_id, shape_name=shape_name)
         return response.data
@@ -72,6 +80,7 @@ class OciComputeDao(object):
 class OciNetworkDao(object):
 
     @classmethod
+    @control_plane_sentinel(label='get_subnets')
     def get_subnets(cls, vcn_id):
         response = get_network_client().list_subnets(compartment_id=OciIdentityDao.get_compartment_id())
 

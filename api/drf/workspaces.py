@@ -11,7 +11,7 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
-from api.sdk.k8s_client import KubernetesDao
+from api.sdk.k8s_dao import KubernetesDao
 from utils import performance
 
 

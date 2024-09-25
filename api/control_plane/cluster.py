@@ -3,14 +3,12 @@ import logging
 
 from kubernetes.client.rest import ApiException
 
-from api.control_plane.digest import Digest
-from api.exceptions import ControlPlaneError, ProvisioningError, RecipeError, CommissioningError, \
-    ProvisioningNoHostCapacityError, DecommissioningError, ProvisioningNoCapacityInAnyAvailDomainError, \
-    ProvisioningOCIServiceLimitError, OCINotFoundError
-from api.models import Manifest
-from api.sdk.k8s_client import KubernetesDao
-from api.sdk.oci_dao import OciContainerEngineDao, OciComputeDao, OciNetworkDao, OciIdentityDao
 from project import settings
+from api.control_plane.digest import Digest
+from api.models import Manifest
+from api.sdk.k8s_dao import KubernetesDao
+from api.sdk.oci_dao import OciContainerEngineDao, OciComputeDao, OciNetworkDao, OciIdentityDao
+from api.exceptions import *
 from utils import JsonUtil
 from utils.utils_file import FileUtil
 from utils.utils_yaml import YamlUtil
@@ -237,7 +235,7 @@ class ClusterInterface(object):
 
         node_pool_id = cmd.get_data('node_pool_id')
         if node_pool_id is None:
-            msg = f'WARNING / uuid / {cmd.get_uuid()} / node_pool_id not found / ignoring'
+            msg = f'WARNING / {cmd.get_canonical_name()} / {cmd.get_uuid()} / node_pool_id not found / ignoring'
             logger.warning(msg)
             return
 
@@ -253,28 +251,28 @@ class ClusterInterface(object):
         """
 
         node_pool_id = cmd.get_data('node_pool_id')
-        response = None
+        if node_pool_id is None:
+            return True
 
         try:
-            if node_pool_id:
-                node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
-                node_pool_state = node_pool.lifecycle_state
-                node_pool_state_details = node_pool.lifecycle_details
+            node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
+            node_pool_state = node_pool.lifecycle_state
+            node_pool_state_details = node_pool.lifecycle_details
 
-                # Allowed values for this property are:
-                # "DELETED", "CREATING", "ACTIVE", "UPDATING", "DELETING", "FAILED",
-                # "INACTIVE", "NEEDS_ATTENTION", 'UNKNOWN_ENUM_VALUE'.
+            # Allowed values for this property are:
+            # "DELETED", "CREATING", "ACTIVE", "UPDATING", "DELETING", "FAILED",
+            # "INACTIVE", "NEEDS_ATTENTION", 'UNKNOWN_ENUM_VALUE'.
 
-                if node_pool_state in ['DELETED']:
-                    cmd.add_log(f'Node Pool / deleted')
-                    response =  True
+            if node_pool_state in ['DELETED']:
+                cmd.add_log(f'Node Pool / deleted')
+                response =  True
 
-                elif node_pool_state in ['DELETING']:
-                    cmd.add_log(f'Node Pool / deleting')
-                    response = False
+            elif node_pool_state in ['DELETING']:
+                cmd.add_log(f'Node Pool / deleting')
+                response = False
 
-                else:
-                    raise DecommissioningError(f'Node Pool / unable to delete {node_pool_id} / {node_pool_state} / {node_pool_state_details}')
+            else:
+                raise DecommissioningError(f'Node Pool / unable to delete {node_pool_id} / {node_pool_state} / {node_pool_state_details}')
 
         except OCINotFoundError as not_found:
             logger.warning(f'Node Pool / is_node_pool_deleted / node pool not found / expected condition ')

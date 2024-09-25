@@ -3,8 +3,7 @@ import time
 import oci
 import urllib3
 
-from api.exceptions import ControlPlaneError, ProvisioningNoHostCapacityError, \
-    ProvisioningNodeShapeConfigError, ControlPlaneEphemeralError, OCINotFoundError
+from api.exceptions import *
 
 logger = logging.getLogger("corrino")
 
@@ -15,7 +14,9 @@ error_code_not_auth_or_not_found = "NotAuthorizedOrNotFound"
 
 def control_plane_sentinel(label: str):
     """
-    Decorator to capture function performance metrics AND intercept exceptions for specialized handling
+    Decorator serves two purposes:
+    1) intercept exceptions for flow of control purposes.
+    2) capture and log function performance metric.
     """
 
     def decorator(func):
@@ -30,7 +31,7 @@ def control_plane_sentinel(label: str):
                 response = func(*args, **kwargs)
 
             except Exception as exception:
-                exception_response = handle_exception(label, exception)
+                exception_response = manage_flow_of_control(label, exception)
 
             end = time.perf_counter()
             elapsed = end - start
@@ -46,19 +47,21 @@ def control_plane_sentinel(label: str):
     return decorator
 
 
-def handle_exception(label, exception):
+def manage_flow_of_control(label, exception):
     """
      for cases where we need to re-characterize an exception for flow-of-control purposes
      or clean up an exception's presentation before it gets added to the command log.
+
+     if this method returns an Exception, it will be re-thrown.  If nothing is returned,
+     the caller will ignore the exception (an extreme edge case).
     """
 
-    logger.warning(f'Sentinel / {label}')
-    # logger.warning(f'Sentinel / {exception}')
+    logger.warning(f'Sentinel / manage_flow_of_control / {label}')
 
     if isinstance(exception, urllib3.exceptions.ConnectTimeoutError):
 
         synopsis = f'Sentinel / {label} / {exception}'
-        return ControlPlaneEphemeralError(synopsis)
+        return OCIConnectionTimeoutEphemeralError(synopsis)
 
     elif isinstance(exception, oci.exceptions.ServiceError):
 

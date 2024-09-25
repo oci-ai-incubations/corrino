@@ -6,15 +6,36 @@ from oci.container_engine import ContainerEngineClient
 from oci.work_requests import WorkRequestClient
 from oci.config import from_file
 from django.conf import settings
+import logging
 
+logger = logging.getLogger("corrino")
+
+ce_client = None
 identity_client = None
 compute_client = None
 network_client = None
-ce_client = None
 work_request_client = None
 
 
+def restart_oci_client():
+
+    global ce_client
+    global identity_client
+    global compute_client
+    global network_client
+    global work_request_client
+
+    logger.warning(f're-initializing OCI SDK clients')
+
+    ce_client = None
+    identity_client = None
+    compute_client = None
+    network_client = None
+    work_request_client = None
+
+
 def get_identity_client():
+
     global identity_client
     service_endpoint = f'https://identity.{settings.REGION_NAME}.oraclecloud.com'
 
@@ -30,6 +51,7 @@ def get_identity_client():
 
 
 def get_compute_client():
+
     global compute_client
     service_endpoint = f'https://iaas.{settings.REGION_NAME}.oraclecloud.com'
 
@@ -45,6 +67,7 @@ def get_compute_client():
 
 
 def get_ce_client():
+
     global ce_client
     service_endpoint = f'https://containerengine.{settings.REGION_NAME}.oraclecloud.com'
 
@@ -60,6 +83,7 @@ def get_ce_client():
 
 
 def get_network_client():
+
     global network_client
     service_endpoint = f'https://iaas.{settings.REGION_NAME}.oraclecloud.com'
 
@@ -75,6 +99,7 @@ def get_network_client():
 
 
 def get_work_request_client():
+
     global work_request_client
 
     if work_request_client is None:
@@ -88,10 +113,12 @@ def get_work_request_client():
 
 
 def get_config():
+
     config = from_file(profile_name=settings.OCI_CLI_PROFILE)
     return config
 
 
 def get_signer():
+
     signer = oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
     return signer

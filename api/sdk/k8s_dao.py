@@ -1,167 +1,281 @@
-# # Copyright 2016 The Kubernetes Authors.
-# #
-# # Licensed under the Apache License, Version 2.0 (the "License");
-# # you may not use this file except in compliance with the License.
-# # You may obtain a copy of the License at
-# #
-# #     http://www.apache.org/licenses/LICENSE-2.0
-# #
-# # Unless required by applicable law or agreed to in writing, software
-# # distributed under the License is distributed on an "AS IS" BASIS,
-# # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# # See the License for the specific language governing permissions and
-# # limitations under the License.
-#
-# """
-# The example covers the following:
-#     - Creation of a deployment using AppsV1Api
-#     - update/patch to perform rolling restart on the deployment
-#     - deletetion of the deployment
-# """
-#
-# import datetime
-#
-# import pytz
-#
-# from kubernetes import client, config
-#
-# DEPLOYMENT_NAME = "nginx-deployment"
-#
-#
-# def create_deployment_object():
-#     # Configure Pod template container
-#     container = client.V1Container(
-#         name="nginx",
-#         image="nginx:1.15.4",
-#         ports=[client.V1ContainerPort(container_port=80)],
-#         resources=client.V1ResourceRequirements(
-#             requests={"cpu": "100m", "memory": "200Mi"},
-#             limits={"cpu": "500m", "memory": "500Mi"},
-#         ),
-#     )
-#
-#     # Create and configure a spec section
-#     template = client.V1PodTemplateSpec(
-#         metadata=client.V1ObjectMeta(labels={"app": "nginx"}),
-#         spec=client.V1PodSpec(containers=[container]),
-#     )
-#
-#     # Create the specification of deployment
-#     spec = client.V1DeploymentSpec(
-#         replicas=3, template=template, selector={
-#             "matchLabels":
-#             {"app": "nginx"}})
-#
-#     # Instantiate the deployment object
-#     deployment = client.V1Deployment(
-#         api_version="apps/v1",
-#         kind="Deployment",
-#         metadata=client.V1ObjectMeta(name=DEPLOYMENT_NAME),
-#         spec=spec,
-#     )
-#
-#     return deployment
-#
-#
-# def create_deployment(api, deployment):
-#     # Create deployment
-#     resp = api.create_namespaced_deployment(
-#         body=deployment, namespace="default"
-#     )
-#
-#     print("\n[INFO] deployment `nginx-deployment` created.\n")
-#     print("%s\t%s\t\t\t%s\t%s" % ("NAMESPACE", "NAME", "REVISION", "IMAGE"))
-#     print(
-#         "%s\t\t%s\t%s\t\t%s\n"
-#         % (
-#             resp.metadata.namespace,
-#             resp.metadata.name,
-#             resp.metadata.generation,
-#             resp.spec.template.spec.containers[0].image,
-#         )
-#     )
-#
-#
-# def update_deployment(api, deployment):
-#     # Update container image
-#     deployment.spec.template.spec.containers[0].image = "nginx:1.16.0"
-#
-#     # patch the deployment
-#     resp = api.patch_namespaced_deployment(
-#         name=DEPLOYMENT_NAME, namespace="default", body=deployment
-#     )
-#
-#     print("\n[INFO] deployment's container image updated.\n")
-#     print("%s\t%s\t\t\t%s\t%s" % ("NAMESPACE", "NAME", "REVISION", "IMAGE"))
-#     print(
-#         "%s\t\t%s\t%s\t\t%s\n"
-#         % (
-#             resp.metadata.namespace,
-#             resp.metadata.name,
-#             resp.metadata.generation,
-#             resp.spec.template.spec.containers[0].image,
-#         )
-#     )
-#
-#
-# def restart_deployment(api, deployment):
-#     # update `spec.template.metadata` section
-#     # to add `kubectl.kubernetes.io/restartedAt` annotation
-#     deployment.spec.template.metadata.annotations = {
-#         "kubectl.kubernetes.io/restartedAt": datetime.datetime.now(tz=pytz.UTC)
-#         .isoformat()
-#     }
-#
-#     # patch the deployment
-#     resp = api.patch_namespaced_deployment(
-#         name=DEPLOYMENT_NAME, namespace="default", body=deployment
-#     )
-#
-#     print("\n[INFO] deployment `nginx-deployment` restarted.\n")
-#     print("%s\t\t\t%s\t%s" % ("NAME", "REVISION", "RESTARTED-AT"))
-#     print(
-#         "%s\t%s\t\t%s\n"
-#         % (
-#             resp.metadata.name,
-#             resp.metadata.generation,
-#             resp.spec.template.metadata.annotations,
-#         )
-#     )
-#
-#
-# def delete_deployment(api):
-#     # Delete deployment
-#     resp = api.delete_namespaced_deployment(
-#         name=DEPLOYMENT_NAME,
-#         namespace="default",
-#         body=client.V1DeleteOptions(
-#             propagation_policy="Foreground", grace_period_seconds=5
-#         ),
-#     )
-#     print("\n[INFO] deployment `nginx-deployment` deleted.")
-#
-#
-# def main():
-#     # Configs can be set in Configuration class directly or using helper
-#     # utility. If no argument provided, the config will be loaded from
-#     # default location.
-#     config.load_kube_config()
-#     apps_v1 = client.AppsV1Api()
-#
-#     # Uncomment the following lines to enable debug logging
-#     # c = client.Configuration()
-#     # c.debug = True
-#     # apps_v1 = client.AppsV1Api(api_client=client.ApiClient(configuration=c))
-#
-#     # Create a deployment object with client-python API. The deployment we
-#     # created is same as the `nginx-deployment.yaml` in the /examples folder.
-#     deployment = create_deployment_object()
-#
-#     create_deployment(apps_v1, deployment)
-#
-#     update_deployment(apps_v1, deployment)
-#
-#     restart_deployment(apps_v1, deployment)
-#
-#     delete_deployment(apps_v1)
-#
+from django.conf import settings
+from kubernetes import utils
+import logging
+
+from api.control_plane.sentinel import control_plane_sentinel
+from api.sdk.k8s_client import get_k8s_client, get_k8s_apps_api, get_k8s_core_api, get_k8s_networking_api, get_k8s_batch_api
+
+logger = logging.getLogger("corrino")
+
+
+class KubernetesDao(object):
+
+    # ---------------------------------
+    #  Deployment Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_deployment')
+    def get_deployment(cls, name, namespace):
+        result = get_k8s_apps_api().read_namespaced_deployment(name=name, namespace=namespace)
+        return result
+
+    @classmethod
+    @control_plane_sentinel(label='get_deployment_status')
+    def get_deployment_status(cls, name, namespace) -> tuple:
+
+        try:
+            result = get_k8s_apps_api().read_namespaced_deployment_status(name=name, namespace=namespace)
+            return result, None
+
+        except utils.FailToCreateError as e:
+            logger.warning(e)
+            error = e.api_exceptions
+            return None, error
+
+
+    # ---------------------------------
+    #  Service Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_service_list_all')
+    def get_service_list_all(cls):
+        ret = get_k8s_core_api().list_service_for_all_namespaces(watch=False)
+        return ret.items
+
+    @classmethod
+    @control_plane_sentinel(label='get_service')
+    def get_service(cls, name, namespace):
+        ret = get_k8s_core_api().read_namespaced_service(name=name, namespace=namespace)
+        return ret.items
+
+    @classmethod
+    @control_plane_sentinel(label='get_service_status')
+    def get_service_status(cls, name, namespace):
+        ret = get_k8s_core_api().read_namespaced_service_status(name=name, namespace=namespace)
+        return ret
+
+
+    # ---------------------------------
+    #  Job Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_job_status')
+    def get_job_status(cls, name, namespace):
+
+        result = get_k8s_batch_api().read_namespaced_job_status(name=name, namespace=namespace)
+        return result
+
+
+    # ---------------------------------
+    #  Configmap Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_config_map_list_all')
+    def get_config_map_list_all(cls):
+        ret = get_k8s_core_api().list_config_map_for_all_namespaces(watch=False)
+        return ret.items
+
+
+    @classmethod
+    @control_plane_sentinel(label='get_config_map_list')
+    def get_config_map_list(cls, namespace):
+        ret = get_k8s_core_api().list_namespaced_config_map(namespace=namespace)
+        return ret.items
+
+
+    # ---------------------------------
+    #  Node Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_node')
+    def get_node(cls, name):
+        ret = get_k8s_core_api().read_node(name=name)
+        return ret.items
+
+
+    @classmethod
+    @control_plane_sentinel(label='get_node_status')
+    def get_node_status(cls, name):
+        ret = get_k8s_core_api().read_node_status(name=name)
+        return ret
+
+
+    # ---------------------------------
+    # Pod Methods
+    # ---------------------------------
+
+
+    @classmethod
+    @control_plane_sentinel(label='get_pod_list_all')
+    def get_pod_list_all(cls):
+        ret = get_k8s_core_api().list_pod_for_all_namespaces(watch=False)
+        return ret.items
+
+    @classmethod
+    @control_plane_sentinel(label='get_pod_list_by_label_selector')
+    def get_pod_list_by_label_selector(cls, namespace, label_selector):
+        ret = get_k8s_core_api().list_namespaced_pod(namespace=namespace, label_selector=label_selector)
+        return ret.items
+
+    @classmethod
+    @control_plane_sentinel(label='get_pod')
+    def get_pod(cls, name, namespace):
+        ret = get_k8s_core_api().read_namespaced_pod(name=name, namespace=namespace)
+        return ret
+
+    @classmethod
+    @control_plane_sentinel(label='get_pod_log')
+    def get_pod_log(cls, name, namespace):
+        ret = get_k8s_core_api().read_namespaced_pod_log(name=name, namespace=namespace)
+        return ret
+
+    @classmethod
+    @control_plane_sentinel(label='get_pod_status')
+    def get_pod_status(cls, name, namespace):
+        ret = get_k8s_core_api().read_namespaced_pod_status(name=name, namespace=namespace)
+        return ret
+
+
+
+    # ---------------------------------
+    # PVC Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_pvc')
+    def get_pvc(cls, name, namespace):
+        ret = get_k8s_core_api().read_namespaced_persistent_volume_claim(name=name, namespace=namespace)
+        return ret.items
+
+    @classmethod
+    @control_plane_sentinel(label='get_pvc_status')
+    def get_pvc_status(cls, name, namespace):
+        ret = get_k8s_core_api().read_namespaced_persistent_volume_claim_status(name=name, namespace=namespace)
+        return ret
+
+    # ---------------------------------
+    # Ingress Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_ingress')
+    def get_ingress(cls, name, namespace):
+        ret = get_k8s_networking_api().read_namespaced_ingress(name=name, namespace=namespace)
+        return ret
+
+    @classmethod
+    @control_plane_sentinel(label='get_ingress_status')
+    def get_ingress_status(cls, name, namespace):
+        ret = get_k8s_networking_api().read_namespaced_ingress_status(name=name, namespace=namespace)
+        return ret
+
+    @classmethod
+    @control_plane_sentinel(label='get_ingress_list_all')
+    def get_ingress_list_all(cls):
+        ret = get_k8s_networking_api().list_ingress_for_all_namespaces()
+        return ret.items
+
+    # --------------------------------
+    # Create Methods
+    # --------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='create_from_yaml_objects')
+    def create_from_yaml_objects(cls, yaml_objects) -> tuple:
+
+        try:
+            result = utils.create_from_yaml(k8s_client=get_k8s_client(),yaml_objects=yaml_objects,verbose=True)
+            return result, None
+
+        # except ScannerError as se:
+        #     # These errors are yaml format problems
+        #     logger.exception(se)
+        #     raise se
+
+        except utils.FailToCreateError as e:
+            logger.warning(e)
+            error = e.api_exceptions
+            return None, error
+
+
+    @classmethod
+    @control_plane_sentinel(label='create_from_file')
+    def create_from_file(cls, yaml_file):
+        try:
+            result = utils.create_from_yaml(get_k8s_client(),yaml_file,verbose=True)
+            return result, None
+
+        except utils.FailToCreateError as e:
+            logger.warning(e)
+            error = e.api_exceptions
+            return None, error
+
+
+
+    @classmethod
+    @control_plane_sentinel(label='create_from_directory')
+    def create_from_directory(cls, yaml_dir):
+        result = utils.create_from_directory(get_k8s_client(), yaml_dir, verbose=True)
+        return result
+
+
+    @classmethod
+    @control_plane_sentinel(label='create_node')
+    def create_node(cls, body):
+        result = get_k8s_core_api().create_node(body=body)
+        return result
+
+
+    @classmethod
+    @control_plane_sentinel(label='create_namespace')
+    def create_namespace(cls, body):
+        result = get_k8s_core_api().create_namespace(body=body)
+        return result
+
+    # --------------------------------
+    # Delete Methods
+    # --------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='delete_service')
+    def delete_service(cls, name, namespace):
+        result = get_k8s_core_api().delete_namespaced_service(name=name, namespace=namespace)
+        return result
+
+
+    @classmethod
+    @control_plane_sentinel(label='delete_job')
+    def delete_job(cls, name, namespace):
+        result = get_k8s_batch_api().delete_namespaced_job(name=name, namespace=namespace)
+        return result
+
+    @classmethod
+    @control_plane_sentinel(label='delete_pvc')
+    def delete_pvc(cls, name, namespace):
+        result = get_k8s_core_api().delete_namespaced_persistent_volume_claim(name=name, namespace=namespace)
+        return result
+
+
+    @classmethod
+    @control_plane_sentinel(label='delete_pod')
+    def delete_pod(cls, name, namespace):
+        result = get_k8s_core_api().delete_namespaced_pod(name=name, namespace=namespace)
+        return result
+
+    @classmethod
+    @control_plane_sentinel(label='delete_deployment')
+    def delete_deployment(cls, name, namespace):
+        result = get_k8s_apps_api().delete_namespaced_deployment(name=name, namespace=namespace)
+        return result
+
+    @classmethod
+    @control_plane_sentinel(label='delete_ingress')
+    def delete_ingress(cls, name, namespace):
+        result = get_k8s_networking_api().delete_namespaced_ingress(name=name, namespace=namespace)
+        return result
+

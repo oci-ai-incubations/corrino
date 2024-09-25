@@ -4,7 +4,9 @@ from unittest import skip
 
 from django.test import TestCase
 from django.conf import settings
-from api.sdk.k8s_client import *
+
+from api.sdk.k8s_client import restart_k8s_client
+from api.sdk.k8s_dao import *
 from api.sdk.oci_dao import *
 
 logger = logging.getLogger("test")
@@ -113,3 +115,40 @@ if settings.TEST_ENABLE_INTEGRATION_TESTS:
             response = OciWorkRequestDao.list_work_requests()
             # logger.debug(response)
 
+
+    # @skip('skip / RestartK8sClientTest')
+    class RestartK8sClientTest(TestCase):
+
+        def test_k8s_client_reset(self):
+
+            logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+            results = KubernetesDao.get_config_map_list(namespace="default")
+
+            client = get_k8s_client()
+            restart_k8s_client()
+            client2 = get_k8s_client()
+
+            results2 = KubernetesDao.get_config_map_list(namespace="default")
+
+            self.assertNotEqual(client, client2)
+            self.assertEqual(results, results2)
+
+
+    class RestartOCIClientTest(TestCase):
+
+        # @skip('skip / test_oci_client_reset')
+        def test_oci_client_reset(self):
+
+            logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+            results = OciIdentityDao.get_tenancy()
+
+            client = get_identity_client()
+            restart_oci_client()
+            client2 = get_identity_client()
+
+            results2 = OciIdentityDao.get_tenancy()
+
+            self.assertNotEqual(client, client2)
+            self.assertEqual(results, results2)

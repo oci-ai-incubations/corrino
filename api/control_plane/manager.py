@@ -5,6 +5,8 @@ from api.handlers import *
 from api.handlers.ingress import PublicAccessCommissionHandler
 from api.handlers.storage import StorageCollectionMonitoringHandler
 from api.handlers.recipe_services import RecipeServiceMonitoringHandler
+from api.sdk.k8s_client import restart_k8s_client
+from api.sdk.oci_client import restart_oci_client
 from api.models import Deployment
 from django.conf import settings
 import logging
@@ -226,10 +228,12 @@ class ControlPlaneManager(object):
 
             try:
                 cls.process_active_deployment(command=command)
-                # Deployment.update_cmd_completed(cmd=command)
 
-            except ControlPlaneEphemeralError as ephemeral:
-                logger.warning(ephemeral)
+            except OCIConnectionTimeoutEphemeralError as synopsis:
+                cls.process_oci_client_timeout(synopsis)
+
+            except ControlPlaneEphemeralError as synopsis:
+                cls.process_ephemeral_exception(synopsis)
 
             except ControlPlaneError as error:
                 logger.warning(error)
@@ -279,7 +283,8 @@ class ControlPlaneManager(object):
                 if command.is_step_done(step) or command.is_step_canceled(step):
                     continue
 
-                logger.info(f'Step / {command.get_canonical_name()} / {command.get_uuid()} / {step}')
+                step_name = step.get('name')
+                logger.info(f'Step / {step_name} / {command.get_canonical_name()} / {command.get_uuid()} ')
                 handler = handlers.get(command.get_step_name(step))
 
                 # the handler contract:
@@ -315,6 +320,30 @@ class ControlPlaneManager(object):
 
         finally:
             Deployment.update_entry(command)
+
+
+    @classmethod
+    def process_oci_client_timeout(cls, synopsis):
+        """
+        This is called when the sentinel encounters a timeout exception.  We respond by
+        re-initializing SDK and API clients as a defensive / resiliency measure.
+        The main point is that we do not want ephemeral errors to appear in the deployment digest logs.
+        """
+
+        logger.warning(synopsis)
+        restart_k8s_client()
+        restart_oci_client()
+
+
+    @classmethod
+    def process_ephemeral_exception(cls, synopsis):
+        """
+        This is a generic ephemeral message according to the sentinel.  Simply log a warning.
+        The normal periodic cycles should allow this to clear up.
+        The main point is that we do not want ephemeral errors to appear in the deployment digest logs.
+        """
+
+        logger.warning(synopsis)
 
 
 class ControlPlaneLeaseManager(object):

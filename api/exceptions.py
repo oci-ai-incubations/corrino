@@ -1,25 +1,78 @@
 
 
+# ------------------------------------------------
+#  Control Plane General Exceptions
+# ------------------------------------------------
+
 class ControlPlaneError(RuntimeError):
-    pass
-
-class CommandVersionNotSupportedError(RuntimeError):
-    pass
-
-class ControlPlaneEphemeralError(RuntimeError):
-    pass
-
-class OCINotFoundError(RuntimeError):
     pass
 
 class CommandError(RuntimeError):
     pass
 
+class CommandVersionNotSupportedError(RuntimeError):
+    pass
+
+class CommissioningError(RuntimeError):
+    pass
+
+class DecommissioningError(RuntimeError):
+    pass
+
+class APIError(RuntimeError):
+    pass
+
+# ------------------------------------------------
+#  Ephemeral Conditions
+# ------------------------------------------------
+
+class ControlPlaneEphemeralError(RuntimeError):
+    """
+    This is a flow-of-control exception.
+    """
+    pass
+
+class OCIConnectionTimeoutEphemeralError(RuntimeError):
+    """
+    This is a flow-of-control exception.
+    """
+    pass
+
+class OCIConflictEphemeralError(ControlPlaneEphemeralError):
+    """
+    This is a flow-of-control exception.
+    """
+    pass
+
+# ------------------------------------------------
+# Permissible Dangling References
+# ------------------------------------------------
+
+class OCINotFoundError(RuntimeError):
+    """
+    This is a flow-of-control exception.
+    """
+    pass
+
+# ------------------------------------------------
+# Deployment Record Mutex
+# ------------------------------------------------
+
 class LeaseBusyError(RuntimeError):
+    """
+    This is a flow-of-control exception.
+    """
     pass
 
 class LeaseCollisionError(RuntimeError):
+    """
+    This is a flow-of-control exception.
+    """
     pass
+
+# ------------------------------------------------
+# Recipe
+# ------------------------------------------------
 
 class RecipeError(RuntimeError):
     pass
@@ -27,13 +80,17 @@ class RecipeError(RuntimeError):
 class RecipeSchemaValidationError(RuntimeError):
     pass
 
+# ------------------------------------------------
+# Provisioning
+# ------------------------------------------------
+
 class ProvisioningError(RuntimeError):
     pass
 
 class ProvisioningNoHostCapacityError(RuntimeError):
     """
     This is a flow-of-control exception.
-    It signals when the nominated AD has no host capacity
+    It signals when the nominated AD has no host capacity.
     """
     pass
 
@@ -44,17 +101,11 @@ class ProvisioningOCIServiceLimitError(RuntimeError):
     pass
 
 class ProvisioningNoCapacityInAnyAvailDomainError(RuntimeError):
+    """
+    This is raised when no capacity exists an any of the ADs in the workspace region.
+    """
     pass
 
 class ProvisioningNodeShapeConfigError(RuntimeError):
     pass
 
-
-class CommissioningError(RuntimeError):
-    pass
-
-class DecommissioningError(RuntimeError):
-    pass
-
-class APIError(RuntimeError):
-    pass
