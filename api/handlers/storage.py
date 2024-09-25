@@ -26,7 +26,7 @@ class StorageCollectionJobHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
@@ -50,7 +50,7 @@ class StorageCollectionMonitoringHandler(AbstractHandler):
         # Monitor this deployment until cleanup job completes
         # stay at this step until cleanup job completes
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         ClusterInterface.monitor_manifest_health(cmd=cmd, context_key=context)
@@ -73,7 +73,7 @@ class StorageCollectionJobDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)

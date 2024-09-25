@@ -31,7 +31,7 @@ class AddonHandler(AbstractHandler):
             logger.debug('Addons / disabled')
             return True
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
@@ -55,7 +55,7 @@ class AddonDecommissionHandler(AbstractHandler):
             logger.debug('Addons / disabled')
             return True
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)

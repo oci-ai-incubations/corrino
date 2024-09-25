@@ -30,7 +30,7 @@ class RecipeJobDeployHandler(AbstractHandler):
         Deploy recipe in job (batch) mode
         """
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'Handler / {cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
         return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=job_context)
@@ -55,7 +55,7 @@ class RecipeJobMonitoringHandler(AbstractHandler):
         Monitor the deployment while we are waiting.
         """
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'Handler / {cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
         ClusterInterface.monitor_manifest_health(cmd=cmd, context_key=job_context)
@@ -79,7 +79,7 @@ class RecipeJobDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        logger.debug(f'{cls.__name__}')
+        # logger.debug(f'Handler / {cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=job_context)
