@@ -2,6 +2,7 @@ import logging
 import oci
 from oci.core import ComputeClient, VirtualNetworkClient
 from oci.identity import IdentityClient
+from oci.limits import LimitsClient, QuotasClient
 from oci.container_engine import ContainerEngineClient
 from oci.work_requests import WorkRequestClient
 from oci.config import from_file
@@ -15,7 +16,8 @@ identity_client = None
 compute_client = None
 network_client = None
 work_request_client = None
-
+limits_client = None
+quotas_client = None
 
 def restart_oci_client():
 
@@ -24,6 +26,8 @@ def restart_oci_client():
     global compute_client
     global network_client
     global work_request_client
+    global limits_client
+    global quotas_client
 
     logger.warning(f're-initializing OCI SDK clients')
 
@@ -32,6 +36,8 @@ def restart_oci_client():
     compute_client = None
     network_client = None
     work_request_client = None
+    limits_client = None
+    quotas_client = None
 
 
 def get_identity_client():
@@ -109,6 +115,44 @@ def get_work_request_client():
             work_request_client = WorkRequestClient(config={}, signer=get_signer())
 
     return work_request_client
+
+
+def get_limits_client():
+
+    global limits_client
+
+    if limits_client is None:
+        if settings.DEVELOPER_MODE:
+            limits_client = LimitsClient(config=get_config())
+        else:
+            limits_client = LimitsClient(config={},signer=get_signer())
+
+    return limits_client
+
+
+def get_limits_client_for_region(region_name):
+
+    service_endpoint = f'https://limits.{region_name}.oci.oraclecloud.com'
+
+    if settings.DEVELOPER_MODE:
+        client = LimitsClient(config=get_config(), service_endpoint=service_endpoint)
+    else:
+        client = LimitsClient(config={},  service_endpoint=service_endpoint,
+                                     signer=get_signer())
+
+    return client
+
+def get_quotas_client():
+
+    global quotas_client
+
+    if quotas_client is None:
+        if settings.DEVELOPER_MODE:
+            quotas_client = QuotasClient(config=get_config())
+        else:
+            quotas_client = QuotasClient(config={}, signer=get_signer())
+
+    return quotas_client
 
 
 

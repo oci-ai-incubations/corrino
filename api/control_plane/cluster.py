@@ -32,10 +32,20 @@ class ClusterInterface(object):
     # ---------------------------------
 
     @classmethod
-    def create_node_pool_if_needed(cls, cmd: Digest):
+    def create_dedicated_node_pool_if_needed(cls, cmd: Digest):
         """
         Marshals information for the OCI client call.
         """
+
+        # sanity checks:
+        # only proceed if recipe mode is "service" or "job" (ie not "shared node pool" mode)
+        # and recipe is configured to use a dedicated pool, which is the default.
+
+        if cmd.is_shared_pool_mode():
+            raise ControlPlaneError(f' {cmd.get_uuid()} / is_recipe_shared_pool_mode / wrong state')
+
+        if cmd.is_recipe_using_shared_node_pool():
+            raise ControlPlaneError(f' {cmd.get_uuid()} / is_recipe_using_shared_node_pool / wrong state')
 
         # if there is an existing work request, done
 
@@ -78,11 +88,14 @@ class ClusterInterface(object):
         image_id = cls.select_node_image(node_shape).image_id
         cmd.add_data('image_id', image_id)
 
-        # add init labels for any node that is provisioned in this pool.
-        # we add the canonical name of the recipe for each node and use this
-        # for selectors match.
+        # add identity labels for any node that is provisioned in this pool.
+        # we add the canonical name of the deployment for each node.
+        # since this is a dedicated node pool, add that as well.
 
-        node_labels = {cmd.node_selector_pool_key: canonical_name}
+        node_labels = {
+            cmd.k8s_identity_label_deployment: canonical_name,
+            cmd.k8s_selector_label_pool_dedicated_lvalue: canonical_name
+        }
 
         # match the CNI type of the cluster
 
@@ -99,47 +112,6 @@ class ClusterInterface(object):
             logger.debug(msg)
             cmd.add_log(msg)
             node_metadata["user_data"] = cls.select_cloudinit_script_base64_encoded()
-
-        # this logic tries all availability domains in order, expecting that a given shape
-        # may only be available on one of them
-
-        # availability_domains = OciIdentityDao.get_availability_domains()
-        # for availability_domain in availability_domains:
-        #     try:
-        #         cmd.add_data('availability_domain', availability_domain.name)
-        #         work_request = \
-        #             OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
-        #                                                    cluster_id=oke_cluster_id,
-        #                                                    pool_name=pool_name,
-        #                                                    pool_size=pool_size,
-        #                                                    node_shape=node_shape,
-        #                                                    node_memory_in_gbs=node_memory_in_gbs,
-        #                                                    node_boot_volume_size_in_gbs=node_boot_volume_size_in_gbs,
-        #                                                    node_ocpu_count=ocpu_count,
-        #                                                    node_metadata=node_metadata,
-        #                                                    availability_domain=availability_domain.name,
-        #                                                    subnet_id=subnet_id,
-        #                                                    image_id=image_id,
-        #                                                    cni_type=cni_type,
-        #                                                    node_labels=node_labels)
-        #
-        #         logger.debug(f'node_pool_create_request / {work_request}')
-        #         cmd.add_data('node_pool_create_request_id', work_request.id)
-        #
-        #         resources = work_request.resources
-        #         for resource in resources:
-        #             if resource.entity_type == 'nodepool':
-        #                 node_pool_id = resource.identifier
-        #                 cmd.add_data('node_pool_id', node_pool_id)
-        #                 cmd.add_log(f'Node Pool / create_node_pool work request posted')
-        #                 return
-        #
-        #     except ProvisioningNoHostCapacityError as e:
-        #         msg = f'no {node_shape} capacity in availability domain {availability_domain.name}'
-        #         logger.warning(msg)
-        #         cmd.add_log(msg)
-        #
-        # raise ProvisioningNoHostCapacityError(f'no {node_shape} capacity in any availability domain')
 
         nominated_ad = cls.nominate_availability_domain(cmd=cmd)
         cmd.add_log(f'Node Pool / availability domain nominee / {nominated_ad}')
@@ -169,6 +141,111 @@ class ClusterInterface(object):
                 node_pool_id = resource.identifier
                 cmd.add_data('node_pool_id', node_pool_id)
                 cmd.add_log(f'Node Pool / create_node_pool work request posted')
+                return
+
+
+    @classmethod
+    def create_shared_node_pool_if_needed(cls, cmd: Digest):
+        """
+        Marshals information for the OCI client call.
+        """
+
+        # sanity check: deployment must be in correct mode to create a shared pool
+
+        if not cmd.is_shared_pool_mode():
+            raise ControlPlaneError(f' {cmd.get_uuid()} / is_recipe_shared_pool_mode / false')
+
+        # if there is an existing work request, done
+
+        node_pool_create_request_id = cmd.get_data('node_pool_create_request_id')
+        if node_pool_create_request_id:
+            return
+
+        canonical_name = cmd.get_canonical_name()
+
+        # node_desc = recipe.get('node')
+
+        compartment_id = cmd.get_data('compartment_id', required=True)
+        oke_cluster_id = cmd.get_data('oke_cluster_id', required=True)
+        pool_name = cls.select_pool_name(cmd)
+
+        pool_size = cmd.get_shared_node_pool_size()
+        node_shape = cmd.get_shared_node_pool_shape()
+        node_boot_volume_size_in_gbs = cmd.get_shared_node_pool_boot_volume_size_in_gbs()
+
+        flex_node_memory_in_gbs = cmd.get_shared_node_flex_shape_memory()
+        flex_node_ocpu_count = cmd.get_shared_node_flex_shape_ocpu_count()
+
+        # selections of subnet, AD and compute image are handled automatically.
+        # we may need to introduce recipe controls for these selections at some point.
+        # Selection of subnet - must be a private subnet.
+        # Ransom selection of AD2 or AD3 if multi-AD region.
+        # Random selection of compatible image for the given shape.
+
+        cluster = OciContainerEngineDao.get_oke_cluster(cluster_id=oke_cluster_id)
+
+        subnet_id = cls.select_subnet(cluster=cluster).id
+        cmd.add_data('subnet_id', subnet_id)
+
+        image_id = cls.select_node_image(node_shape).image_id
+        cmd.add_data('image_id', image_id)
+
+        # add identity label for any node that is provisioned in this pool.
+
+        node_labels = {cmd.k8s_identity_label_deployment: canonical_name}
+
+        # if a shared pool selector has been specified, add it.
+
+        shared_pool_selector = cmd.get_shared_node_pool_selector()
+        if shared_pool_selector:
+            node_labels[cmd.k8s_selector_label_pool_shared_lvalue] = shared_pool_selector
+        else:
+            node_labels[cmd.k8s_selector_label_pool_shared_any_lvalue] = cmd.k8s_selector_label_pool_shared_any_rvalue
+
+        # match the CNI type of the cluster
+
+        cni_type = cls.select_cni_type(cluster=cluster)
+
+        # we need to provide a cloudinit.sh in many cases where the boot
+        # volume expansion is requested to accommodate larger ephemeral-storage requirements.
+        # see https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengusingcustomcloudinitscripts.htm
+        # --node-metadata '{"user_data": "'$(cat my-custom-cloud-init.yaml | base64)'"}'
+
+        node_metadata = {}
+        if cmd.is_recipe_boot_volume_expansion_requested():
+            msg = f'Node Pool / boot volume expansion / cloudinit.sh growfs'
+            logger.debug(msg)
+            cmd.add_log(msg)
+            node_metadata["user_data"] = cls.select_cloudinit_script_base64_encoded()
+
+        nominated_ad = cls.nominate_availability_domain(cmd=cmd)
+        cmd.add_log(f'Node Pool / availability domain nominee / {nominated_ad}')
+
+        work_request = \
+            OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
+                                                   cluster_id=oke_cluster_id,
+                                                   pool_name=pool_name,
+                                                   pool_size=pool_size,
+                                                   node_shape=node_shape,
+                                                   node_memory_in_gbs=flex_node_memory_in_gbs,
+                                                   node_boot_volume_size_in_gbs=node_boot_volume_size_in_gbs,
+                                                   node_ocpu_count=flex_node_ocpu_count,
+                                                   node_metadata=node_metadata,
+                                                   availability_domain=nominated_ad,
+                                                   subnet_id=subnet_id,
+                                                   image_id=image_id,
+                                                   cni_type=cni_type,
+                                                   node_labels=node_labels)
+
+        logger.debug(f'node_pool_create_request / {work_request}')
+        cmd.add_data('node_pool_create_request_id', work_request.id)
+
+        resources = work_request.resources
+        for resource in resources:
+            if resource.entity_type == 'nodepool':
+                node_pool_id = resource.identifier
+                cmd.add_data('node_pool_id', node_pool_id)
+                cmd.add_log(f'Node Pool / create_shared_node_pool work request posted')
                 return
 
 

@@ -2,7 +2,8 @@ from .addons import AddonHandler, AddonDecommissionHandler
 from .load_balancing import LoadBalancingHandler, LoadBalancingDecommissionHandler
 from .monitoring import MonitoringHandler
 from .node_pools import NodePoolHandler, NodePoolDecommissionHandler
-from .storage import StorageCollectionJobHandler, StorageCollectionJobDecommissionHandler
+from .storage import StorageCollectionJobHandler, StorageCollectionJobDecommissionHandler, StorageCollectionMonitoringHandler
 from .recipe_jobs import  RecipeJobDeployHandler, RecipeJobMonitoringHandler, RecipeJobDecommissionHandler
 from .recipe_services import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
-from .ingress import PublicAccessCommissionHandler, PublicAccessDecommissionHandler
+from .ingress import PublicAccessCommissionHandler, PublicAccessDecommissionHandler, PublicAccessCommissionHandler
+from .shared_pool import SharedNodePoolHandler, SharedNodePoolMonitoringHandler, SharedNodePoolDecommissionHandler

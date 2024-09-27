@@ -14,7 +14,8 @@
     "recipe_mode": {
       "enum": [
         "service",
-        "job"
+        "job",
+        "shared_node_pool"
       ]
     },
     "recipe_replica_count": {
@@ -25,6 +26,12 @@
     },
     "recipe_node_pool_size": {
       "type": "integer"
+    },
+    "recipe_use_shared_node_pool": {
+      "type": "boolean"
+    },
+    "recipe_shared_node_pool_selector": {
+      "type": "string"
     },
     "recipe_node_boot_volume_size_in_gbs": {
       "type": "integer"
@@ -149,14 +156,29 @@
           "type": "boolean"
         }
       }
+    },
+    "shared_node_pool_selector": {
+      "type": "string"
+    },
+    "shared_node_pool_size": {
+      "type": "integer"
+    },
+    "shared_node_pool_shape": {
+      "type": "string"
+    },
+    "shared_node_pool_boot_volume_size_in_gbs": {
+      "type": "integer"
+    },
+    "shared_node_pool_flex_shape_memory_size_in_gbs": {
+      "type": "integer"
+    },
+    "shared_node_pool_flex_shape_ocpu_count": {
+      "type": "integer"
     }
   },
   "required": [
-    "recipe_id",
     "recipe_mode",
-    "deployment_name",
-    "recipe_node_shape",
-    "recipe_image_uri"
+    "deployment_name"
   ],
   "additionalProperties": false
 }

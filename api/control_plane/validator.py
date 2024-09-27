@@ -64,29 +64,30 @@ class RecipeValidator(object):
         ephemeral = self.cmd.get_recipe_ephemeral_storage()
         boot_volume = self.cmd.get_recipe_boot_volume_size()
 
-        if '.GPU.' in shape:
+        if shape:
+            if '.GPU.' in shape:
 
-            if gpu_count is None:
-                self.errors.append(
-                    f'{self.cmd.recipe_key_recipe_nvidia_gpu_count} required for shape {shape}')
+                if gpu_count is None:
+                    self.errors.append(
+                        f'{self.cmd.recipe_key_recipe_nvidia_gpu_count} required for shape {shape}')
 
-            if ephemeral is None:
-                error = f'{self.cmd.recipe_key_recipe_ephemeral_storage_size} is required for {shape}.'
-                self.errors.append(error)
+                if ephemeral is None:
+                    error = f'{self.cmd.recipe_key_recipe_ephemeral_storage_size} is required for {shape}.'
+                    self.errors.append(error)
 
-            if boot_volume is None:
-                self.errors.append(
-                    f'{self.cmd.recipe_key_recipe_node_boot_volume_size_in_gbs} required for shape {shape}')
+                if boot_volume is None:
+                    self.errors.append(
+                        f'{self.cmd.recipe_key_recipe_node_boot_volume_size_in_gbs} required for shape {shape}')
 
-        else:
+            else:
 
-            if gpu_count is not None:
-                self.errors.append(
-                    f'{self.cmd.recipe_key_recipe_nvidia_gpu_count} not supported for shape {shape}')
+                if gpu_count is not None:
+                    self.errors.append(
+                        f'{self.cmd.recipe_key_recipe_nvidia_gpu_count} not supported for shape {shape}')
 
-            if ephemeral is not None:
-                self.errors.append(
-                    f'{self.cmd.recipe_key_recipe_ephemeral_storage_size} not supported for shape {shape}')
+                if ephemeral is not None:
+                    self.errors.append(
+                        f'{self.cmd.recipe_key_recipe_ephemeral_storage_size} not supported for shape {shape}')
 
 
     def is_shape_and_platform_compatible(self):
@@ -94,24 +95,25 @@ class RecipeValidator(object):
         shape = self.cmd.get_recipe_shape()
         arch = self.cmd.get_recipe_node_architecture()
 
-        if '.GPU.' in shape:
+        if shape:
+            if '.GPU.' in shape:
 
-            if arch is None:
-                pass
+                if arch is None:
+                    pass
 
-            elif arch == Digest.recipe_key_arch_arm64:
-                self.errors.append(
-                    f'{self.cmd.recipe_key_recipe_node_selector_arch} not compatible for shape {shape}')
+                elif arch == Digest.recipe_key_arch_arm64:
+                    self.errors.append(
+                        f'{self.cmd.recipe_key_recipe_node_selector_arch} not compatible for shape {shape}')
 
-        elif '.A1.' in shape:
+            elif '.A1.' in shape:
 
-            if arch is None:
-                self.errors.append(
-                    f'{self.cmd.recipe_key_recipe_node_selector_arch} is required for shape {shape}')
+                if arch is None:
+                    self.errors.append(
+                        f'{self.cmd.recipe_key_recipe_node_selector_arch} is required for shape {shape}')
 
-            elif arch != Digest.recipe_key_arch_arm64:
-                self.errors.append(
-                    f'{self.cmd.recipe_key_recipe_node_selector_arch} not compatible for shape {shape}')
+                elif arch != Digest.recipe_key_arch_arm64:
+                    self.errors.append(
+                        f'{self.cmd.recipe_key_recipe_node_selector_arch} not compatible for shape {shape}')
 
 
     def is_shape_quota_available_in_region(self):

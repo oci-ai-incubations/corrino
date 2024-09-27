@@ -22,9 +22,12 @@ class NodePoolHandler(AbstractHandler):
         if cmd.is_recipe_bypassing_node_pool_provisioning():
             return True
 
+        if not cmd.is_recipe_using_dedicated_node_pool():
+            return True
+
         while True:
             try:
-                ClusterInterface.create_node_pool_if_needed(cmd)
+                ClusterInterface.create_dedicated_node_pool_if_needed(cmd)
                 is_node_pool_ready = ClusterInterface.is_node_pool_ready(cmd)
 
                 if is_node_pool_ready:
@@ -72,6 +75,9 @@ class NodePoolDecommissionHandler(AbstractHandler):
         """
        CP entry point.
         """
+
+        if not cmd.is_recipe_using_dedicated_node_pool():
+            return True
 
         try:
 

@@ -51,7 +51,8 @@ class RecipeSerializer(serializers.Serializer):
 
 class StatusRecord:
 
-    def __init__(self, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive):
+    def __init__(self, mode, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive):
+        self.mode = mode
         self.recipe_id = recipe_id
         self.deployment_uuid = deployment_uuid
         self.deployment_name = deployment_name
@@ -64,6 +65,7 @@ class StatusRecord:
 
 class StatusSerializer(serializers.Serializer):
 
+    mode = serializers.CharField()
     recipe_id = serializers.CharField()
     deployment_uuid = serializers.CharField()
     deployment_name = serializers.CharField()
@@ -83,12 +85,13 @@ class StatusSerializer(serializers.Serializer):
 
 class DeploymentRecord:
 
-    def __init__(self, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive):
+    def __init__(self, mode, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive):
+        self.mode = mode
         self.recipe_id = recipe_id
         self.deployment_uuid = deployment_uuid
         self.deployment_name = deployment_name
         self.deployment_status = deployment_status
-        self.deployment_directive =  deployment_directive
+        self.deployment_directive = deployment_directive
 
     @classmethod
     def get_uuid(cls, validated_data: dict):
@@ -96,6 +99,7 @@ class DeploymentRecord:
 
 class DeploymentSerializer(serializers.Serializer):
 
+    mode = serializers.CharField()
     recipe_id = serializers.CharField()
     deployment_uuid = serializers.CharField()
     deployment_name = serializers.CharField()
@@ -418,10 +422,12 @@ class DeploymentViewSet(ViewSet):
             for deployment in items:
 
                 cmd = Digest(deployment.command)
+                mode = cmd.get_recipe_mode()
                 recipe_id = cmd.get_recipe_id()
                 name = cmd.get_deployment_name()
                 directive = cmd.get_directive()
-                record = StatusRecord(recipe_id=recipe_id,
+                record = StatusRecord(mode=mode,
+                                      recipe_id=recipe_id,
                                       deployment_uuid=deployment.uuid,
                                       deployment_name=name,
                                       deployment_status=str(deployment.state),
@@ -442,10 +448,12 @@ class DeploymentViewSet(ViewSet):
         try:
             deployment = Deployment.objects.get(uuid=pk)
             cmd = Digest(deployment.command)
+            mode = cmd.get_recipe_mode()
             recipe_id = cmd.get_recipe_id()
             name =  cmd.get_deployment_name()
             directive = cmd.get_directive()
-            record = DeploymentRecord(recipe_id=recipe_id,
+            record = DeploymentRecord(mode=mode,
+                                      recipe_id=recipe_id,
                                       deployment_uuid=pk,
                                       deployment_name=name,
                                       deployment_status=str(deployment.state),

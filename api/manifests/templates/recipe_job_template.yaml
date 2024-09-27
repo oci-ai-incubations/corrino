@@ -114,8 +114,16 @@ spec:
 
       nodeSelector:
 
-        {% if node_selector_pool_key %}
-        {{ node_selector_pool_key }}: {{ node_selector_canonical_name }}
+        {% if k8s_selector_label_pool_dedicated %}
+        corrino/pool-dedicated: {{ k8s_selector_label_pool_dedicated }}
+        {% endif %}
+
+        {% if k8s_selector_label_pool_shared %}
+        corrino/pool-shared: {{ k8s_selector_label_pool_shared }}
+        {% endif %}
+
+        {% if k8s_selector_label_pool_shared_any %}
+        corrino/pool-shared-any: "true"
         {% endif %}
 
         {% if recipe_node_selector_arch %}

@@ -14,9 +14,12 @@ class Digest(Cmd):
     recipe_key_deployment_name = "deployment_name"
 
     recipe_key_recipe_id = "recipe_id"
+
+    # Recipe Modes
     recipe_key_recipe_mode = "recipe_mode"
     recipe_key_recipe_mode_job = "job"
     recipe_key_recipe_mode_service = "service"
+    recipe_key_recipe_mode_shared_pool = "shared_node_pool"
 
     recipe_key_recipe_directive = "directive"
     recipe_key_recipe_commission = "commission"
@@ -56,6 +59,18 @@ class Digest(Cmd):
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
     recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
 
+    # Shared node pool mode
+
+    recipe_key_use_shared_node_pool = "recipe_use_shared_node_pool"
+    recipe_key_use_shared_node_pool_selector = "recipe_shared_node_pool_selector"
+
+    recipe_key_shared_node_pool_size = "shared_node_pool_size"
+    recipe_key_shared_node_pool_shape = "shared_node_pool_shape"
+    recipe_key_shared_node_pool_selector = "shared_node_pool_selector"
+    recipe_key_shared_node_pool_boot_volume_size_in_gbs = "shared_node_pool_boot_volume_size_in_gbs"
+    recipe_key_shared_node_pool_flex_shape_memory = "shared_node_pool_flex_shape_memory_size_in_gbs"
+    recipe_key_shared_node_pool_flex_shape_ocpu_count = "shared_node_pool_flex_shape_ocpu_count"
+
     # Architecture Constants
 
     recipe_key_arch_arm64 = 'arm64'
@@ -85,11 +100,24 @@ class Digest(Cmd):
 
     # Dedicated Node Pools
 
-    # recipes currently support dedicated node pools only.  This node_selector_pool_key
-    # l-value is used as a label to enforce correct k8s pod->node scheduling.
+    # recipes currently support dedicated node pools and shared node pools.  These l-values
+    # are used as a label to enforce correct k8s pod->node scheduling.
 
-    node_selector_pool_key = "recipe"
+    k8s_identity_label_deployment = "corrino"
+    k8s_selector_label_pool_shared = "k8s_selector_label_pool_shared"
+    k8s_selector_label_pool_shared_lvalue = "corrino/pool-shared"
+    k8s_selector_label_pool_shared_any = "k8s_selector_label_pool_shared_any"
+    k8s_selector_label_pool_shared_any_lvalue = "corrino/pool-shared-any"
+    k8s_selector_label_pool_shared_any_rvalue = "true"
+    # k8s_selector_label_pool_shared_any_lvalue = "corrino/pool-shared-any"
+    # k8s_selector_label_pool_shared_any_rvalue = "true"
+    k8s_selector_label_pool_dedicated = "k8s_selector_label_pool_dedicated"
+    k8s_selector_label_pool_dedicated_lvalue = "corrino/pool-dedicated"
 
+    # k8s_selector_label_dedicated_pool_flag = "k8s_selector_label_dedicated_pool_flag"
+    # k8s_selector_label_dedicated_pool_value = "k8s_selector_label_dedicated_pool_value"
+    # k8s_selector_label_shared_pool_flag = "k8s_selector_label_shared_pool_flag"
+    # k8s_selector_label_shared_pool_value = "k8s_selector_label_shared_pool_value"
 
     def __init__(self, iterable=(), **kwargs):
 
@@ -136,9 +164,22 @@ class Digest(Cmd):
         if name is None:
             raise RecipeError(f'{self.recipe_key_deployment_name} is required')
 
-        translator = str.maketrans('', '', string.punctuation)
-        modified_name = name.translate(translator).strip().lower().replace(' ', '-')
+        # translator = str.maketrans('', '', string.punctuation)
+        # modified_name = name.translate(translator).strip().lower().replace(' ', '-')
+
+        modified_name = self.get_canonical_form(name)
         self.add_data('canonical_name', modified_name[:self.canonical_name_max_length])
+
+
+    def get_canonical_form(self, term):
+
+        if term is None:
+            return term
+
+        translator = str.maketrans('', '', string.punctuation)
+        modified_name = term.translate(translator).strip().lower().replace(' ', '-')
+        return modified_name[:self.canonical_name_max_length]
+
 
     def is_dry_run(self):
         return self.dry_run
@@ -158,7 +199,8 @@ class Digest(Cmd):
         mode = recipe.get(Digest.recipe_key_recipe_mode)
 
         if mode not in [Digest.recipe_key_recipe_mode_job,
-                        Digest.recipe_key_recipe_mode_service]:
+                        Digest.recipe_key_recipe_mode_service,
+                        Digest.recipe_key_recipe_mode_shared_pool]:
             raise RecipeError(f'recipe mode is invalid / {recipe}')
 
         return mode
@@ -260,16 +302,28 @@ class Digest(Cmd):
     def is_directive_decommission(self):
         return self.get_directive() == Digest.recipe_key_recipe_decommission
 
+    # ----------------------------------------------
+    #  mode helper methods
+    # ----------------------------------------------
 
-    def is_recipe_service_mode(self):
+    def is_service_mode(self):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_service
 
-
-    def is_recipe_job_mode(self):
+    def is_job_mode(self):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_job
 
+    def is_shared_pool_mode(self):
+        return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_shared_pool
+
+    # ----------------------------------------------
+    #  node helper methods
+    # ----------------------------------------------
 
     def is_recipe_bypassing_node_pool_provisioning(self):
+        """
+        FIXME this will confuse people
+        meant for debugging
+        """
         return self.get_recipe().get(self.recipe_key_bypass_node_pool_provisioning)
 
     def is_recipe_boot_volume_expansion_requested(self):
@@ -413,12 +467,31 @@ class Digest(Cmd):
         corrino_util_image = 'oci-util-arm64' if is_platform_arm64 else 'oci-util-amd64'
         internals['corrino_util_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{corrino_util_image}'
 
+
+        # -------------------------------------------------------
+        # handle shared vs dedicated node pools
+        # -------------------------------------------------------
+
         # ensure that this recipe will only be scheduled on nodes(s) in the node pool it created.
+        # internals['node_selector_pool_key'] = self.k8s_selector_label_dedicated_pool
+        # internals['node_selector_canonical_name'] = canonical_name
 
-        internals['node_selector_pool_key'] = self.node_selector_pool_key
-        internals['node_selector_canonical_name'] = canonical_name
+        if self.is_recipe_using_shared_node_pool():
+            selector = self.get_recipe_using_shared_node_pool_selector()
+            if selector:
+                internals[self.k8s_selector_label_pool_shared] = selector
+                self.add_log(f'Digest / recipe eligible for scheduling on shared pools matching label {selector}')
+            else:
+                internals[self.k8s_selector_label_pool_shared_any] = self.k8s_selector_label_pool_shared_any_rvalue
+                self.add_log('Digest / recipe eligible for scheduling on shared node pools without selected selectors')
+        else:
+            internals[self.k8s_selector_label_pool_dedicated] = self.get_canonical_name()
+            self.add_log('Digest / recipe eligible for scheduling on dedicated node pool for this recipe')
 
-        # add in helper internal properties that simplify the template conditionals
+        # -------------------------------------------------------
+        # add in helper internal properties that
+        # simplify the template conditionals
+        # -------------------------------------------------------
 
         volume_number = 1
 
@@ -460,14 +533,15 @@ class Digest(Cmd):
                 internals['resources_enabled'] = True
                 internals[f'{key}_with_units'] = f'{value}Gi'
 
-        recipe_image_uri = recipe.get(self.recipe_key_recipe_container_image_uri)
-        if recipe_image_uri is None:
-            raise RecipeError('recipes require a recipe image URI')
+        if not self.is_shared_pool_mode():
+            recipe_image_uri = recipe.get(self.recipe_key_recipe_container_image_uri)
+            if recipe_image_uri is None:
+                raise RecipeError('recipes require a recipe image URI')
 
-        if self.is_public_access_ingress_enabled():
-            internals['service_endpoint_domain'] = self.get_public_access_ingress_domain()
-        elif self.is_public_access_type_load_balancer_enabled():
-            internals['service_endpoint_type_load_balancer'] = True
+            if self.is_public_access_ingress_enabled():
+                internals['service_endpoint_domain'] = self.get_public_access_ingress_domain()
+            elif self.is_public_access_type_load_balancer_enabled():
+                internals['service_endpoint_type_load_balancer'] = True
 
     # ------------------------------------------------
     # Data Context Helpers
@@ -519,4 +593,58 @@ class Digest(Cmd):
         filename = f'generated.{self.get_canonical_name()}.{context_key}.yaml'
         return filename
 
+
+    # ------------------------------------------------
+    # Services and Jobs using Shared Node Pools - Helpers
+    # ------------------------------------------------
+
+    def is_recipe_using_dedicated_node_pool(self):
+        return not self.is_recipe_using_shared_node_pool()
+
+    def is_recipe_using_shared_node_pool(self):
+        return self.get_recipe().get(self.recipe_key_use_shared_node_pool) is True
+
+    def get_recipe_using_shared_node_pool_selector(self):
+        selector = self.get_recipe().get(self.recipe_key_use_shared_node_pool_selector)
+        return self.get_canonical_form(selector)
+
+    # def get_recipe_selector_for_shared_pool(self):
+    #
+    #     if self.is_recipe_using_shared_node_pool():
+    #         selector_value =  self.get_recipe_using_shared_node_pool_selector()
+    #         if selector_value:
+    #             return self.k8s_selector_label_shared_pool_key, selector_value
+    #
+    #     return None
+    #
+    # def get_recipe_selector_for_dedicated_pool(self):
+    #
+    #     if not self.is_recipe_using_shared_node_pool():
+    #         return self.get_canonical_name()
+    #
+    #     return None
+
+
+    # ------------------------------------------------
+    # Shared Node Pool Helpers
+    # ------------------------------------------------
+
+    def get_shared_node_pool_shape(self):
+        return self.get_recipe().get(self.recipe_key_shared_node_pool_shape)
+
+    def get_shared_node_pool_size(self):
+        return self.get_recipe().get(self.recipe_key_shared_node_pool_size)
+
+    def get_shared_node_pool_boot_volume_size_in_gbs(self):
+        return self.get_recipe().get(self.recipe_key_shared_node_pool_boot_volume_size_in_gbs)
+
+    def get_shared_node_pool_selector(self):
+        selector = self.get_recipe().get(self.recipe_key_shared_node_pool_selector)
+        return self.get_canonical_form(selector)
+
+    def get_shared_node_flex_shape_memory(self):
+        return self.get_recipe().get(self.recipe_key_shared_node_pool_flex_shape_memory)
+
+    def get_shared_node_flex_shape_ocpu_count(self):
+        return self.get_recipe().get(self.recipe_key_shared_node_pool_flex_shape_ocpu_count)
 

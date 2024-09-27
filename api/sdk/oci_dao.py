@@ -9,7 +9,6 @@ logger = logging.getLogger("corrino")
 class OciIdentityDao(object):
 
     @classmethod
-    @control_plane_sentinel(label='get_compartment_id')
     def get_compartment_id(cls):
         return settings.COMPARTMENT_ID
 
@@ -20,7 +19,6 @@ class OciIdentityDao(object):
         return response.data
 
     @classmethod
-    @control_plane_sentinel(label='get_tenancy_id')
     def get_tenancy_id(cls):
         return settings.TENANCY_ID
 
@@ -74,7 +72,6 @@ class OciComputeDao(object):
     def get_image_shape_compatibility_entry(cls, image_id, shape_name):
         response = get_compute_client().get_image_shape_compatibility_entry(image_id=image_id, shape_name=shape_name)
         return response.data
-
 
 
 class OciNetworkDao(object):
@@ -281,3 +278,70 @@ class OciWorkRequestDao(object):
         return response.data
 
 
+class OciLimitsDao(object):
+
+    @classmethod
+    @control_plane_sentinel(label='get_resource_availability')
+    def get_resource_availability(cls, service_name, limit_name):
+        response = get_limits_client().get_resource_availability(service_name=service_name,
+                                                                 limit_name=limit_name,
+                                                                 compartment_id=OciIdentityDao.get_tenancy_id())
+        return response.data
+
+    @classmethod
+    # @control_plane_sentinel(label='get_compute_resource_availability')
+    def get_compute_resource_availability(cls, limit_name, availability_domain):
+        response = get_limits_client().get_resource_availability(service_name='compute',
+                                                                 limit_name=limit_name,
+                                                                 availability_domain=availability_domain,
+                                                                 compartment_id=OciIdentityDao.get_tenancy_id())
+        return response.data
+
+    @classmethod
+    # @control_plane_sentinel(label='list_limit_values')
+    def list_limit_values(cls, service_name):
+        response = get_limits_client().list_limit_values(service_name=service_name,
+                                                         compartment_id=OciIdentityDao.get_tenancy_id())
+        return response.data
+
+    @classmethod
+    # @control_plane_sentinel(label='list_compute_limit_values')
+    def list_compute_limit_values(cls):
+        response = get_limits_client().list_limit_values(service_name="compute",
+                                                         compartment_id=OciIdentityDao.get_tenancy_id(), limit=None)
+        return response.data
+
+    @classmethod
+    # @control_plane_sentinel(label='list_compute_limit_values_for_region')
+    def list_compute_limit_values_for_region(cls, region_name):
+        response = get_limits_client_for_region(region_name=region_name).list_limit_values(service_name="compute",
+                                                                                           compartment_id=OciIdentityDao.get_tenancy_id(),
+                                                                                           limit=None)
+        return response.data
+
+    @classmethod
+    # @control_plane_sentinel(label='list_limit_definitions')
+    def list_limit_definitions(cls):
+        response = get_limits_client().list_limit_definitions(compartment_id=OciIdentityDao.get_tenancy_id())
+        return response.data
+
+    @classmethod
+    # @control_plane_sentinel(label='list_compute_limit_definitions')
+    def list_compute_limit_definitions(cls):
+
+        response = oci.pagination.list_call_get_all_results(get_limits_client().list_limit_definitions,
+                                                            compartment_id=OciIdentityDao.get_tenancy_id(),
+                                                            service_name='compute')
+        size1 = len(response.data)
+
+        response = get_limits_client().list_limit_definitions(compartment_id=OciIdentityDao.get_tenancy_id(),
+                                                              service_name='compute')
+        size2 = len(response.data)
+
+        return response.data
+
+    @classmethod
+    # @control_plane_sentinel(label='list_services')
+    def list_services(cls):
+        response = get_limits_client().list_services(compartment_id=OciIdentityDao.get_tenancy_id())
+        return response.data

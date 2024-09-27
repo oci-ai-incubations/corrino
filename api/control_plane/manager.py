@@ -2,8 +2,6 @@ from api.control_plane.digest import Digest
 from api.control_plane.validator import RecipeValidator
 from api.exceptions import *
 from api.handlers import *
-from api.handlers.ingress import PublicAccessCommissionHandler
-from api.handlers.storage import StorageCollectionMonitoringHandler
 from api.handlers.recipe_services import RecipeServiceMonitoringHandler
 from api.sdk.k8s_client import restart_k8s_client
 from api.sdk.oci_client import restart_oci_client
@@ -36,6 +34,9 @@ handlers = {
     "decommission_addons": AddonDecommissionHandler,
     "decommission_node_resources": NodePoolDecommissionHandler,
     "decommission_load_balancing": LoadBalancingDecommissionHandler,
+    "deploy_shared_pool_resources": SharedNodePoolHandler,
+    "monitor_shared_pool_resources": SharedNodePoolMonitoringHandler,
+    "decommission_shared_pool_resources": SharedNodePoolDecommissionHandler,
 }
 
 service_commission_steps = [
@@ -70,6 +71,15 @@ job_decommission_steps = [
     {"name": "decommission_storage_job", "state": "-"},
     {"name": "decommission_addons", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
+]
+
+shared_pool_commission_steps = [
+    {"name": "deploy_shared_pool_resources", "state": "-"},
+    {"name": "monitor_shared_pool_resources", "state": "-"},
+]
+
+shared_pool_decommission_steps = [
+    {"name": "decommission_shared_pool_resources", "state": "-"},
 ]
 
 version = 'corrino-1.0.1'
@@ -138,16 +148,26 @@ class ControlPlaneManager(object):
         command.add_log(f'Command / initializing')
         command.add_log(f'Canonical / name assignment / {command.get_canonical_name()}')
 
-        if command.is_recipe_job_mode():
+        if command.is_job_mode():
             if command.is_directive_commission():
                 command.set_steps(job_commission_steps)
             else:
                 command.set_steps(job_decommission_steps)
-        else:
+
+        elif command.is_service_mode():
             if command.is_directive_commission():
                 command.set_steps(service_commission_steps)
             else:
                 command.set_steps(service_decommission_steps)
+
+        elif command.is_shared_pool_mode():
+            if command.is_directive_commission():
+                command.set_steps(shared_pool_commission_steps)
+            else:
+                command.set_steps(shared_pool_decommission_steps)
+
+        else:
+            raise RecipeError(f'unexpected recipe mode / {command.is_job_mode()}')
 
         Deployment.create_entry(cmd=command, uuid=uuid)
         return command
@@ -172,7 +192,7 @@ class ControlPlaneManager(object):
             # append the new directive steps at the end
             # set command to active to start processing
 
-            if command.is_recipe_job_mode():
+            if command.is_job_mode():
                 if command.is_directive_commission():
                     command.add_steps(job_commission_steps)
                 else:

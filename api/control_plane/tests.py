@@ -253,10 +253,6 @@ class RecipeValidatorTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         recipe = {
-            "recipe_id": "example",
-            "recipe_mode": "service",
-            "deployment_name": "Nvidia VLLM A10.1",
-            "recipe_image_uri": "whatever",
         }  # very much invalid
 
         with self.assertRaises(RuntimeError):
