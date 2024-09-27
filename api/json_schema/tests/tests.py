@@ -52,10 +52,11 @@ class JsonSchemaTest(TestCase):
 
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
+        subdir = "shared_node_pool_examples/"
         schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
-        filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "node_pool_examples/")
+        filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + subdir)
 
         for filename in filenames:
-            instance = JsonUtil.get_json_schema_example_file_contents(filename, "node_pool_examples/")
+            instance = JsonUtil.get_json_schema_example_file_contents(filename, subdir)
             # logging.info(f'validating {filename}')
             JsonUtil.validate_json_schema(instance=instance, schema=schema)

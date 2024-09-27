@@ -1,0 +1,122 @@
+import logging
+
+from api.control_plane.digest import Digest
+from api.control_plane.cluster import ClusterInterface
+from api.exceptions import ProvisioningNoHostCapacityError, OCINotFoundError
+from api.handlers.abstract_handler import AbstractHandler
+
+logger = logging.getLogger("corrino")
+
+class SharedNodePoolHandler(AbstractHandler):
+
+    @classmethod
+    def get_display_name(cls):
+        return 'Shared Node Pool'
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
+        """
+       CP entry point.
+        """
+
+        if cmd.is_recipe_bypassing_node_pool_provisioning():
+            return True
+
+        if not cmd.is_shared_pool_mode():
+            return True
+
+        while True:
+            try:
+                ClusterInterface.create_shared_node_pool_if_needed(cmd)
+                is_node_pool_ready = ClusterInterface.is_node_pool_ready(cmd)
+
+                if is_node_pool_ready:
+                    cmd.add_log(f'Shared Node Pool / ready')
+                    ClusterInterface.mark_nominated_availability_domain_as_successful(cmd)
+                    return True
+
+                cmd.add_log(f'Node Pool / not ready / waiting')
+                return False
+
+            except ProvisioningNoHostCapacityError as no_capacity:
+                cls.handle_no_host_capacity(cmd, no_capacity)
+
+
+
+    @classmethod
+    def handle_no_host_capacity(cls, cmd: Digest, no_capacity):
+        """
+        Confirm there are still additional availability domains to check.
+        If so, clear node_pool_worker_request id and try again.
+        """
+
+        if ClusterInterface.has_untried_availability_domains_nominations(cmd=cmd) is True:
+            current_nominee = ClusterInterface.get_nominated_availability_domain(cmd=cmd)
+            cmd.add_log(f'Shared Node Pool / {current_nominee} / no host capacity')
+            ClusterInterface.archive_node_pool_create_request_id(cmd=cmd)
+            return True
+
+        raise no_capacity
+
+
+class SharedNodePoolMonitoringHandler(AbstractHandler):
+    """
+    """
+
+    @classmethod
+    def get_display_name(cls):
+        return 'Shared Node Pool Monitoring'
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
+        """
+        Remain on this step indefinitely
+        """
+
+        if not cmd.is_shared_pool_mode():
+            return True
+
+        # FIXME add some cool stuff here to check on the node pool
+        # cmd.add_log(f'Shared Node Pool / nominal *')
+        return False
+
+
+class SharedNodePoolDecommissionHandler(AbstractHandler):
+    """
+    If a record of a node pool ID exists in the command, attempt to discard the pool.
+    Some variant cases are handled such as we have a node pool ID, but the pool no longer exists.
+    """
+
+    @classmethod
+    def get_display_name(cls):
+        return 'Shared Node Pool Decommission'
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
+        """
+       CP entry point.
+        """
+
+        if not cmd.is_shared_pool_mode():
+            return True
+
+        try:
+
+            if cmd.is_recipe_bypassing_node_pool_provisioning():
+                response = True
+            else:
+                ClusterInterface.delete_node_pool_if_needed(cmd)
+                response = ClusterInterface.is_node_pool_deleted(cmd)
+
+        except OCINotFoundError as not_found:
+            cmd.add_log(f'Shared Node Pool / no longer in service / proceeding')
+            response = True
+
+        if response is True:
+            cmd.archive_property('shared_node_pool_id')
+            cmd.archive_property('shared_node_pool_create_request_id')
+            cmd.archive_property('shared_node_pool_delete_request_id')
+
+        return response
+
+

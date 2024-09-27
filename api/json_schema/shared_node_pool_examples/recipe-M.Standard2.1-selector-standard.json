@@ -1,0 +1,14 @@
+{
+  "recipe_id": "example",
+  "recipe_mode": "service",
+  "deployment_name": "shared pool user 2",
+  "recipe_use_shared_node_pool": true,
+  "recipe_shared_node_pool_selector": "standard",
+  "recipe_image_uri": "hashicorp/http-echo",
+  "recipe_container_command_args": [
+    "-text=corrino"
+  ],
+  "recipe_container_port": "5678",
+  "recipe_node_shape": "VM.Standard2.1",
+  "recipe_replica_count": 2
+}
