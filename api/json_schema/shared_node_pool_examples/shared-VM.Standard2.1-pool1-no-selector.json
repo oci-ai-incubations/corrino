@@ -1,5 +1,5 @@
 {
-  "deployment_name": "wildcard pool",
+  "deployment_name": "no selector 1",
   "recipe_mode": "shared_node_pool",
   "shared_node_pool_size": 3,
   "shared_node_pool_shape": "VM.Standard2.1"

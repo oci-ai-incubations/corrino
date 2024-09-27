@@ -1,9 +1,9 @@
 {
   "recipe_id": "example",
   "recipe_mode": "service",
-  "deployment_name": "shared pool user 2",
+  "deployment_name": "echo2 seattle",
   "recipe_use_shared_node_pool": true,
-  "recipe_shared_node_pool_selector": "standard",
+  "recipe_shared_node_pool_selector": "seattle",
   "recipe_image_uri": "hashicorp/http-echo",
   "recipe_container_command_args": [
     "-text=corrino"

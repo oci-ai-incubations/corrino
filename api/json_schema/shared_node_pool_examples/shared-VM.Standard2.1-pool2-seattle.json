@@ -1,0 +1,7 @@
+{
+  "deployment_name": "seattle 2",
+  "recipe_mode": "shared_node_pool",
+  "shared_node_pool_size": 2,
+  "shared_node_pool_shape": "VM.Standard2.1",
+  "shared_node_pool_selector": "seattle"
+}

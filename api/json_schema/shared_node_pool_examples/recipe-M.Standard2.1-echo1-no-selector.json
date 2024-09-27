@@ -1,7 +1,7 @@
 {
   "recipe_id": "example",
   "recipe_mode": "service",
-  "deployment_name": "selector any",
+  "deployment_name": "echo1 no selector",
   "recipe_use_shared_node_pool": true,
   "recipe_image_uri": "hashicorp/http-echo",
   "recipe_container_command_args": [
