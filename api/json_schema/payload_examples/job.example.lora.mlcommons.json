@@ -1,0 +1,46 @@
+{
+  "recipe_id": "mlcommons",
+  "recipe_mode": "job",
+  "deployment_name": "H100 lora finetuning 5",
+  "recipe_image_uri": "iad.ocir.io/iduyx1qnmway/corrino-devops-repository:corrino-recipe-mlcommons",
+  "recipe_node_shape": "BM.GPU.H100.8",
+  "recipe_container_env": [
+    {
+      "key": "Model_Path",
+      "value": "/models"
+    },
+    {
+      "key": "Dataset_Path",
+      "value": "/dataset"
+    },
+    {
+      "key": "Output_Dir",
+      "value": "/mlcommons_output"
+    }
+  ],
+  "recipe_replica_count": 1,
+  "recipe_nvidia_gpu_count": 8,
+  "recipe_use_shared_node_pool": true,
+  "recipe_container_memory_size": 600,
+  "recipe_ephemeral_storage_size": 180,
+  "recipe_shared_memory_volume_size_limit_in_mb": 100,
+  "input_object_storage": [
+    {
+      "bucket_name": "models-regisss-llama2-70b-fused-qkv-mlperf",
+      "mount_location": "/models",
+      "volume_size_in_gbs": 500
+    },
+    {
+      "bucket_name": "corrino_ml_commons_scrolls_dataset",
+      "mount_location": "/dataset",
+      "volume_size_in_gbs": 100
+    }
+  ],
+  "output_object_storage": [
+    {
+      "bucket_name": "corrino_ml_commons_finetuned_output",
+      "mount_location": "/mlcommons_output",
+      "volume_size_in_gbs": 100
+    }
+  ]
+}
