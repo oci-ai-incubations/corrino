@@ -635,6 +635,10 @@ class Digest(Cmd):
     def get_shared_node_pool_size(self):
         return self.get_recipe().get(self.recipe_key_shared_node_pool_size)
 
+    def is_shared_node_pool_boot_volume_expansion_requested(self):
+        value =self.get_recipe().get(self.recipe_key_shared_node_pool_boot_volume_size_in_gbs)
+        return value is not None
+
     def get_shared_node_pool_boot_volume_size_in_gbs(self):
         return self.get_recipe().get(self.recipe_key_shared_node_pool_boot_volume_size_in_gbs)
 

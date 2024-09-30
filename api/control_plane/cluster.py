@@ -212,7 +212,7 @@ class ClusterInterface(object):
         # --node-metadata '{"user_data": "'$(cat my-custom-cloud-init.yaml | base64)'"}'
 
         node_metadata = {}
-        if cmd.is_recipe_boot_volume_expansion_requested():
+        if cmd.is_shared_node_pool_boot_volume_expansion_requested():
             msg = f'Node Pool / boot volume expansion / cloudinit.sh growfs'
             logger.debug(msg)
             cmd.add_log(msg)
