@@ -93,6 +93,9 @@
     "recipe_amd_gpu_count": {
       "type": "integer"
     },
+    "recipe_shared_memory_volume_size_limit_in_mb": {
+      "type": "integer"
+    },
     "recipe_ephemeral_storage_size": {
       "type": "integer"
     },

@@ -36,6 +36,11 @@ spec:
             mountPath: {{ volume.mount_location }}
             {% endfor %}
 
+            {% if shared_memory_volume_enabled %}
+          - name: shared-memory-volume
+            mountPath: /dev/shm
+            {% endif %}
+
         {% if resources_enabled %}
         resources:
 
@@ -111,6 +116,12 @@ spec:
             claimName: {{ output_volume.volume_name }}
           {% endfor %}
 
+          {% if shared_memory_volume_enabled %}
+        - name: shared-memory-volume
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ recipe_shared_memory_volume_size_limit_in_mb_with_units }}
+          {% endif %}
 
       nodeSelector:
 

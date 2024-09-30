@@ -82,6 +82,8 @@ class Digest(Cmd):
     recipe_key_recipe_amd_gpu_count = "recipe_amd_gpu_count"
     recipe_key_recipe_ephemeral_storage_size = "recipe_ephemeral_storage_size"
     recipe_key_recipe_container_memory_size = "recipe_container_memory_size"
+    recipe_key_recipe_shared_memory_volume_size_limit_in_mb = "recipe_shared_memory_volume_size_limit_in_mb"
+
 
     #  Addons
 
@@ -532,6 +534,11 @@ class Digest(Cmd):
             elif key == self.recipe_key_recipe_container_memory_size:
                 internals['resources_enabled'] = True
                 internals[f'{key}_with_units'] = f'{value}Gi'
+
+            elif key == self.recipe_key_recipe_shared_memory_volume_size_limit_in_mb:
+                internals['shared_memory_volume_enabled'] = True
+                internals[f'{key}_with_units'] = f'{value}Mi'
+
 
         if not self.is_shared_pool_mode():
             recipe_image_uri = recipe.get(self.recipe_key_recipe_container_image_uri)

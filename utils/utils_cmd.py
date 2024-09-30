@@ -122,6 +122,11 @@ class Cmd(object):
     def is_error(self):
         return self.get_data("error", default=False)
 
+    @classmethod
+    def get_now_timestamp(cls):
+        return datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
+
+
     def add_log(self, log: str, area=None, focus=None, aggregate_duplicates=True):
         """
         add log entry.
@@ -130,7 +135,8 @@ class Cmd(object):
             in lieu of adding duplicate logs.
         """
 
-        ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
+        # ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
+        ts = self.get_now_timestamp()
         log_entry = {'ts': ts, "msg": log}
 
         is_aggregate = False

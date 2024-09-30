@@ -2,5 +2,6 @@
   "deployment_name": "H100 pool A",
   "recipe_mode": "shared_node_pool",
   "shared_node_pool_size": 1,
-  "shared_node_pool_shape": "BM.GPU.H100.8"
+  "shared_node_pool_shape": "BM.GPU.H100.8",
+  "shared_node_pool_boot_volume_size_in_gbs": 500
 }

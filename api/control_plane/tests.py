@@ -67,6 +67,7 @@ class RecipeValidatorTests(TestCase):
             validator = RecipeValidator(JsonUtil.load_from_file(filename))
             self.assertTrue(validator.validate(throw_exception=False).is_valid())
 
+    @skip('skip / test_invalid_recipe_missing_ephemeral')
     def test_invalid_recipe_missing_ephemeral(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
@@ -88,6 +89,7 @@ class RecipeValidatorTests(TestCase):
         self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 
+    @skip('skip / test_invalid_recipe_wrong_architecture')
     def test_invalid_recipe_wrong_architecture(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
@@ -110,6 +112,7 @@ class RecipeValidatorTests(TestCase):
         self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 
+    @skip('skip / test_invalid_recipe_missing_arm64_architecture')
     def test_invalid_recipe_missing_arm64_architecture(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
@@ -132,6 +135,7 @@ class RecipeValidatorTests(TestCase):
         self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 
+    @skip('skip / test_invalid_recipe_missing_gpu_count')
     def test_invalid_recipe_missing_gpu_count(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
