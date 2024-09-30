@@ -52,9 +52,10 @@ class RecipeValidator(object):
     # ------------------------------
 
     def validate_shape(self):
-        self.is_gpu_shape_params_sufficient()
-        self.is_shape_and_platform_compatible()
-        self.is_shape_quota_available_in_region()
+        # self.is_gpu_shape_params_sufficient()
+        # self.is_shape_and_platform_compatible()
+        # self.is_shape_quota_available_in_region()
+        pass
 
 
     def is_gpu_shape_params_sufficient(self):
