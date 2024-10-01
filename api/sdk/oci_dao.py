@@ -300,15 +300,21 @@ class OciLimitsDao(object):
     @classmethod
     # @control_plane_sentinel(label='list_limit_values')
     def list_limit_values(cls, service_name):
-        response = get_limits_client().list_limit_values(service_name=service_name,
-                                                         compartment_id=OciIdentityDao.get_tenancy_id())
+
+        func = get_limits_client().list_limit_values
+        response = oci.pagination.list_call_get_all_results(list_func_ref=func,
+                                                            service_name=service_name,
+                                                            compartment_id=OciIdentityDao.get_tenancy_id())
         return response.data
 
     @classmethod
     # @control_plane_sentinel(label='list_compute_limit_values')
     def list_compute_limit_values(cls):
-        response = get_limits_client().list_limit_values(service_name="compute",
-                                                         compartment_id=OciIdentityDao.get_tenancy_id(), limit=None)
+
+        func = get_limits_client().list_limit_values
+        response = oci.pagination.list_call_get_all_results(list_func_ref=func,
+                                                            service_name="compute",
+                                                            compartment_id=OciIdentityDao.get_tenancy_id())
         return response.data
 
     @classmethod
