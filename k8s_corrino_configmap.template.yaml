@@ -23,3 +23,4 @@ data:
   IMAGE_REGISTRY_BASE_URI: "$IMAGE_REGISTRY_BASE_URI"
   BACKEND_CONNECTION_NAME: "$backend_connection_name"
   FRONTEND_HTTPS_FLAG: "$frontend_https_flag"
+  GRAFANA_TOKEN: "$grafana.token"
