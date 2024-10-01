@@ -1,9 +1,15 @@
 {
   "recipe_id": "mlcommons",
   "recipe_mode": "job",
-  "deployment_name": "H100 lora finetuning 5",
+  "deployment_name": "H100 lora finetuning ",
   "recipe_image_uri": "iad.ocir.io/iduyx1qnmway/corrino-devops-repository:corrino-recipe-mlcommons",
+  "recipe_use_shared_node_pool": true,
   "recipe_node_shape": "BM.GPU.H100.8",
+  "recipe_replica_count": 1,
+  "recipe_nvidia_gpu_count": 8,
+  "recipe_container_memory_size": 600,
+  "recipe_ephemeral_storage_size": 180,
+  "recipe_shared_memory_volume_size_limit_in_mb": 100,
   "recipe_container_env": [
     {
       "key": "Model_Path",
@@ -16,14 +22,16 @@
     {
       "key": "Output_Dir",
       "value": "/mlcommons_output"
+    },
+    {
+      "key": "Mlflow_Tracking_Uri",
+      "value": "http://mlflow.default.svc.cluster.local:5000"
+    },
+    {
+      "key": "Mlflow_Experiment_Name",
+      "value": "llama2 lora mlcommons"
     }
   ],
-  "recipe_replica_count": 1,
-  "recipe_nvidia_gpu_count": 8,
-  "recipe_use_shared_node_pool": true,
-  "recipe_container_memory_size": 600,
-  "recipe_ephemeral_storage_size": 180,
-  "recipe_shared_memory_volume_size_limit_in_mb": 100,
   "input_object_storage": [
     {
       "bucket_name": "models-regisss-llama2-70b-fused-qkv-mlperf",
