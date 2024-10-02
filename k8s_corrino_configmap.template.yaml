@@ -21,6 +21,6 @@ data:
   CP_BACKGROUND_PROCESSING_ENABLED: "True"
   CP_BACKGROUND_INTERVAL_SECONDS: "10"
   IMAGE_REGISTRY_BASE_URI: "$IMAGE_REGISTRY_BASE_URI"
-  BACKEND_CONNECTION_NAME: "$backend_connection_name"
+  BACKEND_SERVICE_NAME: "$backend_service_name"
   FRONTEND_HTTPS_FLAG: "$frontend_https_flag"
   GRAFANA_TOKEN: "$grafana.token"

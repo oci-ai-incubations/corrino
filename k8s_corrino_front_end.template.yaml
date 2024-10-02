@@ -33,11 +33,11 @@ spec:
           ports:
             - containerPort: 3000
           env:
-            - name: BACKEND_CONNECTION_NAME
+            - name: BACKEND_SERVICE_NAME
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
-                  key: BACKEND_CONNECTION_NAME
+                  key: BACKEND_SERVICE_NAME
 
             - name: FRONTEND_HTTPS_FLAG
               valueFrom:
