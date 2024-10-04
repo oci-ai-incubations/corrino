@@ -49,11 +49,14 @@ class RecipeSerializer(serializers.Serializer):
 
 # ----------------------------------------------------------------------------------------
 
+STANDARD_DATE_FORMAT = "%Y-%m-%d %I:%M %p %Z"
+
 class StatusRecord:
 
-    def __init__(self, mode, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive):
+    def __init__(self, mode, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive, creation_date):
         self.mode = mode
         self.recipe_id = recipe_id
+        self.creation_date = creation_date.strftime(STANDARD_DATE_FORMAT)
         self.deployment_uuid = deployment_uuid
         self.deployment_name = deployment_name
         self.deployment_status = deployment_status
@@ -67,6 +70,7 @@ class StatusSerializer(serializers.Serializer):
 
     mode = serializers.CharField()
     recipe_id = serializers.CharField()
+    creation_date = serializers.CharField()
     deployment_uuid = serializers.CharField()
     deployment_name = serializers.CharField()
     deployment_status = serializers.CharField()
@@ -85,9 +89,10 @@ class StatusSerializer(serializers.Serializer):
 
 class DeploymentRecord:
 
-    def __init__(self, mode, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive):
+    def __init__(self, mode, recipe_id, deployment_uuid, deployment_name, deployment_status, deployment_directive, creation_date):
         self.mode = mode
         self.recipe_id = recipe_id
+        self.creation_date = creation_date.strftime(STANDARD_DATE_FORMAT)
         self.deployment_uuid = deployment_uuid
         self.deployment_name = deployment_name
         self.deployment_status = deployment_status
@@ -105,6 +110,7 @@ class DeploymentSerializer(serializers.Serializer):
     deployment_name = serializers.CharField()
     deployment_status = serializers.CharField()
     deployment_directive = serializers.CharField()
+    creation_date = serializers.CharField()
 
     def update(self, instance, validated_data):
         pass
@@ -431,7 +437,8 @@ class DeploymentViewSet(ViewSet):
                                       deployment_uuid=deployment.uuid,
                                       deployment_name=name,
                                       deployment_status=str(deployment.state),
-                                      deployment_directive=directive)
+                                      deployment_directive=directive,
+                                      creation_date=deployment.created_at)
                 responses.append(record)
 
             serializer = StatusSerializer(responses, many=True)
@@ -457,7 +464,8 @@ class DeploymentViewSet(ViewSet):
                                       deployment_uuid=pk,
                                       deployment_name=name,
                                       deployment_status=str(deployment.state),
-                                      deployment_directive=directive)
+                                      deployment_directive=directive,
+                                      creation_date=deployment.created_at)
 
             serializer = DeploymentSerializer(record)
             return Response(serializer.data, status=status.HTTP_200_OK)

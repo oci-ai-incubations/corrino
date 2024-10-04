@@ -7,6 +7,12 @@
   "items": {
     "type": "object",
     "properties": {
+      "mode": {
+        "type": "string"
+      },
+      "recipe_id": {
+        "type": "string"
+      },
       "deployment_uuid": {
         "type": "string"
       },
@@ -15,12 +21,21 @@
       },
       "deployment_status": {
         "type": "string"
+      },
+      "deployment_directive": {
+        "type": "string"
+      },
+      "creation_date": {
+        "type": "string"
       }
     },
     "required": [
+      "mode",
       "deployment_uuid",
       "deployment_name",
-      "deployment_status"
+      "deployment_status",
+      "deployment_directive",
+      "creation_date"
     ],
     "additionalProperties": false
   }

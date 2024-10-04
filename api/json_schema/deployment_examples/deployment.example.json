@@ -1,17 +1,37 @@
 [
-  {
-    "deployment_uuid": "6389783487c89b89fdd5253565c3d620",
-    "deployment_name": "1Tb Boot Volume",
-    "deployment_status": "completed"
-  },
-  {
-    "deployment_uuid": "2291c8b80851c8cbd733d2de015dd3b7",
-    "deployment_name": "Nvidia VLLM Big Boot",
-    "deployment_status": "completed"
-  },
-  {
-    "deployment_uuid": "cd9862ed6265221423f71a7ad1ad7757",
-    "deployment_name": "TTT Nvidia VLLM A10.1",
-    "deployment_status": "completed"
-  }
+    {
+        "mode": "service",
+        "recipe_id": "example",
+        "creation_date": "2024-10-04 09:24 PM UTC",
+        "deployment_uuid": "473f2ecc0d4238932b5fcb85eab8a336",
+        "deployment_name": "sharing 3",
+        "deployment_status": "completed",
+        "deployment_directive": "decommission"
+    },
+    {
+        "mode": "service",
+        "recipe_id": "example",
+        "creation_date": "2024-10-04 09:24 PM UTC",
+        "deployment_uuid": "7d79592fd7fd0ec2ee3b8403c4a9484d",
+        "deployment_name": "sharing 2",
+        "deployment_status": "completed",
+        "deployment_directive": "decommission"
+    },
+    {
+        "mode": "service",
+        "recipe_id": "example",
+        "creation_date": "2024-10-04 09:22 PM UTC",
+        "deployment_uuid": "3de0d6921fd8d8f816f285e9fd9a3cf8",
+        "deployment_name": "sharing 1",
+        "deployment_status": "completed",
+        "deployment_directive": "decommission"
+    },
+    {
+        "mode": "shared_node_pool",
+        "creation_date": "2024-10-04 09:18 PM UTC",
+        "deployment_uuid": "ced341a637d56bbc7d13afc8d88d117c",
+        "deployment_name": "shared VM.Standard3.Flex",
+        "deployment_status": "completed",
+        "deployment_directive": "decommission"
+    }
 ]
