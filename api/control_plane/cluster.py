@@ -1105,6 +1105,7 @@ class ClusterInterface(object):
         for k8s_ingress in k8s_ingress_objects:
 
             entry = dict()
+            labels = k8s_ingress.metadata.labels
             name = k8s_ingress.metadata.name
             spec = k8s_ingress.spec
 
@@ -1140,6 +1141,7 @@ class ClusterInterface(object):
             elif 'recipe' in name:
                 short_name = short_name.removeprefix('recipe-')
                 recipes[short_name] = entry
+                cls.add_corrino_labels(labels, entry)
 
         k8s_service_objects = KubernetesDao.get_service_list_all()
         for k8s_service in k8s_service_objects:
@@ -1171,6 +1173,17 @@ class ClusterInterface(object):
         cls.cache['workspace'] = workspace
 
         return workspace
+
+    @classmethod
+    def add_corrino_labels(cls, labels: dict, target: dict):
+        if labels is None or target is None:
+            return
+
+        for label, value in labels.items():
+            if label.startswith(Digest.k8s_identity_label_deployment_slash):
+                trimmed_label = label.removeprefix(Digest.k8s_identity_label_deployment_slash)
+                target[trimmed_label] = value
+
 
     @classmethod
     def get_all_service_objects(cls):

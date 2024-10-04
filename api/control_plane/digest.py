@@ -106,6 +106,7 @@ class Digest(Cmd):
     # are used as a label to enforce correct k8s pod->node scheduling.
 
     k8s_identity_label_deployment = "corrino"
+    k8s_identity_label_deployment_slash = "corrino/"
     k8s_selector_label_pool_shared = "k8s_selector_label_pool_shared"
     k8s_selector_label_pool_shared_lvalue = "corrino/pool-shared"
     k8s_selector_label_pool_shared_any = "k8s_selector_label_pool_shared_any"
