@@ -289,6 +289,7 @@ class ControlPlaneManager(object):
             ControlPlaneLeaseManager.discard_lease(command)
 
 
+
     @classmethod
     def process_acquired_deployment(cls, command: Digest):
         """
