@@ -7,6 +7,7 @@ from api.exceptions import *
 
 logger = logging.getLogger("corrino")
 
+error_marker_no_capacity_in_region = "Invalid nodeShape: Node shape and image are not compatible"
 error_marker_no_capacity_in_ad ="Node shape is unavailable in subnet availability domain"
 error_invalid_shape_config = "Invalid ShapeConfig"
 error_code_conflict = "Conflict"
@@ -82,6 +83,10 @@ def manage_flow_of_control(label, exception):
 
         if code in [error_code_not_auth_or_not_found]:
             return OCINotFoundError(synopsis)
+
+        if error_marker_no_capacity_in_region in message:
+            synopsis = f'Regional Capacity Issue / No resources are available for requested compute shape'
+            return ProvisioningNoHostCapacityInRegionError(synopsis)
 
         if error_marker_no_capacity_in_ad in message:
             return ProvisioningNoHostCapacityError(synopsis)
