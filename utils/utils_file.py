@@ -55,7 +55,7 @@ class FileUtil(object):
 
 
     @classmethod
-    def list_files_in_directory(cls, root_dir, include_full_path=False):
+    def list_files_in_directory(cls, root_dir, include_full_path=False, exclude_hidden_files=True):
         """
         """
 
@@ -64,8 +64,12 @@ class FileUtil(object):
             for file_name in files:
                 # rel_dir = os.path.relpath(dir_, root_dir)
                 # rel_file = os.path.join(rel_dir, file_name)
+
+                if exclude_hidden_files and file_name.startswith('.'):
+                    continue
+
                 if include_full_path:
-                    file_list.append(f'{root_dir}{file_name}')
+                    file_list.append(f'{dir_}/{file_name}')
                 else:
                     file_list.append(file_name)
 
