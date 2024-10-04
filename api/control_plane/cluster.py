@@ -547,7 +547,7 @@ class ClusterInterface(object):
                 record['nominated'] = True
                 return record.get('name')
 
-        raise ProvisioningNoCapacityInAnyAvailDomainError(f'no capacity in any availability domain')
+        raise ProvisioningNoCapacityInAnyAvailDomainError(f'Capacity Issue / no capacity for the requested shape in any availability domain')
 
     @classmethod
     def get_nominated_availability_domain(cls, cmd: Digest):

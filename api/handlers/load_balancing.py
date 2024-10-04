@@ -1,5 +1,6 @@
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
-from utils import Cmd
+from api.models import Deployment
 
 
 class LoadBalancingHandler(AbstractHandler):
@@ -11,7 +12,11 @@ class LoadBalancingHandler(AbstractHandler):
         return 'cross-recipe load balancing'
 
     @classmethod
-    def handle_step(cls, cmd: Cmd):
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.DEPLOYING
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
         pass
 
 
@@ -24,5 +29,9 @@ class LoadBalancingDecommissionHandler(AbstractHandler):
         return 'cross-recipe load balancing'
 
     @classmethod
-    def handle_step(cls, cmd: Cmd):
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.UNDEPLOYING
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
         pass

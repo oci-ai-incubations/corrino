@@ -239,21 +239,19 @@ class ControlPlaneManager(object):
 
 
     @classmethod
-    def process_active_deployments(cls):
+    def process_eligible_deployments(cls):
         """
         This is the background processing entry point.
         Selects all deployments that are in 'active' state.
         For each deployment, process.
         """
 
-        # FIXME Deployment model has different enumeration of states -- fix me
-
-        entries = Deployment.get_active_entries()
+        entries = Deployment.get_eligible_entries()
         for entry in entries:
             command = entry.get_cmd()
 
             try:
-                cls.process_active_deployment(command=command)
+                cls.process_eligible_deployment(command=command)
 
             except OCIConnectionTimeoutEphemeralError as synopsis:
                 cls.process_oci_client_timeout(synopsis)
@@ -272,7 +270,7 @@ class ControlPlaneManager(object):
                 Deployment.update_cmd_failed(command)
 
     @classmethod
-    def process_active_deployment(cls, command: Digest):
+    def process_eligible_deployment(cls, command: Digest):
         """
         Acquire the deployment.
         An error is returned to caller if lease acquisition fails.
@@ -328,7 +326,11 @@ class ControlPlaneManager(object):
                 # the deployment contains the entire record for any given recipe.  It must be persisted
                 # after each handler call to be sure updates are durably persisted.
 
-                Deployment.update_entry(command)
+                # Deployment.update_entry(command)
+                nominal_deployment_state = handler.get_nominal_deployment_state(cmd=command)
+                # command.set_step_deployment_state_change(step, nominal_deployment_state)
+                Deployment.update_cmd_state(command, state=nominal_deployment_state)
+
                 ControlPlaneLeaseManager.reacquire_lease(command)
 
                 # if the current step is still active (pending) proceed no further.
@@ -493,7 +495,7 @@ class ControlPlaneBackgroundProcessor(object):
             while True:
                 cls.passes += 1
                 time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
-                ControlPlaneManager.process_active_deployments()
+                ControlPlaneManager.process_eligible_deployments()
 
                 if cls.passes % 100 == 0:
                     logger.info(f'background cycles / {cls.passes}')

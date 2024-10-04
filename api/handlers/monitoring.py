@@ -1,6 +1,6 @@
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
-from utils import Cmd
-
+from api.models import Deployment
 
 
 class MonitoringHandler(AbstractHandler):
@@ -12,5 +12,9 @@ class MonitoringHandler(AbstractHandler):
         return 'recipe monitoring'
 
     @classmethod
-    def handle_step(cls, cmd: Cmd):
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.MONITORING
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
         pass

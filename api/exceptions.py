@@ -94,6 +94,14 @@ class ProvisioningNoHostCapacityError(RuntimeError):
     """
     pass
 
+class ProvisioningNoHostCapacityInRegionError(RuntimeError):
+    """
+    This is a flow-of-control exception.
+    It signals when the region has no host capacity.
+    """
+    pass
+
+
 class ProvisioningOCIServiceLimitError(RuntimeError):
     """
     This is raised when a service limit error is detected.

@@ -7,5 +7,7 @@
     "-text=corrino"
   ],
   "recipe_container_port": "5678",
-  "recipe_node_shape": "VM.Standard2.1"
+  "recipe_node_shape": "VM.Standard3.Flex",
+  "recipe_flex_shape_ocpu_count": 2,
+  "recipe_flex_shape_memory_size_in_gbs": 100
 }

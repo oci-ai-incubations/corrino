@@ -4,6 +4,7 @@ from api.control_plane.digest import Digest
 from api.control_plane.cluster import ClusterInterface
 from api.exceptions import ProvisioningNoHostCapacityError, OCINotFoundError
 from api.handlers.abstract_handler import AbstractHandler
+from api.models import Deployment
 
 logger = logging.getLogger("corrino")
 
@@ -12,6 +13,11 @@ class NodePoolHandler(AbstractHandler):
     @classmethod
     def get_display_name(cls):
         return 'Node Pool'
+
+
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+       return Deployment.States.DEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
@@ -69,6 +75,10 @@ class NodePoolDecommissionHandler(AbstractHandler):
     @classmethod
     def get_display_name(cls):
         return 'node pool decommission'
+
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.UNDEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):

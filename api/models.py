@@ -22,6 +22,11 @@ class Deployment(models.Model):
         CANCELED = 'canceled'
         ARCHIVED = 'archived'
 
+        # corrino specific states
+        DEPLOYING = 'deploying'
+        UNDEPLOYING = 'undeploying'
+        MONITORING = 'monitoring'
+
     created_at = models.DateTimeField(default=timezone.now)
     state = models.CharField(max_length=250, null=True, choices=States.choices, default=States.ACTIVE)
     uuid =  models.CharField(max_length=250, null=False, unique=True)
@@ -80,18 +85,51 @@ class Deployment(models.Model):
         return entry.state in [Deployment.States.ACTIVE]
 
     @staticmethod
+    def get_entry_state_state(entry_id):
+        entry = Deployment.objects.get(pk=entry_id)
+        return entry.state
+
+    @staticmethod
     def get_all_entries ():
         result = Deployment.objects.all()
         return result
 
     @staticmethod
     def get_all_current_entries ():
-        result = Deployment.objects.filter(state__in=[Deployment.States.ACTIVE, Deployment.States.COMPLETED, Deployment.States.FAILED])
+        result = Deployment.objects.filter(state__in=[Deployment.States.ACTIVE,
+                                                      Deployment.States.DEPLOYING,
+                                                      Deployment.States.MONITORING,
+                                                      Deployment.States.UNDEPLOYING,
+                                                      Deployment.States.COMPLETED,
+                                                      Deployment.States.FAILED])
+        return result
+
+    @staticmethod
+    def get_eligible_entries ():
+        result = Deployment.objects.filter(state__in=[Deployment.States.ACTIVE,
+                                                      Deployment.States.DEPLOYING,
+                                                      Deployment.States.MONITORING,
+                                                      Deployment.States.UNDEPLOYING])
         return result
 
     @staticmethod
     def get_active_entries ():
         result = Deployment.objects.filter(state=Deployment.States.ACTIVE)
+        return result
+
+    @staticmethod
+    def get_deploying_entries ():
+        result = Deployment.objects.filter(state=Deployment.States.DEPLOYING)
+        return result
+
+    @staticmethod
+    def get_undeploying_entries ():
+        result = Deployment.objects.filter(state=Deployment.States.UNDEPLOYING)
+        return result
+
+    @staticmethod
+    def get_monitoring_entries ():
+        result = Deployment.objects.filter(state=Deployment.States.MONITORING)
         return result
 
     @staticmethod
@@ -135,8 +173,20 @@ class Deployment(models.Model):
         return entry
 
     @staticmethod
-    def update_cmd_active(cmd : Digest):
+    def update_cmd_active(cmd: Digest):
         return Deployment.update_cmd_state(cmd, Deployment.States.ACTIVE)
+
+    @staticmethod
+    def update_cmd_deploying(cmd: Digest):
+        return Deployment.update_cmd_state(cmd, Deployment.States.DEPLOYING)
+
+    @staticmethod
+    def update_cmd_undeploying(cmd: Digest):
+        return Deployment.update_cmd_state(cmd, Deployment.States.UNDEPLOYING)
+
+    @staticmethod
+    def update_cmd_monitoring(cmd: Digest):
+        return Deployment.update_cmd_state(cmd, Deployment.States.MONITORING)
 
     @staticmethod
     def update_cmd_completed(cmd : Digest):

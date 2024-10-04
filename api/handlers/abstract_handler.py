@@ -1,9 +1,14 @@
 from api.control_plane.digest import Digest
+from api.models import Deployment
 
 
 class AbstractHandler(object):
     """
     """
+
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+       return Deployment.States.ACTIVE
 
     @classmethod
     def get_display_name(cls) -> str:

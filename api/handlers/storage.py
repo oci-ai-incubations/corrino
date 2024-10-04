@@ -3,6 +3,7 @@ from api.control_plane.digest import Digest
 import logging
 
 from api.handlers.abstract_handler import AbstractHandler
+from api.models import Deployment
 
 logger = logging.getLogger("corrino")
 
@@ -24,6 +25,10 @@ class StorageCollectionJobHandler(AbstractHandler):
         return context
 
     @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+       return Deployment.States.DEPLOYING
+
+    @classmethod
     def handle_step(cls, cmd: Digest):
 
         # logger.debug(f'{cls.__name__}')
@@ -43,6 +48,10 @@ class StorageCollectionMonitoringHandler(AbstractHandler):
     @classmethod
     def get_display_name(cls):
         return context
+
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.MONITORING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
@@ -69,6 +78,9 @@ class StorageCollectionJobDecommissionHandler(AbstractHandler):
     def get_display_name(cls):
         return context
 
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.UNDEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):

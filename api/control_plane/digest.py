@@ -273,6 +273,10 @@ class Digest(Cmd):
         step['state'] = 'canceled'
 
     @classmethod
+    def set_step_deployment_state_change(cls, step, state):
+        step['deployment_state'] = state
+
+    @classmethod
     def is_step_done(cls, step):
         return step['state'] == 'done'
 
