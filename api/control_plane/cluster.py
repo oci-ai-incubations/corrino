@@ -3,6 +3,7 @@ import logging
 
 from kubernetes.client.rest import ApiException
 
+from api.control_plane.compute import ComputeInterface
 from project import settings
 from api.control_plane.digest import Digest
 from api.models import Manifest
@@ -597,7 +598,7 @@ class ClusterInterface(object):
         """
 
         if cls.availability_domains is None:
-            cls.availability_domains = OciIdentityDao.get_availability_domains()
+            cls.availability_domains = ComputeInterface.get_availability_domains()
 
         resource = cmd.get_data(key='availability_domains')
 

@@ -1,5 +1,4 @@
 from api.control_plane.digest import Digest
-from api.control_plane.validator import RecipeValidator
 from api.exceptions import *
 from api.handlers import *
 from api.handlers.recipe_services import RecipeServiceMonitoringHandler
@@ -134,7 +133,7 @@ class ControlPlaneManager(object):
         # form of the recipe.  this acceptable step adds several internal key/value
         # pairs to the recipe to facilitate downstream processing.
 
-        RecipeValidator(recipe).validate(throw_exception=True)
+        # RecipeValidator(recipe).validate(throw_exception=True)
 
         command = Digest(kind=version)
         command.accept_contract_recipe(recipe)

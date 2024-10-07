@@ -49,10 +49,19 @@ class OciIdentityDao(object):
 
 class OciComputeDao(object):
 
+
     @classmethod
     @control_plane_sentinel(label='get_compute_shapes')
     def get_compute_shapes(cls):
-        response = get_compute_client().list_shapes(compartment_id=OciIdentityDao.get_compartment_id())
+
+        #         func = get_limits_client().list_limit_values
+        #         response = oci.pagination.list_call_get_all_results(list_func_ref=func,
+        #                                                             service_name=service_name,
+        #                                                             compartment_id=OciIdentityDao.get_tenancy_id())
+
+        func = get_compute_client().list_shapes
+        response =  oci.pagination.list_call_get_all_results(list_func_ref=func,
+                                                             compartment_id=OciIdentityDao.get_compartment_id())
         return response.data
 
     @classmethod
@@ -72,6 +81,28 @@ class OciComputeDao(object):
     def get_image_shape_compatibility_entry(cls, image_id, shape_name):
         response = get_compute_client().get_image_shape_compatibility_entry(image_id=image_id, shape_name=shape_name)
         return response.data
+
+
+    @classmethod
+    @control_plane_sentinel(label='get_capacity_report')
+    def get_capacity_report(cls, shape_name, ocpus, memory_in_gbs, availability_domain):
+
+        shape_config = oci.core.models.CapacityReportInstanceShapeConfig()
+        shape_config.memory_in_gbs = memory_in_gbs
+        shape_config.ocpus = ocpus
+
+        shape_details = oci.core.models.CreateCapacityReportShapeAvailabilityDetails()
+        shape_details.instance_shape = shape_name
+        shape_details.instance_shape_config = shape_config
+
+        details = oci.core.models.CreateComputeCapacityReportDetails()
+        details.compartment_id = OciIdentityDao.get_compartment_id()
+        details.availability_domain = availability_domain
+        details.shape_availabilities = [shape_details]
+
+        response = get_compute_client().create_compute_capacity_report(create_compute_capacity_report_details=details)
+        return response.data
+
 
 
 class OciNetworkDao(object):

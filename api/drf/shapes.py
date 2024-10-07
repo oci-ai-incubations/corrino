@@ -7,6 +7,7 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
+from api.control_plane.compute import ComputeInterface
 from api.sdk.oci_dao import OciComputeDao
 from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
@@ -38,8 +39,20 @@ class ShapeViewSet(viewsets.ViewSet):
     @performance(label='ShapeViewSet', log_info=True, emit_metric=True)
     def list(self, request):
 
-        data = OciComputeDao.get_compute_shapes()
-        # marshalled_json = json.loads(str(data))
-        # return Response(data=marshalled_json)
+        data = ComputeInterface.get_compute_shapes()
         return Response(data=JsonUtil.normalize_oci_response(data))
 
+
+
+class GpuShapeAvailabilityViewSet(viewsets.ViewSet):
+    """
+    A simple ViewSet for listing or retrieving data.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @performance(label='GpuShapeAvailabilityViewSet', log_info=True, emit_metric=True)
+    def list(self, request):
+
+        data = ComputeInterface.get_gpu_shape_availability_report()
+        return Response(data=data)

@@ -9,10 +9,10 @@ from rest_framework.permissions import IsAuthenticated
 
 from api.control_plane.digest import Digest
 from api.control_plane.manager import ControlPlaneManager
-from api.control_plane.validator import RecipeValidator
+from api.control_plane.validator import ContractValidator
 from api.exceptions import RecipeSchemaValidationError
 from api.models import Deployment
-from utils import performance, JsonUtil
+from utils import performance, JsonUtil, CmdUtil
 
 logger = logging.getLogger("corrino")
 
@@ -34,8 +34,8 @@ class RecipeSerializer(serializers.Serializer):
     # recipe = serializers.JSONField()
 
     def validate(self, attrs):
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
-        JsonUtil.validate_json_schema(instance=self.initial_data, schema=schema)
+        # schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        # JsonUtil.validate_json_schema(instance=self.initial_data, schema=schema)
         return self.initial_data
 
     def update(self, instance, validated_data):
@@ -487,6 +487,14 @@ class DeploymentViewSet(ViewSet):
             # if recipe deployment created, show the list
 
             if serializer.is_valid():
+
+                v = ContractValidator()
+                cmd = v.validate_recipe(serializer.validated_data)
+                results = cmd.get_validation_data()
+
+                if cmd.is_validation_errors_detected():
+                    return Response(status=status.HTTP_400_BAD_REQUEST, data=results)
+
                 ControlPlaneManager.create_deployment(serializer.validated_data)
                 return self.list(request)
 
@@ -600,15 +608,24 @@ class ValidateRecipeViewSet(ViewSet):
             # if recipe deployment created, show the list
 
             if serializer.is_valid():
-                validator = RecipeValidator(serializer.validated_data)
-                validator.validate(throw_exception=True)
-                return Response(status=status.HTTP_200_OK)
+
+                v = ContractValidator()
+                cmd = v.validate_recipe(serializer.validated_data)
+                results = cmd.get_validation_data()
+
+                if cmd.is_validation_errors_detected():
+                    return Response(status=status.HTTP_400_BAD_REQUEST, data=results)
+
+                elif cmd.is_validation_warnings_detected():
+                    return Response(status=status.HTTP_202_ACCEPTED, data=results)
+
+                return Response(status=status.HTTP_200_OK, data=results)
 
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        except RecipeSchemaValidationError as schema_error:
-            logger.warning(schema_error)
-            return Response(status=status.HTTP_400_BAD_REQUEST, data=str(schema_error))
+        # except RecipeSchemaValidationError as schema_error:
+        #     logger.warning(schema_error)
+        #     return Response(status=status.HTTP_400_BAD_REQUEST, data=str(schema_error))
 
         except Exception as e:
             logger.exception(e)

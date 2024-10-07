@@ -204,7 +204,7 @@ class Digest(Cmd):
         if mode not in [Digest.recipe_key_recipe_mode_job,
                         Digest.recipe_key_recipe_mode_service,
                         Digest.recipe_key_recipe_mode_shared_pool]:
-            raise RecipeError(f'recipe mode is invalid / {recipe}')
+            raise RecipeError(f'recipe mode is not recognized / {mode}')
 
         return mode
 
@@ -223,6 +223,10 @@ class Digest(Cmd):
     def get_recipe_boot_volume_size(self):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_node_boot_volume_size_in_gbs)
+
+    def get_recipe_node_pool_size(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_node_pool_size)
 
     def get_recipe_node_architecture(self):
         recipe = self.get_recipe()
@@ -434,7 +438,7 @@ class Digest(Cmd):
         property_value = self.get_data(property_key)
         if property_value is not None:
             archive = self.get_archived_properties()
-            archive.append({property_key: property_value})
+            archive.append({'ts': self.get_now_timestamp(), property_key: property_value})
             self.del_data(property_key)
 
 
@@ -483,17 +487,32 @@ class Digest(Cmd):
         # internals['node_selector_pool_key'] = self.k8s_selector_label_dedicated_pool
         # internals['node_selector_canonical_name'] = canonical_name
 
-        if self.is_recipe_using_shared_node_pool():
-            selector = self.get_recipe_using_shared_node_pool_selector()
+        if self.is_shared_pool_mode():
+
+            selector = self.get_shared_node_pool_selector()
+            shape = self.get_shared_node_pool_shape()
+
             if selector:
-                internals[self.k8s_selector_label_pool_shared] = selector
-                self.add_log(f'Digest / recipe eligible for scheduling on shared pools matching label {selector}')
+                self.add_log(f'Eligibility / shared node pool will accommodate recipes targeting {shape} with selector {selector}')
             else:
-                internals[self.k8s_selector_label_pool_shared_any] = self.k8s_selector_label_pool_shared_any_rvalue
-                self.add_log('Digest / recipe eligible for scheduling on shared node pools without selected selectors')
+                self.add_log(f'Eligibility / shared node pool will accommodate recipes targeting {shape} and no selector')
+
         else:
-            internals[self.k8s_selector_label_pool_dedicated] = self.get_canonical_name()
-            self.add_log('Digest / recipe eligible for scheduling on dedicated node pool for this recipe')
+            if self.is_recipe_using_shared_node_pool():
+                selector = self.get_recipe_using_shared_node_pool_selector()
+                shape = self.get_recipe_shape()
+
+                if selector:
+                    internals[self.k8s_selector_label_pool_shared] = selector
+                    self.add_log(f'Affinity / recipe is eligible to deploy on {shape} shared pools with selector {selector}')
+                else:
+                    internals[self.k8s_selector_label_pool_shared_any] = self.k8s_selector_label_pool_shared_any_rvalue
+                    self.add_log(f'Affinity / recipe is eligible to deploy on {shape} shared pools without a selector')
+            else:
+                shape = self.get_recipe_shape()
+                internals[self.k8s_selector_label_pool_dedicated] = self.get_canonical_name()
+                self.add_log(f'Node Pool / recipe is managing its own {shape} dedicated pool')
+
 
         # -------------------------------------------------------
         # add in helper internal properties that
@@ -663,4 +682,37 @@ class Digest(Cmd):
 
     def get_shared_node_flex_shape_ocpu_count(self):
         return self.get_recipe().get(self.recipe_key_shared_node_pool_flex_shape_ocpu_count)
+
+    # ------------------------------------------------
+    # Validation Helpers
+    # ------------------------------------------------
+
+    def get_validation_data(self):
+        data = self.get_data('validation')
+        if data is None:
+            data = {'errors':[], 'warnings':[]}
+            self.add_data('validation', data)
+        return data
+
+    def get_validation_errors(self):
+        data = self.get_validation_data()
+        return data.get('errors')
+
+    def is_validation_errors_detected(self):
+        return len(self.get_validation_errors())
+
+    def log_validation_error(self, transgression):
+        self.get_validation_errors().append(transgression)
+
+    def get_validation_warnings(self):
+        data = self.get_validation_data()
+        return data.get('warnings')
+
+    def is_validation_warnings_detected(self):
+        return len(self.get_validation_warnings())
+
+    def log_validation_warning(self, transgression):
+        self.get_validation_warnings().append(transgression)
+
+
 

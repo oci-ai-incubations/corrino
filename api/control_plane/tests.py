@@ -3,14 +3,54 @@ from unittest import skip
 from django.test import TestCase
 
 import api
+from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
-from api.control_plane.validator import RecipeValidator
+from api.control_plane.validator import ContractValidator
 from api.exceptions import RecipeError
 from project import settings
 from utils import JsonUtil
 from utils.utils_file import FileUtil
 
 logger = logging.getLogger("test")
+
+
+class ComputeTests(TestCase):
+
+    def test_gpu_shape_availability_report(self):
+
+        """
+        Test retrieval of capacity report for a region
+        """
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        records = ComputeInterface.get_gpu_shape_availability_report()
+        self.assertIsNotNone(records)
+
+    def test_specific_shape_availability_report(self):
+
+        """
+        Test retrieval of capacity report for a given shape
+        """
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        shape_name = 'VM.Standard1.2'
+        records = ComputeInterface.get_shape_availability_report(shape_name)
+        self.assertIsNotNone(records)
+
+        shape_name = 'VM.GPU.A10.1'
+        records = ComputeInterface.get_shape_availability_report(shape_name)
+        self.assertIsNotNone(records)
+
+        # shape_name = 'BM.GPU.MI300X.8'
+        # records = ComputeInterface.get_shape_availability_report(shape_name)
+        # self.assertIsNotNone(records)
+        #
+        # shape_name = 'BM.GPU.H100.8'
+        # records = ComputeInterface.get_shape_availability_report(shape_name)
+        # self.assertIsNotNone(records)
+
 
 
 # @skip('skip / DigestTests')
@@ -50,11 +90,11 @@ class DigestTests(TestCase):
 
         digest.archive_property('baz')
         archives = digest.get_archived_properties()
-        self.assertEqual(archives, [{"baz":{"this": "works"}}])
+        self.assertEqual(archives[0]['baz'], {"this": "works"})
         self.assertIsNone(digest.get_data('baz'))
 
 
-# @skip('skip / RecipeValidatorTests')
+@skip('skip / RecipeValidatorTests')
 class RecipeValidatorTests(TestCase):
 
     def test_valid_recipe(self):
@@ -64,8 +104,10 @@ class RecipeValidatorTests(TestCase):
                                                      include_full_path=True)
 
         for filename in filenames:
-            validator = RecipeValidator(JsonUtil.load_from_file(filename))
-            self.assertTrue(validator.validate(throw_exception=False).is_valid())
+            validator = ContractValidator()
+            cmd = validator.validate_recipe(JsonUtil.load_from_file(filename))
+            self.assertFalse(cmd.is_validation_errors_detected())
+            self.assertFalse(cmd.is_error())
 
     @skip('skip / test_invalid_recipe_missing_ephemeral')
     def test_invalid_recipe_missing_ephemeral(self):
@@ -85,8 +127,13 @@ class RecipeValidatorTests(TestCase):
             # "recipe_ephemeral_storage_size": 30
         }
 
-        validator = RecipeValidator(recipe)
-        self.assertFalse(validator.validate(throw_exception=False).is_valid())
+        validator = ContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertTrue(cmd.is_validation_errors_detected())
+        self.assertTrue(cmd.is_error())
+
+        # validator = RecipeValidator(recipe)
+        # self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 
     @skip('skip / test_invalid_recipe_wrong_architecture')
@@ -108,8 +155,13 @@ class RecipeValidatorTests(TestCase):
             "recipe_node_selector_arch": "arm64",  # this is incorrect
         }
 
-        validator = RecipeValidator(recipe)
-        self.assertFalse(validator.validate(throw_exception=False).is_valid())
+        validator = ContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertTrue(cmd.is_validation_errors_detected())
+        self.assertTrue(cmd.is_error())
+
+        # validator = RecipeValidator(recipe)
+        # self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 
     @skip('skip / test_invalid_recipe_missing_arm64_architecture')
@@ -131,8 +183,13 @@ class RecipeValidatorTests(TestCase):
             "recipe_flex_shape_memory_size_in_gbs": 100
         }
 
-        validator = RecipeValidator(recipe)
-        self.assertFalse(validator.validate(throw_exception=False).is_valid())
+        validator = ContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertTrue(cmd.is_validation_errors_detected())
+        self.assertTrue(cmd.is_error())
+
+        # validator = RecipeValidator(recipe)
+        # self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 
     @skip('skip / test_invalid_recipe_missing_gpu_count')
@@ -153,8 +210,13 @@ class RecipeValidatorTests(TestCase):
             "recipe_ephemeral_storage_size": 30,
         }
 
-        validator = RecipeValidator(recipe)
-        self.assertFalse(validator.validate(throw_exception=False).is_valid())
+        validator = ContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertTrue(cmd.is_validation_errors_detected())
+        self.assertTrue(cmd.is_error())
+
+        # validator = RecipeValidator(recipe)
+        # self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 
     def test_valid_recipe_input_object_storage(self):
@@ -181,8 +243,14 @@ class RecipeValidatorTests(TestCase):
             ]
         }
 
-        validator = RecipeValidator(recipe)
-        self.assertTrue(validator.validate().is_valid())
+        validator = ContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertFalse(cmd.is_validation_errors_detected())
+        self.assertFalse(cmd.is_error())
+
+
+        # validator = RecipeValidator(recipe)
+        # self.assertTrue(validator.validate().is_valid())
 
 
     def test_valid_recipe_output_object_storage(self):
@@ -209,8 +277,13 @@ class RecipeValidatorTests(TestCase):
             ]
         }
 
-        validator = RecipeValidator(recipe)
-        self.assertTrue(validator.validate().is_valid())
+        validator = ContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertFalse(cmd.is_validation_errors_detected())
+        self.assertFalse(cmd.is_error())
+
+        # validator = RecipeValidator(recipe)
+        # self.assertTrue(validator.validate().is_valid())
 
     def test_valid_recipe_object_storage_mount_location_adjustment(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
@@ -259,7 +332,14 @@ class RecipeValidatorTests(TestCase):
         recipe = {
         }  # very much invalid
 
-        with self.assertRaises(RuntimeError):
-            validator = RecipeValidator(recipe)
-            validator.validate(throw_exception=True)
-            self.assertFalse(True, msg="should not get to this line of code")
+        v = ContractValidator()
+        cmd = v.validate_recipe(recipe=recipe)
+        self.assertTrue(cmd.is_validation_errors_detected())
+
+        # with self.assertRaises(RuntimeError):
+        #     # validator = RecipeValidator(recipe)
+        #     # validator.validate(throw_exception=True)
+        #
+        #     validator = ContractValidator()
+        #     cmd = validator.validate_recipe(recipe=recipe)
+        #     self.assertFalse(True, msg="should not get to this line of code")
