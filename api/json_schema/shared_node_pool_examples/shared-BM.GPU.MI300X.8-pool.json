@@ -1,0 +1,7 @@
+{
+  "deployment_name": "MI300X shared pool",
+  "recipe_mode": "shared_node_pool",
+  "shared_node_pool_size": 1,
+  "shared_node_pool_shape": "BM.GPU.MI300X.8",
+  "shared_node_pool_boot_volume_size_in_gbs": 500
+}

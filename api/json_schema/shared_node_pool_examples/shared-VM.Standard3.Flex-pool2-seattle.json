@@ -1,0 +1,10 @@
+{
+  "deployment_name": "example",
+  "recipe_id": "example",
+  "recipe_mode": "shared_node_pool",
+  "shared_node_pool_size": 2,
+  "shared_node_pool_shape": "VM.Standard3.Flex",
+  "shared_node_pool_flex_shape_ocpu_count": 2,
+  "shared_node_pool_flex_shape_memory_size_in_gbs": 100,
+  "shared_node_pool_selector": "seattle"
+}
