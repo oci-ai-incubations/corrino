@@ -76,13 +76,12 @@ class ShapeAvailabilityValidator(object):
             return
 
         ad_with_enough = False
-        if pool_size > 1:
-            where = report.get('where')
-            for ad in where:
-                count = ad['count']
-                if count >= pool_size:
-                    ad_with_enough = True
-                    break
+        where = report.get('where')
+        for ad in where:
+            count = ad['count']
+            if count >= pool_size:
+                ad_with_enough = True
+                break
 
         if ad_with_enough is False:
             cmd.log_validation_error(f'{shape_name} overall capacity is currently {total} instances within {settings.REGION_NAME}')
