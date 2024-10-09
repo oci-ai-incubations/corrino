@@ -1103,6 +1103,7 @@ class ClusterInterface(object):
             "recipes": recipes
         }
 
+
         k8s_ingress_objects = KubernetesDao.get_ingress_list_all()
         for k8s_ingress in k8s_ingress_objects:
 
