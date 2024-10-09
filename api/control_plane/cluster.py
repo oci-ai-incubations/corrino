@@ -1089,11 +1089,12 @@ class ClusterInterface(object):
         add_ons = {}
         system = {}
         env = {
-                "tenancy_id": settings.TENANCY_ID,
-                "compartment_id": settings.COMPARTMENT_ID,
-                "oke_cluster_id": settings.OKE_CLUSTER_ID,
-                "region": settings.REGION_NAME
-            }
+            "tenancy_id": settings.TENANCY_ID,
+            "compartment_id": settings.COMPARTMENT_ID,
+            "oke_cluster_id": settings.OKE_CLUSTER_ID,
+            "endpoint_base": settings.PUBLIC_ENDPOINT_BASE,
+            "region": settings.REGION_NAME,
+        }
 
         workspace = {
             "env": env,
