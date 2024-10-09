@@ -2,7 +2,9 @@ from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupp
 from django.conf import settings
 from utils import Cmd
 import string
+import logging
 
+logger = logging.getLogger('digest')
 
 class Digest(Cmd):
     """
@@ -26,10 +28,10 @@ class Digest(Cmd):
     recipe_key_recipe_decommission = "decommission"
     recipe_key_recipe_steps = "steps"
 
-    recipe_key_public_endpoint_object = "service_endpoint"
-    recipe_key_public_endpoint_object_prop_use_lb = "dedicated_load_balancer"
-    recipe_key_public_endpoint_object_prop_domain = "domain"
-    recipe_key_public_endpoint_domain = "service_endpoint_domain"
+    recipe_key_service_endpoint_object = "service_endpoint"
+    recipe_key_service_endpoint_object_prop_use_lb = "dedicated_load_balancer"
+    recipe_key_service_endpoint_object_prop_domain = "domain"
+    recipe_key_service_endpoint_domain = "service_endpoint_domain"
 
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
@@ -342,49 +344,61 @@ class Digest(Cmd):
         return value is not None
 
     # ----------------------------------------------
-    #  public access helper methods
+    #  public service entrypoint helper methods
     # ----------------------------------------------
 
-    def is_public_access_ingress_enabled(self):
-        return self.get_public_access_ingress_domain() is not None
+    def is_service_endpoint_enabled(self):
+        return self.get_service_endpoint() is not None
 
 
-    def is_public_access_type_load_balancer_enabled(self):
+    def is_service_entrypoint_type_load_balancer(self):
         """
         The json schema supports only one way of declaring dedicated load balancer based public IP.
         That property is a boolean in the 'endpoint_object'.
         """
 
-        if self.is_public_access_ingress_enabled():
+        if self.is_service_endpoint_enabled():
             return False
 
-        endpoint_object = self.get_public_access_endpoint_object()
+        endpoint_object = self.get_service_endpoint_object()
         if endpoint_object:
-            return endpoint_object.get(self.recipe_key_public_endpoint_object_prop_use_lb)
+            return endpoint_object.get(self.recipe_key_service_endpoint_object_prop_use_lb)
         else:
             return False
 
-    def get_public_access_ingress_domain(self):
+    def get_service_endpoint(self):
         """
         The json schema supports two ways of declaring an ingress domain.
         One is via an 'endpoint_object' with a few properties, the other is as a simple property.
         Handle either one seamlessly.
         """
 
-        endpoint_object = self.get_public_access_endpoint_object()
+        endpoint_object = self.get_service_endpoint_object()
         if endpoint_object:
-            domain = endpoint_object.get(self.recipe_key_public_endpoint_object_prop_domain)
-            return domain
+            ep = endpoint_object.get(self.recipe_key_service_endpoint_object_prop_domain)
+            if ep is not None:
+                logger.debug(f'{self.get_canonical_name()} / declared endpoint / {ep}')
+                return ep
 
-        endpoint_domain = self.get_recipe().get(self.recipe_key_public_endpoint_domain)
-        if endpoint_domain is not None:
-            return endpoint_domain
+        ep = self.get_recipe().get(self.recipe_key_service_endpoint_domain)
+        if ep is not None:
+            logger.debug(f'{self.get_canonical_name()} / declared endpoint / {ep}')
+            return ep
+
+        endpoint_base = settings.PUBLIC_ENDPOINT_BASE
+        if endpoint_base is not None:
+            domain = endpoint_base.removeprefix('*')
+            domain = domain.removeprefix('.')
+            subdomain = self.get_canonical_name().removesuffix('.')
+            ep = f'{subdomain}.{domain}'
+            logger.debug(f'{self.get_canonical_name()} / standard endpoint / {ep}')
+            return ep
 
         return None
 
-    def get_public_access_endpoint_object(self):
+    def get_service_endpoint_object(self):
 
-        return self.get_recipe().get(self.recipe_key_public_endpoint_object)
+        return self.get_recipe().get(self.recipe_key_service_endpoint_object)
 
 
     # ----------------------------------------------
@@ -562,9 +576,9 @@ class Digest(Cmd):
             if recipe_image_uri is None:
                 raise RecipeError('recipes require a recipe image URI')
 
-            if self.is_public_access_ingress_enabled():
-                internals['service_endpoint_domain'] = self.get_public_access_ingress_domain()
-            elif self.is_public_access_type_load_balancer_enabled():
+            if self.is_service_endpoint_enabled():
+                internals['service_endpoint_domain'] = self.get_service_endpoint()
+            elif self.is_service_entrypoint_type_load_balancer():
                 internals['service_endpoint_type_load_balancer'] = True
 
     # ------------------------------------------------

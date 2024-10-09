@@ -26,11 +26,11 @@ class PublicAccessCommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        if cmd.is_public_access_type_load_balancer_enabled() is True:
+        if cmd.is_service_entrypoint_type_load_balancer() is True:
             cmd.add_log("Ingress / public service access / implemented via dedicated load balancer")
             return True
 
-        if cmd.is_public_access_ingress_enabled() is False:
+        if cmd.is_service_endpoint_enabled() is False:
             cmd.add_log("Ingress / public service access / disabled")
             return True
 
@@ -58,7 +58,7 @@ class PublicAccessDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        if cmd.is_public_access_ingress_enabled() is False:
+        if cmd.is_service_endpoint_enabled() is False:
             return True
 
         # logger.debug(f'{cls.__name__}')
