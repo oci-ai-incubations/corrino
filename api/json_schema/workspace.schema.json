@@ -20,6 +20,9 @@
         },
         "region": {
           "type": "string"
+        },
+        "endpoint_base": {
+          "type": "string"
         }
       }
     },
