@@ -39,6 +39,12 @@ spec:
                   name: corrino-configmap
                   key: BACKEND_SERVICE_NAME
 
+            - name: PUBLIC_ENDPOINT_BASE
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: PUBLIC_ENDPOINT_BASE
+
             - name: FRONTEND_HTTPS_FLAG
               valueFrom:
                 configMapKeyRef:

@@ -51,6 +51,12 @@ spec:
                   name: corrino-configmap
                   key: IMAGE_REGISTRY_BASE_URI
 
+            - name: PUBLIC_ENDPOINT_BASE
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: PUBLIC_ENDPOINT_BASE
+
             - name: LOGGING_LEVEL
               valueFrom:
                 configMapKeyRef:
@@ -137,10 +143,11 @@ spec:
                   name: corrino-configmap
                   key: OKE_CLUSTER_ID
 
-            - name: OKE_NODE_NAME
+            - name: OKE_CLUSTER_ID
               valueFrom:
-                fieldRef:
-                  fieldPath: spec.nodeName
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: OKE_CLUSTER_ID
 
             - name: OKE_POD_NAME
               valueFrom:

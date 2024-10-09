@@ -24,3 +24,4 @@ data:
   BACKEND_SERVICE_NAME: "$backend_service_name"
   FRONTEND_HTTPS_FLAG: "$frontend_https_flag"
   GRAFANA_TOKEN: "$grafana.token"
+  PUBLIC_ENDPOINT_BASE: "$public_endpoint_base"
