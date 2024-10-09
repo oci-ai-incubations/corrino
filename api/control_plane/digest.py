@@ -536,13 +536,6 @@ class Digest(Cmd):
                     volume_size_key = self.recipe_key_object_storage_volume_size
                     volume[self.recipe_key_object_storage_volume_size_w_units] = f'{volume[volume_size_key]}Gi'
                     volume[self.recipe_key_object_storage_volume_name] = f'recipe-{canonical_name}-vol-{volume_number}'
-
-                    volume_mount_location = volume[self.recipe_key_object_storage_mount_location]
-                    if volume_mount_location.startswith('/') is False:
-                        volume_mount_location = f'/{volume_mount_location}'
-                        volume[self.recipe_key_object_storage_mount_location] = volume_mount_location
-                        self.add_log(f'Digest / Auto-Repair / {self.recipe_key_object_storage_mount_location} requires leading slash ({volume_mount_location})')
-
                     volume_number += 1
 
             elif key == self.recipe_key_recipe_nvidia_gpu_count:
@@ -699,7 +692,7 @@ class Digest(Cmd):
         return data.get('errors')
 
     def is_validation_errors_detected(self):
-        return len(self.get_validation_errors())
+        return len(self.get_validation_errors()) != 0
 
     def log_validation_error(self, transgression):
         self.get_validation_errors().append(transgression)
@@ -709,10 +702,47 @@ class Digest(Cmd):
         return data.get('warnings')
 
     def is_validation_warnings_detected(self):
-        return len(self.get_validation_warnings())
+        return len(self.get_validation_warnings()) != 0
 
     def log_validation_warning(self, transgression):
         self.get_validation_warnings().append(transgression)
+
+    # ------------------------------------------------
+    # Object Storage Helpers
+    # ------------------------------------------------
+
+    def get_recipe_input_object_storage_list(self) -> list:
+        response = self.get_recipe().get(self.recipe_key_input_object_storage)
+        if response is None:
+            response = list()
+        return response
+
+    def get_recipe_output_object_storage_list(self) -> list:
+        response = self.get_recipe().get(self.recipe_key_output_object_storage)
+        if response is None:
+            response = list()
+        return response
+
+    def get_recipe_object_storage_bucket_name(self, object_storage_decl: dict):
+        return object_storage_decl.get(self.recipe_key_object_storage_bucket_name)
+
+    def get_recipe_object_storage_mount_location(self, object_storage_decl: dict):
+        return object_storage_decl.get(self.recipe_key_object_storage_mount_location)
+
+    def get_recipe_object_storage_volume_size(self, object_storage_decl: dict):
+        return object_storage_decl.get(self.recipe_key_object_storage_volume_size)
+
+    def get_recipe_object_storage_internal_volume_name(self, object_storage_decl: dict):
+        """
+        Note: volume names are internal properties generated from the canonical name -- not part of the contract
+        """
+        return object_storage_decl.get(self.recipe_key_object_storage_volume_name)
+
+    def get_recipe_object_storage_internal_volume_size_w_units(self, object_storage_decl: dict):
+        """
+        Note: volume wize with units is an internal property  -- not part of the contract
+        """
+        return object_storage_decl.get(self.recipe_key_object_storage_volume_size_w_units)
 
 
 

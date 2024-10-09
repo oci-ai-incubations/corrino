@@ -382,3 +382,63 @@ class OciLimitsDao(object):
     def list_services(cls):
         response = get_limits_client().list_services(compartment_id=OciIdentityDao.get_tenancy_id())
         return response.data
+
+
+class OciObjectStorageDao(object):
+
+    @classmethod
+    @control_plane_sentinel(label='get_bucket_list')
+    def get_bucket_list(cls):
+
+        func = get_object_storage_client().list_buckets
+        response = oci.pagination.list_call_get_all_results(list_func_ref=func,
+                                                            namespace_name=settings.TENANCY_NAMESPACE,
+                                                            compartment_id=OciIdentityDao.get_compartment_id())
+        return response.data
+
+    @classmethod
+    @control_plane_sentinel(label='get_object_list')
+    def get_object_list(cls, bucket_name):
+
+        func = get_object_storage_client().list_objects
+        response = oci.pagination.list_call_get_all_results(list_func_ref=func,
+                                                            bucket_name=bucket_name)
+        return response.data
+
+    @classmethod
+    @control_plane_sentinel(label='get_bucket_info')
+    def get_bucket_info(cls, bucket_name):
+        """
+        Returns the bucket object if accessible, otherwise None
+        """
+
+        try:
+            response = get_object_storage_client().get_bucket(namespace_name=settings.TENANCY_NAMESPACE,
+                                                              bucket_name=bucket_name)
+            return response.data
+        except oci.exceptions.ServiceError as error:
+            logger.warning(f'unable to fetch bucket information / {bucket_name} / {error.code}')
+
+        return None
+
+
+    @classmethod
+    @control_plane_sentinel(label='create_bucket')
+    def create_bucket(cls, bucket_name):
+
+        details = oci.object_storage.models.CreateBucketDetails()
+        response = get_object_storage_client().create_bucket(namespace_name=settings.TENANCY_NAMESPACE,
+                                                             create_bucket_details=details)
+        return response.data
+
+
+    @classmethod
+    @control_plane_sentinel(label='is_bucket_accessible')
+    def is_bucket_accessible(cls, bucket_name):
+
+        try:
+            response = cls.get_bucket_info(bucket_name=bucket_name)
+            return response.data
+
+        except Exception as e:
+            return False

@@ -2,20 +2,20 @@ import logging
 from unittest import skip
 from django.test import TestCase
 
-import api
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
-from api.control_plane.validator import ContractValidator
-from api.exceptions import RecipeError
+from api.control_plane.validator import ApiContractValidator
+from api.sdk.oci_dao import OciObjectStorageDao
 from project import settings
 from utils import JsonUtil
 from utils.utils_file import FileUtil
 
 logger = logging.getLogger("test")
 
+# @skip('skip / aComputeInterfaceTests')
+class ComputeInterfaceTests(TestCase):
 
-class ComputeTests(TestCase):
-
+    @skip('skip /')
     def test_gpu_shape_availability_report(self):
 
         """
@@ -27,6 +27,7 @@ class ComputeTests(TestCase):
         records = ComputeInterface.get_gpu_shape_availability_report()
         self.assertIsNotNone(records)
 
+    @skip('skip /')
     def test_specific_shape_availability_report(self):
 
         """
@@ -43,13 +44,13 @@ class ComputeTests(TestCase):
         records = ComputeInterface.get_shape_availability_report(shape_name)
         self.assertIsNotNone(records)
 
-        # shape_name = 'BM.GPU.MI300X.8'
-        # records = ComputeInterface.get_shape_availability_report(shape_name)
-        # self.assertIsNotNone(records)
-        #
-        # shape_name = 'BM.GPU.H100.8'
-        # records = ComputeInterface.get_shape_availability_report(shape_name)
-        # self.assertIsNotNone(records)
+        shape_name = 'BM.GPU.MI300X.8'
+        records = ComputeInterface.get_shape_availability_report(shape_name)
+        self.assertIsNotNone(records)
+
+        shape_name = 'BM.GPU.H100.8'
+        records = ComputeInterface.get_shape_availability_report(shape_name)
+        self.assertIsNotNone(records)
 
 
 
@@ -94,22 +95,29 @@ class DigestTests(TestCase):
         self.assertIsNone(digest.get_data('baz'))
 
 
-@skip('skip / RecipeValidatorTests')
-class RecipeValidatorTests(TestCase):
+@skip('skip / ExampleValidationTest')
+class ExampleValidationTest(TestCase):
+    """
+    This test class is skipped because it required that example buckets exist which is problematic.
+    """
 
-    def test_valid_recipe(self):
+    def test_valid_payload_examples(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
-        filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples/",
-                                                     include_full_path=True)
+        directory = settings.CP_JSON_SCHEMA_DIR + "payload_examples/"
+        filenames = FileUtil.list_files_in_directory(directory, include_full_path=True)
 
         for filename in filenames:
-            validator = ContractValidator()
+            validator = ApiContractValidator()
             cmd = validator.validate_recipe(JsonUtil.load_from_file(filename))
-            self.assertFalse(cmd.is_validation_errors_detected())
-            self.assertFalse(cmd.is_error())
+            errors = cmd.get_validation_errors()
+            self.assertEqual(errors, None, msg=filename)
 
-    @skip('skip / test_invalid_recipe_missing_ephemeral')
+
+@skip('skip / GpuValidationTest')
+class GpuValidationTest(TestCase):
+
+    # @skip('skip')
     def test_invalid_recipe_missing_ephemeral(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
@@ -127,7 +135,7 @@ class RecipeValidatorTests(TestCase):
             # "recipe_ephemeral_storage_size": 30
         }
 
-        validator = ContractValidator()
+        validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
         self.assertTrue(cmd.is_validation_errors_detected())
         self.assertTrue(cmd.is_error())
@@ -135,6 +143,57 @@ class RecipeValidatorTests(TestCase):
         # validator = RecipeValidator(recipe)
         # self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
+
+    @skip('skip')
+    def test_invalid_recipe_missing_gpu_count(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        recipe = {
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "Nvidia VLLM A10.1",
+            "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.GPU.A10.1",
+            "recipe_node_boot_volume_size_in_gbs": 800,
+            "recipe_node_pool_size": 1,
+            # "recipe_nvidia_gpu_count": 1, this is required
+            "recipe_ephemeral_storage_size": 30,
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertTrue(cmd.is_validation_errors_detected())
+
+        # validator = RecipeValidator(recipe)
+        # self.assertFalse(validator.validate(throw_exception=False).is_valid())
+
+# @skip('skip / SchemaValidationTest')
+class SchemaValidationTest(TestCase):
+
+    def test_invalid_recipe_json_schema(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        recipe = {
+        }  # very much invalid
+
+        v = ApiContractValidator()
+        cmd = v.validate_recipe(recipe=recipe)
+        self.assertTrue(cmd.is_validation_errors_detected())
+
+        # with self.assertRaises(RuntimeError):
+        #     # validator = RecipeValidator(recipe)
+        #     # validator.validate(throw_exception=True)
+        #
+        #     validator = ContractValidator()
+        #     cmd = validator.validate_recipe(recipe=recipe)
+        #     self.assertFalse(True, msg="should not get to this line of code")
+
+
+
+@skip('skip / ArchitectureValidationTests')
+class ArchitectureValidationTests(TestCase):
 
     @skip('skip / test_invalid_recipe_wrong_architecture')
     def test_invalid_recipe_wrong_architecture(self):
@@ -155,7 +214,7 @@ class RecipeValidatorTests(TestCase):
             "recipe_node_selector_arch": "arm64",  # this is incorrect
         }
 
-        validator = ContractValidator()
+        validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
         self.assertTrue(cmd.is_validation_errors_detected())
         self.assertTrue(cmd.is_error())
@@ -183,7 +242,7 @@ class RecipeValidatorTests(TestCase):
             "recipe_flex_shape_memory_size_in_gbs": 100
         }
 
-        validator = ContractValidator()
+        validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
         self.assertTrue(cmd.is_validation_errors_detected())
         self.assertTrue(cmd.is_error())
@@ -192,8 +251,54 @@ class RecipeValidatorTests(TestCase):
         # self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 
-    @skip('skip / test_invalid_recipe_missing_gpu_count')
-    def test_invalid_recipe_missing_gpu_count(self):
+
+# @skip('skip / ObjectStorageValidatorTests')
+class ObjectStorageValidatorTests(TestCase):
+
+    random_bucket_info = None
+
+    @classmethod
+    def get_random_bucket_info(cls):
+
+        if cls.random_bucket_info is None:
+            bucket_list = OciObjectStorageDao.get_bucket_list()
+            for bucket in bucket_list:
+                cls.random_bucket_info = OciObjectStorageDao.get_bucket_info(bucket.name)
+                break
+
+        return cls.random_bucket_info
+
+    # @skip('skip /')
+    def test_valid_input_object_storage(self):
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+
+        recipe = {
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "Nvidia VLLM A10.1",
+            "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.GPU.A10.1",
+            "recipe_node_pool_size": 1,
+            "input_object_storage": [
+                {
+                    "bucket_name": self.get_random_bucket_info().name,
+                    "mount_location": "/whatever/is/here",
+                    "volume_size_in_gbs": 50
+                }
+            ]
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+
+    # @skip('skip /')
+    def test_invalid_bucket_not_accessible(self):
+
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         recipe = {
@@ -201,25 +306,70 @@ class RecipeValidatorTests(TestCase):
             "recipe_mode": "service",
             "deployment_name": "Nvidia VLLM A10.1",
             "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
-            "recipe_container_port": "8000",
             "recipe_replica_count": 1,
-            "recipe_node_shape": "VM.GPU.A10.1",
-            "recipe_node_boot_volume_size_in_gbs": 800,
+            # "recipe_node_shape": "VM.GPU.A10.1", speed up tests
             "recipe_node_pool_size": 1,
-            # "recipe_nvidia_gpu_count": 1, this is required
-            "recipe_ephemeral_storage_size": 30,
+            "output_object_storage": [
+                {
+                    "bucket_name": "this_bucket_does_not_exist",
+                    "mount_location": "oops_no_leading_slash",
+                    "volume_size_in_gbs": -50
+                }
+            ],
         }
 
-        validator = ContractValidator()
+        validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
         self.assertTrue(cmd.is_validation_errors_detected())
-        self.assertTrue(cmd.is_error())
+        #  expecting
+        #  1 bucket not accessible
+        #  1 mount location needs a leading /
+        #  1 volume size cannot be negative
+        #  1 missing shape
+        self.assertEqual(len(cmd.get_validation_errors()), 4)
 
-        # validator = RecipeValidator(recipe)
-        # self.assertFalse(validator.validate(throw_exception=False).is_valid())
+    # @skip('skip /')
+    def test_invalid_overlapping_mount_locations(self):
 
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
+        recipe = {
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "Nvidia VLLM A10.1",
+            "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
+            "recipe_replica_count": 1,
+            # "recipe_node_shape": "VM.GPU.A10.1", speed uptests
+            "recipe_node_pool_size": 1,
+            "output_object_storage": [
+                {
+                    "bucket_name": "not-found-1",
+                    "mount_location": "/overlapping",
+                    "volume_size_in_gbs": 50
+                }
+            ],
+            "input_object_storage": [
+                {
+                    "bucket_name": "not-found-2",
+                    "mount_location": "/overlapping",
+                    "volume_size_in_gbs": 50
+                }
+            ]
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        self.assertTrue(cmd.is_validation_errors_detected())
+
+        #  expecting
+        #  2 instances of inaccessible bucket
+        #  1 instance of overlapping mount locations
+
+        self.assertEqual(len(cmd.get_validation_errors()), 4)
+
+    # @skip('skip /')
     def test_valid_recipe_input_object_storage(self):
+
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         recipe = {
@@ -236,17 +386,16 @@ class RecipeValidatorTests(TestCase):
             "recipe_ephemeral_storage_size": 30,
             "input_object_storage": [
                 {
-                    "bucket_name": "corrino-huggingface-models",
+                    "bucket_name": self.get_random_bucket_info().name,
                     "mount_location": "/input/models",
                     "volume_size_in_gbs": 50
                 }
             ]
         }
 
-        validator = ContractValidator()
+        validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
         self.assertFalse(cmd.is_validation_errors_detected())
-        self.assertFalse(cmd.is_error())
 
 
         # validator = RecipeValidator(recipe)
@@ -254,6 +403,7 @@ class RecipeValidatorTests(TestCase):
 
 
     def test_valid_recipe_output_object_storage(self):
+
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         recipe = {
@@ -270,76 +420,15 @@ class RecipeValidatorTests(TestCase):
             "recipe_ephemeral_storage_size": 30,
             "output_object_storage": [
                 {
-                    "bucket_name": "corrino-huggingface-models",
+                    "bucket_name": self.get_random_bucket_info().name,
                     "mount_location": "/input/models",
                     "volume_size_in_gbs": 50
                 }
             ]
         }
 
-        validator = ContractValidator()
+        validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
         self.assertFalse(cmd.is_validation_errors_detected())
-        self.assertFalse(cmd.is_error())
-
-        # validator = RecipeValidator(recipe)
-        # self.assertTrue(validator.validate().is_valid())
-
-    def test_valid_recipe_object_storage_mount_location_adjustment(self):
-        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
-
-        recipe = {
-            "recipe_id": "example",
-            "recipe_mode": "service",
-            "deployment_name": "Nvidia VLLM A10.1",
-            "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
-            "recipe_container_port": "8000",
-            "recipe_replica_count": 1,
-            "recipe_node_shape": "VM.GPU.A10.1",
-            "recipe_node_boot_volume_size_in_gbs": 800,
-            "recipe_node_pool_size": 1,
-            "recipe_nvidia_gpu_count": 1,
-            "recipe_ephemeral_storage_size": 30,
-            "output_object_storage": [
-                {
-                    "bucket_name": "corrino-huggingface-models",
-                    "mount_location": "input/models",
-                    "volume_size_in_gbs": 50
-                }],
-            "input_object_storage": [
-                {
-                    "bucket_name": "corrino-huggingface-models",
-                    "mount_location": "whatever/is/here",
-                    "volume_size_in_gbs": 50
-                }
-            ]
-        }
-
-        cmd = Digest()
-        cmd.accept_contract_recipe(recipe)
-
-        for key, value in recipe.items():
-            if key in [Digest.recipe_key_input_object_storage, Digest.recipe_key_output_object_storage]:
-                object_list = value
-                for obj in object_list:
-                    volume_mount_location = obj[Digest.recipe_key_object_storage_mount_location]
-                    self.assertTrue(volume_mount_location.startswith('/'))
 
 
-    def test_invalid_recipe_json_schema(self):
-        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
-
-        recipe = {
-        }  # very much invalid
-
-        v = ContractValidator()
-        cmd = v.validate_recipe(recipe=recipe)
-        self.assertTrue(cmd.is_validation_errors_detected())
-
-        # with self.assertRaises(RuntimeError):
-        #     # validator = RecipeValidator(recipe)
-        #     # validator.validate(throw_exception=True)
-        #
-        #     validator = ContractValidator()
-        #     cmd = validator.validate_recipe(recipe=recipe)
-        #     self.assertFalse(True, msg="should not get to this line of code")

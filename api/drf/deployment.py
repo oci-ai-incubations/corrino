@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from api.control_plane.digest import Digest
 from api.control_plane.manager import ControlPlaneManager
-from api.control_plane.validator import ContractValidator
+from api.control_plane.validator import ApiContractValidator
 from api.exceptions import RecipeSchemaValidationError
 from api.models import Deployment
 from utils import performance, JsonUtil, CmdUtil
@@ -488,7 +488,7 @@ class DeploymentViewSet(ViewSet):
 
             if serializer.is_valid():
 
-                v = ContractValidator()
+                v = ApiContractValidator()
                 cmd = v.validate_recipe(serializer.validated_data)
                 results = cmd.get_validation_data()
 
@@ -609,7 +609,7 @@ class ValidateRecipeViewSet(ViewSet):
 
             if serializer.is_valid():
 
-                v = ContractValidator()
+                v = ApiContractValidator()
                 cmd = v.validate_recipe(serializer.validated_data)
                 results = cmd.get_validation_data()
 

@@ -152,3 +152,17 @@ if settings.TEST_ENABLE_INTEGRATION_TESTS:
 
             self.assertNotEqual(client, client2)
             self.assertEqual(results, results2)
+
+
+    @skip('skip / ObjectStorageClientTest')
+    class ObjectStorageClientTest(TestCase):
+
+        def test_bucket_inaccessible(self):
+
+            logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+            bucket_name = 'foo'
+
+            is_accessible = OciObjectStorageDao.is_bucket_accessible(bucket_name=bucket_name)
+            info = OciObjectStorageDao.get_bucket_info(bucket_name=bucket_name)
+            self.assertIsNone(info)

@@ -3,6 +3,7 @@ import oci
 from oci.core import ComputeClient, VirtualNetworkClient
 from oci.identity import IdentityClient
 from oci.limits import LimitsClient, QuotasClient
+from oci.object_storage import ObjectStorageClient
 from oci.container_engine import ContainerEngineClient
 from oci.work_requests import WorkRequestClient
 from oci.config import from_file
@@ -15,6 +16,7 @@ ce_client = None
 identity_client = None
 compute_client = None
 network_client = None
+object_storage_client = None
 work_request_client = None
 limits_client = None
 quotas_client = None
@@ -25,6 +27,7 @@ def restart_oci_client():
     global identity_client
     global compute_client
     global network_client
+    global object_storage_client
     global work_request_client
     global limits_client
     global quotas_client
@@ -35,6 +38,7 @@ def restart_oci_client():
     identity_client = None
     compute_client = None
     network_client = None
+    object_storage_client = None
     work_request_client = None
     limits_client = None
     quotas_client = None
@@ -102,6 +106,22 @@ def get_network_client():
                                                   retry_strategy=oci.retry.DEFAULT_RETRY_STRATEGY)
 
     return network_client
+
+
+def get_object_storage_client():
+
+    global object_storage_client
+    service_endpoint = f'https://objectstorage.{settings.REGION_NAME}.oraclecloud.com'
+
+    if object_storage_client is None:
+        if settings.DEVELOPER_MODE:
+            object_storage_client = ObjectStorageClient(config=get_config(), service_endpoint=service_endpoint,
+                                                  retry_strategy=oci.retry.DEFAULT_RETRY_STRATEGY)
+        else:
+            object_storage_client = ObjectStorageClient(config={}, signer=get_signer(), service_endpoint=service_endpoint,
+                                                  retry_strategy=oci.retry.DEFAULT_RETRY_STRATEGY)
+
+    return object_storage_client
 
 
 def get_work_request_client():
