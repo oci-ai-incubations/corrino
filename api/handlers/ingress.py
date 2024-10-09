@@ -34,12 +34,10 @@ class PublicAccessCommissionHandler(AbstractHandler):
             cmd.add_log("Ingress / public service access / disabled")
             return True
 
-        # logger.debug(f'{cls.__name__}')
-        cmd.add_log("Ingress / public service access / implemented via ingress controller & domain")
+        cmd.add_log(f"Ingress / creating service endpoint / {cmd.get_service_endpoint()}")
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
-
 
 
 class PublicAccessDecommissionHandler(AbstractHandler):

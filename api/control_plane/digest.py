@@ -32,6 +32,7 @@ class Digest(Cmd):
     recipe_key_service_endpoint_object_prop_use_lb = "dedicated_load_balancer"
     recipe_key_service_endpoint_object_prop_domain = "domain"
     recipe_key_service_endpoint_domain = "service_endpoint_domain"
+    data_key_assigned_service_endpoint = "assigned_service_endpoint"
 
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
@@ -366,11 +367,23 @@ class Digest(Cmd):
         else:
             return False
 
+
     def get_service_endpoint(self):
+
+        service_endpoint = self.get_data(self.data_key_assigned_service_endpoint)
+        if service_endpoint is None:
+            service_endpoint = self.determine_service_endpoint()
+            self.add_data(self.data_key_assigned_service_endpoint, service_endpoint)
+
+        return service_endpoint
+
+
+    def determine_service_endpoint(self):
         """
         The json schema supports two ways of declaring an ingress domain.
         One is via an 'endpoint_object' with a few properties, the other is as a simple property.
-        Handle either one seamlessly.
+        Additionally, we have the default behavior of using PUBLIC_ENDPOINT_BASE prefixed
+        with canonical name for standard service entrypoint behavior.
         """
 
         endpoint_object = self.get_service_endpoint_object()
