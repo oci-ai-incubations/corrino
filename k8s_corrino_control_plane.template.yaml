@@ -107,11 +107,18 @@ spec:
 
             - name: OCI_CLI_AUTH
               value: "instance_principal"
+
             - name: TENANCY_ID
               valueFrom:
                 configMapKeyRef:
                   name: corrino-configmap
                   key: TENANCY_ID
+
+            - name: TENANCY_NAMESPACE
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: TENANCY_NAMESPACE
 
             - name: REGION_NAME
               valueFrom:

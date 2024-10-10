@@ -14,6 +14,7 @@ data:
   DJANGO_ALLOWED_HOSTS: "$DJANGO_ALLOWED_HOSTS"
   DJANGO_CSRF_TRUSTED_ORIGINS: "$DJANGO_CSRF_TRUSTED_ORIGINS"
   TENANCY_ID: "$tenancy_ocid"
+  TENANCY_NAMESPACE: "$namespace_name"
   NAMESPACE_NAME: "$namespace_name"
   COMPARTMENT_ID: "$compartment_ocid"
   OKE_CLUSTER_ID: "$oke_cluster_ocid"
