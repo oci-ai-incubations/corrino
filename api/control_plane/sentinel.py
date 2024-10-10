@@ -5,7 +5,7 @@ import urllib3
 
 from api.exceptions import *
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("control")
 
 error_marker_no_capacity_in_region = "Invalid nodeShape: Node shape and image are not compatible"
 error_marker_no_capacity_in_ad ="Node shape is unavailable in subnet availability domain"

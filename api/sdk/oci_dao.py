@@ -4,7 +4,7 @@ import oci
 from django.conf import settings
 import logging
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("sdk")
 
 class OciIdentityDao(object):
 

@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from utils import performance
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("drf")
 
 class RecipeSerializer(serializers.Serializer):
     """

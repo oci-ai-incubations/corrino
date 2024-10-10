@@ -5,7 +5,7 @@ import logging
 from api.control_plane.sentinel import control_plane_sentinel
 from api.sdk.k8s_client import get_k8s_client, get_k8s_apps_api, get_k8s_core_api, get_k8s_networking_api, get_k8s_batch_api
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("sdk")
 
 
 class KubernetesDao(object):

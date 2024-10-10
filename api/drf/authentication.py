@@ -10,7 +10,7 @@ from rest_framework.authtoken.models import Token
 
 from utils import performance
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------

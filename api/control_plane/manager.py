@@ -12,7 +12,7 @@ import time
 import hashlib
 
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("control")
 
 
 handlers = {

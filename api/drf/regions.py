@@ -13,7 +13,7 @@ from api.sdk.oci_dao import OciIdentityDao
 from utils.utils_json import JsonUtil
 from utils import performance
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("drf")
 
 class RegionSerializer(serializers.Serializer):
     """

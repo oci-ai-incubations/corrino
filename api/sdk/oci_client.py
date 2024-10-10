@@ -10,7 +10,7 @@ from oci.config import from_file
 from django.conf import settings
 import logging
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("sdk")
 
 ce_client = None
 identity_client = None

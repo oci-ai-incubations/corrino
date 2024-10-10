@@ -14,7 +14,7 @@ from api.exceptions import RecipeSchemaValidationError
 from api.models import Deployment
 from utils import performance, JsonUtil, CmdUtil
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------
