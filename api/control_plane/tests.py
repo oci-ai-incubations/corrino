@@ -10,7 +10,7 @@ from project import settings
 from utils import JsonUtil
 from utils.utils_file import FileUtil
 
-logger = logging.getLogger("test")
+logger = logging.getLogger("control")
 
 # @skip('skip / aComputeInterfaceTests')
 class ComputeInterfaceTests(TestCase):
@@ -71,7 +71,7 @@ class DigestTests(TestCase):
         self.assertEqual('doing-something', digest.get_canonical_name())
 
         #  test max length
-        digest.set_canonical_name('123456789012345678901234567890')
+        digest.set_canonical_name('123456789012345678901234567890123456789')
         self.assertEqual(Digest.canonical_name_max_length, len(digest.get_canonical_name()))
 
         digest.set_canonical_name('!@#$%^&*() doing something  -[]{}')
@@ -93,7 +93,6 @@ class DigestTests(TestCase):
         archives = digest.get_archived_properties()
         self.assertEqual(archives[0]['baz'], {"this": "works"})
         self.assertIsNone(digest.get_data('baz'))
-
 
 @skip('skip / ExampleValidationTest')
 class ExampleValidationTest(TestCase):
@@ -280,8 +279,12 @@ class ObjectStorageValidatorTests(TestCase):
             "deployment_name": "Nvidia VLLM A10.1",
             "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
             "recipe_replica_count": 1,
-            "recipe_node_shape": "VM.GPU.A10.1",
+            "recipe_node_shape": "VM.GPU.A10.2",
+            "recipe_node_boot_volume_size_in_gbs": 200,
             "recipe_node_pool_size": 1,
+            "recipe_nvidia_gpu_count": 2,
+            "recipe_container_memory_size": 600,
+            "recipe_ephemeral_storage_size": 180,
             "input_object_storage": [
                 {
                     "bucket_name": self.get_random_bucket_info().name,
@@ -293,8 +296,40 @@ class ObjectStorageValidatorTests(TestCase):
 
         validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
-        self.assertFalse(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertFalse(cmd.is_validation_errors_detected(), msg=errors)
 
+    def test_invalid_not_enough_gpus(self):
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+
+        recipe = {
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "Nvidia VLLM A10.1",
+            "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.GPU.A10.1",
+            "recipe_node_boot_volume_size_in_gbs": 200,
+            "recipe_node_pool_size": 1,
+            "recipe_nvidia_gpu_count": 8,
+            "recipe_container_memory_size": 600,
+            "recipe_ephemeral_storage_size": 180,
+            "input_object_storage": [
+                {
+                    "bucket_name": self.get_random_bucket_info().name,
+                    "mount_location": "/whatever/is/here",
+                    "volume_size_in_gbs": 50
+                }
+            ]
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        #  expecting 1 error
+        errors = cmd.get_validation_errors()
+        self.assertEqual(len(errors), 1, msg=errors)
 
     # @skip('skip /')
     def test_invalid_bucket_not_accessible(self):
@@ -307,7 +342,7 @@ class ObjectStorageValidatorTests(TestCase):
             "deployment_name": "Nvidia VLLM A10.1",
             "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
             "recipe_replica_count": 1,
-            # "recipe_node_shape": "VM.GPU.A10.1", speed up tests
+            "recipe_node_shape": "VM.GPU.A10.1",
             "recipe_node_pool_size": 1,
             "output_object_storage": [
                 {
@@ -321,12 +356,9 @@ class ObjectStorageValidatorTests(TestCase):
         validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
         self.assertTrue(cmd.is_validation_errors_detected())
-        #  expecting
-        #  1 bucket not accessible
-        #  1 mount location needs a leading /
-        #  1 volume size cannot be negative
-        #  1 missing shape
-        self.assertEqual(len(cmd.get_validation_errors()), 4)
+        #  expecting 7 errors
+        errors = cmd.get_validation_errors()
+        self.assertEqual(len(errors), 7, msg=errors)
 
     # @skip('skip /')
     def test_invalid_overlapping_mount_locations(self):
@@ -339,7 +371,7 @@ class ObjectStorageValidatorTests(TestCase):
             "deployment_name": "Nvidia VLLM A10.1",
             "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
             "recipe_replica_count": 1,
-            # "recipe_node_shape": "VM.GPU.A10.1", speed uptests
+            "recipe_node_shape": "VM.GPU.A10.1",
             "recipe_node_pool_size": 1,
             "output_object_storage": [
                 {
@@ -365,7 +397,9 @@ class ObjectStorageValidatorTests(TestCase):
         #  2 instances of inaccessible bucket
         #  1 instance of overlapping mount locations
 
-        self.assertEqual(len(cmd.get_validation_errors()), 4)
+        errors = cmd.get_validation_errors()
+        self.assertEqual(len(cmd.get_validation_errors()), 7, msg=errors)
+
 
     # @skip('skip /')
     def test_valid_recipe_input_object_storage(self):
@@ -395,7 +429,9 @@ class ObjectStorageValidatorTests(TestCase):
 
         validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
-        self.assertFalse(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertFalse(cmd.is_validation_errors_detected(), msg=errors)
+
 
 
         # validator = RecipeValidator(recipe)
@@ -429,6 +465,8 @@ class ObjectStorageValidatorTests(TestCase):
 
         validator = ApiContractValidator()
         cmd = validator.validate_recipe(recipe=recipe)
-        self.assertFalse(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertFalse(cmd.is_validation_errors_detected(), msg=errors)
+
 
 

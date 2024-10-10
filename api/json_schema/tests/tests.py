@@ -31,7 +31,7 @@ class JsonSchemaTest(TestCase):
 
         for filepath in filepaths:
             instance = JsonUtil.load_from_file(filepath)
-            logging.info(f'validating {filepath}')
+            logger.info(f'validating {filepath}')
             JsonUtil.validate_json_schema(instance=instance, schema=schema)
 
     # @skip('skip / JsonSchemaTest')
@@ -44,7 +44,7 @@ class JsonSchemaTest(TestCase):
 
         for filepath in filepaths:
             instance = JsonUtil.load_from_file(filepath)
-            logging.info(f'validating {filepath}')
+            logger.info(f'validating {filepath}')
             JsonUtil.validate_json_schema(instance=instance, schema=schema)
 
     # # @skip('skip / JsonSchemaTest')
@@ -58,5 +58,5 @@ class JsonSchemaTest(TestCase):
     #
     #     for filename in filenames:
     #         instance = JsonUtil.get_json_schema_example_file_contents(filename, subdir)
-    #         # logging.info(f'validating {filename}')
+    #         # logger.info(f'validating {filename}')
     #         JsonUtil.validate_json_schema(instance=instance, schema=schema)

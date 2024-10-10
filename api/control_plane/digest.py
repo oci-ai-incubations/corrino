@@ -4,7 +4,7 @@ from utils import Cmd
 import string
 import logging
 
-logger = logging.getLogger('digest')
+logger = logging.getLogger('control')
 
 class Digest(Cmd):
     """
@@ -87,7 +87,6 @@ class Digest(Cmd):
     recipe_key_recipe_container_memory_size = "recipe_container_memory_size"
     recipe_key_recipe_shared_memory_volume_size_limit_in_mb = "recipe_shared_memory_volume_size_limit_in_mb"
 
-
     #  Addons
 
     # recipe_key_addons = "addons"
@@ -99,9 +98,10 @@ class Digest(Cmd):
     # recipe_key_addons_db23ai_password = "password"
     # recipe_key_addons_db23ai_storage_size_in_gbs = "storage_size_in_gbs"
 
-    # Canonical Name
+    # Lengths
 
-    canonical_name_max_length = 30
+    canonical_name_max_length = 32
+    pool_name_max_length = 32
 
     # Dedicated Node Pools
 
@@ -124,6 +124,16 @@ class Digest(Cmd):
     # k8s_selector_label_dedicated_pool_value = "k8s_selector_label_dedicated_pool_value"
     # k8s_selector_label_shared_pool_flag = "k8s_selector_label_shared_pool_flag"
     # k8s_selector_label_shared_pool_value = "k8s_selector_label_shared_pool_value"
+
+
+    # ARM64 architecture
+
+    arch_arm64_supported_shape_names = [
+        "VM.Standard.A1.Flex",
+        "VM.Standard.A2.Flex",
+        "VM.Standard.Ampere.Generic"
+    ]
+
 
     def __init__(self, iterable=(), **kwargs):
 
@@ -223,7 +233,7 @@ class Digest(Cmd):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_nvidia_gpu_count)
 
-    def get_recipe_boot_volume_size(self):
+    def get_recipe_boot_volume_size_in_gbs(self):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_node_boot_volume_size_in_gbs)
 
@@ -231,12 +241,37 @@ class Digest(Cmd):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_node_pool_size)
 
+    def get_recipe_shared_memory_volume_size(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_shared_memory_volume_size_limit_in_mb)
+
     def get_recipe_node_architecture(self):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_node_selector_arch)
 
     def set_internals_architecture_to_arm64(self):
         self.get_internals()[self.recipe_key_recipe_node_selector_arch] = self.recipe_key_arch_arm64
+
+    def get_recipe_flex_shape_ocpu_count(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_flex_shape_ocpu_count)
+
+    def get_recipe_flex_shape_memory_size_in_gbs(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_flex_shape_memory_size_in_gbs)
+
+    # ----------------------------------------------
+    #  arm64 architecture helper methods
+    # ----------------------------------------------
+
+    def is_arm64_shape(self):
+
+        if self.is_shared_pool_mode():
+            shape_name = self.get_shared_node_pool_shape()
+        else:
+            shape_name = self.get_recipe_shape()
+
+        return shape_name in self.arch_arm64_supported_shape_names
 
     # ----------------------------------------------
     #  step helper methods
@@ -646,8 +681,14 @@ class Digest(Cmd):
 
 
     # ------------------------------------------------
-    # Services and Jobs using Shared Node Pools - Helpers
+    # Node Pool Helpers
     # ------------------------------------------------
+
+    def get_node_pool_name(self):
+        """
+        OCIAI-281 / enforce max length
+        """
+        return self.get_canonical_name()[:self.pool_name_max_length]
 
     def is_recipe_using_dedicated_node_pool(self):
         return not self.is_recipe_using_shared_node_pool()
@@ -658,27 +699,6 @@ class Digest(Cmd):
     def get_recipe_using_shared_node_pool_selector(self):
         selector = self.get_recipe().get(self.recipe_key_use_shared_node_pool_selector)
         return self.get_canonical_form(selector)
-
-    # def get_recipe_selector_for_shared_pool(self):
-    #
-    #     if self.is_recipe_using_shared_node_pool():
-    #         selector_value =  self.get_recipe_using_shared_node_pool_selector()
-    #         if selector_value:
-    #             return self.k8s_selector_label_shared_pool_key, selector_value
-    #
-    #     return None
-    #
-    # def get_recipe_selector_for_dedicated_pool(self):
-    #
-    #     if not self.is_recipe_using_shared_node_pool():
-    #         return self.get_canonical_name()
-    #
-    #     return None
-
-
-    # ------------------------------------------------
-    # Shared Node Pool Helpers
-    # ------------------------------------------------
 
     def get_shared_node_pool_shape(self):
         return self.get_recipe().get(self.recipe_key_shared_node_pool_shape)

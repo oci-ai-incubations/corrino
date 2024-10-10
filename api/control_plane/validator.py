@@ -1,8 +1,12 @@
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
+from api.exceptions import RecipeSchemaValidationError
 from api.sdk.oci_dao import OciObjectStorageDao
 from utils import JsonUtil
 from django.conf import settings
+import logging
+
+logger = logging.getLogger("control")
 
 
 class ApiContractValidator(object):
@@ -25,7 +29,7 @@ class ApiContractValidator(object):
             try:
                 v.validate(cmd=cmd)
             except Exception as transgression:
-                cmd.log_validation_error(str(transgression))
+                cmd.log_validation_error(f'Validator logic error / {transgression}')
 
         return cmd
 
@@ -41,15 +45,28 @@ class SchemaValidator(AbstractValidator):
 
     @classmethod
     def validate(cls, cmd : Digest):
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
-        JsonUtil.validate_json_schema(instance=cmd.get_recipe(), schema=schema)
+        try:
+            schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+            JsonUtil.validate_json_schema(instance=cmd.get_recipe(), schema=schema)
+
+        except RecipeSchemaValidationError as transgression:
+            cmd.log_validation_error(f'{transgression}')
 
 
-class ShapeAvailabilityValidator(object):
+class ShapeValidator(object):
 
     @classmethod
     def validate(cls, cmd: Digest):
+
+        if cmd.is_shared_pool_mode():
+            shape_name = cmd.get_shared_node_pool_shape()
+        else:
+            shape_name = cmd.get_recipe_shape()
+
+        shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
         cls.check_shape_availability(cmd=cmd)
+        cls.check_flex_shape_compatibility(cmd=cmd, shape=shape)
+        cls.check_arm64_shape_compatibility(cmd=cmd, shape=shape)
 
     @classmethod
     def check_shape_availability(cls, cmd: Digest):
@@ -87,6 +104,69 @@ class ShapeAvailabilityValidator(object):
         if ad_with_enough is False:
             cmd.log_validation_error(f'{shape_name} overall capacity is currently {total} instances within {settings.REGION_NAME}')
             cmd.log_validation_error(f'None of the availability domains have enough capacity to accommodate a {shape_name} pool of size {pool_size}')
+
+
+    @classmethod
+    def check_arm64_shape_compatibility(cls, cmd: Digest, shape):
+
+        if cmd.is_arm64_shape() is False:
+            return
+
+
+    @classmethod
+    def check_flex_shape_compatibility(cls, cmd: Digest, shape):
+
+        if shape.is_flexible is False:
+            return
+
+        if cmd.is_shared_pool_mode():
+            flex_ocpus = cmd.get_shared_node_flex_shape_ocpu_count()
+            flex_memory = cmd.get_shared_node_flex_shape_memory()
+        else:
+            flex_ocpus = cmd.get_recipe_flex_shape_ocpu_count()
+            flex_memory = cmd.get_recipe_flex_shape_memory_size_in_gbs()
+
+        if flex_memory is None or flex_ocpus is None:
+            cmd.log_validation_error(f'Flex memory and OCPU request must be specified for {shape.name}')
+            return
+
+        #         "memory_options": {
+        #             "default_per_ocpu_in_g_bs": 16.0,
+        #             "max_in_g_bs": 1760.0,
+        #             "max_per_numa_node_in_gbs": 1024.0,
+        #             "max_per_ocpu_in_gbs": 64.0,
+        #             "min_in_g_bs": 1.0,
+        #             "min_per_ocpu_in_gbs": 1.0
+        #         },
+        #         "ocpu_options": {
+        #             "max": 114.0,
+        #             "max_per_numa_node": 64.0,
+        #             "min": 1.0
+        #         }
+
+        memory_options = shape.memory_options
+        ocpu_options = shape.ocpu_options
+
+        if flex_ocpus > ocpu_options.max:
+            cmd.log_validation_error(f'Flex OCPU request ({flex_ocpus}) > max ({ocpu_options.max}) for {shape.name}')
+
+        if flex_ocpus < ocpu_options.min:
+            cmd.log_validation_error(f'Flex OCPU request ({flex_ocpus}) < min ({ocpu_options.min}) for {shape.name}')
+
+        if flex_memory > memory_options.max_in_g_bs:
+            cmd.log_validation_error(f'Flex memory request ({flex_memory}) > max ({memory_options.max_in_g_bs}) for {shape.name}')
+
+        if flex_memory < memory_options.min_in_g_bs:
+            cmd.log_validation_error(f'Flex memory request ({flex_memory}) < min ({memory_options.min_in_g_bs}) for {shape.name}')
+
+        ratio = flex_memory / flex_ocpus
+
+        if ratio > memory_options.max_per_ocpu_in_gbs:
+            cmd.log_validation_error(f'Flex ratio of memory to OCPUs ({ratio}) is too large for {shape.name}')
+
+        if ratio < memory_options.min_per_ocpu_in_gbs:
+            cmd.log_validation_error(f'Flex ratio of memory to OCPUs ({ratio}) is too small for {shape.name}')
+
 
 
 class JobModeValidator(AbstractValidator):
@@ -168,33 +248,6 @@ class ServiceModeValidator(AbstractValidator):
         pass
 
 
-class SharedNodePoolModeValidator(AbstractValidator):
-
-    @classmethod
-    def validate(cls, cmd : Digest):
-
-        if not cmd.is_shared_pool_mode():
-            return
-
-        cls.check_properties_required(cmd=cmd)
-        cls.check_properties_excluded(cmd=cmd)
-        cls.check_shared_node_pool_compatibility(cmd=cmd)
-
-
-    @classmethod
-    def check_properties_required(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_properties_excluded(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_shared_node_pool_compatibility(cls, cmd:Digest):
-        pass
-
-
-
 class ObjectStorageValidator(object):
 
 
@@ -267,8 +320,11 @@ class ObjectStorageValidator(object):
         volume_size =  cmd.get_recipe_object_storage_volume_size(object_storage_decl=declaration)
         approx_size = bucket.approximate_size
 
-        if approx_size is not None and approx_size > volume_size:
-            cmd.log_validation_error(f"Bucket '{bucket.name}' approx size {approx_size} > volume size {volume_size}")
+        if approx_size is None:
+            cmd.log_validation_warning(f"Bucket '{bucket.name}' is reporting indeterminate size approximation ... skipping validation for PVC size sufficiency")
+
+        elif approx_size > volume_size:
+            cmd.log_validation_error(f"Bucket '{bucket.name}' approx size {approx_size} > requested volume size {volume_size}")
 
     @classmethod
     def check_combined_object_storage_mount_location_overlaps(cls, cmd:Digest, declarations):
@@ -284,124 +340,119 @@ class ObjectStorageValidator(object):
             mount_paths[mount_location] = declaration
 
 
-class GpuShapeValidator(object):
+class NodePoolValidator(object):
 
     @classmethod
-    def validate(cls, cmd : Digest):
+    def validate(cls, cmd: Digest):
 
-        if not cls.is_gpu_shape(cmd=cmd):
-            return
-
-        cls.check_properties_required(cmd=cmd)
-        cls.check_properties_excluded(cmd=cmd)
-        cls.check_gpu_count_matches_shape(cmd=cmd)
-        cls.check_gpu_container_memory(cmd=cmd)
-        cls.check_gpu_ephemeral_memory(cmd=cmd)
-        cls.check_shared_memory_volume(cmd=cmd)
+        if cmd.is_shared_pool_mode():
+            cls.validate_shared_node_pool(cmd=cmd)
+        else:
+            cls.validate_dedicated_node_pool(cmd=cmd)
 
     @classmethod
-    def is_gpu_shape(cls, cmd:Digest):
-        return False
+    def validate_dedicated_node_pool(cls, cmd: Digest):
+
+        shape_name = cmd.get_recipe_shape()
+        shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
+
+        if cls.is_gpu_shape(cmd=cmd,shape_name=shape_name):
+            cls.check_gpu_count(cmd=cmd, shape_name=shape_name)
+            cls.check_gpu_ephemeral_memory(cmd=cmd, shape_name=shape_name)
+            cls.check_shared_memory_volume(cmd=cmd, shape_name=shape_name)
+            cls.check_boot_volume_size(cmd=cmd, shape_name=shape_name)
 
     @classmethod
-    def check_properties_required(cls, cmd:Digest):
-        pass
+    def validate_shared_node_pool(cls, cmd: Digest):
 
-    @classmethod
-    def check_properties_excluded(cls, cmd:Digest):
-        pass
+        shape_name = cmd.get_shared_node_pool_shape()
+        shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
 
-    @classmethod
-    def check_gpu_count_matches_shape(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_gpu_container_memory(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_gpu_ephemeral_memory(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_shared_memory_volume(cls, cmd:Digest):
-        pass
-
-
-
-class NonGpuFixedShapeValidator(object):
-
-    @classmethod
-    def validate(cls, cmd : Digest):
-
-        if GpuShapeValidator.is_gpu_shape(cmd=cmd):
-            return
-
-        cls.check_ampere_resource_requests(cmd=cmd)
-
-    @classmethod
-    def check_ampere_resource_requests(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_ampere_shape_compatibility(cls, cmd:Digest):
-        pass
-
-
-
-class NonGpuFlexShapeValidator(object):
-
-    @classmethod
-    def validate(cls, cmd : Digest):
-
-        if not cls.is_flex_shape(cmd=cmd):
-            return
-
-        cls.check_flex_properties_present(cmd=cmd)
-        cls.check_flex_properties_ratio(cmd=cmd)
+        if cls.is_gpu_shape(cmd=cmd, shape_name=shape_name):
+            cls.check_gpu_count(cmd=cmd, shape_name=shape_name)
+            cls.check_gpu_ephemeral_memory(cmd=cmd, shape_name=shape_name)
+            cls.check_shared_memory_volume(cmd=cmd, shape_name=shape_name)
+            cls.check_boot_volume_size(cmd=cmd, shape_name=shape_name)
 
 
     @classmethod
-    def is_flex_shape(cls, cmd:Digest):
-        return False
+    def check_boot_volume_size(cls, cmd: Digest, shape_name):
+
+        if cmd.is_shared_pool_mode():
+            boot_vol_size = cmd.get_shared_node_pool_boot_volume_size_in_gbs()
+        else:
+            boot_vol_size = cmd.get_recipe_boot_volume_size_in_gbs()
+
+        if boot_vol_size is None:
+            cmd.log_validation_error(f"{shape_name} node pools require expanded boot volumes to accommodate ephemeral storage")
+
 
     @classmethod
-    def check_flex_properties_present(cls, cmd:Digest):
-        pass
+    def is_gpu_shape(cls, cmd:Digest, shape_name):
+        return ComputeInterface.is_shape_reporting_gpus(shape_name)
+
 
     @classmethod
-    def check_flex_properties_ratio(cls, cmd:Digest):
-        pass
+    def check_gpu_count(cls, cmd:Digest, shape_name):
+
+        requested_gpu_count = cmd.get_recipe_nvidia_gpu_count()
+        if requested_gpu_count is None:
+            requested_gpu_count = 0
+
+        shape_gpu_count = ComputeInterface.get_shape_gpu_count(shape_name)
+        if shape_gpu_count is None:
+            shape_gpu_count = 0
+
+        if requested_gpu_count == 0:
+            cmd.log_validation_error(f"Recipe Nvidia GPU request required for {shape_name}")
+
+        if requested_gpu_count > shape_gpu_count:
+            cmd.log_validation_error(f"Recipe Nvidia GPU request ({requested_gpu_count}) is greater than GPU count ({shape_gpu_count}) for {shape_name}")
+
+
+    @classmethod
+    def check_gpu_ephemeral_memory(cls, cmd:Digest, shape_name):
+
+        ephemeral_decl =  cmd.get_recipe_ephemeral_storage()
+        boot_vol_size_decl =  cmd.get_recipe_boot_volume_size_in_gbs()
+
+        if ephemeral_decl is None:
+            cmd.log_validation_error(f"Recipe shape {shape_name} requires declaration of "
+                                     f"ephemeral storage resource request.")
+
+        if boot_vol_size_decl is None:
+            cmd.log_validation_error(f"Recipe shape {shape_name} requires declaration of expanded "
+                                     f"boot volume size to accommodate ephemeral storage resource requests.")
+
+        if ephemeral_decl and boot_vol_size_decl:
+
+            ephemeral_value = float(ephemeral_decl)
+            boot_vol_size_value = float(boot_vol_size_decl)
+
+            if ephemeral_value > boot_vol_size_value:
+                cmd.log_validation_warning(f"Ephemeral memory ({ephemeral_value}) resource "
+                                           f"request is less than boot volume size ({boot_vol_size_value}).")
+
+
+    @classmethod
+    def check_shared_memory_volume(cls, cmd:Digest, shape_name):
+
+        shm_volume_size_decl = cmd.get_recipe_shared_memory_volume_size()
 
 
 class ContainerValidator(object):
 
     @classmethod
     def validate(cls, cmd : Digest):
-        pass
 
-    @classmethod
-    def check_properties_required(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_properties_excluded(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_container_command(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_container_args(cls, cmd:Digest):
-        pass
-
-    @classmethod
-    def check_container_env_variables(cls, cmd:Digest):
-        pass
+        cls.check_container_image_availability(cmd=cmd)
 
     @classmethod
     def check_container_image_availability(cls, cmd:Digest):
+        """
+        TODO: look at this:
+        https://docker-py.readthedocs.io/en/stable/images.html
+        """
         pass
 
 
@@ -409,11 +460,8 @@ validators = [
     SchemaValidator,
     JobModeValidator,
     ServiceModeValidator,
-    SharedNodePoolModeValidator,
-    ShapeAvailabilityValidator,
-    GpuShapeValidator,
-    NonGpuFixedShapeValidator,
-    NonGpuFlexShapeValidator,
+    ShapeValidator,
+    NodePoolValidator,
     ContainerValidator,
     ObjectStorageValidator,
 ]
@@ -482,7 +530,7 @@ validators = [
     #     shape = self.cmd.get_recipe_shape()
     #     gpu_count = self.cmd.get_recipe_nvidia_gpu_count()
     #     ephemeral = self.cmd.get_recipe_ephemeral_storage()
-    #     boot_volume = self.cmd.get_recipe_boot_volume_size()
+    #     boot_volume = self.cmd.get_recipe_boot_volume_size_in_gbs()
     #
     #     if shape:
     #         if '.GPU.' in shape:

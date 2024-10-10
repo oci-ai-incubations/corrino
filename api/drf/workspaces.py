@@ -15,7 +15,7 @@ from api.sdk.k8s_dao import KubernetesDao
 from utils import performance
 
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("drf")
 
 
 class WorkspaceSerializer(serializers.Serializer):

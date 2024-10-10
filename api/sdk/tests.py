@@ -9,7 +9,7 @@ from api.sdk.k8s_client import restart_k8s_client
 from api.sdk.k8s_dao import *
 from api.sdk.oci_dao import *
 
-logger = logging.getLogger("test")
+logger = logging.getLogger("sdk")
 
 if settings.TEST_ENABLE_INTEGRATION_TESTS:
 

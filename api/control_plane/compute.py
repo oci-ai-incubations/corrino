@@ -6,7 +6,7 @@ from api.sdk.oci_dao import OciIdentityDao, OciComputeDao
 
 import logging
 
-logger = logging.getLogger('interface')
+logger = logging.getLogger('control')
 
 class ComputeInterface(object):
 
@@ -22,6 +22,31 @@ class ComputeInterface(object):
         ad_list = OciIdentityDao.get_availability_domains()
         cls.cache['ad_list'] = ad_list
         return ad_list
+
+
+    @classmethod
+    def is_shape_reporting_gpus(cls, shape_name):
+
+        gpus = cls.get_shape_gpu_count(shape_name=shape_name)
+        return True if gpus > 0 else False
+
+
+    @classmethod
+    def get_shape_gpu_count(cls, shape_name):
+
+        shape = cls.get_shape_for_name(shape_name=shape_name)
+        if shape:
+            if shape.gpus:
+                return shape.gpus
+
+        return 0
+
+    @classmethod
+    def get_shape_for_name(cls, shape_name):
+
+        shape_map = cls.get_compute_shapes_map()
+        shape = shape_map.get(shape_name)
+        return shape
 
 
     @classmethod

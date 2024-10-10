@@ -14,7 +14,7 @@ from utils import JsonUtil
 from utils.utils_file import FileUtil
 from utils.utils_yaml import YamlUtil
 
-logger = logging.getLogger("corrino")
+logger = logging.getLogger("control")
 
 # ------------------------------------------------
 # ------------------------------------------------
@@ -62,7 +62,7 @@ class ClusterInterface(object):
 
         compartment_id = cmd.get_data('compartment_id', required=True)
         oke_cluster_id = cmd.get_data('oke_cluster_id', required=True)
-        pool_name = cls.select_pool_name(cmd)
+        pool_name = cmd.get_node_pool_name()
 
         # node_count = node_desc.get("node_count")
         # node_shape = node_desc.get("node_shape")
@@ -168,7 +168,7 @@ class ClusterInterface(object):
 
         compartment_id = cmd.get_data('compartment_id', required=True)
         oke_cluster_id = cmd.get_data('oke_cluster_id', required=True)
-        pool_name = cls.select_pool_name(cmd)
+        pool_name = cmd.get_node_pool_name()
 
         pool_size = cmd.get_shared_node_pool_size()
         node_shape = cmd.get_shared_node_pool_shape()
@@ -357,11 +357,6 @@ class ClusterInterface(object):
             response = True
 
         return response
-
-
-    @classmethod
-    def select_pool_name(cls, cmd):
-        return f'{cmd.get_canonical_name()}-pool'
 
 
     # ---------------------------------
