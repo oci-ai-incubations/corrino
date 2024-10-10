@@ -28,6 +28,11 @@ class ApiContractValidator(object):
         for v in validators:
             try:
                 v.validate(cmd=cmd)
+
+            except RecipeSchemaValidationError as schema_issue:
+                cmd.log_validation_error(f'{schema_issue}')
+                break
+
             except Exception as transgression:
                 cmd.log_validation_error(f'Validator logic error / {transgression}')
 
@@ -45,15 +50,12 @@ class SchemaValidator(AbstractValidator):
 
     @classmethod
     def validate(cls, cmd : Digest):
-        try:
-            schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
-            JsonUtil.validate_json_schema(instance=cmd.get_recipe(), schema=schema)
-
-        except RecipeSchemaValidationError as transgression:
-            cmd.log_validation_error(f'{transgression}')
-
+        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        JsonUtil.validate_json_schema(instance=cmd.get_recipe(), schema=schema)
 
 class ShapeValidator(object):
+
+    prefix = "Shape Validator"
 
     @classmethod
     def validate(cls, cmd: Digest):
@@ -64,9 +66,13 @@ class ShapeValidator(object):
             shape_name = cmd.get_recipe_shape()
 
         shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
+        if shape is None:
+            cmd.log_validation_error(f'{cls.prefix} / {shape_name} / no capacity is available in this tenancy')
+            return
+
         cls.check_shape_availability(cmd=cmd)
         cls.check_flex_shape_compatibility(cmd=cmd, shape=shape)
-        cls.check_arm64_shape_compatibility(cmd=cmd, shape=shape)
+        # cls.check_arm64_shape_compatibility(cmd=cmd, shape=shape)
 
     @classmethod
     def check_shape_availability(cls, cmd: Digest):
@@ -79,18 +85,18 @@ class ShapeValidator(object):
             pool_size = cmd.get_recipe_node_pool_size()
 
         if shape_name is None:
-            cmd.log_validation_error(f'Compute shape is required')
+            cmd.log_validation_error(f'{cls.prefix} / Shape is required')
             return
 
         if pool_size is None:
-            cmd.log_validation_error(f'Pool size is required')
+            cmd.log_validation_error(f'{cls.prefix} / Pool size is required')
             return
 
         report = ComputeInterface.get_shape_availability_report(shape_name)
         total = report.get('total')
 
         if total == 0:
-            cmd.log_validation_error(f'No {shape_name} capacity is available in {settings.REGION_NAME}')
+            cmd.log_validation_error(f'{cls.prefix} / no capacity is available / {shape_name} / {settings.REGION_NAME}')
             return
 
         ad_with_enough = False
@@ -102,19 +108,22 @@ class ShapeValidator(object):
                 break
 
         if ad_with_enough is False:
-            cmd.log_validation_error(f'{shape_name} overall capacity is currently {total} instances within {settings.REGION_NAME}')
-            cmd.log_validation_error(f'None of the availability domains have enough capacity to accommodate a {shape_name} pool of size {pool_size}')
+            # cmd.log_validation_error(f'{cls.prefix} / overall capacity / {total} / {settings.REGION_NAME}')
+            cmd.log_validation_error(f'{cls.prefix} / None of the availability domains have enough capacity to accommodate pool size / {shape_name} / {pool_size}')
 
 
-    @classmethod
-    def check_arm64_shape_compatibility(cls, cmd: Digest, shape):
-
-        if cmd.is_arm64_shape() is False:
-            return
+    # @classmethod
+    # def check_arm64_shape_compatibility(cls, cmd: Digest, shape):
+    #
+    #     if cmd.is_arm64_shape() is False:
+    #         return
 
 
     @classmethod
     def check_flex_shape_compatibility(cls, cmd: Digest, shape):
+
+        if shape is None:
+            return
 
         if shape.is_flexible is False:
             return
@@ -127,7 +136,7 @@ class ShapeValidator(object):
             flex_memory = cmd.get_recipe_flex_shape_memory_size_in_gbs()
 
         if flex_memory is None or flex_ocpus is None:
-            cmd.log_validation_error(f'Flex memory and OCPU request must be specified for {shape.name}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex memory and OCPU request must be specified for {shape.name}')
             return
 
         #         "memory_options": {
@@ -148,28 +157,30 @@ class ShapeValidator(object):
         ocpu_options = shape.ocpu_options
 
         if flex_ocpus > ocpu_options.max:
-            cmd.log_validation_error(f'Flex OCPU request ({flex_ocpus}) > max ({ocpu_options.max}) for {shape.name}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex OCPU request ({flex_ocpus}) > max ({ocpu_options.max}) / {shape.name}')
 
         if flex_ocpus < ocpu_options.min:
-            cmd.log_validation_error(f'Flex OCPU request ({flex_ocpus}) < min ({ocpu_options.min}) for {shape.name}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex OCPU request ({flex_ocpus}) < min ({ocpu_options.min}) / {shape.name}')
 
         if flex_memory > memory_options.max_in_g_bs:
-            cmd.log_validation_error(f'Flex memory request ({flex_memory}) > max ({memory_options.max_in_g_bs}) for {shape.name}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex memory request ({flex_memory}) > max ({memory_options.max_in_g_bs}) / {shape.name}')
 
         if flex_memory < memory_options.min_in_g_bs:
-            cmd.log_validation_error(f'Flex memory request ({flex_memory}) < min ({memory_options.min_in_g_bs}) for {shape.name}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex memory request ({flex_memory}) < min ({memory_options.min_in_g_bs}) / {shape.name}')
 
         ratio = flex_memory / flex_ocpus
 
         if ratio > memory_options.max_per_ocpu_in_gbs:
-            cmd.log_validation_error(f'Flex ratio of memory to OCPUs ({ratio}) is too large for {shape.name}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex ratio of memory to OCPUs ({ratio}) is too large / {shape.name}')
 
         if ratio < memory_options.min_per_ocpu_in_gbs:
-            cmd.log_validation_error(f'Flex ratio of memory to OCPUs ({ratio}) is too small for {shape.name}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex ratio of memory to OCPUs ({ratio}) is too small / {shape.name}')
 
 
 
 class JobModeValidator(AbstractValidator):
+
+    prefix = "Recipe Job Mode"
 
     @classmethod
     def validate(cls, cmd : Digest):
@@ -205,6 +216,8 @@ class JobModeValidator(AbstractValidator):
 
 
 class ServiceModeValidator(AbstractValidator):
+
+    prefix = "Service Mode Validator"
 
     @classmethod
     def validate(cls, cmd : Digest):
@@ -250,6 +263,7 @@ class ServiceModeValidator(AbstractValidator):
 
 class ObjectStorageValidator(object):
 
+    prefix = "Object Storage Validator"
 
     @classmethod
     def validate(cls, cmd : Digest):
@@ -283,7 +297,7 @@ class ObjectStorageValidator(object):
 
         if bucket is None:
             bucket_name = cmd.get_recipe_object_storage_bucket_name(declaration)
-            cmd.log_validation_error(f"Object storage bucket '{bucket_name} 'is inaccessible or does not exist")
+            cmd.log_validation_error(f"{cls.prefix} / bucket is inaccessible or does not exist / {bucket_name}")
 
 
     @classmethod
@@ -291,7 +305,7 @@ class ObjectStorageValidator(object):
 
         mount_location =  cmd.get_recipe_object_storage_mount_location(object_storage_decl=declaration)
         if not mount_location.startswith('/'):
-            cmd.log_validation_error(f"Mount location '{mount_location}' must start with '/' character")
+            cmd.log_validation_error(f"{cls.prefix} / Mount location must start with '/' character / {mount_location}")
 
     @classmethod
     def check_object_storage_volume_size(cls, cmd:Digest, declaration:dict):
@@ -299,16 +313,16 @@ class ObjectStorageValidator(object):
         volume_size =  cmd.get_recipe_object_storage_volume_size(object_storage_decl=declaration)
 
         if volume_size is None:
-            cmd.log_validation_error(f"Object storage volume size is required")
+            cmd.log_validation_error(f"{cls.prefix} / Object storage volume size is required")
 
         if not isinstance(volume_size, int):
-            cmd.log_validation_error(f"Object storage volume size must be an integer")
+            cmd.log_validation_error(f"{cls.prefix} / Object storage volume size must be an integer")
 
         if volume_size == 0:
-            cmd.log_validation_error(f"Object storage volume size cannot be zero")
+            cmd.log_validation_error(f"{cls.prefix} / Object storage volume size cannot be zero")
 
         if volume_size < 0:
-            cmd.log_validation_error(f"Object storage volume size must be a positive integer")
+            cmd.log_validation_error(f"{cls.prefix} / Object storage volume size must be a positive integer")
 
 
     @classmethod
@@ -321,10 +335,11 @@ class ObjectStorageValidator(object):
         approx_size = bucket.approximate_size
 
         if approx_size is None:
-            cmd.log_validation_warning(f"Bucket '{bucket.name}' is reporting indeterminate size approximation ... skipping validation for PVC size sufficiency")
+            return
+            # cmd.log_validation_warning(f"{cls.prefix} / Bucket accessible BUT unable to determine if volume size is adequate / {bucket.name}")
 
         elif approx_size > volume_size:
-            cmd.log_validation_error(f"Bucket '{bucket.name}' approx size {approx_size} > requested volume size {volume_size}")
+            cmd.log_validation_error(f"{cls.prefix} / Bucket approx size > volume size / {bucket.name} / {approx_size} / {volume_size}")
 
     @classmethod
     def check_combined_object_storage_mount_location_overlaps(cls, cmd:Digest, declarations):
@@ -335,12 +350,14 @@ class ObjectStorageValidator(object):
             mount_location = cmd.get_recipe_object_storage_mount_location(declaration)
             colliding_declaration = mount_paths.get(mount_location)
             if colliding_declaration is not None:
-                cmd.log_validation_error(f"Object storage mount location '{mount_location}' is not unique.")
+                cmd.log_validation_error(f"{cls.prefix} / Object storage mount location is not unique / {mount_location}")
 
             mount_paths[mount_location] = declaration
 
 
 class NodePoolValidator(object):
+
+    prefix = "Node Pool Validator"
 
     @classmethod
     def validate(cls, cmd: Digest):
@@ -384,7 +401,7 @@ class NodePoolValidator(object):
             boot_vol_size = cmd.get_recipe_boot_volume_size_in_gbs()
 
         if boot_vol_size is None:
-            cmd.log_validation_error(f"{shape_name} node pools require expanded boot volumes to accommodate ephemeral storage")
+            cmd.log_validation_error(f"{cls.prefix} / {shape_name} node pools require expanded boot volumes to accommodate ephemeral storage")
 
 
     @classmethod
@@ -404,10 +421,10 @@ class NodePoolValidator(object):
             shape_gpu_count = 0
 
         if requested_gpu_count == 0:
-            cmd.log_validation_error(f"Recipe Nvidia GPU request required for {shape_name}")
+            cmd.log_validation_error(f"{cls.prefix} / Recipe Nvidia GPU request required for {shape_name}")
 
         if requested_gpu_count > shape_gpu_count:
-            cmd.log_validation_error(f"Recipe Nvidia GPU request ({requested_gpu_count}) is greater than GPU count ({shape_gpu_count}) for {shape_name}")
+            cmd.log_validation_error(f"{cls.prefix} / Recipe Nvidia GPU request ({requested_gpu_count}) is greater than GPU count ({shape_gpu_count}) for {shape_name}")
 
 
     @classmethod
@@ -417,11 +434,11 @@ class NodePoolValidator(object):
         boot_vol_size_decl =  cmd.get_recipe_boot_volume_size_in_gbs()
 
         if ephemeral_decl is None:
-            cmd.log_validation_error(f"Recipe shape {shape_name} requires declaration of "
+            cmd.log_validation_error(f"{cls.prefix} / Recipe shape {shape_name} requires declaration of "
                                      f"ephemeral storage resource request.")
 
         if boot_vol_size_decl is None:
-            cmd.log_validation_error(f"Recipe shape {shape_name} requires declaration of expanded "
+            cmd.log_validation_error(f"{cls.prefix} / Recipe shape {shape_name} requires declaration of expanded "
                                      f"boot volume size to accommodate ephemeral storage resource requests.")
 
         if ephemeral_decl and boot_vol_size_decl:
@@ -430,7 +447,7 @@ class NodePoolValidator(object):
             boot_vol_size_value = float(boot_vol_size_decl)
 
             if ephemeral_value > boot_vol_size_value:
-                cmd.log_validation_warning(f"Ephemeral memory ({ephemeral_value}) resource "
+                cmd.log_validation_warning(f"{cls.prefix} / Ephemeral memory ({ephemeral_value}) resource "
                                            f"request is less than boot volume size ({boot_vol_size_value}).")
 
 
@@ -441,6 +458,8 @@ class NodePoolValidator(object):
 
 
 class ContainerValidator(object):
+
+    prefix = "Container Validator"
 
     @classmethod
     def validate(cls, cmd : Digest):
