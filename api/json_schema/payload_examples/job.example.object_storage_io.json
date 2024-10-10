@@ -18,17 +18,16 @@
   "recipe_node_pool_size": 1,
   "input_object_storage": [
     {
-      "bucket_name": "Llama-2-7b-chat-hf",
+      "bucket_name": "corrino-logs",
       "mount_location": "/input",
       "volume_size_in_gbs": 20
     }
   ],
   "output_object_storage": [
     {
-      "bucket_name": "corrino-output-bucket-1",
+      "bucket_name": "corrino-logs",
       "mount_location": "/output",
       "volume_size_in_gbs": 20
     }
   ]
 }
-
