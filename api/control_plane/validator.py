@@ -77,6 +77,10 @@ class ShapeValidator(object):
     @classmethod
     def check_shape_availability(cls, cmd: Digest):
 
+        if cmd.is_recipe_using_shared_node_pool():
+            cmd.log_validation_warning(f"{cls.prefix} / recipe is using shared node pool / skipping shape availability checks")
+            return
+
         if cmd.is_shared_pool_mode():
             shape_name = cmd.get_shared_node_pool_shape()
             pool_size = cmd.get_shared_node_pool_size()
@@ -292,6 +296,24 @@ class ObjectStorageValidator(object):
         cls.check_object_storage_volume_size(cmd=cmd, declaration=declaration)
 
 
+
+    # @classmethod
+    # def check_individual_object_storage_declaration(cls, cmd : Digest, declaration:dict):
+    #
+    #     bucket_name = cmd.get_recipe_object_storage_bucket_name(declaration)
+    #     if bucket_name is not None:
+    #         bucket = OciObjectStorageDao.get_bucket_info(bucket_name=bucket_name)
+    #         cls.check_object_storage_bucket_is_accessible(cmd=cmd, declaration=declaration, bucket=bucket)
+    #         cls.check_object_storage_pvc_size_sufficiency(cmd=cmd, declaration=declaration, bucket=bucket)
+    #
+    #     par = cmd.get_recipe_object_storage_par(declaration)
+    #     if par is not None:
+    #         cmd.log_validation_warning('pre-authenticated-request / validation not implemented yet')
+    #
+    #     cls.check_object_storage_mount_location_format(cmd=cmd, declaration=declaration)
+    #     cls.check_object_storage_volume_size(cmd=cmd, declaration=declaration)
+    #
+
     @classmethod
     def check_object_storage_bucket_is_accessible(cls, cmd:Digest, declaration, bucket):
 
@@ -361,6 +383,9 @@ class NodePoolValidator(object):
 
     @classmethod
     def validate(cls, cmd: Digest):
+
+        if cmd.is_recipe_using_shared_node_pool():
+            return
 
         if cmd.is_shared_pool_mode():
             cls.validate_shared_node_pool(cmd=cmd)
