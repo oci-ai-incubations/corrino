@@ -477,19 +477,52 @@ class ControlPlaneLeaseManager(object):
 class ControlPlaneBackgroundProcessor(object):
     """
     Runs a background thread to process deployments that are in active state.
+    NOTE: there are two ways background processing can occur.  The primary means is through Django
+    manage.py
     """
 
     thread = None
     passes = 0
 
     @classmethod
-    def init(cls):
-        logger.info('background processing initiated')
-        cls.thread = threading.Thread(target=cls.entry_point, daemon=True)
-        cls.thread.start()
+    def handle_development_mode(cls):
+        """
+        Normally we want background processing to happen in its own Pod as part of production.
+        During development, enabling these two settings will run it as:
+
+            $ manage.py runserver
+
+        In production, we run a Django command executed in a dedicated Pod:
+
+            $ manage.py background_processor
+        """
+
+        if settings.DEVELOPER_MODE and settings.CP_BACKGROUND_PROCESSING_ENABLED:
+            cls.start_thread()
 
     @classmethod
-    def entry_point(cls):
+    def start_thread(cls):
+        """
+        Background processing runs only within a single daemon thread
+        TODO: enhance and test lease logic to assure it is threadsafe
+        """
+
+        if cls.thread:
+            logger.warning('background processing / already initiated / ok')
+            return cls.thread
+
+        logger.info('background processing / daemon thread initiated')
+
+        cls.thread = threading.Thread(target=cls.thread_target, daemon=True)
+        cls.thread.start()
+        return cls.thread
+
+    @classmethod
+    def thread_target(cls):
+        """
+        Daemon thread method ... this should execute forever.
+        """
+
         try:
             while True:
                 cls.passes += 1
@@ -500,17 +533,8 @@ class ControlPlaneBackgroundProcessor(object):
                     logger.info(f'background cycles / {cls.passes}')
 
         except Exception as ex:
+            logger.error(f'daemon thread / {str(ex)}')
             logger.exception(ex)
-
-    @classmethod
-    def init_in_development_mode(cls):
-        """
-        Normally we want background processing to happen in its own Pod as part of production.
-        During development, enabling these two settings will run it within the DRF Django server.
-        In production, we run a Django command executed in a dedicated Pod.  See background_processor.py.
-        """
-        if settings.DEVELOPER_MODE and settings.CP_BACKGROUND_PROCESSING_ENABLED:
-            cls.init()
 
 
 class ControlPlaneValidator(object):
@@ -533,4 +557,4 @@ class ControlPlaneValidator(object):
 
 
 ControlPlaneValidator.validate()
-ControlPlaneBackgroundProcessor.init_in_development_mode()
+ControlPlaneBackgroundProcessor.handle_development_mode()
