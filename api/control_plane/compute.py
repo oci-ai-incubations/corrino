@@ -109,7 +109,10 @@ class ComputeInterface(object):
                     'availability_domain': ad.name,
                     'count' : available.available_count
                 }
-                total += available.available_count
+
+                if available.available_count is not None:
+                    total += available.available_count
+
                 availability.append(record)
 
         report['total'] = total
