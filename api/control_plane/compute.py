@@ -110,6 +110,7 @@ class ComputeInterface(object):
                     'count' : available.available_count
                 }
 
+                # Test for None value
                 if available.available_count is not None:
                     total += available.available_count
 
