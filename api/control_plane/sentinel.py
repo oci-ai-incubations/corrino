@@ -37,7 +37,7 @@ def control_plane_sentinel(label: str):
             end = time.perf_counter()
             elapsed = end - start
 
-            logger.debug('Performance / {} -> {:.2f} seconds'.format(label, elapsed))
+            logger.debug('Performance / {} -> {:.3f} seconds'.format(label, elapsed))
 
             if exception_response is not None:
                 raise exception_response
