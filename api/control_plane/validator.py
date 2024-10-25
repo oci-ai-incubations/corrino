@@ -2,6 +2,7 @@ from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
 from api.exceptions import RecipeSchemaValidationError
 from api.sdk.oci_dao import OciObjectStorageDao
+from api.sdk.rest_dao import ObjectStorageParRestAPIDao
 from utils import JsonUtil
 from django.conf import settings
 import logging
@@ -24,6 +25,10 @@ class ApiContractValidator(object):
         Iterates through the registered validators (bottom of module)
         reporting all errors and warnings possible.
         """
+
+        if settings.RECIPE_VALIDATION_ENABLED is False:
+            cmd.log_validation_warning(f"ALL validation checks have been disabled")
+            return cmd
 
         for v in validators:
             try:
@@ -76,6 +81,10 @@ class ShapeValidator(object):
 
     @classmethod
     def check_shape_availability(cls, cmd: Digest):
+
+        if settings.RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED is False:
+            cmd.log_validation_warning(f"{cls.prefix} / shape availability checks have been disabled")
+            return
 
         if cmd.is_recipe_using_shared_node_pool():
             cmd.log_validation_warning(f"{cls.prefix} / recipe is using shared node pool / skipping shape availability checks")
