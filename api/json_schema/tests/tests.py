@@ -27,7 +27,7 @@ class JsonSchemaTest(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
-        filepaths = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples/", include_full_path=True)
+        filepaths = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples", include_full_path=True)
 
         for filepath in filepaths:
             instance = JsonUtil.load_from_file(filepath)
@@ -40,7 +40,7 @@ class JsonSchemaTest(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         schema = JsonUtil.get_json_schema_file_contents("workspace.schema.json")
-        filepaths = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "workspace_examples/", include_full_path=True)
+        filepaths = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "workspace_examples", include_full_path=True)
 
         for filepath in filepaths:
             instance = JsonUtil.load_from_file(filepath)
