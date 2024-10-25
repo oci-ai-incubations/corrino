@@ -1134,6 +1134,8 @@ class ClusterInterface(object):
                 add_ons[short_name] = entry
 
             elif 'grafana' in name:
+                entry['username'] = 'admin'
+                entry['token'] = settings.ADDON_GRAFANA_TOKEN
                 add_ons[short_name] = entry
 
             elif 'recipe' in name:

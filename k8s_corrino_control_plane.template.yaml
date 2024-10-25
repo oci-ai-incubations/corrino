@@ -57,6 +57,30 @@ spec:
                   name: corrino-configmap
                   key: PUBLIC_ENDPOINT_BASE
 
+            - name: RECIPE_VALIDATION_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: RECIPE_VALIDATION_ENABLED
+
+            - name: RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED
+
+            - name: ADDON_GRAFANA_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: ADDON_GRAFANA_USER
+
+            - name: ADDON_GRAFANA_TOKEN
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: ADDON_GRAFANA_TOKEN
+
             - name: LOGGING_LEVEL
               valueFrom:
                 configMapKeyRef:
