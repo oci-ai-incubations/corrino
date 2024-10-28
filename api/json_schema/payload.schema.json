@@ -106,12 +106,26 @@
       "type": "array",
       "items": {
         "additionalProperties": false,
-        "required": [
-          "bucket_name",
-          "mount_location",
-          "volume_size_in_gbs"
+        "oneOf": [
+          {
+            "required": [
+              "par",
+              "mount_location",
+              "volume_size_in_gbs"
+            ]
+          },
+          {
+            "required": [
+              "bucket_name",
+              "mount_location",
+              "volume_size_in_gbs"
+            ]
+          }
         ],
         "properties": {
+          "par": {
+            "type": "string"
+          },
           "bucket_name": {
             "type": "string"
           },
@@ -120,6 +134,18 @@
           },
           "volume_size_in_gbs": {
             "type": "integer"
+          },
+          "include": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
