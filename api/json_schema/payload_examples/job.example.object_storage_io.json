@@ -9,25 +9,17 @@
     "-c"
   ],
   "recipe_container_command_args": [
-    "pwd; ls -al; env; ls -al /input; ps -efww > /output/process_status.out; env > /output/environment.out; sleep 30; echo complete"
+    "pwd; ls -al; env; ls -al /input; ps -efww > /output/process_status_6.out; env > /output/environment_6.out; sleep 30; echo complete"
   ],
   "recipe_replica_count": 1,
   "recipe_node_shape": "VM.Standard.E5.Flex",
-  "recipe_flex_shape_memory_size_in_gbs": 200,
-  "recipe_flex_shape_ocpu_count": 4,
-  "recipe_node_pool_size": 1,
+  "recipe_use_shared_node_pool": true,
   "input_object_storage": [
     {
-      "bucket_name": "corrino-logs",
+      "bucket_name": "corrino_hf_oss_models",
       "mount_location": "/input",
-      "volume_size_in_gbs": 20
-    }
-  ],
-  "output_object_storage": [
-    {
-      "bucket_name": "corrino-logs",
-      "mount_location": "/output",
-      "volume_size_in_gbs": 20
+      "volume_size_in_gbs": 20,
+      "exclude": [".md"]
     }
   ]
 }
