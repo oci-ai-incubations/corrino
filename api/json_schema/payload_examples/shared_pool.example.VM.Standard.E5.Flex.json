@@ -1,0 +1,8 @@
+{
+  "deployment_name": "cdowns e5 flex",
+  "recipe_mode": "shared_node_pool",
+  "shared_node_pool_size": 2,
+  "shared_node_pool_shape": "VM.Standard.E5.Flex",
+  "shared_node_pool_flex_shape_memory_size_in_gbs": 200,
+  "shared_node_pool_flex_shape_ocpu_count": 4
+}

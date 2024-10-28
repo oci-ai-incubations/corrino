@@ -1,0 +1,25 @@
+{
+  "recipe_id": "example",
+  "recipe_mode": "job",
+  "deployment_name": "object storage model",
+  "recipe_image_uri": "oraclelinux:7",
+
+  "recipe_container_command": [
+    "/bin/sh",
+    "-c"
+  ],
+  "recipe_container_command_args": [
+    "pwd; ls -al; ls -al /model; echo complete"
+  ],
+  "recipe_replica_count": 1,
+  "recipe_node_shape": "VM.Standard.E5.Flex",
+  "recipe_use_shared_node_pool": true,
+  "input_object_storage": [
+    {
+      "par": "https://objectstorage.us-ashburn-1.oraclecloud.com/p/1uhb3FOY6GpAJWesE2WNTvpMTfjGWD24X3hkNxBXgqBrmBTSmwkieYo5SJAvpRT2/n/iduyx1qnmway/b/models-llama-2-7b/o/",
+      "mount_location": "/model",
+      "volume_size_in_gbs": 20,
+      "exclude": [".gguf"]
+    }
+  ]
+}
