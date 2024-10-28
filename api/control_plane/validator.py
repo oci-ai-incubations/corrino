@@ -141,6 +141,9 @@ class ShapeValidator(object):
         if shape.is_flexible is False:
             return
 
+        if cmd.is_recipe_using_shared_node_pool():
+            return
+
         if cmd.is_shared_pool_mode():
             flex_ocpus = cmd.get_shared_node_flex_shape_ocpu_count()
             flex_memory = cmd.get_shared_node_flex_shape_memory()
@@ -285,26 +288,53 @@ class ObjectStorageValidator(object):
             return
 
         inputs = cmd.get_recipe_input_object_storage_list()
+        for declaration in inputs:
+            cls.check_input_object_storage_declaration(cmd=cmd, declaration=declaration)
+
         outputs = cmd.get_recipe_output_object_storage_list()
+        for declaration in outputs:
+            cls.check_output_object_storage_declaration(cmd=cmd, declaration=declaration)
 
-        declarations = inputs + outputs
-        for declaration in declarations:
-            cls.check_individual_object_storage_declaration(cmd=cmd, declaration=declaration)
-
-        cls.check_combined_object_storage_mount_location_overlaps(cmd=cmd, declarations=declarations)
+        combined = inputs + outputs
+        cls.check_combined_object_storage_mount_location_overlaps(cmd=cmd, declarations=combined)
 
 
     @classmethod
-    def check_individual_object_storage_declaration(cls, cmd : Digest, declaration:dict):
+    def check_input_object_storage_declaration(cls, cmd: Digest, declaration: dict):
+
+        cls.check_common_object_storage_declaration(cmd=cmd, declaration=declaration)
+
+        par_url = cmd.get_recipe_object_storage_par(declaration)
+        if par_url is not None:
+
+            is_accessible, is_empty = ObjectStorageParRestAPIDao.is_bucket_usable(par_url=par_url)
+
+            if not is_accessible:
+                msg = f"{cls.prefix} / bucket does not exist, is inaccessible, or PAR is missing 'list' permissions / {par_url}"
+                cmd.log_validation_error(msg)
+
+            if is_empty:
+                msg = f"{cls.prefix} / bucket is accessible but appears to be empty / {par_url}"
+                cmd.log_validation_error(msg)
+
+
+    @classmethod
+    def check_output_object_storage_declaration(cls, cmd : Digest, declaration:dict):
+
+        cls.check_common_object_storage_declaration(cmd=cmd, declaration=declaration)
+
+
+    @classmethod
+    def check_common_object_storage_declaration(cls, cmd : Digest, declaration:dict):
 
         bucket_name = cmd.get_recipe_object_storage_bucket_name(declaration)
-        bucket = OciObjectStorageDao.get_bucket_info(bucket_name=bucket_name)
-        cls.check_object_storage_bucket_is_accessible(cmd=cmd, declaration=declaration, bucket=bucket)
-        cls.check_object_storage_pvc_size_sufficiency(cmd=cmd, declaration=declaration, bucket=bucket)
-        cls.check_object_storage_mount_location_format(cmd=cmd, declaration=declaration)
-        cls.check_object_storage_volume_size(cmd=cmd, declaration=declaration)
-
-
+        if bucket_name is not None:
+            bucket = OciObjectStorageDao.get_bucket_info(bucket_name=bucket_name)
+            cls.check_object_storage_bucket_is_accessible(cmd=cmd, declaration=declaration, bucket=bucket)
+            cls.check_object_storage_pvc_size_sufficiency(cmd=cmd, declaration=declaration, bucket=bucket)
+            cls.check_object_storage_mount_location_format(cmd=cmd, declaration=declaration)
+            cls.check_object_storage_volume_size(cmd=cmd, declaration=declaration)
+            return
 
     # @classmethod
     # def check_individual_object_storage_declaration(cls, cmd : Digest, declaration:dict):

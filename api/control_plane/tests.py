@@ -438,6 +438,75 @@ class ObjectStorageValidatorTests(TestCase):
         # self.assertTrue(validator.validate().is_valid())
 
 
+    # @skip('skip /')
+    def test_valid_recipe_input_object_storage_using_par(self):
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        par = "https://objectstorage.us-ashburn-1.oraclecloud.com/p/0AC2S9JWPhV0MqEKQeBzthGIW7sjLaJPo-vtIa7kkZ699Y9J4m7CMOWySOBPx1yB/n/iduyx1qnmway/b/corrino-logs/o/"
+
+        recipe = {
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "Nvidia VLLM A10.1",
+            "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.GPU.A10.1",
+            "recipe_node_boot_volume_size_in_gbs": 800,
+            "recipe_node_pool_size": 1,
+            "recipe_nvidia_gpu_count": 1,
+            "recipe_ephemeral_storage_size": 30,
+            "input_object_storage": [
+                {
+                    "par": par,
+                    "mount_location": "/input/models",
+                    "volume_size_in_gbs": 50,
+                    "include": [".out"]
+                }
+            ]
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        errors = cmd.get_validation_errors()
+        self.assertFalse(cmd.is_validation_errors_detected(), msg=errors)
+
+
+    def test_invalid_recipe_input_object_storage_using_par(self):
+
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        par = "https://objectstorage.us-ashburn-1.oraclecloud.com/p/BAD_BAD_BAD/b/whatever/o/"
+
+        recipe = {
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "Nvidia VLLM A10.1",
+            "recipe_image_uri": "iad.ocir.io/nmobsa/recipe/gpu_infer_vllm",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.GPU.A10.1",
+            "recipe_node_boot_volume_size_in_gbs": 800,
+            "recipe_node_pool_size": 1,
+            "recipe_nvidia_gpu_count": 1,
+            "recipe_ephemeral_storage_size": 30,
+            "input_object_storage": [
+                {
+                    "par": par,
+                    "mount_location": "/input/models",
+                    "volume_size_in_gbs": 50,
+                    "include": ".out"
+                }
+            ]
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        errors = cmd.get_validation_errors()
+        self.assertTrue(cmd.is_validation_errors_detected(), msg=errors)
+
+
     def test_valid_recipe_output_object_storage(self):
 
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')

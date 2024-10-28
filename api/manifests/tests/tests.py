@@ -34,7 +34,8 @@ class ManifestTest(TestCase):
             identifiers =  cmd.get_identifiers()
             yaml_manifest = YamlUtil.render_yaml_from_template(template_name=template_name, variables=recipe,
                                                                internals=internals, identifiers=identifiers)
-            # logging.info(yaml_manifest)
+            logging.info(yaml_manifest)
+
 
     # @skip('skip / ManifestTest')
     def test_job_manifest_rendering(self):
@@ -154,4 +155,3 @@ class ManifestTest(TestCase):
             yaml_manifest = YamlUtil.render_yaml_from_template(template_name=template_name, variables=recipe,
                                                                internals=internals, identifiers=identifiers)
             # logging.info(yaml_manifest)
-

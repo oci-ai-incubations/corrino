@@ -1,4 +1,4 @@
-{% for output_volume in output_object_storage %}
+{% for output_volume in output_volumes %}
 ---
 apiVersion: batch/v1
 kind: Job
@@ -9,17 +9,19 @@ spec:
     spec:
       containers:
       - name: {{ output_volume.volume_name }}
-        image: {{ corrino_util_image_uri }}
+        image: {{ output_volume.container_image }}
         imagePullPolicy: Always
-        command: ["/bin/sh","-c"]
-        args: ["oci os object bulk-upload --bucket-name {{ output_volume.bucket_name }} --src-dir {{ output_volume.mount_location|safe }} --no-overwrite"]
+
+        command: {{ output_volume.container_command|safe }}
+        args: {{ output_volume.container_args|safe }}
+
         env:
           - name: OCI_CLI_AUTH
             value: "instance_principal"
 
         volumeMounts:
           - name: {{ output_volume.volume_name }}
-            mountPath: {{ output_volume.mount_location }}
+            mountPath: {{ output_volume.pod_utility_mount_location|safe }}
 
       volumes:
         - name: {{ output_volume.volume_name }}

@@ -55,7 +55,7 @@ def process_download(par_url, dest_dir):
 
     try:
         session = requests.Session()
-        adapter = requests.adapters.HTTPAdapter(pool_connections=10, pool_maxsize=200)
+        adapter = requests.adapters.HTTPAdapter(pool_connections=10, pool_maxsize=connection_pool_max)
         http_headers = {'Content-type': 'application/json'}
         session.mount('https://', adapter)
 
@@ -97,7 +97,8 @@ def process_object_downloads_serially(par_url, object_list, session, dest_dir):
 # ----------------------------------------------
 
 use_queues_and_threads = eval(os.getenv('use_queues_and_threads', 'True'))
-worker_thread_count = int(os.getenv('worker_thread_count', '10'))
+connection_pool_max = int(os.getenv('connection_pool_max', '200'))
+worker_thread_count = int(os.getenv('worker_thread_count', '100'))
 worker_chunk_progress_modulo = int(os.getenv('worker_chunk_progress_modulo', '10000'))
 processing_queue = queue.Queue()
 worker_threads = []
@@ -202,7 +203,7 @@ def copy_object_to_dest(url, session, composite_object_name, dest_dir):
     # print(f'------------------------------------------------')
     # print(f'url: {url}')
 
-    print(f'downloading : 0 :{composite_object_name}')
+    print(f'downloading : 0 : {composite_object_name}')
 
     chunk_count = 0
     with session.get(url, stream=True) as r:
@@ -229,15 +230,30 @@ def split_object_name(object_name):
 
 
 def is_object_in_scope(object_name):
-    if args.include is not None and args.include not in object_name:
-        print(f'excluding / {object_name}')
+
+    global args
+
+    include_match = False
+    exclude_match = False
+
+    if args.include:
+        for include in args.include:
+            if include in object_name:
+                include_match = True
+
+    if args.exclude:
+        for exclude in args.exclude:
+            if exclude in object_name:
+                exclude_match = True
+
+    if args.include and include_match is False:
+        print(f'include filter / skipping download / {object_name}')
         return False
 
-    if args.exclude is not None and args.exclude in object_name:
-        print(f'excluding / {object_name}')
+    if args.exclude and exclude_match is True:
+        print(f'exclude filter / skipping download / {object_name}')
         return False
 
-    # print(f'including / {object_name}')
     return True
 
 
@@ -270,8 +286,8 @@ if __name__ == "__main__":
     download_group = parser.add_argument_group()
     download_group.add_argument("-down", "--download", action="store_true")
     download_group.add_argument("-dest", "--dest-dir", required=True)
-    download_group.add_argument("-include", "--include", required=False)
-    download_group.add_argument("-exclude", "--exclude", required=False)
+    download_group.add_argument("-include", "--include", action='append', required=False)
+    download_group.add_argument("-exclude", "--exclude", action='append', required=False)
 
     parser.add_argument_group(download_group)
     # xor_group = parser.add_mutually_exclusive_group(required=True)

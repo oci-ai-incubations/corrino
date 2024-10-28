@@ -51,11 +51,14 @@ class Digest(Cmd):
 
     recipe_key_input_object_storage = "input_object_storage"
     recipe_key_output_object_storage = "output_object_storage"
+    recipe_key_object_storage_par = "par"
     recipe_key_object_storage_bucket_name = "bucket_name"
     recipe_key_object_storage_mount_location = "mount_location"
     recipe_key_object_storage_volume_size = "volume_size_in_gbs"
     recipe_key_object_storage_volume_size_w_units = "volume_size_in_gbs_with_units"
     recipe_key_object_storage_volume_name = "volume_name"
+    recipe_key_object_storage_include_filter = "include"
+    recipe_key_object_storage_exclude_filter = "exclude"
 
     recipe_key_recipe_node_pool_size = "recipe_node_pool_size"
     recipe_key_recipe_node_boot_volume_size_in_gbs = "recipe_node_boot_volume_size_in_gbs"
@@ -86,6 +89,14 @@ class Digest(Cmd):
     recipe_key_recipe_ephemeral_storage_size = "recipe_ephemeral_storage_size"
     recipe_key_recipe_container_memory_size = "recipe_container_memory_size"
     recipe_key_recipe_shared_memory_volume_size_limit_in_mb = "recipe_shared_memory_volume_size_limit_in_mb"
+
+    #  Manifest Keys
+
+    manifest_key_container_image = "container_image"
+    manifest_key_container_command = "container_command"
+    manifest_key_container_args = "container_args"
+    manifest_key_init_container_mount_location = "pod_utility_mount_location"
+
 
     #  Addons
 
@@ -125,6 +136,10 @@ class Digest(Cmd):
     # k8s_selector_label_shared_pool_flag = "k8s_selector_label_shared_pool_flag"
     # k8s_selector_label_shared_pool_value = "k8s_selector_label_shared_pool_value"
 
+    image_uri_pod_util_arm64 = 'pod-util-arm64'
+    image_uri_pod_util_amd64 = 'pod-util-amd64'
+    image_uri_oci_util_arm64 = 'oci-util-arm64'
+    image_uri_oci_util_amd64 = 'oci-util-amd64'
 
     # ARM64 architecture
 
@@ -531,15 +546,6 @@ class Digest(Cmd):
         internals['image_pull_secrets_name'] = settings.IMAGE_PULL_SECRETS_NAME
         internals['image_registry_base_uri'] = settings.IMAGE_REGISTRY_BASE_URI
 
-        # note that there is an architecture / platform specific nature to recipe scheduling.
-        # currently if a recipe is built to run on arm64 architecture, the
-        # "recipe_node_selector_arch" property must be set in the recipe.
-
-        arch_selector = recipe.get(self.recipe_key_recipe_node_selector_arch)
-        is_platform_arm64 = arch_selector and 'arm64' in arch_selector
-        corrino_util_image = 'oci-util-arm64' if is_platform_arm64 else 'oci-util-amd64'
-        internals['corrino_util_image_uri'] = f'{settings.IMAGE_REGISTRY_BASE_URI}:{corrino_util_image}'
-
 
         # -------------------------------------------------------
         # handle shared vs dedicated node pools
@@ -592,12 +598,22 @@ class Digest(Cmd):
                 internals['shape_memory_size'] = value
                 internals['shape_memory_size_with_units'] = f'{value}Gi'
 
-            elif key in [self.recipe_key_input_object_storage, self.recipe_key_output_object_storage]:
-                for volume in value:
+            elif key in [self.recipe_key_input_object_storage]:
+                input_volumes = []
+                internals['input_volumes'] = input_volumes
 
-                    volume_size_key = self.recipe_key_object_storage_volume_size
-                    volume[self.recipe_key_object_storage_volume_size_w_units] = f'{volume[volume_size_key]}Gi'
-                    volume[self.recipe_key_object_storage_volume_name] = f'recipe-{canonical_name}-vol-{volume_number}'
+                for volume in value:
+                    internal_volume = self.build_input_volume_desc(volume, volume_number)
+                    input_volumes.append(internal_volume)
+                    volume_number += 1
+
+            elif key in [self.recipe_key_output_object_storage]:
+                output_volumes = []
+                internals['output_volumes'] = output_volumes
+
+                for volume in value:
+                    internal_volume = self.build_output_volume_desc(volume, volume_number)
+                    output_volumes.append(internal_volume)
                     volume_number += 1
 
             elif key == self.recipe_key_recipe_nvidia_gpu_count:
@@ -629,8 +645,160 @@ class Digest(Cmd):
             elif self.is_service_entrypoint_type_load_balancer():
                 internals['service_endpoint_type_load_balancer'] = True
 
+    # -------------------------------------------------------
+    # Input and Output Volume Helpers
+    # -------------------------------------------------------
+
+
+    def build_output_volume_desc(self, volume, volume_number):
+
+        par_url = volume.get(self.recipe_key_object_storage_par)
+        bucket_name = volume.get(self.recipe_key_object_storage_bucket_name)
+        mount_location = volume.get(self.recipe_key_object_storage_mount_location)
+        volume_size =volume.get(self.recipe_key_object_storage_volume_size)
+        volume_size_units = f'{volume[self.recipe_key_object_storage_volume_size]}Gi'
+        volume_name = f'recipe-{self.get_canonical_name()}-vol-{volume_number}'
+        include_list = volume.get(self.recipe_key_object_storage_include_filter)
+        exclude_list = volume.get(self.recipe_key_object_storage_exclude_filter)
+
+        # command: ["/bin/sh","-c"]
+        # args: ["oci os object bulk-upload --bucket-name {{ output_volume.bucket_name }} --src-dir {{ output_volume.mount_location|safe }} --no-overwrite"]
+
+        init_container_mount_location = self.get_pod_utility_mount_location(mount_location, is_for_cli=True)
+
+        image_uri = self.get_image_uri_for_oci_util()
+        container_command = ["/bin/sh", "-c"]
+
+        args = f'oci os object bulk-upload --bucket-name {bucket_name} --src-dir {init_container_mount_location} --no-overwrite'
+
+        if include_list and exclude_list:
+            raise RecipeError("oci os object bulk-upload / --include and --exclude parameters cannot both be provided")
+
+        if include_list:
+            for include in include_list:
+                args = f'{args} --include {include}'
+
+        if exclude_list:
+            for exclude in exclude_list:
+                args = f'{args} --exclude {exclude}'
+
+        container_args = [args]
+
+        descriptor = {
+            self.manifest_key_container_image : image_uri,
+            self.manifest_key_container_command: container_command,
+            self.manifest_key_container_args: container_args,
+            self.manifest_key_init_container_mount_location: init_container_mount_location,
+            self.recipe_key_object_storage_bucket_name: bucket_name,
+            self.recipe_key_object_storage_mount_location: mount_location,
+            self.recipe_key_object_storage_volume_size: volume_size,
+            self.recipe_key_object_storage_volume_size_w_units: volume_size_units,
+            self.recipe_key_object_storage_volume_name: volume_name,
+        }
+
+        return descriptor
+
+
+    def build_input_volume_desc(self, volume, volume_number):
+
+        par_url = volume.get(self.recipe_key_object_storage_par)
+        bucket_name = volume.get(self.recipe_key_object_storage_bucket_name)
+        mount_location = volume.get(self.recipe_key_object_storage_mount_location)
+        volume_size =volume.get(self.recipe_key_object_storage_volume_size)
+        volume_size_units = f'{volume[self.recipe_key_object_storage_volume_size]}Gi'
+        volume_name = f'recipe-{self.get_canonical_name()}-vol-{volume_number}'
+        include_list = volume.get(self.recipe_key_object_storage_include_filter)
+        exclude_list = volume.get(self.recipe_key_object_storage_exclude_filter)
+
+        # -down
+        # -dest
+        # /Users/cdowns/work/dev/corrino/corrino-django/tmp
+        # -par
+        # https://objectstorage.us-ashburn-1.oraclecloud.com/p/0AC2S9JWPhV0MqEKQeBzthGIW7sjLaJPo-vtIa7kkZ699Y9J4m7CMOWySOBPx1yB/n/iduyx1qnmway/b/corrino-logs/o/
+        # -include
+        # env
+
+        container_command = ["/bin/sh", "-c"]
+
+        if par_url:
+            image_uri = self.get_image_uri_for_pod_util()
+            util_mount = self.get_pod_utility_mount_location(mount_location, is_for_cli=False)
+            args = f'python -m object_storage_utility --download --dest-dir {util_mount} --pre-authenticated-request {par_url}'
+
+            if include_list:
+                for include in include_list:
+                    args = f'{args} --include {include}'
+
+            if exclude_list:
+                for exclude in exclude_list:
+                    args = f'{args} --exclude {exclude}'
+
+            container_args = [args]
+
+        # command: ["/bin/sh", "-c"]
+        # args: ["oci os object bulk-download --bucket-name {{ input_volume.bucket_name }}
+        # --dest-dir /oracle{{ input_volume.mount_location|safe }}  --overwrite"]
+
+        else:
+            image_uri = self.get_image_uri_for_oci_util()
+            util_mount = self.get_pod_utility_mount_location(mount_location, is_for_cli=True)
+            args = f'oci os object bulk-download --bucket-name {bucket_name} --dest-dir {util_mount} --overwrite'
+
+            if include_list and exclude_list:
+                raise RecipeError(
+                    "oci os object bulk-download / --include and --exclude parameters cannot both be provided")
+
+            if include_list:
+                for include in include_list:
+                    args = f'{args} --include {include}'
+
+            if exclude_list:
+                for exclude in exclude_list:
+                    args = f'{args} --exclude {exclude}'
+
+            container_args = [args]
+
+        descriptor = {
+            self.manifest_key_container_image : image_uri,
+            self.manifest_key_container_command: container_command,
+            self.manifest_key_container_args: container_args,
+            self.manifest_key_init_container_mount_location: util_mount,
+            self.recipe_key_object_storage_bucket_name: bucket_name,
+            self.recipe_key_object_storage_mount_location: mount_location,
+            self.recipe_key_object_storage_volume_size: volume_size,
+            self.recipe_key_object_storage_volume_size_w_units: volume_size_units,
+            self.recipe_key_object_storage_volume_name: volume_name,
+        }
+
+        return descriptor
+
+
+    @classmethod
+    def get_pod_utility_mount_location (cls, mount_location, is_for_cli=False):
+        """
+        make sure mount locations have a leading '/'
+        oci cli bulk-upload and bulk-download require encounters permission
+        issues if this prefix is not present.
+        """
+
+        mount_location = mount_location.removeprefix('/')
+        if is_for_cli:
+            return f'/oracle/{mount_location}'
+        else:
+            return f'/{mount_location}'
+
+
+    def get_image_uri_for_pod_util(self):
+        image_name = self.image_uri_pod_util_arm64 if self.is_arm64_shape() else self.image_uri_pod_util_amd64
+        return f'{settings.IMAGE_REGISTRY_BASE_URI}:{image_name}'
+
+    def get_image_uri_for_oci_util(self):
+        image_name = self.image_uri_oci_util_arm64 if self.is_arm64_shape() else self.image_uri_oci_util_amd64
+        return f'{settings.IMAGE_REGISTRY_BASE_URI}:{image_name}'
+
+
     # ------------------------------------------------
-    # Data Context Helpers
+    # Data Context-Aware Helpers
     # ------------------------------------------------
 
     """
@@ -639,10 +807,6 @@ class Digest(Cmd):
     we can create and then use dictionary object within the cmd data dictionary as the place where gets and puts 
     are directed.  This allows logic to read and write the same key/value pairs to different nested dictionaries.
     """
-
-    # ------------------------------------------------
-    # Data Context-Aware Methods
-    # ------------------------------------------------
 
     def get_manifest_reference(self, context_key: str) -> str:
         return self.get_context_data(context_key=context_key, data_key='manifest_reference')
@@ -769,6 +933,9 @@ class Digest(Cmd):
         if response is None:
             response = list()
         return response
+
+    def get_recipe_object_storage_par(self, object_storage_decl: dict):
+        return object_storage_decl.get(self.recipe_key_object_storage_par)
 
     def get_recipe_object_storage_bucket_name(self, object_storage_decl: dict):
         return object_storage_decl.get(self.recipe_key_object_storage_bucket_name)

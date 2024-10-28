@@ -703,6 +703,11 @@ class ClusterInterface(object):
         resources = cmd.get_context_data(context_key=context_key, data_key='resources')
 
         is_successful = True
+
+        if resources is None:
+            logger.warning(f'context / {context_key} / no resources found / {cmd.get_uuid()}')
+            return True
+
         for resource in resources:
             kind = resource.get('kind')
             name = resource.get('name')
@@ -807,6 +812,11 @@ class ClusterInterface(object):
             return True
 
         resources = cmd.get_context_data(context_key=context_key, data_key='resources')
+
+        if resources is None:
+            logger.debug(f'{context_key} / no resources found / {cmd.get_uuid()}')
+            return True
+
         for resource in resources:
             kind = resource.get('kind')
             name = resource.get('name')
@@ -847,6 +857,10 @@ class ClusterInterface(object):
         is_healthy = True
         resources = cmd.get_context_data(context_key=context_key, data_key='resources')
         summary = []
+
+        if resources is None:
+            logger.warning(f'no resources found / context key {context_key} / {cmd.get_uuid()}')
+            return is_healthy
 
         for resource in resources:
             kind = resource.get('kind')

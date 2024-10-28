@@ -59,12 +59,12 @@ spec:
 
         volumeMounts:
 
-            {% for volume in input_object_storage %}
+            {% for volume in input_volumes %}
           - name: {{ volume.volume_name }}
             mountPath: {{ volume.mount_location }}
             {% endfor %}
 
-            {% for volume in output_object_storage %}
+            {% for volume in output_volumes %}
           - name: {{ volume.volume_name }}
             mountPath: {{ volume.mount_location }}
             {% endfor %}
@@ -108,13 +108,13 @@ spec:
         {% endif %}
 
       initContainers:
-      {% for input_volume in input_object_storage %}
+      {% for input_volume in input_volumes %}
       - name: {{ input_volume.volume_name }}
-        image: {{ corrino_util_image_uri }}
+        image: {{ input_volume.container_image }}
         imagePullPolicy: Always
 
-        command: ["/bin/sh", "-c"]
-        args: ["oci os object bulk-download --bucket-name {{ input_volume.bucket_name }} --dest-dir /oracle{{ input_volume.mount_location|safe }} --overwrite"]
+        command: {{ input_volume.container_command|safe }}
+        args: {{ input_volume.container_args|safe }}
 
         env:
           - name: OCI_CLI_AUTH
@@ -122,18 +122,18 @@ spec:
 
         volumeMounts:
           - name: {{ input_volume.volume_name }}
-            mountPath: /oracle{{ input_volume.mount_location|safe }}
+            mountPath: {{ input_volume.pod_utility_mount_location|safe }}
       {% endfor %}
 
       volumes:
 
-          {% for input_volume in input_object_storage %}
+          {% for input_volume in input_volumes %}
         - name: {{ input_volume.volume_name }}
           ephemeral:
             volumeClaimTemplate:
               metadata:
                 labels:
-                  type: {{ init_container_name }}
+                  type: {{ input_volume.volume_name }}
               spec:
                 accessModes: [ "ReadWriteOncePod" ]
                 storageClassName: "oci-bv"
@@ -142,7 +142,7 @@ spec:
                     storage: {{ input_volume.volume_size_in_gbs_with_units }}
           {% endfor %}
 
-          {% for output_volume in output_object_storage %}
+          {% for output_volume in output_volumes %}
         - name: {{ output_volume.volume_name }}
           persistentVolumeClaim:
             claimName: {{ output_volume.volume_name }}
@@ -176,7 +176,7 @@ spec:
       imagePullSecrets:
         - name: {{ image_pull_secrets_name }}
 
-{% for output_volume in output_object_storage %}
+{% for output_volume in output_volumes %}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

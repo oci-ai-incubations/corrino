@@ -1,6 +1,8 @@
 import requests
 import logging
 
+from utils import JsonUtil
+
 logger = logging.getLogger("sdk")
 
 
@@ -40,15 +42,16 @@ class ObjectStorageParRestAPIDao(object):
         Returns a tuple (is_accessible, is_empty)
         """
 
+        is_accessible = True
+        is_empty = None
+
         try:
             bucket_contents = cls.get_object_list(par_url=par_url)
-            is_accessible = True
-            is_empty = True if len(bucket_contents) > 0 else False
+            is_empty = len(bucket_contents) == 0
 
         except Exception as error:
             logger.warning(f'bucket usability test / {par_url} / {str(error)}')
-            is_accessible =  False
-            is_empty = None
+            is_accessible = False
 
         return is_accessible, is_empty
 
@@ -68,8 +71,9 @@ class ObjectStorageParRestAPIDao(object):
             if get_response.status_code not in [200, 202]:
                 raise RuntimeError(f'POST Error / {get_response.status_code} / {get_response.text}')
 
-            data = get_response.text
-            return data
+            data = JsonUtil.loads_if_json(get_response.text)
+            if data:
+                return data.get('objects')
 
         finally:
             session.close()
