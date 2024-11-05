@@ -8,6 +8,7 @@ import json
 import threading
 import queue
 import sys
+import time
 
 
 """
@@ -99,7 +100,8 @@ def process_object_downloads_serially(par_url, object_list, session, dest_dir):
 use_queues_and_threads = eval(os.getenv('use_queues_and_threads', 'True'))
 connection_pool_max = int(os.getenv('connection_pool_max', '200'))
 worker_thread_count = int(os.getenv('worker_thread_count', '100'))
-worker_chunk_progress_modulo = int(os.getenv('worker_chunk_progress_modulo', '10000'))
+worker_chunk_size = int(os.getenv('worker_chunk_size', 1024*1024*2))
+worker_chunk_progress_modulo = int(os.getenv('worker_chunk_progress_modulo', '1000'))
 processing_queue = queue.Queue()
 worker_threads = []
 
@@ -203,20 +205,31 @@ def copy_object_to_dest(url, session, composite_object_name, dest_dir):
     # print(f'------------------------------------------------')
     # print(f'url: {url}')
 
-    print(f'downloading : 0 : {composite_object_name}')
+    print(f'downloading / {composite_object_name}')
 
+    approx_size = 0
     chunk_count = 0
+    start = time.perf_counter()
+    mb_estimate = 0
+
     with session.get(url, stream=True) as r:
         r.raise_for_status()
         with open(dest_filepath, 'wb') as f:
-            for chunk in r.iter_content(chunk_size=8192):
-                # If you have chunk encoded response uncomment if
-                # and set chunk_size parameter to None.
+            for chunk in r.iter_content(chunk_size=worker_chunk_size):
                 f.write(chunk)
                 chunk_count += 1
+                approx_size += len(chunk)
+                mb_estimate = approx_size / 1000000
 
                 if chunk_count % worker_chunk_progress_modulo == 0:
-                    print(f'downloading : {chunk_count}  : {composite_object_name}')
+                    print(f'downloading / {composite_object_name} : {mb_estimate:.2f} MB')
+
+    if mb_estimate > 10:
+        end = time.perf_counter()
+        elapsed = end - start
+        ratio = mb_estimate / elapsed
+        print (f'completed  / {composite_object_name} : {mb_estimate:.2f} MB / {elapsed:.2f} sec : {ratio:.2f} MB/sec')
+
 
 # ----------------------------------------------
 # Object Name Helpers
