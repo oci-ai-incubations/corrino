@@ -152,28 +152,49 @@ REST_FRAMEWORK = {
 
 if DEVELOPER_MODE:
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
-            'PORT': os.getenv('POSTGRES_PORT', 5432),
-            'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
-            'USER': os.getenv('POSTGRES_USER', 'not-configured'),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+    'default': {
+        'ENGINE':'django.db.backends.oracle',
+        'NAME': os.getenv('ADB_NAME', 'not-configured'),
+        'USER': os.getenv('ADB_USER', 'not-configured'),
+        'PASSWORD': os.getenv('ADB_USER_PASSWORD', 'not-configured'),
+        'OPTIONS': {
+            'config_dir': os.getenv('TNS_ADMIN', 'not-configured'),
+            'wallet_location': os.getenv('TNS_ADMIN', 'not-configured'),
+            'wallet_password': os.getenv('ADB_WALLET_PASSWORD', 'not-configured')
         }
+    }
+        # 'postgres': {
+        #     'ENGINE': 'django.db.backends.postgresql',
+        #     'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+        #     'PORT': os.getenv('POSTGRES_PORT', 5432),
+        #     'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
+        #     'USER': os.getenv('POSTGRES_USER', 'not-configured'),
+        #     'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+        # }
     }
 else:
     DATABASES = {
         'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
-            'PORT': os.getenv('POSTGRES_PORT', 5432),
-            'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
-            'USER': os.getenv('POSTGRES_USER', 'not-configured'),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            'ENGINE': 'django.db.backends.oracle',
+            'NAME': os.getenv('ADB_NAME', 'not-configured'),
+            'USER': os.getenv('ADB_USER', 'not-configured'),
+            'PASSWORD': os.getenv('ADB_USER_PASSWORD', 'not-configured'),
             'OPTIONS': {
-                'sslmode': 'verify-full',
-                'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
-            },
+                'config_dir': os.getenv('TNS_ADMIN', 'not-configured'),
+                'wallet_location': os.getenv('TNS_ADMIN', 'not-configured'),
+                'wallet_password': os.getenv('ADB_WALLET_PASSWORD', 'not-configured')
+            }
+            # 'postgres': {
+            # 'ENGINE': 'django.db.backends.postgresql',
+            # 'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+            # 'PORT': os.getenv('POSTGRES_PORT', 5432),
+            # 'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
+            # 'USER': os.getenv('POSTGRES_USER', 'not-configured'),
+            # 'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            # 'OPTIONS': {
+            #     'sslmode': 'verify-full',
+            #     'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
+            # },
         }
     }
 

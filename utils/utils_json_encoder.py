@@ -1,7 +1,6 @@
 import json
 
-from django.utils.datetime_safe import datetime
-
+from django.utils.dateformat import datetime
 
 class CustomJSONEncoder(json.JSONEncoder):
     def default(self, obj):
