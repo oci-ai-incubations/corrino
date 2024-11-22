@@ -122,7 +122,11 @@ class OciNetworkDao(object):
 
 class OciContainerEngineDao(object):
 
-    DEFAULT_MAX_PODS_PER_NODE = 100
+    # any node will support at least 31 pods.  Some shapes will support more.  Max per Kubernetes is 110 pods.
+    # see https://docs.public.oneportal.content.oci.oraclecloud.com/en-us/iaas/Content/ContEng/Concepts/contengpodnetworking_topic-OCI_CNI_plugin.htm
+
+    DEFAULT_MAX_PODS_PER_NODE = 31
+
     compatible_image_map = None
 
     @classmethod
