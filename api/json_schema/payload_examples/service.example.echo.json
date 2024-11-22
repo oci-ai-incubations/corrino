@@ -7,6 +7,6 @@
     "-text=corrino"
   ],
   "recipe_container_port": "5678",
-  "recipe_node_shape": "VM.Standard1.2",
+  "recipe_node_shape": "VM.Standard2.1",
   "recipe_node_pool_size": 1
 }
