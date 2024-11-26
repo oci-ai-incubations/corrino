@@ -37,6 +37,7 @@ PUBLIC_ENDPOINT_BASE = os.getenv('PUBLIC_ENDPOINT_BASE', "not-configured")
 
 CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv('CP_BACKGROUND_PROCESSING_ENABLED', "False"))
 CP_BACKGROUND_INTERVAL_SECONDS = os.getenv('CP_BACKGROUND_INTERVAL_SECONDS', "10")
+CP_THREAD_MONITOR_INTERVAL_SECONDS = os.getenv('CP_THREAD_MONITOR_INTERVAL_SECONDS', "300")
 CP_MANIFESTS_TEMPLATE_DIR = f'{BASE_DIR}/api/manifests/templates/'
 CP_MANIFESTS_GENERATED_DIR = f'{BASE_DIR}/generated_manifests/'
 CP_DB_CERT_DIR = f'{BASE_DIR}/cert/'
@@ -149,9 +150,18 @@ REST_FRAMEWORK = {
 # ---------------------------------------
 
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
+# https://www.oracle.com/database/free/get-started/
+# FREE PDB connection: sqlplus sys@localhost:1521/FREEPDB1 as sysdba
+# FREE CDB connection: sqlplus sys@localhost:1521/FREE as sysdba
 
 if DEVELOPER_MODE:
     DATABASES = {
+    # 'default': {
+    #     'ENGINE':'django.db.backends.oracle',
+    #     'NAME': 'localhost:1521/FREEPDB1',
+    #     'USER': 'system',
+    #     'PASSWORD': 'Oracle_123'
+    # }
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
@@ -164,16 +174,26 @@ if DEVELOPER_MODE:
 else:
     DATABASES = {
         'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
-            'PORT': os.getenv('POSTGRES_PORT', 5432),
-            'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
-            'USER': os.getenv('POSTGRES_USER', 'not-configured'),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            'ENGINE': 'django.db.backends.oracle',
+            'NAME': os.getenv('ADB_NAME', 'not-configured'),
+            'USER': os.getenv('ADB_USER', 'not-configured'),
+            'PASSWORD': os.getenv('ADB_USER_PASSWORD', 'not-configured'),
             'OPTIONS': {
-                'sslmode': 'verify-full',
-                'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
-            },
+                'config_dir': os.getenv('TNS_ADMIN', 'not-configured'),
+                'wallet_location': os.getenv('TNS_ADMIN', 'not-configured'),
+                'wallet_password': os.getenv('ADB_WALLET_PASSWORD', 'not-configured')
+            }
+            # 'postgres': {
+            # 'ENGINE': 'django.db.backends.postgresql',
+            # 'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+            # 'PORT': os.getenv('POSTGRES_PORT', 5432),
+            # 'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
+            # 'USER': os.getenv('POSTGRES_USER', 'not-configured'),
+            # 'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            # 'OPTIONS': {
+            #     'sslmode': 'verify-full',
+            #     'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
+            # },
         }
     }
 

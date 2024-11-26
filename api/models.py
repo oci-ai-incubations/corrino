@@ -49,11 +49,20 @@ class Deployment(models.Model):
 
     @staticmethod
     def create_entry(cmd : Digest, uuid, state=States.ACTIVE):
+
         entry = Deployment()
         entry.state = state
         entry.uuid = uuid
-        entry.command = CmdUtil.to_json(cmd)
+
+        # Database ORM port / PostgreSQL: entry command has to be a stringified JSON string
+        # entry.command = CmdUtil.to_json(cmd)
+
+        # Database ORM port / Oracle ADB: entry command has to be a dictionary (or perhaps list)
+        entry.command = cmd.get_dict()
+
         entry.save()
+
+        # second save on creation writes the entry primary key into the command JSON itself.
 
         cmd.set_key(entry.id)
         entry.command = cmd.get_dict()

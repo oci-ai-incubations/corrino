@@ -481,44 +481,42 @@ class ControlPlaneBackgroundProcessor(object):
     manage.py
     """
 
-    thread = None
+    monitor_thread = None
+    processor_thread = None
     passes = 0
 
     @classmethod
-    def handle_development_mode(cls):
+    def initialize(cls):
         """
-        Normally we want background processing to happen in its own Pod as part of production.
-        During development, enabling these two settings will run it as:
-
-            $ manage.py runserver
-
-        In production, we run a Django command executed in a dedicated Pod:
-
-            $ manage.py background_processor
+        Initialize background processing if enabled.
         """
 
-        if settings.DEVELOPER_MODE and settings.CP_BACKGROUND_PROCESSING_ENABLED:
-            cls.start_thread()
+        if settings.CP_BACKGROUND_PROCESSING_ENABLED:
+            cls.start_threads()
 
     @classmethod
-    def start_thread(cls):
+    def start_threads(cls):
         """
         Background processing runs only within a single daemon thread
         TODO: enhance and test lease logic to assure it is threadsafe
         """
 
-        if cls.thread:
+        if cls.processor_thread:
             logger.warning('background processing / already initiated / ok')
-            return cls.thread
+            return cls.processor_thread
 
-        logger.info('background processing / daemon thread initiated')
+        logger.info('background processing / daemon threads initiated')
 
-        cls.thread = threading.Thread(target=cls.thread_target, daemon=True)
-        cls.thread.start()
-        return cls.thread
+        cls.processor_thread = threading.Thread(target=cls.background_processor, daemon=True)
+        cls.processor_thread.start()
+
+        cls.monitor_thread = threading.Thread(target=cls.thread_monitor, daemon=True)
+        cls.monitor_thread.start()
+
+        return cls.processor_thread
 
     @classmethod
-    def thread_target(cls):
+    def background_processor(cls):
         """
         Daemon thread method ... this should execute forever.
         """
@@ -534,6 +532,24 @@ class ControlPlaneBackgroundProcessor(object):
 
         except Exception as ex:
             logger.error(f'daemon thread / {str(ex)}')
+            logger.exception(ex)
+
+    @classmethod
+    def thread_monitor(cls):
+        """
+        """
+
+        try:
+            while True:
+                threads = threading.enumerate()
+                for thread in threads:
+                    logger.info(f'thread_monitor / {thread.name} / alive / {thread.is_alive()}')
+
+                logger.info(f'background cycles / current count / {cls.passes}')
+                time.sleep(int(settings.CP_THREAD_MONITOR_INTERVAL_SECONDS))
+
+        except Exception as ex:
+            logger.error(f'thread_monitor / {str(ex)}')
             logger.exception(ex)
 
 
@@ -557,4 +573,4 @@ class ControlPlaneValidator(object):
 
 
 ControlPlaneValidator.validate()
-ControlPlaneBackgroundProcessor.handle_development_mode()
+ControlPlaneBackgroundProcessor.initialize()

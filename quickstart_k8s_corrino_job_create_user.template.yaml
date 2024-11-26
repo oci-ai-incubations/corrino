@@ -1,0 +1,201 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: corrino-job-create-user
+  namespace: mushop
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+        - name: ocirsecret
+      containers:
+      - name: corrino-job-create-user
+        image: iad.ocir.io/iduyx1qnmway/corrino-devops-repository:oci-corrino-control-plane-qs
+        imagePullPolicy: Always
+        command: ["/bin/sh","-c"]
+#        args: ["python3 manage.py create_superuser_if_needed"]
+        args: ["python3 manage.py createsuperuser"]
+        env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+
+          - name: DJANGO_SUPERUSER_USERNAME
+            value: administrator
+          - name: DJANGO_SUPERUSER_PASSWORD
+            value: Password
+          - name: DJANGO_SUPERUSER_EMAIL
+            value: carl.downs@oracle.com
+
+          - name: LOGGING_LEVEL
+            value: "DEBUG"
+
+
+#          - name: LOGGING_LEVEL
+#            valueFrom:
+#              configMapKeyRef:
+#                name: corrino-configmap
+#                key: LOGGING_LEVEL
+
+#          - name: POSTGRES_HOST
+#            valueFrom:
+#              configMapKeyRef:
+#                name: corrino-configmap
+#                key: POSTGRES_HOST
+#          - name: POSTGRES_DB
+#            valueFrom:
+#              configMapKeyRef:
+#                name: corrino-configmap
+#                key: POSTGRES_DB
+#          - name: POSTGRES_USER
+#            valueFrom:
+#              configMapKeyRef:
+#                name: corrino-configmap
+#                key: POSTGRES_USER
+#          - name: POSTGRES_PASSWORD
+#            valueFrom:
+#              configMapKeyRef:
+#                name: corrino-configmap
+#                key: POSTGRES_PASSWORD
+
+#export ADB_NAME="corrinomgzc_high"
+#export ADB_USER="admin"
+#export ADB_PASSWORD="THEcorrino2112#"
+#export TNS_ADMIN="/Users/cdowns/work/dev/corrino/corrino-django/wallet"
+
+          # kubectl get secret oadb-connection -n mushop -o yaml
+          - name: ADB_NAME
+            valueFrom:
+              secretKeyRef:
+                name: oadb-connection
+                key: oadb_service
+
+          - name: ADB_WALLET_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: oadb-connection
+                key: oadb_wallet_pw
+
+          # kubectl get secret user-oadb-credentials -n mushop -o yaml
+          - name: ADB_USER
+            valueFrom:
+              secretKeyRef:
+                name: user-oadb-credentials
+                key: oadb_user
+
+          - name: ADB_USER_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: user-oadb-credentials
+                key: oadb_pw
+
+          # points to mount location of wallet.  TNS_ADMIN is a reserved oracle word!!!
+          - name: TNS_ADMIN
+            value: /app/wallet
+
+#export DJANGO_SECRET="j6dsfjs66dkfjkdsf989sdfysdu98ifyeuiry34hj3kh5j34h5corrino"
+#export DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+#export DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://120.0.0.1
+
+          - name: DJANGO_SECRET
+            value: "j6dsfjs66dkfjkdsf989sdfysdu98ifyeuiry34hj3kh5j34h5corrino"
+
+          - name: DJANGO_ALLOWED_HOSTS
+            value: "localhost,127.0.0.1"
+
+          - name: DJANGO_CSRF_TRUSTED_ORIGINS
+            value: "http://localhost,http://120.0.0.1"
+
+#          - name: DJANGO_SECRET
+#            valueFrom:
+#              configMapKeyRef:
+#                name: corrino-configmap
+#                key: DJANGO_SECRET
+#          - name: DJANGO_ALLOWED_HOSTS
+#            valueFrom:
+#              configMapKeyRef:
+#                name: corrino-configmap
+#                key: DJANGO_ALLOWED_HOSTS
+#          - name: DJANGO_CSRF_TRUSTED_ORIGINS
+#            valueFrom:
+#              configMapKeyRef:
+#                name: corrino-configmap
+#                key: DJANGO_CSRF_TRUSTED_ORIGINS
+
+          - name: TENANCY_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: TENANCY_ID
+          - name: REGION_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: REGION_NAME
+          - name: COMPARTMENT_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: COMPARTMENT_ID
+          - name: JOURNAL_BUCKET_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: JOURNAL_BUCKET_NAME
+          - name: RECIPE_BUCKET_NAME
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: RECIPE_BUCKET_NAME
+
+          - name: OKE_CLUSTER_ID
+            valueFrom:
+              configMapKeyRef:
+                name: corrino-configmap
+                key: OKE_CLUSTER_ID
+          - name: OKE_NODE_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
+          - name: OKE_POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: OKE_POD_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: OKE_POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: OKE_POD_SERVICE_ACCOUNT
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.serviceAccountName
+
+        volumeMounts:
+#          - name: psql-ca-certificate-volume
+#            mountPath: /app/cert
+
+          - name: adb-wallet-volume
+            mountPath: /app/wallet
+            readOnly: true
+
+
+      volumes:
+#        - name: psql-ca-certificate-volume
+#          configMap:
+#            name: psql-ca-certificate.crt
+
+        # kub get secret oadb-wallet -n mushop -o yaml
+        - name: adb-wallet-volume
+          secret:
+            secretName: oadb-wallet
+            defaultMode: 256
+
+      nodeSelector:
+        kubernetes.io/arch: amd64
+
+      restartPolicy: Never
+  backoffLimit: 0
+

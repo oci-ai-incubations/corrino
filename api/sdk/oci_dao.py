@@ -122,6 +122,11 @@ class OciNetworkDao(object):
 
 class OciContainerEngineDao(object):
 
+    # any node will support at least 31 pods.  Some shapes will support more.  Max per Kubernetes is 110 pods.
+    # see https://docs.public.oneportal.content.oci.oraclecloud.com/en-us/iaas/Content/ContEng/Concepts/contengpodnetworking_topic-OCI_CNI_plugin.htm
+
+    DEFAULT_MAX_PODS_PER_NODE = 31
+
     compatible_image_map = None
 
     @classmethod
@@ -137,7 +142,7 @@ class OciContainerEngineDao(object):
                          node_shape, node_memory_in_gbs, node_ocpu_count,
                          image_id, node_boot_volume_size_in_gbs, subnet_id,
                          availability_domain, cni_type,
-                         max_pods_per_node=1, node_metadata=None,
+                         max_pods_per_node=None, node_metadata=None,
                          node_labels=None):
 
         """
@@ -153,6 +158,7 @@ class OciContainerEngineDao(object):
         details.cluster_id = cluster_id
         details.node_shape = node_shape
         details.node_metadata = node_metadata
+        # details.kubernetes_version = ""
 
         if node_labels:
             details.initial_node_labels = []
@@ -191,8 +197,12 @@ class OciContainerEngineDao(object):
         if not pool_size:
             pool_size = 1
 
-        node_config_details.size = int(pool_size)
+        # If no request of max pods, set to a sufficiently large value
 
+        if max_pods_per_node is None:
+            max_pods_per_node = cls.DEFAULT_MAX_PODS_PER_NODE
+
+        node_config_details.size = int(pool_size)
         node_pool_pod_network_option_details = oci.container_engine.models.OciVcnIpNativeNodePoolPodNetworkOptionDetails()
         node_pool_pod_network_option_details.cni_type = cni_type
         node_pool_pod_network_option_details.pod_subnet_ids = [subnet_id]
