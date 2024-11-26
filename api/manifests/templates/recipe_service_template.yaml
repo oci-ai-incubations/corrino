@@ -173,9 +173,6 @@ spec:
         kubernetes.io/arch: {{ recipe_node_selector_arch }}
         {% endif %}
 
-      imagePullSecrets:
-        - name: {{ image_pull_secrets_name }}
-
 {% for output_volume in output_volumes %}
 ---
 apiVersion: v1

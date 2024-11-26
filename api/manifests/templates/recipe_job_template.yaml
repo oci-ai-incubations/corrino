@@ -140,9 +140,6 @@ spec:
         kubernetes.io/arch: {{ recipe_node_selector_arch }}
         {% endif %}
 
-      imagePullSecrets:
-        - name: {{ image_pull_secrets_name }}
-
       restartPolicy: Never
   backoffLimit: 0
 
