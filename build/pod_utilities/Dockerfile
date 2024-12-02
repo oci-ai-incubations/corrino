@@ -2,7 +2,11 @@ FROM python:3.9
 
 RUN mkdir /app
 WORKDIR /app
-ADD ../../pod_utilities /app/
+
+# Note this file expects /pod_utilities files to be co-located in the same folder as this Dockerfile
+
+ADD . /app/
+
 RUN pip3 install -r requirements.txt
 
 # Set environment variables to be utilized or overridden by the program.
