@@ -2,7 +2,10 @@ FROM python:3.9
 
 RUN mkdir /app
 WORKDIR /app
-ADD ../../pod_utilities /app/
+
+# this assumes that /pod_utilities contents are copied to this directory prior / See corrino-build-pipeline
+
+ADD . /app/
 RUN pip3 install -r requirements.txt
 
 # Set environment variables to be utilized or overridden by the program.
