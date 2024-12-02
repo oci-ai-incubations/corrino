@@ -20,3 +20,4 @@ ENV use_queues_and_threads="True"
 ENV worker_thread_count=10
 
 ENTRYPOINT env; python -m object_storage_utility --dest-dir $dest_dir --pre-authenticated-request $par --download --include $include --exclude $exclude
+
