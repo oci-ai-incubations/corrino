@@ -1,9 +1,15 @@
-FROM python:3.9
+FROM oraclelinux:8
+
+RUN dnf install python311 -y
+RUN python3 --version
+
+RUN dnf install python3.11-pip -y
+RUN pip3 --version
 
 RUN mkdir /app
 WORKDIR /app
 
-# this assumes that /pod_utilities contents are copied to this directory prior / See corrino-build-pipeline
+# this assumes that Dockerfile is positioned in directory containing source / requirements.txt
 
 ADD . /app/
 RUN pip3 install -r requirements.txt
