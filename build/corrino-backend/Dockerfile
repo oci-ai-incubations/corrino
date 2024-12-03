@@ -9,6 +9,8 @@ RUN pip3 --version
 RUN mkdir /app
 WORKDIR /app
 
+# this assumes that Dockerfile is positioned in directory containing source / requirements.txt
+
 ADD . /app/
 RUN pip3 install -r requirements.txt
 
