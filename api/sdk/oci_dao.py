@@ -105,7 +105,6 @@ class OciComputeDao(object):
         return response.data
 
 
-
 class OciNetworkDao(object):
 
     @classmethod
@@ -223,6 +222,88 @@ class OciContainerEngineDao(object):
         oke_work_request_id = response.headers.get('opc-work-request-id')
         return cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
 
+    #---------------------
+    # Autoscaling stuff
+    #---------------------
+    @classmethod
+    @control_plane_sentinel(label='get_cluster_addon')
+    def get_addon(cls, cluster_id, addon_name):
+        """ Generic addon getter """
+
+        response = get_ce_client().get_addon(
+            cluster_id=cluster_id,
+            addon_name=addon_name
+        )
+        return response.data
+
+    @classmethod
+    @control_plane_sentinel(label='install_named_cluster_addon')
+    def install_addon(cls, cluster_id, addon_name, configurations):
+        """ Generic addon installer """
+
+        response = get_ce_client().install_addon(
+            cluster_id=cluster_id,
+            install_addon_details=oci.container_engine.models.InstallAddonDetails(
+                addon_name=addon_name,
+                configurations=configurations,
+            )
+        )
+        oke_work_request_id = response.headers.get('opc-work-request-id')
+        return cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
+
+    @classmethod
+    @control_plane_sentinel(label='install_autoscaler_addon')
+    def install_autoscaler_addon(cls, cluster_id, node_pool_id, min_nodes, max_nodes):
+        """ Autoscaling specific addon installer """
+
+        new_policy = f'{min_nodes}:{max_nodes}:{node_pool_id}'
+        existing_addon = cls.get_addon(cluster_id=cluster_id, addon_name="ClusterAutoscaler")
+        existing_configurations = existing_addon.configurations or []
+        # Addons are at the cluster level. Specifically looking for the ClusterAutoscaler
+        # Addon, which can have multiple policies. Filtering down policies in the addon
+        # to the "nodes" policy, which looks like:
+        # { "key": "nodes", "value": "1:5:ocid1.nodepool...,2:6:ocid1.nodepool..."}
+        existing_policies = [
+            config.value for config in existing_configurations if config.key == "nodes"
+        ]
+        combined_policies = ""
+
+        # "nodes" is a single policy that can have multiple, comma separated entries.
+        # Update them with new entry if they exist, otherwise create a new one.
+        if existing_policies:
+            # "1:5:ocid1.nodepool...,2:6:ocid1.nodepool..." bomes:
+            # ["1:5:ocid1.nodepool...", "2:6:ocid1.nodepool..."]
+            all_policies = existing_policies[0].split(',')
+            # Check if node pool already exists in policy
+            existing_policy_index = None
+            for i, policy in enumerate(all_policies):
+                policy_pool_id = policy.split(':')[-1]
+                if node_pool_id == policy_pool_id:
+                    existing_policy_index = i
+                    break
+            
+            # If a policy was found, update it. Else, append the new policy if not found
+            if existing_policy_index is not None:
+                all_policies[existing_policy_index] = new_policy
+            else:
+                all_policies.append(new_policy)
+            # Join the updated policies back into a single string
+            combined_policies = ','.join(all_policies)
+        else:
+            # No existing policies
+            combined_policies = new_policy
+        
+        configurations = [
+            oci.container_engine.models.AddonConfiguration(
+                key="nodes",
+                value=combined_policies
+            )
+        ]
+        return cls.install_addon(cluster_id=cluster_id, addon_name="ClusterAutoscaler", configurations=configurations)
+    
+    #---------------------
+    # End Autoscaling Stuff
+    #---------------------
 
     @classmethod
     @control_plane_sentinel(label='get_oke_work_request')

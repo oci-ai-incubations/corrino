@@ -43,6 +43,7 @@ service_commission_steps = [
     {"name": "deploy_addons", "state": "-"},
     {"name": "deploy_recipe_service", "state": "-"},
     {"name": "deploy_public_access", "state": "-"},
+    {"name": "deploy_autoscaling", "state": "-"},
     {"name": "monitor_recipe_service", "state": "-"},
 ]
 
@@ -91,7 +92,7 @@ class ControlPlaneManager(object):
 
     @classmethod
     def create_deployment(cls, recipe):
-
+        # already has computed values here from API
         uuid = cls.get_recipe_md5_hash(recipe[Digest.recipe_key_deployment_name])
         command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
         return command

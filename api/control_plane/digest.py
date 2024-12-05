@@ -77,6 +77,23 @@ class Digest(Cmd):
     recipe_key_shared_node_pool_flex_shape_memory = "shared_node_pool_flex_shape_memory_size_in_gbs"
     recipe_key_shared_node_pool_flex_shape_ocpu_count = "shared_node_pool_flex_shape_ocpu_count"
 
+    # Autoscaling / KEDA
+    recipe_key_autoscaling_params = "recipe_autoscaling_params"
+    # Params contains a dict of the params below
+    recipe_key_autoscaling_min_replicas = "min_replicas"
+    recipe_key_autoscaling_max_replicas = "max_replicas"
+    recipe_key_autoscaling_min_nodes = "min_nodes"
+    recipe_key_autoscaling_max_nodes = "max_nodes"
+    recipe_key_autoscaling_metric = "scaling_metric"
+    recipe_key_autoscaling_metrics_timespan = "collect_metrics_timespan"
+    recipe_key_autoscaling_threshold = "scaling_threshold"
+    recipe_key_autoscaling_cooldown = "scaling_cooldown"
+    recipe_key_autoscaling_polling_interval = "polling_interval"
+    # Advanced
+    recipe_key_autoscaling_query = "query"
+    recipe_key_autoscaling_scaler_type = "scaler_type"
+    recipe_key_autoscaler_server_address = "server_address"
+
     # Architecture Constants
 
     recipe_key_arch_arm64 = 'arm64'
@@ -598,6 +615,11 @@ class Digest(Cmd):
                 internals['shape_memory_size'] = value
                 internals['shape_memory_size_with_units'] = f'{value}Gi'
 
+            elif key == self.recipe_key_autoscaling_params:
+                # Empty params if autoscaling passed, but with empty params.
+                params = recipe.get(key, dict())
+                self.build_autoscaling_internals(internals, params)
+
             elif key in [self.recipe_key_input_object_storage]:
                 input_volumes = []
                 internals['input_volumes'] = input_volumes
@@ -771,6 +793,43 @@ class Digest(Cmd):
         }
 
         return descriptor
+
+
+    # -------------------------------------------------------
+    # Autoscaling Helpers
+    # -------------------------------------------------------
+    def is_autoscaling_enabled(self):
+        """ Autoscaling is true if params are passed. May want to change to
+            explicit here so someone has to set it
+        """
+        return self.get_recipe().get(self.recipe_key_autoscaling_params, False)
+
+    def build_autoscaling_internals(self, internals: dict, params: dict):
+        """ Only triggered upon identification of key. Set reasonable defaults"""
+        # Won't mess with node counts if not provided, just set to node pool size
+        internals[self.recipe_key_autoscaling_min_nodes] = params.get(self.recipe_key_autoscaling_min_nodes,
+                                                                      self.recipe_key_recipe_node_pool_size)
+        internals[self.recipe_key_autoscaling_max_nodes] = params.get(self.recipe_key_autoscaling_max_nodes,
+                                                                      self.recipe_key_recipe_node_pool_size)
+        internals[self.recipe_key_autoscaling_min_replicas] = params.get(self.recipe_key_autoscaling_min_replicas,
+                                                                         self.recipe_key_recipe_replica_count)
+        # If autoscaling is set and no maximum is given, assume that user wants to autoscale.
+        internals[self.recipe_key_autoscaling_max_replicas] = params.get(self.recipe_key_autoscaling_max_replicas,
+                                                                         int(self.recipe_key_recipe_replica_count) * 4)
+        internals[self.recipe_key_autoscaling_threshold] = params.get(self.recipe_key_autoscaling_threshold, 5.0)
+        internals[self.recipe_key_autoscaling_cooldown] = params.get(self.recipe_key_autoscaling_cooldown, 60)
+        internals[self.recipe_key_autoscaling_polling_interval] = params.get(self.recipe_key_autoscaling_polling_interval, 15)
+
+        # Several params will be used to construct query if necessary, so assign to vars.
+        metric = params.get(self.recipe_key_autoscaling_metric, "e2e_request_latency_seconds_sum")
+        timespan = params.get(self.recipe_key_autoscaling_metrics_timespan, "2m")
+        service_endpoint = self.get_service_endpoint()
+        internals[self.recipe_key_autoscaling_metric] = metric
+        internals[self.recipe_key_autoscaling_metrics_timespan] = timespan
+        internals[self.recipe_key_autoscaler_server_address] = service_endpoint
+        # This is a little nasty and may work better as a builder or something.
+        query = f"avg(rate(vllm:{metric}{{instance='{service_endpoint}:80}}[{timespan}]))"
+        internals[self.recipe_key_autoscaling_query] = params.get(self.recipe_key_autoscaling_query, query)
 
 
     @classmethod
