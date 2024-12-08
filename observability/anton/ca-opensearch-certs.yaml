@@ -1,0 +1,49 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: tls-for-opensearch
+  namespace: default
+spec:
+  isCA: false
+  duration: 2160h # 90d
+  renewBefore: 360h # 15d
+  commonName: your-domain-here.com
+  dnsNames:
+  - your-domain-here.com
+  - www.your-domain-here.com
+  secretName: tls-for-opensearch-key-pair
+  privateKey:
+    algorithm: RSA
+    encoding: PKCS8
+    size: 2048
+  usages:
+    - server auth
+    - client auth
+  issuerRef:
+    name: cluster-issuer-from-ca
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: tls-for-dashboards
+  namespace: default
+spec:
+  secretName: tls-for-dashboards-key-pair
+  issuerRef:
+    name: cluster-issuer-from-ca
+    kind: ClusterIssuer
+    group: cert-manager.io
+  commonName: your-domain-here.com
+  dnsNames:
+  - your-domain-here.com
+  - www.your-domain-here.com
+  privateKey:
+    algorithm: RSA
+    encoding: PKCS8
+    size: 2048
+  usages:
+    - client auth
+    - digital signature
+    - key encipherment

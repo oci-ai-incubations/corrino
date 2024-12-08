@@ -1,0 +1,7 @@
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: cluster-issuer-from-ca
+spec:
+  ca:
+    secretName: ca-key-pair # this is the previously created secret
