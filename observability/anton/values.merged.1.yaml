@@ -69,6 +69,7 @@ config:
             pemtrustedcas_filepath: certs/ca.crt
             enforce_hostname_verification: false
           http:
+            clientauth_mode: OPTIONAL
             enabled: true
             pemcert_filepath: certs/tls.crt
             pemkey_filepath: certs/tls.key
@@ -360,6 +361,97 @@ securityConfig:
       # roles_mapping.yml: |-
       # action_groups.yml: |-
       # tenants.yml: |-
+
+#    roles_mapping.yml: |
+#      manage_snapshots:
+#        reserved: true
+#        hidden: false
+#        backend_roles:
+#        - "snapshotrestore"
+#        hosts: []
+#        users: []
+#        and_backend_roles: []
+#      logstash:
+#        reserved: false
+#        hidden: false
+#        backend_roles:
+#        - "logstash"
+#        hosts: []
+#        users: []
+#        and_backend_roles: []
+#      own_index:
+#        reserved: false
+#        hidden: false
+#        backend_roles: []
+#        hosts: []
+#        users:
+#        - "*"
+#        and_backend_roles: []
+#        description: "Allow full access to an index named like the username"
+#      kibana_user:
+#        reserved: false
+#        hidden: false
+#        backend_roles:
+#        - "kibanauser"
+#        hosts: []
+#        users: []
+#        and_backend_roles: []
+#        description: "Maps kibanauser to kibana_user"
+#      complex-role:
+#        reserved: false
+#        hidden: false
+#        backend_roles:
+#        - "ldap-analyst"
+#        hosts: []
+#        users:
+#        - "new-user"
+#        and_backend_roles: []
+#      _meta:
+#        type: "rolesmapping"
+#        config_version: 2
+#      all_access:
+#        reserved: true
+#        hidden: false
+#        backend_roles:
+#        - "admin"
+#        hosts: []
+#        users:
+#        - "corrino.com"
+#        - "kibanaro"
+#        - "logstash"
+#        and_backend_roles: []
+#        description: "Maps admin to all_access"
+#      readall:
+#        reserved: true
+#        hidden: false
+#        backend_roles:
+#        - "readall"
+#        hosts: []
+#        users: []
+#        and_backend_roles: []
+#      kibana_server:
+#        reserved: true
+#        hidden: false
+#        backend_roles: []
+#        hosts: []
+#        users:
+#        - "kibanaserver"
+#        and_backend_roles: []
+
+#    config.yml: |
+#      clientcert_auth_domain:
+#        description: "Authenticate via SSL client certificates"
+#        http_enabled: true
+#        transport_enabled: true
+#        order: 1
+#        http_authenticator:
+#          type: clientcert
+#          config:
+#            username_attribute: cn #optional, if omitted DN becomes username
+#          challenge: false
+#        authentication_backend:
+#          type: noop
+
 
 # How long to wait for opensearch to stop gracefully
 terminationGracePeriod: 120
