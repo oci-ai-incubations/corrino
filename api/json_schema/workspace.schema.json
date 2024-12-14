@@ -18,6 +18,9 @@
         "oke_cluster_id": {
           "type": "string"
         },
+        "kubernetes_version": {
+          "type": "string"
+        },
         "region": {
           "type": "string"
         },

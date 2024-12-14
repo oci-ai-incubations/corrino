@@ -18,6 +18,7 @@ k8s_core_api = None
 k8s_apps_api = None
 k8s_batch_api = None
 k8s_networking_api = None
+k8s_version_api = None
 
 def restart_k8s_client():
 
@@ -26,6 +27,7 @@ def restart_k8s_client():
     global k8s_apps_api
     global k8s_batch_api
     global k8s_networking_api
+    global k8s_version_api
 
     logger.warning(f're-initializing Kubernetes SDK client')
 
@@ -34,7 +36,7 @@ def restart_k8s_client():
     k8s_apps_api = None
     k8s_batch_api = None
     k8s_networking_api = None
-
+    k8s_version_api = None
 
 def get_k8s_client():
 
@@ -85,5 +87,14 @@ def get_k8s_networking_api():
 
     return k8s_networking_api
 
+
+def get_k8s_version_api():
+
+    global k8s_version_api
+
+    if k8s_version_api is None:
+        k8s_version_api = client.VersionApi(api_client=get_k8s_client())
+
+    return k8s_version_api
 
 

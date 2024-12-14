@@ -1,4 +1,5 @@
 from api.control_plane.sentinel import control_plane_sentinel
+from api.sdk.k8s_dao import KubernetesDao
 from api.sdk.oci_client import *
 import oci
 from django.conf import settings
@@ -158,7 +159,7 @@ class OciContainerEngineDao(object):
         details.cluster_id = cluster_id
         details.node_shape = node_shape
         details.node_metadata = node_metadata
-        # details.kubernetes_version = ""
+        details.kubernetes_version = KubernetesDao.get_kubernetes_version()
 
         if node_labels:
             details.initial_node_labels = []
@@ -297,9 +298,9 @@ class OciContainerEngineDao(object):
 
     @classmethod
     @control_plane_sentinel(label='get_oke_node_pool_options')
-    def get_oke_node_pool_options(cls):
+    def get_oke_node_pool_options(cls, oke_cluster_id):
 
-        response = get_ce_client().get_node_pool_options('all')
+        response = get_ce_client().get_node_pool_options(oke_cluster_id)
         return response.data
 
 
