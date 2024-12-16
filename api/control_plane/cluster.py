@@ -440,23 +440,32 @@ class ClusterInterface(object):
         if cls.compatible_image_map is not None:
             return cls.compatible_image_map
 
+        kubernetes_version = KubernetesDao.get_kubernetes_version()
+        kubernetes_version_pattern = f'OKE-{kubernetes_version[1:]}'
+
         cls.compatible_image_map = dict()
-        options = OciContainerEngineDao.get_oke_node_pool_options()
+        options = OciContainerEngineDao.get_oke_node_pool_options(settings.OKE_CLUSTER_ID)
 
         for source in options.sources:
             image_id = source.image_id
+            source_name = source.source_name
 
-            entries = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
+            # This corrects a bug where node pools were being created from older
+            # node images instead of the current one being used by the cluster itself
 
-            for entry in entries:
-                shape_name = entry.shape
+            if kubernetes_version_pattern in source_name:
 
-                shape_image_list = cls.compatible_image_map.get(shape_name)
-                if shape_image_list is None:
-                    shape_image_list = []
-                    cls.compatible_image_map[shape_name] = shape_image_list
+                entries = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
 
-                shape_image_list.append(source)
+                for entry in entries:
+                    shape_name = entry.shape
+
+                    shape_image_list = cls.compatible_image_map.get(shape_name)
+                    if shape_image_list is None:
+                        shape_image_list = []
+                        cls.compatible_image_map[shape_name] = shape_image_list
+
+                    shape_image_list.append(source)
 
         return cls.compatible_image_map
 
@@ -1101,6 +1110,7 @@ class ClusterInterface(object):
             "tenancy_id": settings.TENANCY_ID,
             "compartment_id": settings.COMPARTMENT_ID,
             "oke_cluster_id": settings.OKE_CLUSTER_ID,
+            "kubernetes_version": KubernetesDao.get_kubernetes_version(),
             "endpoint_base": settings.PUBLIC_ENDPOINT_BASE,
             "region": settings.REGION_NAME,
         }

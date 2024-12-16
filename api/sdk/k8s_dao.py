@@ -3,12 +3,28 @@ from kubernetes import utils
 import logging
 
 from api.control_plane.sentinel import control_plane_sentinel
-from api.sdk.k8s_client import get_k8s_client, get_k8s_apps_api, get_k8s_core_api, get_k8s_networking_api, get_k8s_batch_api
+from api.sdk.k8s_client import get_k8s_client, get_k8s_apps_api, get_k8s_core_api, get_k8s_networking_api, \
+    get_k8s_batch_api, get_k8s_version_api
 
 logger = logging.getLogger("sdk")
 
 
 class KubernetesDao(object):
+
+    # ---------------------------------
+    #  Cluster Methods
+    # ---------------------------------
+
+    kubernetes_version = None
+
+    @classmethod
+    @control_plane_sentinel(label='get_kubernetes_version')
+    def get_kubernetes_version(cls):
+        if cls.kubernetes_version is None:
+            cls.kubernetes_version = get_k8s_version_api().get_code().git_version
+            logger.info(f'cluster kubernetes_version / {cls.kubernetes_version}')
+
+        return cls.kubernetes_version
 
     # ---------------------------------
     #  Deployment Methods
