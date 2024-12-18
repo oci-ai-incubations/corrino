@@ -1,7 +1,6 @@
 import logging
 import os
 
-# import requests
 import argparse
 from pathlib import Path
 import json
@@ -55,12 +54,7 @@ def process_download(par_url, dest_dir):
     session = None
 
     try:
-        # session = requests.Session()
-        # adapter = requests.adapters.HTTPAdapter(pool_connections=10, pool_maxsize=connection_pool_max)
-        http_headers = {'Content-type': 'application/json'}
-        # session.mount('https://', adapter)
-
-        # json_response = get_object_list(par_url, session=session, http_headers=http_headers)
+        # FIXME code removed
         json_response = ''
         payload = json.loads(json_response)
         object_list = payload['objects']
@@ -78,7 +72,7 @@ def process_download(par_url, dest_dir):
                                               dest_dir=dest_dir)
 
     finally:
-        session.close()
+        pass
 
 
 # ----------------------------------------------
@@ -174,13 +168,7 @@ def wait_for_threads_to_finish():
 
 
 def get_object_list(url, session, http_headers):
-
-    get_response = session.get(url, headers=http_headers)
-    if get_response.status_code not in [200, 202]:
-        raise RuntimeError(f'POST Error / {get_response.status_code} / {get_response.text}')
-
-    data = get_response.text
-    return data
+    pass
 
 
 def copy_object_to_dest(url, session, composite_object_name, dest_dir):
@@ -213,23 +201,6 @@ def copy_object_to_dest(url, session, composite_object_name, dest_dir):
     start = time.perf_counter()
     mb_estimate = 0
 
-    with session.get(url, stream=True) as r:
-        r.raise_for_status()
-        with open(dest_filepath, 'wb') as f:
-            for chunk in r.iter_content(chunk_size=worker_chunk_size):
-                f.write(chunk)
-                chunk_count += 1
-                approx_size += len(chunk)
-                mb_estimate = approx_size / 1000000
-
-                if chunk_count % worker_chunk_progress_modulo == 0:
-                    print(f'downloading / {composite_object_name} : {mb_estimate:.2f} MB')
-
-    if mb_estimate > 10:
-        end = time.perf_counter()
-        elapsed = end - start
-        ratio = mb_estimate / elapsed
-        print (f'completed  / {composite_object_name} : {mb_estimate:.2f} MB / {elapsed:.2f} sec : {ratio:.2f} MB/sec')
 
 
 # ----------------------------------------------
