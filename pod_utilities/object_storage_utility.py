@@ -1,7 +1,7 @@
 import logging
 import os
 
-import requests
+# import requests
 import argparse
 from pathlib import Path
 import json
@@ -55,12 +55,13 @@ def process_download(par_url, dest_dir):
     session = None
 
     try:
-        session = requests.Session()
-        adapter = requests.adapters.HTTPAdapter(pool_connections=10, pool_maxsize=connection_pool_max)
+        # session = requests.Session()
+        # adapter = requests.adapters.HTTPAdapter(pool_connections=10, pool_maxsize=connection_pool_max)
         http_headers = {'Content-type': 'application/json'}
-        session.mount('https://', adapter)
+        # session.mount('https://', adapter)
 
-        json_response = get_object_list(par_url, session=session, http_headers=http_headers)
+        # json_response = get_object_list(par_url, session=session, http_headers=http_headers)
+        json_response = ''
         payload = json.loads(json_response)
         object_list = payload['objects']
         # print(f'object_list : {object_list}')
