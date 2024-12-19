@@ -562,6 +562,11 @@ class ControlPlaneBackgroundProcessor(object):
 class ControlPlaneValidator(object):
 
     @classmethod
+    def initialize(cls):
+        logger.info(f'Corrino / version / {settings.CORRINO_VERSION}')
+        cls.validate()
+
+    @classmethod
     def validate(cls):
 
         cls.validate_steps_list(service_commission_steps)
@@ -578,5 +583,5 @@ class ControlPlaneValidator(object):
                 raise ControlPlaneError(f'handler implementation not found / {handler_name}')
 
 
-ControlPlaneValidator.validate()
+ControlPlaneValidator.initialize()
 ControlPlaneBackgroundProcessor.initialize()

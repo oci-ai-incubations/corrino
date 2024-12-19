@@ -143,3 +143,4 @@ data/
 
 generated*.yaml
 generated_manifests/
+tmp-build/
