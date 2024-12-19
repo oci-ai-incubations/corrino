@@ -136,10 +136,8 @@ class Digest(Cmd):
     # k8s_selector_label_shared_pool_flag = "k8s_selector_label_shared_pool_flag"
     # k8s_selector_label_shared_pool_value = "k8s_selector_label_shared_pool_value"
 
-    image_uri_pod_util_arm64 = 'pod-util-arm64'
-    image_uri_pod_util_amd64 = 'pod-util-amd64'
-    image_uri_oci_util_arm64 = 'oci-util-arm64'
-    image_uri_oci_util_amd64 = 'oci-util-amd64'
+    pod_utility_image_name_arm64 = 'pod-util-arm64'
+    pod_utility_image_name_amd64 = 'pod-util-amd64'
 
     # ARM64 architecture
 
@@ -666,7 +664,7 @@ class Digest(Cmd):
 
         init_container_mount_location = self.get_pod_utility_mount_location(mount_location, is_for_cli=True)
 
-        image_uri = self.get_image_uri_for_oci_util()
+        image_uri = self.get_pod_utility_image_uri()
         container_command = ["/bin/sh", "-c"]
 
         args = f'oci os object bulk-upload --bucket-name {bucket_name} --src-dir {init_container_mount_location} --no-overwrite'
@@ -721,9 +719,9 @@ class Digest(Cmd):
         container_command = ["/bin/sh", "-c"]
 
         if par_url:
-            image_uri = self.get_image_uri_for_pod_util()
+            image_uri = self.get_pod_utility_image_uri()
             util_mount = self.get_pod_utility_mount_location(mount_location, is_for_cli=False)
-            args = f'python -m object_storage_utility --download --dest-dir {util_mount} --pre-authenticated-request {par_url}'
+            args = f'python3 -m object_storage_utility --download --dest-dir {util_mount} --pre-authenticated-request {par_url}'
 
             if include_list:
                 for include in include_list:
@@ -740,7 +738,7 @@ class Digest(Cmd):
         # --dest-dir /oracle{{ input_volume.mount_location|safe }}  --overwrite"]
 
         else:
-            image_uri = self.get_image_uri_for_oci_util()
+            image_uri = self.get_pod_utility_image_uri()
             util_mount = self.get_pod_utility_mount_location(mount_location, is_for_cli=True)
             args = f'oci os object bulk-download --bucket-name {bucket_name} --dest-dir {util_mount} --overwrite'
 
@@ -788,14 +786,10 @@ class Digest(Cmd):
             return f'/{mount_location}'
 
 
-    def get_image_uri_for_pod_util(self):
-        image_name = self.image_uri_pod_util_arm64 if self.is_arm64_shape() else self.image_uri_pod_util_amd64
-        return f'{settings.IMAGE_REGISTRY_BASE_URI}:{image_name}'
-
-    def get_image_uri_for_oci_util(self):
-        image_name = self.image_uri_oci_util_arm64 if self.is_arm64_shape() else self.image_uri_oci_util_amd64
-        return f'{settings.IMAGE_REGISTRY_BASE_URI}:{image_name}'
-
+    def get_pod_utility_image_uri(self):
+        image_name = self.pod_utility_image_name_arm64 if self.is_arm64_shape() else self.pod_utility_image_name_amd64
+        software_version = f'-{settings.CORRINO_VERSION}' if settings.CORRINO_VERSION else ''
+        return f'{settings.IMAGE_REGISTRY_BASE_URI}:{image_name}{software_version}'
 
     # ------------------------------------------------
     # Data Context-Aware Helpers

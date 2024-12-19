@@ -16,7 +16,7 @@
   "recipe_use_shared_node_pool": true,
   "input_object_storage": [
     {
-      "par": "https://objectstorage.us-ashburn-1.oraclecloud.com/p/1uhb3FOY6GpAJWesE2WNTvpMTfjGWD24X3hkNxBXgqBrmBTSmwkieYo5SJAvpRT2/n/iduyx1qnmway/b/models-llama-2-7b/o/",
+      "par": "https://objectstorage.us-ashburn-1.oraclecloud.com/p/a59Bp4eUNuL2-8LJyFwCBAJ5RW-JwSRpwYSkhPadhIWXmdbFu4xuhfuNqjwZWnWM/n/iduyx1qnmway/b/corrino-logs/o/",
       "mount_location": "/model",
       "volume_size_in_gbs": 20,
       "exclude": [".gguf"]

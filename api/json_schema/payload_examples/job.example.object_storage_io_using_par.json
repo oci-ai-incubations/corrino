@@ -1,21 +1,21 @@
 {
   "recipe_id": "example",
   "recipe_mode": "job",
-  "deployment_name": "object storage i/o",
+  "deployment_name": "unified util 1",
   "recipe_image_uri": "oraclelinux:7",
   "recipe_container_command": [
     "/bin/sh",
     "-c"
   ],
   "recipe_container_command_args": [
-    "pwd; ls -al; env; ls -al /input; ps -efww > /output/process_status_3.out; env > /output/environment_3.out; echo complete"
+    "pwd; ls -al; env; ls -al /input; ps -efww > /output/process_status.latest.out; env > /output/environment.latest.out; echo complete"
   ],
   "recipe_replica_count": 1,
   "recipe_node_shape": "VM.Standard.E5.Flex",
   "recipe_use_shared_node_pool": true,
   "input_object_storage": [
     {
-      "par": "https://objectstorage.us-ashburn-1.oraclecloud.com/p/lfd9B8KzDYSJJ7Ka2nyPxU49bEC0P_o0V3UjXwbjWR5_-P02ftdUAJRHVLIdQIUp/n/iduyx1qnmway/b/corrino-logs/o/",
+      "par": "https://objectstorage.us-ashburn-1.oraclecloud.com/p/a59Bp4eUNuL2-8LJyFwCBAJ5RW-JwSRpwYSkhPadhIWXmdbFu4xuhfuNqjwZWnWM/n/iduyx1qnmway/b/corrino-logs/o/",
       "mount_location": "/input",
       "volume_size_in_gbs": 20,
       "exclude": [".md"]

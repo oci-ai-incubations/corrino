@@ -20,7 +20,7 @@
   "recipe_flex_shape_memory_size_in_gbs": 100,
   "input_object_storage": [
     {
-      "bucket_name": "models-llama-2-7b.2",
+      "bucket_name": "models-llama-2-7b",
       "mount_location": "/input",
       "volume_size_in_gbs": 500
     }

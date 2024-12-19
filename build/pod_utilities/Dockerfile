@@ -13,17 +13,10 @@ WORKDIR /app
 
 ADD . /app/
 
+# Install pod utilities requirements as well as the OCI CLI.
+
 RUN pip3 install -r requirements.txt
+RUN pip3 install oci-cli
 
-# Set environment variables to be utilized or overridden by the program.
-
-ENV par "not-configured"
-ENV dest_dir "not-configured"
-ENV include ""
-ENV exclude ""
-
-ENV use_queues_and_threads="True"
-ENV worker_thread_count=10
-
-ENTRYPOINT env; python -m object_storage_utility --dest-dir $dest_dir --pre-authenticated-request $par --download --include $include --exclude $exclude
+CMD ["oci", "--version"]
 
