@@ -1,0 +1,19 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ recipe_service_name }}-scaledobject
+  namespace: default
+spec:
+  scaleTargetRef:
+    name: {{ recipe_service_name }}
+  minReplicaCount: {{ min_replicas }}
+  maxReplicaCount: {{ max_replicas }}
+  cooldownPeriod: {{ scaling_cooldown }}
+  pollingInterval: {{ polling_interval }}
+  triggers:
+  - type: {{ scaler_type }}
+    metadata:
+      serverAddress: {{ server_address }}
+      query: {{ query }}
+      threshold: {{ scaling_threshold }}
+      unsafeSsl: "true"

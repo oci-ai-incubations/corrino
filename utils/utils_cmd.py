@@ -64,7 +64,7 @@ class Cmd(object):
     def get_data(self, key: str, required=False, default=None):
         data = self.data.get(key, default)
         if required and not data:
-            raise RuntimeError('required data "{}" not found'.format(key))
+            raise RuntimeError(f"required data '{key}' not found")
         return data
 
     def get_context_data(self, context_key:str, data_key: str, required=False, default=None):

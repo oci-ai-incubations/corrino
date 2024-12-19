@@ -7,3 +7,4 @@ from .recipe_jobs import  RecipeJobDeployHandler, RecipeJobMonitoringHandler, Re
 from .recipe_services import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
 from .ingress import PublicAccessCommissionHandler, PublicAccessDecommissionHandler, PublicAccessCommissionHandler
 from .shared_pool import SharedNodePoolHandler, SharedNodePoolMonitoringHandler, SharedNodePoolDecommissionHandler
+from .node_autoscaling import NodePoolAutoScalingCommissionHandler, NodePoolAutoScalingDecommissionHandler
