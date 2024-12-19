@@ -107,6 +107,30 @@ spec:
               
         {% endif %}
 
+        {% if recipe_liveness_probe_enabled %}
+        livenessProbe:
+          failureThreshold: {{ recipe_liveness_probe_params.failure_threshold }}
+          httpGet:
+            path: {{ recipe_liveness_probe_params.endpoint_path }}
+            port: {{ recipe_liveness_probe_params.port }}
+          initialDelaySeconds: {{ recipe_liveness_probe_params.initial_delay_seconds }}
+          periodSeconds: {{ recipe_liveness_probe_params.period_seconds }}
+          successThreshold: {{ recipe_liveness_probe_params.success_threshold }}
+          timeoutSeconds: {{ recipe_liveness_probe_params.timeout_seconds }}
+        {% endif %}
+
+        {% if recipe_startup_probe_enabled %}
+        startupProbe:
+          failureThreshold: {{ recipe_startup_probe_params.failure_threshold }}
+          httpGet:
+            path: {{ recipe_startup_probe_params.endpoint_path }}
+            port: {{ recipe_startup_probe_params.port }}
+          initialDelaySeconds: {{ recipe_startup_probe_params.initial_delay_seconds }}
+          periodSeconds: {{ recipe_startup_probe_params.period_seconds }}
+          successThreshold: {{ recipe_startup_probe_params.success_threshold }}
+          timeoutSeconds: {{ recipe_startup_probe_params.timeout_seconds }}
+        {% endif %}
+
       initContainers:
       {% for input_volume in input_volumes %}
       - name: {{ input_volume.volume_name }}

@@ -81,11 +81,23 @@
         }
       }
     },
-    "recipe_autoscaling_params": {
+    "recipe_node_autoscaling_params": {
       "type": "object",
       "properties": {
         "min_nodes": { "type": "integer" },
-        "max_nodes": { "type": "integer" },
+        "max_nodes": { "type": "integer" }
+      },
+      "additionalProperties": false,
+      "examples": [
+        {
+          "min_nodes": 1,
+          "max_nodes": 2
+        }
+      ]
+    },
+    "recipe_pod_autoscaling_params": {
+      "type": "object",
+      "properties": {
         "min_replicas": { "type": "integer" },
         "max_replicas": { "type": "integer" },
         "scaling_metric": { "type": "string" },
@@ -103,8 +115,6 @@
       "additionalProperties": false,
       "examples": [
         {
-          "min_nodes": 1,
-          "max_nodes": 2,
           "min_replicas": 4,
           "max_replicas": 8,
           "scaling_metric": "e2e_request_latency_seconds_sum",
@@ -117,6 +127,34 @@
           "server_address": "http://prometheus-server.cluster-tools.svc.cluster.local"
         }
       ]
+    },
+    "recipe_liveness_probe_params": {
+      "type": "object",
+      "properties": {
+        "failure_threshold": { "type": "number" },
+        "endpoint_path": { "type": "string" },
+        "port": { "type": "integer" },
+        "scheme": { "type": "string" },
+        "initial_delay_seconds": { "type": "number" },
+        "period_seconds": { "type": "number" },
+        "success_threshold": { "type": "integer" },
+        "timeout_seconds": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "recipe_startup_probe_params": {
+      "type": "object",
+      "properties": {
+        "failure_threshold": { "type": "number" },
+        "endpoint_path": { "type": "string" },
+        "port": { "type": "integer" },
+        "scheme": { "type": "string" },
+        "initial_delay_seconds": { "type": "number" },
+        "period_seconds": { "type": "number" },
+        "success_threshold": { "type": "integer" },
+        "timeout_seconds": { "type": "number" }
+      },
+      "additionalProperties": false
     },
     "recipe_container_port": {
       "type": "string"

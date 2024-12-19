@@ -416,6 +416,29 @@ class ClusterInterface(object):
             raise UnknownClusterAutoscalerStatusError(f"Addon ClusterAutoscaler / unknown status / {status}")
 
 
+    @classmethod
+    def update_prometheus_configmap(cls, cmd: Digest, remove=False) -> None:
+        # recipe_name.recipe_namespace:port
+        internals = cmd.get_internals()
+        service_name = internals.get("recipe_service_name")
+        # Doesn't work currently. FIXME
+        # service_namespace = KubernetesDao.get_service_namespace_by_service_name(service_name)
+        target = f'{service_name}.default:80'
+        logger.debug(f"{target=}")
+        if remove is False:
+            result = KubernetesDao.add_prometheus_target_to_configmap(name="prometheus-server",
+                                                                      namespace="cluster-tools",
+                                                                      target=target)
+        else:
+            result = KubernetesDao.remove_prometheus_target_from_configmap(name="prometheus-server",
+                                                                           namespace="cluster-tools",
+                                                                           target=target)
+        logger.debug(f"prometheus configmap result: {result=}")
+        # if result is ok:
+        result = KubernetesDao.restart_deployment(name="prometheus-server",
+                                                  namespace="cluster-tools")
+        logger.debug(f"restarted prometheus deployment: {result=}")
+
     # ---------------------------------
     # CloudInit Methods
     # ---------------------------------
@@ -679,18 +702,7 @@ class ClusterInterface(object):
     # ----------------------------------------------
 
     @classmethod
-    def apply_manifest_if_needed(cls, cmd: Digest, context_key):
-        """
-        """
-
-        # if a deployment name exists, that signifies a prior deployment.
-        # if present, we have nothing to do here.
-
-        if cmd.is_manifest_deployed(context_key=context_key):
-            logger.debug(f'{context_key} / already deployed / skipping')
-            return True
-
-        # generate the manifest
+    def generate_manifest(cls, cmd: Digest, context_key):
 
         template_name = cmd.get_template_name(context_key=context_key)
         recipe = cmd.get_recipe()
@@ -708,6 +720,22 @@ class ClusterInterface(object):
         YamlUtil.save_generated_yaml(cmd.get_manifest_audit_filename(context_key=context_key), yaml_manifest)
         manifest = Manifest(uuid=cmd.get_uuid(), yaml=yaml_manifest)
         manifest.save()
+        return yaml_manifest
+
+    @classmethod
+    def apply_manifest_if_needed(cls, cmd: Digest, context_key):
+        """
+        """
+
+        # if a deployment name exists, that signifies a prior deployment.
+        # if present, we have nothing to do here.
+
+        if cmd.is_manifest_deployed(context_key=context_key):
+            logger.debug(f'{context_key} / already deployed / skipping')
+            return True
+
+        # generate the manifest
+        yaml_manifest = cls.generate_manifest(cmd=cmd, context_key=context_key)
 
         if cmd.is_dry_run():
             logger.debug(f'{context_key} / dry run / skipping')
@@ -733,7 +761,6 @@ class ClusterInterface(object):
 
         resources = []
 
-        logger.debug(result_list)
         for result in result_list:
 
             cmd.add_context_data(context_key=context_key, data_key='resources', value=resources)
@@ -756,6 +783,65 @@ class ClusterInterface(object):
 
         return True
 
+    @classmethod
+    def apply_manifest_crd_if_needed(cls, cmd: Digest, context_key):
+        """
+        """
+
+        # if a deployment name exists, that signifies a prior deployment.
+        # if present, we have nothing to do here.
+
+        if cmd.is_manifest_deployed(context_key=context_key):
+            logger.debug(f'{context_key} / already deployed / skipping')
+            return True
+
+        # generate the manifest
+        yaml_manifest = cls.generate_manifest(cmd=cmd, context_key=context_key)
+        yaml_data = YamlUtil.load_yaml(yaml_manifest)
+        api_version = yaml_data.get("apiVersion", "")
+        group, version = api_version.split("/") if "/" in api_version else (api_version, None)
+        metadata = yaml_data.get("metadata", {})
+        name = metadata.get("name", "")
+        namespace = metadata.get("namespace", "default")
+
+        result_dict, error_list = KubernetesDao.create_scaled_object_from_yaml_object(
+            group=group, version=version, namespace=namespace, yaml_objects=yaml_data
+        )
+        logger.debug(f"{type(result_dict)=}")
+        logger.debug(f"{result_dict=}")
+        if error_list:
+            logger.debug(error_list)
+            for error in error_list:
+                body = JsonUtil.loads(error.body)
+                cmd.log_error(body)
+            raise ProvisioningError('unable to deploy recipe')
+
+        # mark manifest within current context as 'deployed' upon success.
+
+        cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
+
+        resources = []
+
+        cmd.add_context_data(context_key=context_key, data_key='resources', value=resources)
+
+        api_version = result_dict.get("apiVersion")
+        group, version = api_version.split("/") if "/" in api_version else (api_version, None)
+        kind = result_dict.get("kind")
+        metadata = result_dict.get("metadata")
+        name = metadata.get("name")
+        namespace = metadata.get("namespace")
+
+        descriptor = {
+            "kind": kind,
+            "name": name,
+            "namespace": namespace,
+            "group": group,
+            "version": version
+        }
+
+        resources.append(descriptor)
+        cmd.add_log(f'{kind} / {name} / deployed')
+        return True
 
 
     @classmethod
@@ -826,13 +912,23 @@ class ClusterInterface(object):
                     # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
                     # is_successful &= success
 
+                elif kind == "ScaledObject":
+
+                    status_result = KubernetesDao.delete_scaled_object(
+                        group='keda.sh', version='v1alpha1', name=name, namespace=namespace
+                    )
+                    metadata = status_result.get("metadata", {})
+                    deletion_timestamp = metadata.get("deletionTimestamp")
 
                 else:
                     raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
 
                 logger.debug(status_result)
-                status = status_result.status
-                success = 'Success' != status
+                if kind != "ScaledObject":
+                    status = status_result.status
+                    success = 'Success' != status
+                else:
+                    success = True if deletion_timestamp else False
                 cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
                 is_successful &= success
 
