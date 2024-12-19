@@ -229,16 +229,18 @@ class OciContainerEngineDao(object):
     @control_plane_sentinel(label='get_cluster_addon')
     def get_addon(cls, cluster_id, addon_name):
         """ Generic addon getter """
-
-        response = get_ce_client().get_addon(
-            cluster_id=cluster_id,
-            addon_name=addon_name
-        )
-        return response.data
+        try:
+            response = get_ce_client().get_addon(
+                cluster_id=cluster_id,
+                addon_name=addon_name
+            ).data
+        except oci.exceptions.ServiceError:
+            response = []
+        return response
 
     @classmethod
     @control_plane_sentinel(label='install_named_cluster_addon')
-    def install_addon(cls, cluster_id, addon_name, configurations):
+    def install_addon(cls, cluster_id, addon_name, configurations, is_override_existing=False):
         """ Generic addon installer """
 
         response = get_ce_client().install_addon(
@@ -246,6 +248,7 @@ class OciContainerEngineDao(object):
             install_addon_details=oci.container_engine.models.InstallAddonDetails(
                 addon_name=addon_name,
                 configurations=configurations,
+                is_override_existing=is_override_existing
             )
         )
         oke_work_request_id = response.headers.get('opc-work-request-id')
@@ -253,12 +256,18 @@ class OciContainerEngineDao(object):
 
     @classmethod
     @control_plane_sentinel(label='install_autoscaler_addon')
-    def install_autoscaler_addon(cls, cluster_id, node_pool_id, min_nodes, max_nodes):
+    def install_autoscaler_addon(cls, cluster_id, node_pool_id, min_nodes, max_nodes, remove_policy=False):
         """ Autoscaling specific addon installer """
 
         new_policy = f'{min_nodes}:{max_nodes}:{node_pool_id}'
         existing_addon = cls.get_addon(cluster_id=cluster_id, addon_name="ClusterAutoscaler")
-        existing_configurations = existing_addon.configurations or []
+        existing_configurations = []
+        is_override_existing = False
+        # An addon existed for ClusterAutoscaler. Override.
+        if existing_addon:
+            existing_configurations = existing_addon.configurations
+            is_override_existing = True
+
         # Addons are at the cluster level. Specifically looking for the ClusterAutoscaler
         # Addon, which can have multiple policies. Filtering down policies in the addon
         # to the "nodes" policy, which looks like:
@@ -282,8 +291,13 @@ class OciContainerEngineDao(object):
                     existing_policy_index = i
                     break
             
-            # If a policy was found, update it. Else, append the new policy if not found
-            if existing_policy_index is not None:
+            # All policy updates are done via install (even deletes).
+            # If a we are removing during decommmission, we delete the item.
+            # elif a policy was found, update it.
+            # Else, append the new policy if not found.
+            if existing_policy_index and remove_policy:
+                del all_policies[existing_policy_index]
+            elif existing_policy_index:
                 all_policies[existing_policy_index] = new_policy
             else:
                 all_policies.append(new_policy)
@@ -299,7 +313,10 @@ class OciContainerEngineDao(object):
                 value=combined_policies
             )
         ]
-        return cls.install_addon(cluster_id=cluster_id, addon_name="ClusterAutoscaler", configurations=configurations)
+        return cls.install_addon(cluster_id=cluster_id,
+                                 addon_name="ClusterAutoscaler",
+                                 configurations=configurations,
+                                 is_override_existing=is_override_existing)
     
     #---------------------
     # End Autoscaling Stuff

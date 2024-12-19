@@ -117,3 +117,11 @@ class ProvisioningNoCapacityInAnyAvailDomainError(RuntimeError):
 class ProvisioningNodeShapeConfigError(RuntimeError):
     pass
 
+# ------------------------------------------------
+# Autoscaler Errors
+# ------------------------------------------------
+class UnknownClusterAutoscalerStatusError(RuntimeError):
+    pass
+
+class RequiresEnhancedClusterError(RuntimeError):
+    pass

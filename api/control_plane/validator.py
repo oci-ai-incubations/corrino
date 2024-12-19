@@ -6,6 +6,7 @@ from api.sdk.rest_dao import ObjectStorageParRestAPIDao
 from utils import JsonUtil
 from django.conf import settings
 import logging
+import traceback
 
 logger = logging.getLogger("control")
 
@@ -16,6 +17,7 @@ class ApiContractValidator(object):
     def validate_recipe(cls, recipe: dict):
         cmd = Digest()
         cmd.set_recipe(contract_recipe=recipe)
+        logger.debug(f"{recipe=}")
         cls.validate_digest(cmd=cmd)
         return cmd
 
@@ -39,6 +41,7 @@ class ApiContractValidator(object):
                 break
 
             except Exception as transgression:
+                logger.debug(f'{traceback.print_exc()}')
                 cmd.log_validation_error(f'Validator logic error / {transgression}')
 
         return cmd
@@ -67,6 +70,7 @@ class ShapeValidator(object):
 
         if cmd.is_shared_pool_mode():
             shape_name = cmd.get_shared_node_pool_shape()
+            logger.debug(f'{shape_name=}')
         else:
             shape_name = cmd.get_recipe_shape()
 
@@ -152,7 +156,7 @@ class ShapeValidator(object):
             flex_memory = cmd.get_recipe_flex_shape_memory_size_in_gbs()
 
         if flex_memory is None or flex_ocpus is None:
-            cmd.log_validation_error(f'{cls.prefix} / Flex memory and OCPU request must be specified for {shape.name}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex memory and OCPU request must be specified for {shape.shape}')
             return
 
         #         "memory_options": {

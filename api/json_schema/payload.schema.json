@@ -81,6 +81,43 @@
         }
       }
     },
+    "recipe_autoscaling_params": {
+      "type": "object",
+      "properties": {
+        "min_nodes": { "type": "integer" },
+        "max_nodes": { "type": "integer" },
+        "min_replicas": { "type": "integer" },
+        "max_replicas": { "type": "integer" },
+        "scaling_metric": { "type": "string" },
+        "collect_metrics_timespan": { "type": "string" },
+        "scaling_threshold": { "type": "number" },
+        "scaling_cooldown": { "type": "integer" },
+        "polling_interval": { "type": "integer"},
+        "query": { "type": "string" },
+        "scaler_type": {
+          "type": "string",
+          "enum": ["prometheus"]
+        },
+        "server_address": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "examples": [
+        {
+          "min_nodes": 1,
+          "max_nodes": 2,
+          "min_replicas": 4,
+          "max_replicas": 8,
+          "scaling_metric": "e2e_request_latency_seconds_sum",
+          "collect_metrics_timespan": "2m",
+          "scaling_threshold": 7.0,
+          "scaling_cooldown": 60,
+          "polling_interval": 15,
+          "query": "avg(rate(vllm:e2e_request_latency_seconds_sum{instance='recipe-vllm-vk-h100-11151345.default.svc.cluster.local:80'}[2m]))",
+          "scaler_type": "prometheus",
+          "server_address": "http://prometheus-server.cluster-tools.svc.cluster.local"
+        }
+      ]
+    },
     "recipe_container_port": {
       "type": "string"
     },

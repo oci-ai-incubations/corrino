@@ -80,10 +80,12 @@ class Digest(Cmd):
     # Autoscaling / KEDA
     recipe_key_autoscaling_params = "recipe_autoscaling_params"
     # Params contains a dict of the params below
-    recipe_key_autoscaling_min_replicas = "min_replicas"
-    recipe_key_autoscaling_max_replicas = "max_replicas"
+    # Node autoscaling
     recipe_key_autoscaling_min_nodes = "min_nodes"
     recipe_key_autoscaling_max_nodes = "max_nodes"
+    # Pod / recipe autoscaling
+    recipe_key_autoscaling_min_replicas = "min_replicas"
+    recipe_key_autoscaling_max_replicas = "max_replicas"
     recipe_key_autoscaling_metric = "scaling_metric"
     recipe_key_autoscaling_metrics_timespan = "collect_metrics_timespan"
     recipe_key_autoscaling_threshold = "scaling_threshold"
@@ -726,7 +728,7 @@ class Digest(Cmd):
         par_url = volume.get(self.recipe_key_object_storage_par)
         bucket_name = volume.get(self.recipe_key_object_storage_bucket_name)
         mount_location = volume.get(self.recipe_key_object_storage_mount_location)
-        volume_size =volume.get(self.recipe_key_object_storage_volume_size)
+        volume_size = volume.get(self.recipe_key_object_storage_volume_size)
         volume_size_units = f'{volume[self.recipe_key_object_storage_volume_size]}Gi'
         volume_name = f'recipe-{self.get_canonical_name()}-vol-{volume_number}'
         include_list = volume.get(self.recipe_key_object_storage_include_filter)
@@ -803,22 +805,46 @@ class Digest(Cmd):
             explicit here so someone has to set it
         """
         return self.get_recipe().get(self.recipe_key_autoscaling_params, False)
+    
+    def get_min_nodes(self):
+        return self.get_recipe().get(self.recipe_key_autoscaling_min_nodes)
+    
+    def get_max_nodes(self):
+        return self.get_recipe().get(self.recipe_key_autoscaling_max_nodes)
 
     def build_autoscaling_internals(self, internals: dict, params: dict):
         """ Only triggered upon identification of key. Set reasonable defaults"""
+
         # Won't mess with node counts if not provided, just set to node pool size
-        internals[self.recipe_key_autoscaling_min_nodes] = params.get(self.recipe_key_autoscaling_min_nodes,
-                                                                      self.recipe_key_recipe_node_pool_size)
-        internals[self.recipe_key_autoscaling_max_nodes] = params.get(self.recipe_key_autoscaling_max_nodes,
-                                                                      self.recipe_key_recipe_node_pool_size)
-        internals[self.recipe_key_autoscaling_min_replicas] = params.get(self.recipe_key_autoscaling_min_replicas,
-                                                                         self.recipe_key_recipe_replica_count)
+        default_pool_size = self.get_recipe().get(self.recipe_key_recipe_node_pool_size)
+        internals[self.recipe_key_autoscaling_min_nodes] = \
+            params.get(self.recipe_key_autoscaling_min_nodes, default_pool_size)
+        internals[self.recipe_key_autoscaling_max_nodes] = \
+            params.get(self.recipe_key_autoscaling_max_nodes, default_pool_size)
+        # Perform cluster addon for shared pools, but only when shared pool is created.
+        if self.is_shared_pool_mode():
+            logger.debug(f"{internals=}")
+            return
+
+        internals[self.recipe_key_autoscaling_scaler_type]= \
+            params.get(self.recipe_key_autoscaling_scaler_type, 'prometheus')
+
+        replica_count = self.get_recipe().get(self.recipe_key_recipe_replica_count, 1)
+        internals[self.recipe_key_autoscaling_min_replicas] = \
+            params.get(self.recipe_key_autoscaling_min_replicas, replica_count)
         # If autoscaling is set and no maximum is given, assume that user wants to autoscale.
-        internals[self.recipe_key_autoscaling_max_replicas] = params.get(self.recipe_key_autoscaling_max_replicas,
-                                                                         int(self.recipe_key_recipe_replica_count) * 4)
-        internals[self.recipe_key_autoscaling_threshold] = params.get(self.recipe_key_autoscaling_threshold, 5.0)
-        internals[self.recipe_key_autoscaling_cooldown] = params.get(self.recipe_key_autoscaling_cooldown, 60)
-        internals[self.recipe_key_autoscaling_polling_interval] = params.get(self.recipe_key_autoscaling_polling_interval, 15)
+        internals[self.recipe_key_autoscaling_max_replicas] = \
+            params.get(self.recipe_key_autoscaling_max_replicas, replica_count * 4)
+
+        internals[self.recipe_key_autoscaling_threshold] = \
+            params.get(self.recipe_key_autoscaling_threshold, 5.0)
+        internals[self.recipe_key_autoscaling_cooldown] = \
+            params.get(self.recipe_key_autoscaling_cooldown, 60)
+        internals[self.recipe_key_autoscaling_polling_interval] = \
+            params.get(self.recipe_key_autoscaling_polling_interval, 15)
+        internals[self.recipe_key_autoscaler_server_address] = \
+            params.get(self.recipe_key_autoscaler_server_address,
+                       "http://prometheus-server.cluster-tools.svc.cluster.local")
 
         # Several params will be used to construct query if necessary, so assign to vars.
         metric = params.get(self.recipe_key_autoscaling_metric, "e2e_request_latency_seconds_sum")
@@ -826,10 +852,10 @@ class Digest(Cmd):
         service_endpoint = self.get_service_endpoint()
         internals[self.recipe_key_autoscaling_metric] = metric
         internals[self.recipe_key_autoscaling_metrics_timespan] = timespan
-        internals[self.recipe_key_autoscaler_server_address] = service_endpoint
         # This is a little nasty and may work better as a builder or something.
         query = f"avg(rate(vllm:{metric}{{instance='{service_endpoint}:80}}[{timespan}]))"
         internals[self.recipe_key_autoscaling_query] = params.get(self.recipe_key_autoscaling_query, query)
+        logger.debug(f"{internals=}")
 
 
     @classmethod

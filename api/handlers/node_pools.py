@@ -83,7 +83,7 @@ class NodePoolDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
         """
-       CP entry point.
+        CP entry point.
         """
 
         if not cmd.is_recipe_using_dedicated_node_pool():

@@ -23,6 +23,7 @@ handlers = {
     "deploy_storage_job": StorageCollectionJobHandler,
     "deploy_public_access": PublicAccessCommissionHandler,
     "deploy_load_balancing": LoadBalancingHandler,
+    "deploy_node_autoscaling": NodePoolAutoScalingCommissionHandler,
     "monitor_recipe_service": RecipeServiceMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
@@ -36,14 +37,15 @@ handlers = {
     "deploy_shared_pool_resources": SharedNodePoolHandler,
     "monitor_shared_pool_resources": SharedNodePoolMonitoringHandler,
     "decommission_shared_pool_resources": SharedNodePoolDecommissionHandler,
+    "decommission_node_autoscaling": NodePoolAutoScalingDecommissionHandler,
 }
 
 service_commission_steps = [
     {"name": "deploy_node_resources", "state": "-"},
+    {"name": "deploy_node_autoscaling", "state": "-"},
     {"name": "deploy_addons", "state": "-"},
     {"name": "deploy_recipe_service", "state": "-"},
     {"name": "deploy_public_access", "state": "-"},
-    {"name": "deploy_autoscaling", "state": "-"},
     {"name": "monitor_recipe_service", "state": "-"},
 ]
 
@@ -51,6 +53,7 @@ service_decommission_steps = [
     {"name": "decommission_public_access", "state": "-"},
     {"name": "decommission_recipe_service", "state": "-"},
     {"name": "decommission_addons", "state": "-"},
+    {"name": "decommission_node_autoscaling", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
 
@@ -75,10 +78,12 @@ job_decommission_steps = [
 
 shared_pool_commission_steps = [
     {"name": "deploy_shared_pool_resources", "state": "-"},
+    {"name": "deploy_node_autoscaling", "state": "-"},
     {"name": "monitor_shared_pool_resources", "state": "-"},
 ]
 
 shared_pool_decommission_steps = [
+    {"name": "decommission_node_autoscaling", "state": "-"},
     {"name": "decommission_shared_pool_resources", "state": "-"},
 ]
 
