@@ -1169,6 +1169,7 @@ class ClusterInterface(object):
             "oke_cluster_id": settings.OKE_CLUSTER_ID,
             "corrino_version": settings.CORRINO_VERSION,
             "kubernetes_version": KubernetesDao.get_kubernetes_version(),
+            "terraform_timestamp": settings.TERRAFORM_TIMESTAMP,
             "endpoint_base": settings.PUBLIC_ENDPOINT_BASE,
             "region": settings.REGION_NAME,
         }

@@ -20,7 +20,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Software Version
 # ---------------------------------------
 
-CORRINO_VERSION = os.getenv('CORRINO_VERSION', None)
+CORRINO_VERSION = os.getenv('CORRINO_VERSION', '')
+
+# ---------------------------------------
+# Terraform Deployment
+# ---------------------------------------
+
+TERRAFORM_TIMESTAMP = os.getenv('TERRAFORM_TIMESTAMP', '')
 
 # ---------------------------------------
 # Developer Controls
