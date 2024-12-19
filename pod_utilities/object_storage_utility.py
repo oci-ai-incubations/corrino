@@ -1,6 +1,7 @@
 import logging
 import os
 
+import requests
 import argparse
 from pathlib import Path
 import json
@@ -9,26 +10,26 @@ import queue
 import sys
 import time
 
-
 """
     OCI Pre-Authenticated Requests
-    
+
     https://docs.oracle.com/en-us/iaas/Content/Object/Tasks/usingpreauthenticatedrequests_topic-Working_with_PreAuthenticated_Requests.htm
 
     With a given PAR URL:
-    
+
     https://iduyx1qnmway.objectstorage.us-ashburn-1.oci.customer-oci.com/p/CQ6832_p9ucOurrYs_lHtolpQpdnW2CPJzuhnYNgLCc_pRQ4XgtnA82IV8sd7t-e/n/iduyx1qnmway/b/corrino-logs/o/
 
     Example fetch object name list: 
-        
+
     curl -X GET https://iduyx1qnmway.objectstorage.us-ashburn-1.oci.customer-oci.com/p/CQ6832_p9ucOurrYs_lHtolpQpdnW2CPJzuhnYNgLCc_pRQ4XgtnA82IV8sd7t-e/n/iduyx1qnmway/b/corrino-logs/o/
     {"objects":[{"name":"environment.out"},{"name":"process_status.out"}]}#
 
     Example fetch object:
-    
+
     curl -X GET https://iduyx1qnmway.objectstorage.us-ashburn-1.oci.customer-oci.com/p/CQ6832_p9ucOurrYs_lHtolpQpdnW2CPJzuhnYNgLCc_pRQ4XgtnA82IV8sd7t-e/n/iduyx1qnmway/b/corrino-logs/o/environment.out
 
 """
+
 
 # ----------------------------------------------
 # Download Processing Helpers
@@ -54,8 +55,12 @@ def process_download(par_url, dest_dir):
     session = None
 
     try:
-        # FIXME code removed
-        json_response = ''
+        session = requests.Session()
+        adapter = requests.adapters.HTTPAdapter(pool_connections=10, pool_maxsize=connection_pool_max)
+        http_headers = {'Content-type': 'application/json'}
+        session.mount('https://', adapter)
+
+        json_response = get_object_list(par_url, session=session, http_headers=http_headers)
         payload = json.loads(json_response)
         object_list = payload['objects']
         # print(f'object_list : {object_list}')
@@ -72,7 +77,7 @@ def process_download(par_url, dest_dir):
                                               dest_dir=dest_dir)
 
     finally:
-        pass
+        session.close()
 
 
 # ----------------------------------------------
@@ -80,7 +85,6 @@ def process_download(par_url, dest_dir):
 # ----------------------------------------------
 
 def process_object_downloads_serially(par_url, object_list, session, dest_dir):
-
     print(f'{__name__} / serial mode')
 
     for object_desc in object_list:
@@ -95,13 +99,13 @@ def process_object_downloads_serially(par_url, object_list, session, dest_dir):
 use_queues_and_threads = eval(os.getenv('use_queues_and_threads', 'True'))
 connection_pool_max = int(os.getenv('connection_pool_max', '200'))
 worker_thread_count = int(os.getenv('worker_thread_count', '100'))
-worker_chunk_size = int(os.getenv('worker_chunk_size', 1024*1024*2))
+worker_chunk_size = int(os.getenv('worker_chunk_size', 1024 * 1024 * 2))
 worker_chunk_progress_modulo = int(os.getenv('worker_chunk_progress_modulo', '1000'))
 processing_queue = queue.Queue()
 worker_threads = []
 
-def process_object_downloads_concurrently(par_url, object_list, session, dest_dir):
 
+def process_object_downloads_concurrently(par_url, object_list, session, dest_dir):
     print(f'concurrent mode')
     print(f'worker thread count: {worker_thread_count}')
 
@@ -113,7 +117,6 @@ def process_object_downloads_concurrently(par_url, object_list, session, dest_di
 
 
 def start_worker_threads():
-
     for x in range(0, worker_thread_count):
         worker_threads.append(threading.Thread(target=process_queued_job,
                                                args=[],
@@ -123,7 +126,6 @@ def start_worker_threads():
 
 
 def put_copy_object_job(url, session, object_name, dest_dir):
-
     job = {
         'url': url,
         'session': session,
@@ -135,7 +137,6 @@ def put_copy_object_job(url, session, object_name, dest_dir):
 
 
 def process_queued_job():
-
     while True:
         try:
             job = processing_queue.get(block=False)
@@ -155,7 +156,6 @@ def process_queued_job():
 
 
 def wait_for_threads_to_finish():
-
     for thread in worker_threads:
         thread.join()
 
@@ -168,11 +168,15 @@ def wait_for_threads_to_finish():
 
 
 def get_object_list(url, session, http_headers):
-    pass
+    get_response = session.get(url, headers=http_headers)
+    if get_response.status_code not in [200, 202]:
+        raise RuntimeError(f'POST Error / {get_response.status_code} / {get_response.text}')
+
+    data = get_response.text
+    return data
 
 
 def copy_object_to_dest(url, session, composite_object_name, dest_dir):
-
     if is_object_in_scope(composite_object_name) is False:
         return
 
@@ -201,6 +205,23 @@ def copy_object_to_dest(url, session, composite_object_name, dest_dir):
     start = time.perf_counter()
     mb_estimate = 0
 
+    with session.get(url, stream=True) as r:
+        r.raise_for_status()
+        with open(dest_filepath, 'wb') as f:
+            for chunk in r.iter_content(chunk_size=worker_chunk_size):
+                f.write(chunk)
+                chunk_count += 1
+                approx_size += len(chunk)
+                mb_estimate = approx_size / 1000000
+
+                if chunk_count % worker_chunk_progress_modulo == 0:
+                    print(f'downloading / {composite_object_name} : {mb_estimate:.2f} MB')
+
+    if mb_estimate > 10:
+        end = time.perf_counter()
+        elapsed = end - start
+        ratio = mb_estimate / elapsed
+        print(f'completed  / {composite_object_name} : {mb_estimate:.2f} MB / {elapsed:.2f} sec : {ratio:.2f} MB/sec')
 
 
 # ----------------------------------------------
@@ -215,7 +236,6 @@ def split_object_name(object_name):
 
 
 def is_object_in_scope(object_name):
-
     global args
 
     include_match = False
