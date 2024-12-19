@@ -394,7 +394,7 @@ class ClusterInterface(object):
         cmd.add_data('cluster_autoscaler_install_request_id', work_request.id)
 
     @classmethod
-    def is_autoscaler_addon_create_or_update_complete(cls, cmd: Digest) -> bool:
+    def is_autoscaler_addon_complete(cls, cmd: Digest) -> bool:
         """ Checks the update based on work request"""
 
         work_request_id = cmd.get_data('cluster_autoscaler_install_request_id', required=True)
@@ -410,7 +410,7 @@ class ClusterInterface(object):
 
         if status == "IN_PROGRESS":
             return False
-        elif status in ["CREATED", "UPDATED"]:
+        elif status in ["CREATED", "UPDATED", "DELETED"]:
             return True
         else:
             raise UnknownClusterAutoscalerStatusError(f"Addon ClusterAutoscaler / unknown status / {status}")

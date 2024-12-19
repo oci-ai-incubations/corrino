@@ -34,7 +34,7 @@ class NodePoolAutoScalingCommissionHandler(AbstractHandler):
 
         while True:
             ClusterInterface.install_cluster_autoscaler_addon(cmd)
-            is_addon_ready = ClusterInterface.is_autoscaler_addon_create_or_update_complete(cmd)
+            is_addon_ready = ClusterInterface.is_autoscaler_addon_complete(cmd)
 
             if is_addon_ready:
                 cmd.add_log('Autoscaler Add on / ready')
@@ -67,7 +67,7 @@ class NodePoolAutoScalingDecommissionHandler(AbstractHandler):
         
         while True:
             ClusterInterface.install_cluster_autoscaler_addon(cmd)
-            is_addon_ready = ClusterInterface.is_autoscaler_addon_create_or_update_complete(cmd)
+            is_addon_ready = ClusterInterface.is_autoscaler_addon_complete(cmd)
 
             if is_addon_ready:
                 cmd.add_log('Autoscaler Decommission / ready')

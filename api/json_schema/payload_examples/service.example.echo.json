@@ -9,20 +9,4 @@
   "recipe_container_port": "5678",
   "recipe_node_shape": "VM.Standard2.1",
   "recipe_node_pool_size": 1
-},
-{
-  "recipe_id": "example",
-  "recipe_mode": "service",
-  "deployment_name": "ingress t1",
-  "recipe_image_uri": "hashicorp/http-echo",
-  "recipe_container_command_args": [
-    "-text=corrino"
-  ],
-  "recipe_container_port": "5678",
-  "recipe_node_shape": "VM.Standard2.1",
-  "recipe_node_pool_size": 1,
-  "recipe_autoscaling_params": {
-    "min_nodes": 1,
-    "max_nodes": 2
-  }
 }
