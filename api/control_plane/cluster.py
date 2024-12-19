@@ -1167,6 +1167,7 @@ class ClusterInterface(object):
             "tenancy_id": settings.TENANCY_ID,
             "compartment_id": settings.COMPARTMENT_ID,
             "oke_cluster_id": settings.OKE_CLUSTER_ID,
+            "corrino_version": settings.CORRINO_VERSION,
             "kubernetes_version": KubernetesDao.get_kubernetes_version(),
             "endpoint_base": settings.PUBLIC_ENDPOINT_BASE,
             "region": settings.REGION_NAME,
