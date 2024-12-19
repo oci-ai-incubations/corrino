@@ -24,6 +24,9 @@
         "kubernetes_version": {
           "type": "string"
         },
+        "terraform_timestamp": {
+          "type": "string"
+        },
         "region": {
           "type": "string"
         },
