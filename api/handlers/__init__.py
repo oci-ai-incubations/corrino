@@ -8,3 +8,4 @@ from .recipe_services import RecipeServiceDeployHandler, RecipeServiceDecommissi
 from .ingress import PublicAccessCommissionHandler, PublicAccessDecommissionHandler, PublicAccessCommissionHandler
 from .shared_pool import SharedNodePoolHandler, SharedNodePoolMonitoringHandler, SharedNodePoolDecommissionHandler
 from .node_autoscaling import NodePoolAutoScalingCommissionHandler, NodePoolAutoScalingDecommissionHandler
+from .pod_autoscaling import PodAutoScalingCommissionHandler, PodAutoScalingDecommissionHandler

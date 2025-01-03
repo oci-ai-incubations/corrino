@@ -24,13 +24,16 @@ class NodePoolAutoScalingCommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        if not cmd.is_autoscaling_enabled():
+        if not cmd.is_node_autoscaling_enabled():
             return True
 
         if not ClusterInterface.is_enhanced_cluster(cmd):
             # I chose to make this breaking, as someone may miss the log and not realize
             # that autoscaling is not enabled.
             raise RequiresEnhancedClusterError("Autoscaling Error / requires enhanced cluster but cluster type is basic")
+
+        if not cmd.is_shared_pool_mode() and cmd.is_recipe_using_shared_node_pool():
+            return True
 
         while True:
             ClusterInterface.install_cluster_autoscaler_addon(cmd)
@@ -62,9 +65,13 @@ class NodePoolAutoScalingDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        if not cmd.is_autoscaling_enabled():
+        logger.debug(f"{cmd.is_node_autoscaling_enabled()=}")
+        if not cmd.is_node_autoscaling_enabled():
             return True
-        
+
+        if not cmd.is_shared_pool_mode() and cmd.is_recipe_using_shared_node_pool():
+            return True
+
         while True:
             ClusterInterface.install_cluster_autoscaler_addon(cmd)
             is_addon_ready = ClusterInterface.is_autoscaler_addon_complete(cmd)

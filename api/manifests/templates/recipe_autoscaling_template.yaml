@@ -14,6 +14,6 @@ spec:
   - type: {{ scaler_type }}
     metadata:
       serverAddress: {{ server_address }}
-      query: {{ query }}
-      threshold: {{ scaling_threshold }}
+      query: {{ query|safe }}
+      threshold: "{{ scaling_threshold }}"
       unsafeSsl: "true"

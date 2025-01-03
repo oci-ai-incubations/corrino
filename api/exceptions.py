@@ -125,3 +125,6 @@ class UnknownClusterAutoscalerStatusError(RuntimeError):
 
 class RequiresEnhancedClusterError(RuntimeError):
     pass
+
+class InvalidProbeTypeError(RuntimeError):
+    pass

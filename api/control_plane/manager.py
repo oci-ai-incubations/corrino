@@ -24,6 +24,7 @@ handlers = {
     "deploy_public_access": PublicAccessCommissionHandler,
     "deploy_load_balancing": LoadBalancingHandler,
     "deploy_node_autoscaling": NodePoolAutoScalingCommissionHandler,
+    "deploy_pod_autoscaling": PodAutoScalingCommissionHandler,
     "monitor_recipe_service": RecipeServiceMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
@@ -38,6 +39,7 @@ handlers = {
     "monitor_shared_pool_resources": SharedNodePoolMonitoringHandler,
     "decommission_shared_pool_resources": SharedNodePoolDecommissionHandler,
     "decommission_node_autoscaling": NodePoolAutoScalingDecommissionHandler,
+    "decommission_pod_autoscaling": PodAutoScalingDecommissionHandler,
 }
 
 service_commission_steps = [
@@ -45,6 +47,7 @@ service_commission_steps = [
     {"name": "deploy_node_autoscaling", "state": "-"},
     {"name": "deploy_addons", "state": "-"},
     {"name": "deploy_recipe_service", "state": "-"},
+    {"name": "deploy_pod_autoscaling", "state": "-"},
     {"name": "deploy_public_access", "state": "-"},
     {"name": "monitor_recipe_service", "state": "-"},
 ]
@@ -53,6 +56,7 @@ service_decommission_steps = [
     {"name": "decommission_public_access", "state": "-"},
     {"name": "decommission_recipe_service", "state": "-"},
     {"name": "decommission_addons", "state": "-"},
+    {"name": "decommission_pod_autoscaling", "state": "-"},
     {"name": "decommission_node_autoscaling", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]

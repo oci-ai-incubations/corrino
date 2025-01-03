@@ -1,4 +1,4 @@
-from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupportedError
+from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupportedError, InvalidProbeTypeError
 from django.conf import settings
 from utils import Cmd
 import string
@@ -77,24 +77,50 @@ class Digest(Cmd):
     recipe_key_shared_node_pool_flex_shape_memory = "shared_node_pool_flex_shape_memory_size_in_gbs"
     recipe_key_shared_node_pool_flex_shape_ocpu_count = "shared_node_pool_flex_shape_ocpu_count"
 
-    # Autoscaling / KEDA
-    recipe_key_autoscaling_params = "recipe_autoscaling_params"
-    # Params contains a dict of the params below
     # Node autoscaling
-    recipe_key_autoscaling_min_nodes = "min_nodes"
-    recipe_key_autoscaling_max_nodes = "max_nodes"
-    # Pod / recipe autoscaling
-    recipe_key_autoscaling_min_replicas = "min_replicas"
-    recipe_key_autoscaling_max_replicas = "max_replicas"
-    recipe_key_autoscaling_metric = "scaling_metric"
-    recipe_key_autoscaling_metrics_timespan = "collect_metrics_timespan"
-    recipe_key_autoscaling_threshold = "scaling_threshold"
-    recipe_key_autoscaling_cooldown = "scaling_cooldown"
-    recipe_key_autoscaling_polling_interval = "polling_interval"
+    recipe_key_recipe_node_autoscaling_enabled = "recipe_node_autoscaling_enabled"
+    recipe_key_node_autoscaling_params = "recipe_node_autoscaling_params"
+    recipe_key_node_autoscaling_min_nodes = "min_nodes"
+    recipe_key_node_autoscaling_max_nodes = "max_nodes"
+
+    # Pod autoscaling
+    recipe_key_recipe_pod_autoscaling_enabled = "recipe_pod_autoscaling_enabled"
+    recipe_key_pod_autoscaling_params = "recipe_pod_autoscaling_params"
+    recipe_key_pod_autoscaling_min_replicas = "min_replicas"
+    recipe_key_pod_autoscaling_max_replicas = "max_replicas"
+    recipe_key_pod_autoscaling_metric = "scaling_metric"
+    recipe_key_pod_autoscaling_metrics_timespan = "collect_metrics_timespan"
+    recipe_key_pod_autoscaling_threshold = "scaling_threshold"
+    recipe_key_pod_autoscaling_cooldown = "scaling_cooldown"
+    recipe_key_pod_autoscaling_polling_interval = "polling_interval"
     # Advanced
-    recipe_key_autoscaling_query = "query"
-    recipe_key_autoscaling_scaler_type = "scaler_type"
-    recipe_key_autoscaler_server_address = "server_address"
+    recipe_key_pod_autoscaling_query = "query"
+    recipe_key_pod_autoscaling_scaler_type = "scaler_type"
+    recipe_key_pod_autoscaler_server_address = "server_address"
+
+    # Startup and liveness probes
+    recipe_key_recipe_liveness_probe_enabled = "recipe_liveness_probe_enabled"
+    recipe_key_liveness_probe_params = "recipe_liveness_probe_params"
+    recipe_key_liveness_probe_failure_threshold = "failure_threshold"
+    recipe_key_liveness_probe_path = "endpoint_path"
+    recipe_key_liveness_probe_port = "port"
+    recipe_key_liveness_probe_scheme = "scheme"
+    recipe_key_liveness_probe_initial_delay_seconds = "initial_delay_seconds"
+    recipe_key_liveness_probe_period_seconds = "period_seconds"
+    recipe_key_liveness_probe_success_threshold = "success_threshold"
+    recipe_key_liveness_probe_timeout_seconds = "timeout_seconds"
+
+    recipe_key_recipe_startup_probe_enabled = "recipe_startup_probe_enabled"
+    recipe_key_startup_probe_params = "recipe_startup_probe_params"
+    recipe_key_startup_probe_failure_threshold = "failure_threshold"
+    recipe_key_startup_probe_path = "endpoint_path"
+    recipe_key_startup_probe_port = "port"
+    recipe_key_startup_probe_scheme = "scheme"
+    recipe_key_startup_probe_initial_delay_seconds = "initial_delay_seconds"
+    recipe_key_startup_probe_period_seconds = "period_seconds"
+    recipe_key_startup_probe_success_threshold = "success_threshold"
+    recipe_key_startup_probe_timeout_seconds = "timeout_seconds"
+
 
     # Architecture Constants
 
@@ -615,10 +641,25 @@ class Digest(Cmd):
                 internals['shape_memory_size'] = value
                 internals['shape_memory_size_with_units'] = f'{value}Gi'
 
-            elif key == self.recipe_key_autoscaling_params:
-                # Empty params if autoscaling passed, but with empty params.
+            elif key == self.recipe_key_node_autoscaling_params:
+                internals[self.recipe_key_recipe_node_autoscaling_enabled] = True
                 params = recipe.get(key, dict())
-                self.build_autoscaling_internals(internals, params)
+                self.build_node_autoscaling_internals(internals, params)
+
+            elif key == self.recipe_key_pod_autoscaling_params:
+                internals[self.recipe_key_recipe_pod_autoscaling_enabled] = True
+                params = recipe.get(key, dict())
+                self.build_pod_autoscaling_internals(internals, params)
+
+            elif key == self.recipe_key_liveness_probe_params:
+                internals[self.recipe_key_recipe_liveness_probe_enabled] = True
+                params = recipe.get(key, dict())
+                self.build_liveness_startup_internals(internals, params, "liveness")
+
+            elif key == self.recipe_key_startup_probe_params:
+                internals[self.recipe_key_recipe_startup_probe_enabled] = True
+                params = recipe.get(key, dict())
+                self.build_liveness_startup_internals(internals, params, "startup")
 
             elif key in [self.recipe_key_input_object_storage]:
                 input_volumes = []
@@ -798,63 +839,104 @@ class Digest(Cmd):
     # -------------------------------------------------------
     # Autoscaling Helpers
     # -------------------------------------------------------
-    def is_autoscaling_enabled(self):
-        """ Autoscaling is true if params are passed. May want to change to
-            explicit here so someone has to set it
-        """
-        return self.get_recipe().get(self.recipe_key_autoscaling_params, False)
-    
+    def is_node_autoscaling_enabled(self):
+        return self.get_internals().get(self.recipe_key_recipe_node_autoscaling_enabled, False) is True
+
+    def is_pod_autoscaling_enabled(self):
+        return self.get_internals().get(self.recipe_key_recipe_pod_autoscaling_enabled, False) is True
+
     def get_min_nodes(self):
-        return self.get_recipe().get(self.recipe_key_autoscaling_min_nodes)
+        return self.get_internals().get(self.recipe_key_node_autoscaling_min_nodes)
     
     def get_max_nodes(self):
-        return self.get_recipe().get(self.recipe_key_autoscaling_max_nodes)
+        return self.get_internals().get(self.recipe_key_node_autoscaling_max_nodes)
 
-    def build_autoscaling_internals(self, internals: dict, params: dict):
-        """ Only triggered upon identification of key. Set reasonable defaults"""
-
+    def build_node_autoscaling_internals(self, internals: dict, params: dict):
         # Won't mess with node counts if not provided, just set to node pool size
         default_pool_size = self.get_recipe().get(self.recipe_key_recipe_node_pool_size)
-        internals[self.recipe_key_autoscaling_min_nodes] = \
-            params.get(self.recipe_key_autoscaling_min_nodes, default_pool_size)
-        internals[self.recipe_key_autoscaling_max_nodes] = \
-            params.get(self.recipe_key_autoscaling_max_nodes, default_pool_size)
-        # Perform cluster addon for shared pools, but only when shared pool is created.
-        if self.is_shared_pool_mode():
-            logger.debug(f"{internals=}")
-            return
+        internals[self.recipe_key_node_autoscaling_min_nodes] = \
+            params.get(self.recipe_key_node_autoscaling_min_nodes, default_pool_size)
+        internals[self.recipe_key_node_autoscaling_max_nodes] = \
+            params.get(self.recipe_key_node_autoscaling_max_nodes, default_pool_size)
 
-        internals[self.recipe_key_autoscaling_scaler_type]= \
-            params.get(self.recipe_key_autoscaling_scaler_type, 'prometheus')
+    def build_pod_autoscaling_internals(self, internals: dict, params: dict):
+        internals[self.recipe_key_pod_autoscaling_scaler_type]= \
+            params.get(self.recipe_key_pod_autoscaling_scaler_type, 'prometheus')
 
         replica_count = self.get_recipe().get(self.recipe_key_recipe_replica_count, 1)
-        internals[self.recipe_key_autoscaling_min_replicas] = \
-            params.get(self.recipe_key_autoscaling_min_replicas, replica_count)
+        internals[self.recipe_key_pod_autoscaling_min_replicas] = \
+            params.get(self.recipe_key_pod_autoscaling_min_replicas, replica_count)
         # If autoscaling is set and no maximum is given, assume that user wants to autoscale.
-        internals[self.recipe_key_autoscaling_max_replicas] = \
-            params.get(self.recipe_key_autoscaling_max_replicas, replica_count * 4)
+        internals[self.recipe_key_pod_autoscaling_max_replicas] = \
+            params.get(self.recipe_key_pod_autoscaling_max_replicas, replica_count * 4)
 
-        internals[self.recipe_key_autoscaling_threshold] = \
-            params.get(self.recipe_key_autoscaling_threshold, 5.0)
-        internals[self.recipe_key_autoscaling_cooldown] = \
-            params.get(self.recipe_key_autoscaling_cooldown, 60)
-        internals[self.recipe_key_autoscaling_polling_interval] = \
-            params.get(self.recipe_key_autoscaling_polling_interval, 15)
-        internals[self.recipe_key_autoscaler_server_address] = \
-            params.get(self.recipe_key_autoscaler_server_address,
+        internals[self.recipe_key_pod_autoscaling_threshold] = \
+            params.get(self.recipe_key_pod_autoscaling_threshold, 5.0)
+        internals[self.recipe_key_pod_autoscaling_cooldown] = \
+            params.get(self.recipe_key_pod_autoscaling_cooldown, 60)
+        internals[self.recipe_key_pod_autoscaling_polling_interval] = \
+            params.get(self.recipe_key_pod_autoscaling_polling_interval, 15)
+        internals[self.recipe_key_pod_autoscaler_server_address] = \
+            params.get(self.recipe_key_pod_autoscaler_server_address,
                        "http://prometheus-server.cluster-tools.svc.cluster.local")
 
         # Several params will be used to construct query if necessary, so assign to vars.
-        metric = params.get(self.recipe_key_autoscaling_metric, "e2e_request_latency_seconds_sum")
-        timespan = params.get(self.recipe_key_autoscaling_metrics_timespan, "2m")
-        service_endpoint = self.get_service_endpoint()
-        internals[self.recipe_key_autoscaling_metric] = metric
-        internals[self.recipe_key_autoscaling_metrics_timespan] = timespan
+        metric = params.get(self.recipe_key_pod_autoscaling_metric, "e2e_request_latency_seconds_sum")
+        timespan = params.get(self.recipe_key_pod_autoscaling_metrics_timespan, "2m")
+        service_name = internals.get('recipe_service_name')
+        internals[self.recipe_key_pod_autoscaling_metric] = metric
+        internals[self.recipe_key_pod_autoscaling_metrics_timespan] = timespan
         # This is a little nasty and may work better as a builder or something.
-        query = f"avg(rate(vllm:{metric}{{instance='{service_endpoint}:80}}[{timespan}]))"
-        internals[self.recipe_key_autoscaling_query] = params.get(self.recipe_key_autoscaling_query, query)
+        query = f'avg(rate(vllm:{metric}{{instance="{service_name}.default:80"}}[{timespan}]))'
+        internals[self.recipe_key_pod_autoscaling_query] = params.get(self.recipe_key_pod_autoscaling_query, query)
         logger.debug(f"{internals=}")
 
+    def get_probe_variable(self, probe_type, key):
+        var_name = f"recipe_key_{probe_type}_probe_{key}"
+        if hasattr(self, var_name):
+            return getattr(self, var_name)
+        raise ValueError(f"Invalid variable name for probes: {var_name}")
+
+    def build_liveness_startup_internals(self, internals: dict, params: dict, probe = "startup"):
+        if probe not in ("startup", "liveness"):
+            raise InvalidProbeTypeError(f"Probe: {probe} not supported. Only 'startup' and 'liveness' allowed.")
+        # Populate the correct key based on probe type.
+        failure_threshold_key = self.get_probe_variable(probe, "failure_threshold")
+        path_key = self.get_probe_variable(probe, "path")
+        port_key = self.get_probe_variable(probe, "port")
+        scheme_key = self.get_probe_variable(probe, "scheme")
+        initial_delay_seconds_key = self.get_probe_variable(probe, "initial_delay_seconds")
+        period_seconds_key = self.get_probe_variable(probe, "period_seconds")
+        success_threshold_key = self.get_probe_variable(probe, "success_threshold")
+        timeout_seconds_key = self.get_probe_variable(probe, "timeout_seconds")
+        # Sane defaults for each.
+        defaults = {
+            "port": 8000,
+            "path": "/health",
+            "scheme": "HTTP",
+            "startup": {
+                "failure_threshold": 30,
+                "initial_delay_seconds": 10,
+                "period_seconds": 2,
+                "success_threshold": 1,
+                "timeout_seconds": 1
+            },
+            "liveness": {
+                "failure_threshold": 3,
+                "initial_delay_seconds": 600,
+                "period_seconds": 600,
+                "success_threshold": 1,
+                "timeout_seconds": 1
+            },
+        }
+        internals[failure_threshold_key] = params.get(failure_threshold_key, defaults[probe]["failure_threshold"])
+        internals[path_key] = params.get(path_key, defaults["path"])
+        internals[port_key] = params.get(port_key, defaults["port"])
+        internals[scheme_key] = params.get(scheme_key, defaults["scheme"])
+        internals[initial_delay_seconds_key] = params.get(initial_delay_seconds_key, defaults[probe]["initial_delay_seconds"])
+        internals[period_seconds_key] = params.get(period_seconds_key, defaults[probe]["period_seconds"])
+        internals[success_threshold_key] = params.get(success_threshold_key, defaults[probe]["success_threshold"])
+        internals[timeout_seconds_key] = params.get(timeout_seconds_key, defaults[probe]["timeout_seconds"])
 
     @classmethod
     def get_pod_utility_mount_location (cls, mount_location, is_for_cli=False):

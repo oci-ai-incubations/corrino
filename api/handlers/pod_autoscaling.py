@@ -11,7 +11,7 @@ context = 'recipe_autoscaling'
 manifest_type = 'deployment'
 template_name = 'recipe_autoscaling_template.yaml'
 
-class AutoScalingCommissionHandler(AbstractHandler):
+class PodAutoScalingCommissionHandler(AbstractHandler):
     """
     """
 
@@ -26,19 +26,18 @@ class AutoScalingCommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        if not cmd.is_autoscaling_enabled():
+        logger.debug(f"{cmd.is_pod_autoscaling_enabled()=}")
+        if not cmd.is_pod_autoscaling_enabled():
             return True
-            # 1. Add OCI ClusterAutoscaler AddOn If it doesn't exist.
-            # 2. Create or update policy for new node pool.
-        internals = cmd.get_internals()
-        print(f"{internals=}")
-
+        
+        ClusterInterface.update_prometheus_configmap(cmd)
+        logger.debug("Running pod autoscaling...")
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
-        return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
+        return ClusterInterface.apply_manifest_crd_if_needed(cmd=cmd, context_key=context)
 
 
-class AutoScalingDecommissionHandler(AbstractHandler):
+class PodAutoScalingDecommissionHandler(AbstractHandler):
     """
     """
 
@@ -54,10 +53,11 @@ class AutoScalingDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        return True
-
-        # logger.debug(f'{cls.__name__}')
+        if not cmd.is_pod_autoscaling_enabled():
+            return True
+        
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
+        ClusterInterface.update_prometheus_configmap(cmd, remove=True)
+        # Need to delete the keda scaled object after this.
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
-

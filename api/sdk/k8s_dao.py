@@ -1,10 +1,12 @@
 from django.conf import settings
 from kubernetes import utils
+from datetime import datetime
 import logging
+import yaml
 
 from api.control_plane.sentinel import control_plane_sentinel
 from api.sdk.k8s_client import get_k8s_client, get_k8s_apps_api, get_k8s_core_api, get_k8s_networking_api, \
-    get_k8s_batch_api, get_k8s_version_api
+    get_k8s_batch_api, get_k8s_version_api, get_k8s_custom_object_api
 
 logger = logging.getLogger("sdk")
 
@@ -49,6 +51,15 @@ class KubernetesDao(object):
             error = e.api_exceptions
             return None, error
 
+    @classmethod
+    @control_plane_sentinel(label="restart_deployment")
+    def restart_deployment(cls, name, namespace):
+        deployment = get_k8s_apps_api().read_namespaced_deployment(name=name, namespace=namespace)
+        deployment.spec.template.metadata.annotations = \
+            {"kubectl.kubernetes.io/restartedAt": datetime.now().isoformat()}
+        result = \
+            get_k8s_apps_api().replace_namespaced_deployment(name=name, namespace=namespace, body=deployment)
+        return result
 
     # ---------------------------------
     #  Service Methods
@@ -71,6 +82,15 @@ class KubernetesDao(object):
     def get_service_status(cls, name, namespace):
         ret = get_k8s_core_api().read_namespaced_service_status(name=name, namespace=namespace)
         return ret
+    
+    @classmethod
+    @control_plane_sentinel(label="get_service_namespace")
+    def get_service_namespace_by_service_name(cls, service_name):
+        services = get_k8s_core_api().list_service_for_all_namespaces()
+        for service in services.items:
+            if service.metadata.name == service_name:
+                return service.metadata.namespace
+        return None
 
 
     # ---------------------------------
@@ -218,6 +238,24 @@ class KubernetesDao(object):
             error = e.api_exceptions
             return None, error
 
+    @classmethod
+    @control_plane_sentinel(label='create_keda_custom_object')
+    def create_scaled_object_from_yaml_object(cls, group, version, namespace, yaml_objects) -> tuple:
+
+        try:
+            result = get_k8s_custom_object_api().create_namespaced_custom_object(
+                group=group,
+                version=version,
+                namespace=namespace,
+                plural='scaledobjects',
+                body=yaml_objects
+            )
+            return result, None
+        except utils.FailToCreateError as e:
+            logger.warning(e)
+            error = e.api_exceptions
+            return None, error
+
 
     @classmethod
     @control_plane_sentinel(label='create_from_file')
@@ -276,6 +314,19 @@ class KubernetesDao(object):
         result = get_k8s_core_api().delete_namespaced_persistent_volume_claim(name=name, namespace=namespace)
         return result
 
+    @classmethod
+    @control_plane_sentinel(label='delete_scaled_object')
+    def delete_scaled_object(cls, group, version, name, namespace) -> tuple:
+        result = get_k8s_custom_object_api().delete_namespaced_custom_object(
+            group=group,
+            version=version,
+            namespace=namespace,
+            plural='scaledobjects',
+            name=name
+        )
+        logger.debug(f"{result=}")
+        return result
+            
 
     @classmethod
     @control_plane_sentinel(label='delete_pod')
@@ -295,3 +346,63 @@ class KubernetesDao(object):
         result = get_k8s_networking_api().delete_namespaced_ingress(name=name, namespace=namespace)
         return result
 
+
+    # --------------------------------
+    # Prometheus methods
+    # --------------------------------
+    @classmethod
+    @control_plane_sentinel(label="add_prometheus_target")
+    def add_prometheus_target_to_configmap(cls, name, namespace, target):
+        configmap = get_k8s_core_api().read_namespaced_config_map(name=name, namespace=namespace)
+        prometheus_string = "prometheus.yml"
+        try:
+            prometheus_config = yaml.safe_load(configmap.data[prometheus_string])
+        except KeyError:
+            prometheus_config = yaml.safe_load(configmap.data["prometheus.yaml"])
+            prometheus_string = "prometheus.yaml"
+        scrape_configs = prometheus_config.get("scrape_configs", [])
+        for scrape_config in scrape_configs:
+            if "static_configs" in scrape_config:
+                for static_config in scrape_config["static_configs"]:
+                    if "targets" in static_config:
+                        # Add new target if not already present
+                        if target not in static_config["targets"]:
+                            static_config["targets"].append(target)
+                            logger.debug(f"Added target: {target}")
+                            break
+        configmap.data[prometheus_string] = yaml.dump(prometheus_config)
+        result = get_k8s_core_api().replace_namespaced_config_map(name=name, namespace=namespace, body=configmap)
+        return result
+    
+    @classmethod
+    @control_plane_sentinel(label="remove_prometheus_target")
+    def remove_prometheus_target_from_configmap(cls, name, namespace, target):
+        configmap = get_k8s_core_api().read_namespaced_config_map(name=name, namespace=namespace)
+        prometheus_string = "prometheus.yml"
+        try:
+            prometheus_config = yaml.safe_load(configmap.data[prometheus_string])
+        except KeyError:
+            prometheus_config = yaml.safe_load(configmap.data["prometheus.yaml"])
+            prometheus_string = "prometheus.yaml"
+
+        # Remove the target from scrape_configs
+        target_removed = False
+        scrape_configs = prometheus_config.get("scrape_configs", [])
+        logger.debug(f"{scrape_configs=}")
+        for scrape_config in scrape_configs:
+            if "static_configs" in scrape_config:
+                for static_config in scrape_config["static_configs"]:
+                    if "targets" in static_config and target in static_config["targets"]:
+                        static_config["targets"].remove(target)
+                        target_removed = True
+                        logger.debug(f"Removed target: {target}")
+                        break
+
+        if not target_removed:
+            logger.info(f"Target {target} not found in Prometheus config.")
+            return None
+
+        configmap.data[prometheus_string] = yaml.dump(prometheus_config)
+        result = get_k8s_core_api().replace_namespaced_config_map(name=name, namespace=namespace, body=configmap)
+        logger.debug(f"ConfigMap {name} updated successfully.")
+        return result
