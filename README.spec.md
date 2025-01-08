@@ -3,7 +3,6 @@
 
 ---
 
-
 * Overview	
 * Target Capabilities	
 * Terminology	
