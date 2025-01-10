@@ -76,7 +76,7 @@ class ShapeValidator(object):
 
         shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
         if shape is None:
-            cmd.log_validation_error(f'{cls.prefix} / {shape_name} / no capacity is available in this tenancy')
+            cmd.log_validation_error(f'{cls.prefix} / {shape_name} / is not available in this region')
             return
 
         cls.check_shape_availability(cmd=cmd)
@@ -156,7 +156,7 @@ class ShapeValidator(object):
             flex_memory = cmd.get_recipe_flex_shape_memory_size_in_gbs()
 
         if flex_memory is None or flex_ocpus is None:
-            cmd.log_validation_error(f'{cls.prefix} / Flex memory and OCPU request must be specified for {shape.shape}')
+            cmd.log_validation_error(f'{cls.prefix} / Flex memory and OCPU request must be specified for {shape.name}')
             return
 
         #         "memory_options": {
@@ -420,56 +420,36 @@ class ObjectStorageValidator(object):
             mount_paths[mount_location] = declaration
 
 
-class NodePoolValidator(object):
 
-    prefix = "Node Pool Validator"
+class DedicatedNodePoolValidator(object):
+
+    prefix = "Dedicated Node Pool Validator"
 
     @classmethod
     def validate(cls, cmd: Digest):
 
-        if cmd.is_recipe_using_shared_node_pool():
+        if cmd.is_shared_pool_mode() is True:
             return
-
-        if cmd.is_shared_pool_mode():
-            cls.validate_shared_node_pool(cmd=cmd)
-        else:
-            cls.validate_dedicated_node_pool(cmd=cmd)
-
-    @classmethod
-    def validate_dedicated_node_pool(cls, cmd: Digest):
 
         shape_name = cmd.get_recipe_shape()
         shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
 
+        if shape is None:
+            cmd.log_validation_error(f"{cls.prefix} / {shape_name} is incorrectly specified or is otherwise unavailable in your tenancy")
+
         if cls.is_gpu_shape(cmd=cmd,shape_name=shape_name):
             cls.check_gpu_count(cmd=cmd, shape_name=shape_name)
             cls.check_gpu_ephemeral_memory(cmd=cmd, shape_name=shape_name)
-            cls.check_shared_memory_volume(cmd=cmd, shape_name=shape_name)
-            cls.check_boot_volume_size(cmd=cmd, shape_name=shape_name)
-
-    @classmethod
-    def validate_shared_node_pool(cls, cmd: Digest):
-
-        shape_name = cmd.get_shared_node_pool_shape()
-        shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
-
-        if cls.is_gpu_shape(cmd=cmd, shape_name=shape_name):
-            cls.check_gpu_count(cmd=cmd, shape_name=shape_name)
-            cls.check_gpu_ephemeral_memory(cmd=cmd, shape_name=shape_name)
-            cls.check_shared_memory_volume(cmd=cmd, shape_name=shape_name)
+            cls.check_shm_shared_memory_volume(cmd=cmd, shape_name=shape_name)
             cls.check_boot_volume_size(cmd=cmd, shape_name=shape_name)
 
 
     @classmethod
     def check_boot_volume_size(cls, cmd: Digest, shape_name):
 
-        if cmd.is_shared_pool_mode():
-            boot_vol_size = cmd.get_shared_node_pool_boot_volume_size_in_gbs()
-        else:
-            boot_vol_size = cmd.get_recipe_boot_volume_size_in_gbs()
-
+        boot_vol_size = cmd.get_recipe_boot_volume_size_in_gbs()
         if boot_vol_size is None:
-            cmd.log_validation_error(f"{cls.prefix} / {shape_name} node pools require expanded boot volumes to accommodate ephemeral storage")
+            cmd.log_validation_error(f"{cls.prefix} / {shape_name} node pools require expanded boot volumes to accommodate recipe ephemeral storage")
 
 
     @classmethod
@@ -519,10 +499,36 @@ class NodePoolValidator(object):
                                            f"request is less than boot volume size ({boot_vol_size_value}).")
 
 
+
     @classmethod
-    def check_shared_memory_volume(cls, cmd:Digest, shape_name):
+    def check_shm_shared_memory_volume(cls, cmd:Digest, shape_name):
 
         shm_volume_size_decl = cmd.get_recipe_shared_memory_volume_size()
+        if shm_volume_size_decl is None:
+            cmd.log_validation_warning(f"{cls.prefix} / shared memory (shm) volume size was not declared. "
+                                       f"This may be an issue if your recipe used shm to communicate across multiple GPUs within the same node.")
+
+
+class SharedNodePoolValidator(object):
+    prefix = "Shared Node Pool Validator"
+
+    @classmethod
+    def validate(cls, cmd: Digest):
+
+        if cmd.is_shared_pool_mode() is False:
+            return
+
+        shape_name = cmd.get_shared_node_pool_shape()
+        cls.check_shared_pool_boot_volume_size(cmd=cmd, shape_name=shape_name)
+
+
+    @classmethod
+    def check_shared_pool_boot_volume_size(cls, cmd: Digest, shape_name):
+
+        boot_vol_size = cmd.get_shared_node_pool_boot_volume_size_in_gbs()
+
+        if boot_vol_size is None:
+            cmd.log_validation_error(f"{cls.prefix} / {shape_name} shared node pools require expanded boot volumes to accommodate ephemeral storage")
 
 
 class ContainerValidator(object):
@@ -548,7 +554,8 @@ validators = [
     JobModeValidator,
     ServiceModeValidator,
     ShapeValidator,
-    NodePoolValidator,
+    DedicatedNodePoolValidator,
+    SharedNodePoolValidator,
     ContainerValidator,
     ObjectStorageValidator,
 ]

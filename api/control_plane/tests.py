@@ -438,7 +438,7 @@ class ObjectStorageValidatorTests(TestCase):
         # self.assertTrue(validator.validate().is_valid())
 
 
-    # @skip('skip /')
+    @skip('skip / this needs a valid par')
     def test_valid_recipe_input_object_storage_using_par(self):
 
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
