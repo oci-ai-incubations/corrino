@@ -60,6 +60,14 @@ class Digest(Cmd):
     recipe_key_object_storage_include_filter = "include"
     recipe_key_object_storage_exclude_filter = "exclude"
 
+    recipe_key_file_storage = "input_file_system"
+    recipe_key_file_system_ocid = "file_system_ocid"
+    recipe_key_mount_target_ocid = "mount_target_ocid"
+    recipe_key_persistent_volume_name = "pv_name"
+    recipe_key_persistent_volume_claim_name = "pvc_name"
+    recipe_key_volume_handle_name = "volume_handle"
+
+
     recipe_key_recipe_node_pool_size = "recipe_node_pool_size"
     recipe_key_recipe_node_boot_volume_size_in_gbs = "recipe_node_boot_volume_size_in_gbs"
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
@@ -661,6 +669,14 @@ class Digest(Cmd):
                 params = recipe.get(key, dict())
                 self.build_liveness_startup_internals(internals, params, "startup")
 
+            elif key in [self.recipe_key_file_storage]:
+                file_systems = []
+                internals['file_systems'] = file_systems
+                for fs in value:
+                    file_system = self.build_file_system_desc(fs, volume_number)
+                    file_systems.append(file_system)
+                    volume_number += 1
+
             elif key in [self.recipe_key_input_object_storage]:
                 input_volumes = []
                 internals['input_volumes'] = input_volumes
@@ -761,6 +777,30 @@ class Digest(Cmd):
 
         return descriptor
 
+
+    def build_file_system_desc(self, volume, volume_number):
+
+        file_system_id = volume.get(self.recipe_key_file_system_ocid)
+        mount_target_id = volume.get(self.recipe_key_mount_target_ocid)
+        mount_location = volume.get(self.recipe_key_object_storage_mount_location)
+        volume_size = volume.get(self.recipe_key_object_storage_volume_size)
+        volume_size_units = f'{volume[self.recipe_key_object_storage_volume_size]}Gi'
+        volume_name = f'recipe-{self.get_canonical_name()}-vol-{volume_number}'
+        pv_name = f'recipe-{self.get_canonical_name()}-pv-{volume_number}'
+        pvc_name = f'recipe-{self.get_canonical_name()}-pvc-{volume_number}'
+
+        descriptor = {
+            self.recipe_key_file_system_ocid: file_system_id,
+            self.recipe_key_mount_target_ocid: mount_target_id,
+            self.recipe_key_object_storage_mount_location: mount_location,
+            self.recipe_key_object_storage_volume_size: volume_size,
+            self.recipe_key_object_storage_volume_size_w_units: volume_size_units,
+            self.recipe_key_object_storage_volume_name: volume_name,
+            self.recipe_key_persistent_volume_name: pv_name,
+            self.recipe_key_persistent_volume_claim_name: pvc_name,
+            self.recipe_key_volume_handle_name: None # populated by ClusterInterface
+        }
+        return descriptor
 
     def build_input_volume_desc(self, volume, volume_number):
 
@@ -1095,8 +1135,23 @@ class Digest(Cmd):
             response = list()
         return response
 
+    def get_recipe_file_system_list(self) -> list:
+        response = self.get_recipe().get(self.recipe_key_file_storage)
+        if response is None:
+            response = list()
+        return response
+
+    def get_recipe_volume_handle(self, object_storage_decl: dict):
+        return object_storage_decl.get(self.recipe_key_volume_handle_name)
+
     def get_recipe_object_storage_par(self, object_storage_decl: dict):
         return object_storage_decl.get(self.recipe_key_object_storage_par)
+
+    def get_recipe_file_system_ocid(self, object_storage_decl: dict):
+        return object_storage_decl.get(self.recipe_key_file_system_ocid)
+    
+    def get_recipe_mount_target_ocid(self, object_storage_decl: dict):
+        return object_storage_decl.get(self.recipe_key_mount_target_ocid)
 
     def get_recipe_object_storage_bucket_name(self, object_storage_decl: dict):
         return object_storage_decl.get(self.recipe_key_object_storage_bucket_name)

@@ -8,7 +8,11 @@ from project import settings
 from api.control_plane.digest import Digest
 from api.models import Manifest
 from api.sdk.k8s_dao import KubernetesDao
-from api.sdk.oci_dao import OciContainerEngineDao, OciComputeDao, OciNetworkDao, OciIdentityDao
+from api.sdk.oci_dao import (OciContainerEngineDao,
+                             OciComputeDao,
+                             OciFileStorageDao,
+                             OciNetworkDao,
+                             OciIdentityDao)
 from api.exceptions import *
 from utils import JsonUtil
 from utils.utils_file import FileUtil
@@ -83,7 +87,7 @@ class ClusterInterface(object):
 
         cluster = OciContainerEngineDao.get_oke_cluster(cluster_id=oke_cluster_id)
 
-        subnet_id = cls.select_subnet(cluster=cluster).id
+        subnet_id = settings.OKE_NODE_SUBNET_ID
         cmd.add_data('subnet_id', subnet_id)
 
         image_id = cls.select_node_image(node_shape).image_id
@@ -185,7 +189,7 @@ class ClusterInterface(object):
 
         cluster = OciContainerEngineDao.get_oke_cluster(cluster_id=oke_cluster_id)
 
-        subnet_id = cls.select_subnet(cluster=cluster).id
+        subnet_id = settings.OKE_NODE_SUBNET_ID
         cmd.add_data('subnet_id', subnet_id)
 
         image_id = cls.select_node_image(node_shape).image_id
@@ -440,6 +444,40 @@ class ClusterInterface(object):
         logger.debug(f"restarted prometheus deployment: {result=}")
 
     # ---------------------------------
+    # File Storage Methods
+    # ---------------------------------
+
+    @classmethod
+    def build_storage_volume_handle(cls, cmd: Digest):
+        internals = cmd.get_internals()
+        file_systems = internals['file_systems']
+        if not file_systems:
+            return None
+        for fs in file_systems:
+            if cmd.get_recipe_volume_handle(fs) is None:
+                final_volume = cls.build_volume_handle(fs, cmd)
+                fs[cmd.recipe_key_volume_handle_name] = final_volume
+
+
+    @classmethod
+    def build_volume_handle(cls, file_system: dict, cmd: Digest) -> str:
+        fs_id = cmd.get_recipe_file_system_ocid(file_system)
+        mt_id = cmd.get_recipe_mount_target_ocid(file_system)
+        mt_info = OciFileStorageDao.get_mount_target(mt_id)
+        # Mount Target returns a list of pips, even though it can only
+        # have one pip.
+        private_ip = OciNetworkDao.get_private_ip(mt_info.private_ip_ids[0])
+        exports_info = OciFileStorageDao.list_exports()
+        correct_export = None
+        for export in exports_info:
+            if (fs_id == export.file_system_id) and (mt_info.export_set_id == export.export_set_id):
+                correct_export = export
+        if correct_export is None:
+            logger.error(f'ClusterInterface / correct export not found for filesystem_ocid / mount_target_ocid / {exports_info=}')
+        final_volume = f'{fs_id}:{private_ip.ip_address}:{correct_export.path}'
+        return final_volume
+
+    # ---------------------------------
     # CloudInit Methods
     # ---------------------------------
 
@@ -456,28 +494,6 @@ class ClusterInterface(object):
     # ---------------------------------
     # OKE Networking Methods
     # ---------------------------------
-
-    @classmethod
-    def select_subnet(cls, cluster):
-        """
-        Selection Convention:
-
-        The nodes in the pool need to attach to one of the subnets of attached VCN.
-        We are expecting that one subnet will be private as signified by these properties:
-
-            "prohibit-internet-ingress": true,
-            "prohibit-public-ip-on-vnic": true,
-        """
-
-        vcn_id = cluster.vcn_id
-        subnets = OciNetworkDao.get_subnets(vcn_id=vcn_id)
-
-        for subnet in subnets:
-            if subnet.prohibit_internet_ingress and subnet.prohibit_public_ip_on_vnic:
-                return subnet
-
-        raise CommissioningError(f'unable to locate suitable private subnet for vcn / {vcn_id}')
-
 
     @classmethod
     def select_cni_type(cls, cluster):
@@ -704,6 +720,7 @@ class ClusterInterface(object):
     @classmethod
     def generate_manifest(cls, cmd: Digest, context_key):
 
+        cls.build_storage_volume_handle(cmd)
         template_name = cmd.get_template_name(context_key=context_key)
         recipe = cmd.get_recipe()
         internals = cmd.get_internals()
@@ -902,6 +919,11 @@ class ClusterInterface(object):
                     # success = 'Success' != status
                     # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
                     # is_successful &= success
+
+                elif kind == 'PersistentVolume':
+
+                    status_result = KubernetesDao.delete_pv(name=name)
+                    # logger.debug(status_result)
 
                 elif kind == 'Ingress':
 

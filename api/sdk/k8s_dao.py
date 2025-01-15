@@ -315,6 +315,12 @@ class KubernetesDao(object):
         return result
 
     @classmethod
+    @control_plane_sentinel(label="delete_pv")
+    def delete_pv(cls, name):
+        result = get_k8s_core_api().delete_persistent_volume(name=name)
+        return result
+
+    @classmethod
     @control_plane_sentinel(label='delete_scaled_object')
     def delete_scaled_object(cls, group, version, name, namespace) -> tuple:
         result = get_k8s_custom_object_api().delete_namespaced_custom_object(

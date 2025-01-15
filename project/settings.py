@@ -44,6 +44,7 @@ TENANCY_ID = os.getenv('TENANCY_ID', "not-configured")
 TENANCY_NAMESPACE = os.getenv('TENANCY_NAMESPACE', "not-configured")
 COMPARTMENT_ID = os.getenv('COMPARTMENT_ID', "not-configured")
 OKE_CLUSTER_ID = os.getenv('OKE_CLUSTER_ID', "not-configured")
+OKE_NODE_SUBNET_ID = os.getenv('OKE_NODE_SUBNET_ID', "not-configured")
 REGION_NAME = os.getenv('REGION_NAME', "not-configured")
 PUBLIC_ENDPOINT_BASE = os.getenv('PUBLIC_ENDPOINT_BASE', "not-configured")
 

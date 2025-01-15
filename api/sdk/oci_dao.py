@@ -4,6 +4,7 @@ from api.sdk.oci_client import *
 import oci
 from django.conf import settings
 import logging
+from typing import List
 
 logger = logging.getLogger("sdk")
 
@@ -118,6 +119,12 @@ class OciNetworkDao(object):
                 selection.append(subnet)
 
         return selection
+    
+    @classmethod
+    @control_plane_sentinel(label="get_private_ip")
+    def get_private_ip(cls, private_ip_ocid):
+        response = get_network_client().get_private_ip(private_ip_ocid)
+        return response.data
 
 
 class OciContainerEngineDao(object):
@@ -576,3 +583,34 @@ class OciObjectStorageDao(object):
 
         except Exception as e:
             return False
+
+
+class OciFileStorageDao(object):
+
+    @classmethod
+    @control_plane_sentinel(label="get_file_system")
+    def get_file_system(cls, file_system_ocid):
+        try:
+            response = get_file_storage_client().get_file_system(file_system_id=file_system_ocid)
+            return response.data
+        except oci.exceptions.ServiceError as error:
+            logger.warning(f'unable to fetch file system information for ocid / {file_system_ocid} / {error.code}')
+        return None
+    
+    @classmethod
+    @control_plane_sentinel(label="get_mount_target")
+    def get_mount_target(cls, mount_target_ocid):
+        try:
+            response = get_file_storage_client().get_mount_target(mount_target_id=mount_target_ocid)
+            return response.data
+        except oci.exceptions.ServiceError as error:
+            logger.warning(f'unable to fetch mount target information for ocid / {mount_target_ocid} / {error.code}')
+        return None
+    
+    @classmethod
+    @control_plane_sentinel(label="list_exports")
+    def list_exports(cls):
+        list_func = get_file_storage_client().list_exports
+        response = oci.pagination.list_call_get_all_results(list_func_ref=list_func,
+                                                            compartment_id=OciIdentityDao.get_compartment_id())
+        return response.data
