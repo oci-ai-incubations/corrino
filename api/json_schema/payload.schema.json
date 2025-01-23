@@ -225,6 +225,32 @@
         }
       }
     },
+    "input_file_system": {
+      "type": "array",
+      "items": {
+        "additionalProperties": false,
+        "required": [
+          "file_system_ocid",
+          "mount_target_ocid",
+          "mount_location",
+          "volume_size_in_gbs"
+        ],
+        "properties": {
+          "file_system_ocid": {
+            "type": "string"
+          },
+          "mount_target_ocid": {
+            "type": "string"
+          },
+          "mount_location": {
+            "type": "string"
+          },
+          "volume_size_in_gbs": {
+            "type": "integer"
+          }
+        }
+      }
+    },
     "output_object_storage": {
       "type": "array",
       "items": {

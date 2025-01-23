@@ -69,6 +69,11 @@ spec:
             mountPath: {{ volume.mount_location }}
             {% endfor %}
 
+            {% for file_system in file_systems %}
+          - name: {{ file_system.volume_name }}  
+            mountPath: {{ file_system.mount_location }}
+            {% endfor %}
+
             {% if shared_memory_volume_enabled %}
           - name: shared-memory-volume
             mountPath: /dev/shm
@@ -172,6 +177,12 @@ spec:
             claimName: {{ output_volume.volume_name }}
           {% endfor %}
 
+          {% for file_system in file_systems %}
+        - name: {{ file_system.volume_name }}
+          persistentVolumeClaim:
+            claimName: {{ file_system.volume_name }}
+          {% endfor %}
+
           {% if shared_memory_volume_enabled %}
         - name: shared-memory-volume
           emptyDir:
@@ -210,4 +221,34 @@ spec:
   resources:
     requests:
       storage: {{ output_volume.volume_size_in_gbs_with_units }}
+{% endfor %}
+{% for file_system in file_systems %}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ file_system.volume_name }}
+spec:
+  capacity:
+    storage: {{ file_system.volume_size_in_gbs_with_units }}
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  csi:
+    driver: fss.csi.oraclecloud.com
+    volumeHandle: {{ file_system.volume_handle }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ file_system.volume_name }}
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  resources:
+    requests:
+      storage: {{ file_system.volume_size_in_gbs_with_units }}
+  volumeName: {{ file_system.volume_name }}
 {% endfor %}
