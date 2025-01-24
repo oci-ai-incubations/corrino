@@ -450,8 +450,8 @@ class ClusterInterface(object):
     @classmethod
     def build_storage_volume_handle(cls, cmd: Digest):
         internals = cmd.get_internals()
-        file_systems = internals['file_systems']
-        if not file_systems:
+        file_systems = internals.get('file_systems', None)
+        if file_systems is None:
             return None
         for fs in file_systems:
             if cmd.get_recipe_volume_handle(fs) is None:
