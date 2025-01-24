@@ -117,12 +117,12 @@
         {
           "min_replicas": 4,
           "max_replicas": 8,
-          "scaling_metric": "e2e_request_latency_seconds_sum",
-          "collect_metrics_timespan": "2m",
-          "scaling_threshold": 7.0,
+          "scaling_metric": "e2e_request_latency_seconds_bucket",
+          "collect_metrics_timespan": "1m",
+          "scaling_threshold": 0.6,
           "scaling_cooldown": 60,
           "polling_interval": 15,
-          "query": "avg(rate(vllm:e2e_request_latency_seconds_sum{instance='recipe-vllm-vk-h100-11151345.default.svc.cluster.local:80'}[2m]))",
+          "query": "1 - (sum(rate(vllm:e2e_request_latency_seconds_bucket{le='5.0', instance='recipe-vllmautowithfss.default:80'}[1m])) / sum(rate(vllm:e2e_request_latency_seconds_bucket{le='+Inf', instance='recipe-vllmautowithfss.default:80'}[1m])))",
           "scaler_type": "prometheus",
           "server_address": "http://prometheus-server.cluster-tools.svc.cluster.local"
         }
