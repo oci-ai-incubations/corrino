@@ -83,7 +83,7 @@ class ClusterInterface(object):
         # For GPU workloads with autoscaling enabled, we can have multiple pods schedule onto
         # a single node. For dedicated pools, we need to grow node boot volume size to:
         # boot = (boot * (total_node_gpus / recipe_requested_gpus)) / (boot_volume_size / ephemeral_storage)
-        # boot = boot + (boot * 0.1) # buffer
+        # boot = boot + (boot * 0.5) # buffer - 0.1 was too low so we'll just buff it.
         logger.debug(f'{cmd.is_pod_autoscaling_enabled()=}')
         if cmd.is_pod_autoscaling_enabled():
             total_node_gpus = ComputeInterface.get_shape_gpu_count(shape_name=recipe.get(Digest.recipe_key_recipe_node_shape))
@@ -97,7 +97,7 @@ class ClusterInterface(object):
                 # 400 = (250 * 2) / 1.25
                 # 440 = 400 + (400 * 0.1)
                 node_boot_volume_size_in_gbs = (node_boot_volume_size_in_gbs * num_pods_can_fit) / storage_ratio
-                node_boot_volume_size_in_gbs = node_boot_volume_size_in_gbs + (0.1 * node_boot_volume_size_in_gbs)
+                node_boot_volume_size_in_gbs = node_boot_volume_size_in_gbs + (0.5 * node_boot_volume_size_in_gbs)
                 logger.debug(f'{num_pods_can_fit=}, {ephemeral_storage_size=}, {storage_ratio=}, {node_boot_volume_size_in_gbs=}')
 
         # selections of subnet, AD and compute image are handled automatically.
