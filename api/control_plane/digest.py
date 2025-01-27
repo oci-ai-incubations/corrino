@@ -190,7 +190,7 @@ class Digest(Cmd):
     # k8s_selector_label_shared_pool_value = "k8s_selector_label_shared_pool_value"
 
     pod_utility_image_name_arm64 = 'pod-util-arm64'
-    pod_utility_image_name_amd64 = 'pod-util-amd64-latest'
+    pod_utility_image_name_amd64 = 'pod-util-amd64'
 
     # ARM64 architecture
 
