@@ -4,6 +4,23 @@ metadata:
   name: {{ recipe_service_name }}-scaledobject
   namespace: default
 spec:
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          selectPolicy: Max
+          stabilizationWindowSeconds: 180
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 90
+        scaleUp:
+          stabilizationWindowSeconds: 120
+          selectPolicy: Max
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60
   scaleTargetRef:
     name: {{ recipe_service_name }}
   minReplicaCount: {{ min_replicas }}
@@ -14,6 +31,7 @@ spec:
   - type: {{ scaler_type }}
     metadata:
       serverAddress: {{ server_address }}
-      query: {{ query|safe }}
+      query: |
+        {{ query|safe }}
       threshold: "{{ scaling_threshold }}"
       unsafeSsl: "true"

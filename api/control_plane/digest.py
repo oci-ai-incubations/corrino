@@ -911,7 +911,7 @@ class Digest(Cmd):
             params.get(self.recipe_key_pod_autoscaling_max_replicas, replica_count * 4)
 
         internals[self.recipe_key_pod_autoscaling_threshold] = \
-            params.get(self.recipe_key_pod_autoscaling_threshold, 5.0)
+            params.get(self.recipe_key_pod_autoscaling_threshold, 0.5)
         internals[self.recipe_key_pod_autoscaling_cooldown] = \
             params.get(self.recipe_key_pod_autoscaling_cooldown, 60)
         internals[self.recipe_key_pod_autoscaling_polling_interval] = \
@@ -921,13 +921,13 @@ class Digest(Cmd):
                        "http://prometheus-server.cluster-tools.svc.cluster.local")
 
         # Several params will be used to construct query if necessary, so assign to vars.
-        metric = params.get(self.recipe_key_pod_autoscaling_metric, "e2e_request_latency_seconds_sum")
-        timespan = params.get(self.recipe_key_pod_autoscaling_metrics_timespan, "2m")
+        metric = params.get(self.recipe_key_pod_autoscaling_metric, "vllm:e2e_request_latency_seconds_bucket")
+        timespan = params.get(self.recipe_key_pod_autoscaling_metrics_timespan, "5m")
         service_name = internals.get('recipe_service_name')
         internals[self.recipe_key_pod_autoscaling_metric] = metric
         internals[self.recipe_key_pod_autoscaling_metrics_timespan] = timespan
-        # This is a little nasty and may work better as a builder or something.
-        query = f'avg(rate(vllm:{metric}{{instance="{service_name}.default:80"}}[{timespan}]))'
+        # TODO: This is a little nasty and may work better as a builder or something.
+        query = f'1 - (sum(rate({metric}{{le="5.0", instance=~"{service_name}.*"}}[{timespan}])) / sum(rate({metric}{{le="+Inf", instance=~"{service_name}.*"}}[{timespan}])))'
         internals[self.recipe_key_pod_autoscaling_query] = params.get(self.recipe_key_pod_autoscaling_query, query)
         logger.debug(f"{internals=}")
 
