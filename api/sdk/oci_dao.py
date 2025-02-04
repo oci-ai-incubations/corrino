@@ -449,6 +449,7 @@ class OciWorkRequestDao(object):
         response = get_work_request_client().list_work_requests(compartment_id=OciIdentityDao.get_compartment_id())
         return response.data
 
+
 class OciLimitsDao(object):
 
     @classmethod
