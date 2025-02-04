@@ -7,13 +7,17 @@ Copy the [local.template.env](./local.template.env) to create a <code>local.env<
 Provide values for the environment variables found there.
 
 
-## Create Python Environment
+## Create Python Environment and Install Dependencies
 
 From the root directory:
 
     % python3 -m venv venv
     % source util_setup_local_env.sh
     (venv) %
+
+Installing dependencies is a one time effort which needs to be carried out only during the first setup. 
+
+    pip3 install -r requirements.txt
 
 ## Initiate Docker Compose
 
