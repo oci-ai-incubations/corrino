@@ -12,11 +12,7 @@
       "type": "string"
     },
     "recipe_mode": {
-      "enum": [
-        "service",
-        "job",
-        "shared_node_pool"
-      ]
+      "enum": ["service", "job", "shared_node_pool"]
     },
     "recipe_replica_count": {
       "type": "integer"
@@ -64,19 +60,13 @@
       "type": "array",
       "items": {
         "additionalProperties": false,
-        "required": [
-          "key",
-          "value"
-        ],
+        "required": ["key", "value"],
         "properties": {
           "key": {
             "type": "string"
           },
           "value": {
-            "type": [
-              "integer",
-              "string"
-            ]
+            "type": ["integer", "string"]
           }
         }
       }
@@ -104,7 +94,7 @@
         "collect_metrics_timespan": { "type": "string" },
         "scaling_threshold": { "type": "number" },
         "scaling_cooldown": { "type": "integer" },
-        "polling_interval": { "type": "integer"},
+        "polling_interval": { "type": "integer" },
         "query": { "type": "string" },
         "scaler_type": {
           "type": "string",
@@ -183,18 +173,10 @@
         "additionalProperties": false,
         "oneOf": [
           {
-            "required": [
-              "par",
-              "mount_location",
-              "volume_size_in_gbs"
-            ]
+            "required": ["par", "mount_location", "volume_size_in_gbs"]
           },
           {
-            "required": [
-              "bucket_name",
-              "mount_location",
-              "volume_size_in_gbs"
-            ]
+            "required": ["bucket_name", "mount_location", "volume_size_in_gbs"]
           }
         ],
         "properties": {
@@ -255,11 +237,7 @@
       "type": "array",
       "items": {
         "additionalProperties": false,
-        "required": [
-          "bucket_name",
-          "mount_location",
-          "volume_size_in_gbs"
-        ],
+        "required": ["bucket_name", "mount_location", "volume_size_in_gbs"],
         "properties": {
           "bucket_name": {
             "type": "string"
@@ -304,11 +282,14 @@
     },
     "shared_node_pool_flex_shape_ocpu_count": {
       "type": "integer"
+    },
+    "skip_capacity_validation": {
+      "type": "boolean"
+    },
+    "skip_quota_validation": {
+      "type": "boolean"
     }
   },
-  "required": [
-    "recipe_mode",
-    "deployment_name"
-  ],
+  "required": ["recipe_mode", "deployment_name"],
   "additionalProperties": false
 }

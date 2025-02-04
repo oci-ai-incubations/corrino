@@ -73,6 +73,10 @@ class Digest(Cmd):
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
     recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
 
+    # Validation Keys
+    recipe_key_skip_capacity_validation = "skip_capacity_validation"
+    recipe_key_skip_quota_validation = "skip_quota_validation"
+
     # Shared node pool mode
 
     recipe_key_use_shared_node_pool = "recipe_use_shared_node_pool"
@@ -1091,6 +1095,13 @@ class Digest(Cmd):
     # ------------------------------------------------
     # Validation Helpers
     # ------------------------------------------------
+    # if cmd.skip_capacity_validation() or cmd.skip_quota_validation():
+    def is_recipe_skipping_capacity_validation(self):
+        logger.debug(f"recipe_key_skip_capacity_validation: {self.recipe_key_skip_capacity_validation}")
+        return self.get_recipe().get(self.recipe_key_skip_capacity_validation) is True
+    
+    def is_recipe_skipping_quota_validation(self):
+        return self.get_recipe().get(self.recipe_key_skip_quota_validation) is True
 
     def get_validation_data(self):
         data = self.get_data('validation')

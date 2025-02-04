@@ -7,7 +7,7 @@ from api.drf.deployment import DeploymentViewSet, DeployViewSet, UndeployViewSet
     ValidateRecipeViewSet, DeploymentDigestViewSet, ArchiveViewSet
 from api.drf.manifest import WorkspaceManifestViewSet
 from api.drf.regions import RegionViewSet, RegionSubscriptionViewSet
-from api.drf.shapes import ShapeViewSet, GpuShapeAvailabilityViewSet
+from api.drf.shapes import ShapeViewSet, GpuShapeAvailabilityViewSet, GpuQuotaCapacityViewSet
 from api.drf.workspaces import WorkspaceViewSet, WorkspacePodViewSet
 
 router = routers.DefaultRouter()
@@ -32,7 +32,7 @@ router.register(r'oci_compartments', CompartmentViewSet, basename='oci_compartme
 router.register(r'oci_tenancy', TenancyViewSet, basename='oci_tenancy')
 router.register(r'oci_shapes', ShapeViewSet, basename='oci_shapes')
 router.register(r'oci_gpu_capacity', GpuShapeAvailabilityViewSet, basename='oci_gpu_capacity')
-
+router.register(r'oci_gpu_quota_capacity', GpuQuotaCapacityViewSet, basename='oci_gpu_quota_capacity')
 
 # Wire up our API using automatic URL routing.
 # Additionally, we include login URLs for the browsable API.

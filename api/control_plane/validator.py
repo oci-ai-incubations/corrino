@@ -67,6 +67,8 @@ class ShapeValidator(object):
 
     @classmethod
     def validate(cls, cmd: Digest):
+        if cmd.is_recipe_skipping_quota_validation() or cmd.is_recipe_skipping_capacity_validation():
+            return
 
         if cmd.is_shared_pool_mode():
             shape_name = cmd.get_shared_node_pool_shape()

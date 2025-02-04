@@ -56,3 +56,17 @@ class GpuShapeAvailabilityViewSet(viewsets.ViewSet):
 
         data = ComputeInterface.get_gpu_shape_availability_report()
         return Response(data=data)
+    
+    
+class GpuQuotaCapacityViewSet(viewsets.ViewSet):
+    """
+    Returns raw ResourceAvailability data for each quota_name of each shape.
+    Essentially calls ComputeInterface.get_raw_resource_availabilities_for_shapes().
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @performance(label='GpuQuotaCapacityViewSet', log_info=True, emit_metric=True)
+    def list(self, request):
+        data = ComputeInterface.get_quota_and_capacity_for_gpu_shapes()
+        return Response(data=data)
