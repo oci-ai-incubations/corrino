@@ -84,11 +84,12 @@ class ClusterInterface(object):
         # a single node. For dedicated pools, we need to grow node boot volume size to:
         logger.debug(f'{cmd.is_pod_autoscaling_enabled()=}')
         if cmd.is_pod_autoscaling_enabled():
-            total_node_gpus = ComputeInterface.get_shape_gpu_count(shape_name=recipe.get(Digest.recipe_key_recipe_node_shape))
-            recipe_requested_gpus = recipe.get(Digest.recipe_key_recipe_nvidia_gpu_count, 0)
+            total_node_gpus = int(ComputeInterface.get_shape_gpu_count(shape_name=recipe.get(Digest.recipe_key_recipe_node_shape)))
+            recipe_requested_gpus = int(recipe.get(Digest.recipe_key_recipe_nvidia_gpu_count, 0))
             num_pods_can_fit = total_node_gpus // recipe_requested_gpus
             ephemeral_storage_size = recipe.get(Digest.recipe_key_recipe_ephemeral_storage_size, node_boot_volume_size_in_gbs)
-            node_boot_volume_size_in_gbs = int((ephemeral_storage_size * num_pods_can_fit) + (0.5 * ephemeral_storage_size))
+            if num_pods_can_fit > 1:
+                node_boot_volume_size_in_gbs = int((ephemeral_storage_size * num_pods_can_fit) + (0.5 * ephemeral_storage_size))
             
             logger.debug(f'{num_pods_can_fit=}, {ephemeral_storage_size=}, {node_boot_volume_size_in_gbs=}')
 
