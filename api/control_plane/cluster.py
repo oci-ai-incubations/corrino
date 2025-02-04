@@ -82,22 +82,15 @@ class ClusterInterface(object):
         # Recipes use ephemeral storage which is pulled from node_boot_volume_size_in_gbs.
         # For GPU workloads with autoscaling enabled, we can have multiple pods schedule onto
         # a single node. For dedicated pools, we need to grow node boot volume size to:
-        # boot = (boot * (total_node_gpus / recipe_requested_gpus)) / (boot_volume_size / ephemeral_storage)
-        # boot = boot + (boot * 0.5) # buffer - 0.1 was too low so we'll just buff it.
         logger.debug(f'{cmd.is_pod_autoscaling_enabled()=}')
         if cmd.is_pod_autoscaling_enabled():
             total_node_gpus = ComputeInterface.get_shape_gpu_count(shape_name=recipe.get(Digest.recipe_key_recipe_node_shape))
             recipe_requested_gpus = recipe.get(Digest.recipe_key_recipe_nvidia_gpu_count, 0)
             num_pods_can_fit = total_node_gpus // recipe_requested_gpus
             ephemeral_storage_size = recipe.get(Digest.recipe_key_recipe_ephemeral_storage_size, node_boot_volume_size_in_gbs)
-            storage_ratio = node_boot_volume_size_in_gbs / ephemeral_storage_size
-            # 250 boot, 200 eph, 2 GPUs total, 1 in recipe...
-            # storage_ratio = 1.25, num_pods_can_fit = 2
-            # 400 = (250 * 2) / 1.25
-            # 440 = 400 + (400 * 0.1)
-            node_boot_volume_size_in_gbs = (node_boot_volume_size_in_gbs * num_pods_can_fit) / storage_ratio
-            node_boot_volume_size_in_gbs = node_boot_volume_size_in_gbs + (0.5 * node_boot_volume_size_in_gbs)
-            logger.debug(f'{num_pods_can_fit=}, {ephemeral_storage_size=}, {storage_ratio=}, {node_boot_volume_size_in_gbs=}')
+            node_boot_volume_size_in_gbs = int((ephemeral_storage_size * num_pods_can_fit) + (0.5 * ephemeral_storage_size))
+            
+            logger.debug(f'{num_pods_can_fit=}, {ephemeral_storage_size=}, {node_boot_volume_size_in_gbs=}')
 
         # selections of subnet, AD and compute image are handled automatically.
         # we may need to introduce recipe controls for these selections at some point.
