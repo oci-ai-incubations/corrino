@@ -523,6 +523,223 @@ class OciLimitsDao(object):
     def list_services(cls):
         response = get_limits_client().list_services(compartment_id=OciIdentityDao.get_tenancy_id())
         return response.data
+    
+    @classmethod
+    def list_compute_limit_values_for_home_region(cls, tenancy_ocid: str):
+        """
+        Retrieves all limit values for service_name='compute' in the tenancy's home region.
+        Returns a list of oci.limits.models.LimitValueSummary objects.
+        """
+        # 1. Get the tenancy object so we can find its home region key
+        tenancy = OciIdentityDao.get_tenancy()  # must return a Tenancy object
+        home_region_key = tenancy.home_region_key
+
+        # 2. Get the actual region name from the region key
+        region_list = OciIdentityDao.get_regions()  # must return [oci.identity.models.Region]
+        home_region_name = None
+        for reg in region_list:
+            if reg.key == home_region_key:
+                home_region_name = reg.name
+                break
+        if not home_region_name:
+            raise RuntimeError(f"Could not find home region name for key {home_region_key}")
+
+        # 3. Build a LimitsClient for the home region
+        limits_client = get_limits_client_for_region(home_region_name)
+
+        # 4. Paginate over list_limit_values for the entire tenancy
+        #    and service_name = "compute"
+        all_limit_values = []
+        paginator = oci.pagination.list_call_get_all_results(
+            limits_client.list_limit_values,
+            compartment_id=tenancy_ocid,    # Root compartment = your Tenancy OCID
+            service_name='compute'
+        )
+        all_limit_values.extend(paginator.data)
+
+        return all_limit_values
+    
+    @classmethod
+    def list_compute_limits_values_for_region(cls, tenancy_ocid: str, region_name: str):
+        """
+        Retrieves 'compute' limit values for a specific region in the tenancy,
+        checking both 'REGION' scope and each 'AD' scope in that region.
+
+        1. Use the home-region identity client if needed (for governance),
+           but the actual limit calls are made with the region_name you pass in.
+        2. Return a list of oci.limits.models.LimitValueSummary objects.
+        """
+
+        # 1) Load Tenancy to find home_region_key (if needed for identity calls)
+        tenancy = OciIdentityDao.get_tenancy()
+        home_region_key = tenancy.home_region_key
+
+        # 2) (Optional) Build an IdentityClient for home region, if you need it to list regions, etc.
+        #    For example, if your OciIdentityDao already handles using the home region,
+        #    you may skip building a separate client here.
+        #    We'll assume OciIdentityDao uses home region under the hood.
+
+        # 3) Build a LimitsClient specifically for the requested region_name
+        #    Because the "list_limit_values" call *must* be made in the region
+        #    whose limits you want to retrieve.
+        logger.debug(f"Creating LimitsClient for region: {region_name}")
+        limits_client = get_limits_client_for_region(region_name)
+
+        # 4) Gather all limit values
+        #    (a) Region-level limits (scope_type=REGION)
+        all_limit_values = []
+
+        logger.debug(f"Listing compute limit values for region scope in {region_name}...")
+        region_limits = oci.pagination.list_call_get_all_results(
+            limits_client.list_limit_values,
+            compartment_id=tenancy_ocid,
+            service_name="compute",
+            scope_type="REGION"
+        ).data
+
+        all_limit_values.extend(region_limits)
+
+        # 5) For each Availability Domain in this region, fetch AD-scoped limits (scope_type=AD).
+        #    First, get *all* ADs from OciIdentityDao (or your ComputeInterface),
+        #    then filter them by region_name. The "ad.name" typically includes the region.
+        ads_for_region = OciIdentityDao.get_availability_domains()  # returns a list of AD objects
+
+        logger.debug("ads_for_region => region=%s, matched=%d AD(s)", region_name, len(ads_for_region))
+
+        logger.debug(f"Found {len(ads_for_region)} ADs for region {region_name}. Fetching AD-based limits...")
+
+        for ad in ads_for_region:
+            ad_name = ad.name
+            logger.debug(f"Fetching AD-limits for availability domain: {ad_name}")
+            ad_limits = oci.pagination.list_call_get_all_results(
+                limits_client.list_limit_values,
+                compartment_id=tenancy_ocid,
+                service_name="compute",
+                scope_type="AD",
+                availability_domain=ad_name
+            ).data
+            all_limit_values.extend(ad_limits)
+
+        logger.debug(f"Total {len(all_limit_values)} compute LimitValueSummary objects retrieved for region {region_name}")
+        return all_limit_values
+    
+
+    @classmethod
+    def get_compute_resource_availabilities_for_limit(cls, region_name: str, limit_name: str, limit_scope: str, ad_names: list):
+        """
+        Retrieves ResourceAvailability for a single compute limit name in the specified region,
+        returning either region-level or AD-level calls depending on the limit's scopeType.
+
+        If scopeType=REGION (or GLOBAL), we do a single region-level call.
+        If scopeType=AD, we do a separate call for each AD.
+
+        Returns a dictionary of the form:
+        {
+        "limit_name": "standard-e5-core-count",
+        "region_name": "eu-frankfurt-1",
+        "region_availability": {
+            "available": ...,
+            "effective_quota_value": ...,
+            "fractional_availability": ...,
+            "fractional_usage": ...,
+            "used": ...
+        },
+        "ad_availabilities": [
+            {
+            "availability_domain": "EU-FRANKFURT-1-AD-1",
+            "available": ...,
+            "effective_quota_value": ...,
+            "fractional_availability": ...,
+            "fractional_usage": ...,
+            "used": ...
+            },
+            ...
+        ]
+        }
+        """
+        # 1) Create a LimitsClient for the desired region
+        limits_client = get_limits_client_for_region(region_name)
+
+        # 2) Retrieve the root compartment (tenancy) and find the scopeType for this limit_name
+        tenancy_id = OciIdentityDao.get_tenancy_id()
+        # all_limit_vals = cls.list_compute_limits_values_for_region(tenancy_id, region_name)
+        # limit_scope_type = None
+        # limit_availability_domain = None
+        # for lv in all_limit_vals:
+        #     if lv.name == limit_name:
+        #         logger.debug(f"limit: {lv}")
+        #         limit_scope_type = lv.scope_type
+        #         limit_availability_domain = lv.availability_domain
+        #         break
+
+        # if not limit_scope_type:
+        #     raise ValueError(f"Cannot find limit_name={limit_name} in region={region_name} when listing compute limit values.")
+
+        # logger.debug(f"limit_name={limit_name}, scopeType={limit_scope_type}")
+
+        # Prepare the final structure
+        ad_avail_list = []
+        region_availability = {}
+
+        # 3) If scopeType=REGION or GLOBAL => do only region-level
+        if limit_scope in ["REGION", "GLOBAL", None]:
+            logger.debug(f"Performing region-level get_resource_availability for limit={limit_name}")
+            region_ra_data = limits_client.get_resource_availability(
+                service_name="compute",
+                limit_name=limit_name,
+                compartment_id=tenancy_id
+            ).data
+            region_availability = {
+                "quota_policy_in_effect": "false" if region_ra_data.effective_quota_value is None else "true",
+                "remaining_quota": region_ra_data.fractional_availability,
+                "quota_used": region_ra_data.fractional_usage,           
+            }
+
+        # 4) If scopeType=AD => do only AD-level calls
+        elif limit_scope == "AD":
+            logger.debug(f"Performing AD-level get_resource_availability for limit={limit_name}")
+            for ad in ad_names:
+                try:
+                    ad_ra_data = limits_client.get_resource_availability(
+                        service_name="compute",
+                        limit_name=limit_name,
+                        compartment_id=tenancy_id,
+                        availability_domain=ad
+                    ).data
+
+                    ad_avail_list.append({
+                        "availability_domain": ad,
+                        "quota_policy_in_effect": "false" if ad_ra_data.effective_quota_value is None else "true",
+                        "remaining_quota": ad_ra_data.fractional_availability,
+                        "quota_used": ad_ra_data.fractional_usage,
+                    })
+
+                except oci.exceptions.ServiceError as e:
+                    # If we get a 400 InvalidParameter error, log a warning & skip
+                    if e.status == 400 and "InvalidParameter" in e.code:
+                        logger.warning(
+                            f"Skipping AD={ad} for limit_name={limit_name}; "
+                            f"service returned {e.status} {e.code}: {e.message}"
+                        )
+                        continue
+                    # Otherwise, re-raise the exception
+                    raise
+
+        else:
+            # You can handle other scope types if needed
+            raise ValueError(f"Unsupported scopeType={limit_scope} for limit_name={limit_name}")
+
+        # 5) Build & return final result
+        return {
+            "limit_name": limit_name,
+            "limit_scope": limit_scope,
+            "region_name": region_name,
+            "region_availability": region_availability,
+            "ad_availabilities": ad_avail_list
+        }
+
+
+
 
 
 class OciObjectStorageDao(object):
