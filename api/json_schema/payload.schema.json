@@ -95,6 +95,10 @@
         "scaling_threshold": { "type": "number" },
         "scaling_cooldown": { "type": "integer" },
         "polling_interval": { "type": "integer" },
+        "stabilization_window_down": { "type": "integer" },
+        "scaling_period_down": { "type": "integer" },
+        "stabilization_window_up": { "type": "integer" },
+        "scaling_period_up": { "type": "integer" },
         "query": { "type": "string" },
         "scaler_type": {
           "type": "string",
@@ -112,6 +116,10 @@
           "scaling_threshold": 0.6,
           "scaling_cooldown": 60,
           "polling_interval": 15,
+          "stabilization_window_down": 180,
+          "scaling_period_down": 90,
+          "stabilization_window_up": 120,
+          "scaling_period_up": 60,
           "query": "1 - (sum(rate(vllm:e2e_request_latency_seconds_bucket{le='5.0', instance='recipe-vllmautowithfss.default:80'}[1m])) / sum(rate(vllm:e2e_request_latency_seconds_bucket{le='+Inf', instance='recipe-vllmautowithfss.default:80'}[1m])))",
           "scaler_type": "prometheus",
           "server_address": "http://prometheus-server.cluster-tools.svc.cluster.local"
