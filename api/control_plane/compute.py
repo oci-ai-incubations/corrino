@@ -106,20 +106,66 @@ class ComputeInterface(object):
 
             available_list = results.shape_availabilities
             for available in available_list:
-                record = {
-                    'availability_domain': ad.name,
-                    'count' : available.available_count
-                }
-
-                # Test for None value.
-                if available.available_count is not None:
+                # sometimes available_count is null but the availability_status is AVAILABLE so we can assume at least one is available
+                if available.availability_status is None:
+                    total += 0
+                    record = {
+                        'availability_domain': ad.name,
+                        'availability_status': None,
+                        'count' : 0,
+                        'error_message': "availability_status was null -> potential policy issue with tenancy"
+                    }
+                elif available.available_count is None and available.availability_status == "AVAILABLE":
+                    total += 1
+                    record = {
+                        'availability_domain': ad.name,
+                        'availability_status': available.availability_status,
+                        'count' : 1,
+                        'error_message': "count was null but availability_status was AVAILABLE so marking count as at least 1 available"
+                    }
+                elif available.available_count is None and available.availability_status != "AVAILABLE":
+                    total += 0
+                    record = {
+                        'availability_domain': ad.name,
+                        'availability_status': available.availability_status,
+                        'count' : 0,
+                        'error_message': "count was null and availability_status was not AVAILABLE so marking count as 0 available"
+                    }
+                else:
                     total += available.available_count
+                    record = {
+                        'availability_domain': ad.name,
+                        'availability_status': available.availability_status,
+                        'count' : available.available_count,
+                        'error_message': "None"
+                    }
 
                 availability.append(record)
 
         report['total'] = total
         return report
+    
+    @classmethod
+    def get_compute_limits(cls):
+        """
+        Gets all compute limit definitions
+        """
+        compute_limits = cls.cache.get('compute_limits')
+        if compute_limits:
+            return compute_limits
 
+        compute_limits = OciLimitsDao.list_compute_limit_values()
+        cls.cache['compute_limits'] = compute_limits
+        return compute_limits
+    
+    @classmethod
+    def get_specific_compute_limit_values(cls, limit_name):
+        compute_limits = cls.get_compute_limits()
+        limit_values = []
+        for limit in compute_limits:
+            if limit.name == limit_name:
+                limit_values.append(limit)
+        return limit_values
 
     @classmethod
     def get_gpu_shape_availability_report(cls):
@@ -166,7 +212,18 @@ class ComputeInterface(object):
             shape_limits = []
             
             for limit_name in gpu_shape.quota_names:
-                resource_availability = OciLimitsDao.get_resource_availabilities_for_shape(settings.REGION_NAME, limit_name)
+                limit_values = cls.get_specific_compute_limit_values(limit_name)
+                if (len(limit_values) == 0):
+                    logger.error(f"Skipping quota-name: {limit_name} since no compute limit values could be found for it")
+                    resource_availability = {
+                        "limit_name": limit_name,
+                        "limit_scope": None,
+                        "region_availability": None,
+                        "ad_availabilities": None,
+                        "error_message": "Limit not found"
+                    }
+                else:
+                    resource_availability = OciLimitsDao.get_resource_availabilities_for_shape(limit_values, settings.REGION_NAME)
                 shape_limits.append(resource_availability)
             
             output.append({

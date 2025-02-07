@@ -550,16 +550,21 @@ class OciLimitsDao(object):
         #    (a) Region-level limits (scope_type=REGION)
         all_limit_values = []
 
-        logger.debug(f"Listing compute limit values for region scope in {region_name}...")
-        region_limits = oci.pagination.list_call_get_all_results(
-            limits_client.list_limit_values,
-            compartment_id=tenancy.id,
-            service_name="compute",
-            scope_type="REGION",
-            name=limit_name
-        ).data
+        logger.debug(f"Listing compute limit values for {limit_name} in region scope in {region_name}...")
+        region_limits = None
+        try:
+            region_limits = oci.pagination.list_call_get_all_results(
+                limits_client.list_limit_values,
+                compartment_id=tenancy.id,
+                service_name="compute",
+                scope_type="REGION",
+                name=limit_name
+            ).data
+        except:
+            logger.error('')
 
-        all_limit_values.extend(region_limits)
+        if region_limits is not None:
+            all_limit_values.extend(region_limits)
 
         # For each Availability Domain in this region, fetch AD-scoped limits (scope_type=AD).
         #    First, get *all* ADs from OciIdentityDao (or your ComputeInterface),
@@ -587,14 +592,34 @@ class OciLimitsDao(object):
         return all_limit_values
 
     @classmethod
-    def get_resource_availabilities_for_shape(cls, region_name: str, limit_name: str):
-        # 1) Create a LimitsClient for the desired region
-        limits_client = get_limits_client_for_region(region_name)
-
-        # 2) Retrieve the root compartment (tenancy) and find the scopeType for this limit_name
+    def get_resource_availabilities_for_shape(cls, limit_values, region_name: str):
+        """
+        parameter limit_values is the output of ComputeInterface.get_specific_compute_limit_values(limit_name), ex:
+        [
+            {
+                "availability_domain": "pMmi:EU-FRANKFURT-1-AD-1",
+                "name": "bm-standard2-52-count",
+                "scope_type": "AD",
+                "value": 9
+            },
+            {
+                "availability_domain": "pMmi:EU-FRANKFURT-1-AD-2",
+                "name": "bm-standard2-52-count",
+                "scope_type": "AD",
+                "value": 9
+            },
+            {
+                "availability_domain": "pMmi:EU-FRANKFURT-1-AD-3",
+                "name": "bm-standard2-52-count",
+                "scope_type": "AD",
+                "value": 9
+            }
+        ]
+        """
+        # Retrieve the root compartment (tenancy) and find the scopeType for this limit_name
         tenancy_id = OciIdentityDao.get_tenancy_id()
 
-        limit_values = cls.get_all_limit_values_for_individual_limit(region_name, limit_name)
+        limits_client = get_limits_client_for_region(region_name)
         
         resource_availabilities = []
         for limit in limit_values:
@@ -602,12 +627,12 @@ class OciLimitsDao(object):
             ad_avail_list = []
             region_availability = {}
 
-            # 3) If scopeType=REGION or GLOBAL => do only region-level
+            # If scopeType=REGION or GLOBAL => do only region-level
             if limit.scope_type in ["REGION", "GLOBAL", None]:
-                logger.debug(f"Performing region-level get_resource_availability for limit={limit_name}")
+                logger.debug(f"Performing region-level get_resource_availability for limit={limit.name}")
                 region_ra_data = limits_client.get_resource_availability(
                     service_name="compute",
-                    limit_name=limit_name,
+                    limit_name=limit.name,
                     compartment_id=tenancy_id
                 ).data
                 region_availability = {
@@ -616,45 +641,42 @@ class OciLimitsDao(object):
                     "quota_used": region_ra_data.fractional_usage,           
                 }
 
-            # 4) If scopeType=AD => do only AD-level calls
+            # If scopeType=AD => do only AD-level calls
             elif limit.scope_type == "AD":
-                logger.debug(f"Performing AD-level get_resource_availability for limit={limit_name}")
-                ad_names = OciIdentityDao.get_availability_domains()  # returns a list of AD objects
+                logger.debug(f"Performing AD-level get_resource_availability for limit={limit.name}")
+                ad_name = limit.availability_domain
+                try:
+                    ad_ra_data = limits_client.get_resource_availability(
+                        service_name="compute",
+                        limit_name=limit.name,
+                        compartment_id=tenancy_id,
+                        availability_domain=ad_name
+                    ).data
 
-                for ad in ad_names:
-                    ad_name = ad.name
-                    try:
-                        ad_ra_data = limits_client.get_resource_availability(
-                            service_name="compute",
-                            limit_name=limit_name,
-                            compartment_id=tenancy_id,
-                            availability_domain=ad_name
-                        ).data
+                    ad_avail_list.append({
+                        "availability_domain": ad_name,
+                        "quota_policy_in_effect": "false" if ad_ra_data.effective_quota_value is None else "true",
+                        "remaining_quota": ad_ra_data.fractional_availability,
+                        "quota_used": ad_ra_data.fractional_usage,
+                    })
 
-                        ad_avail_list.append({
-                            "availability_domain": ad_name,
-                            "quota_policy_in_effect": "false" if ad_ra_data.effective_quota_value is None else "true",
-                            "remaining_quota": ad_ra_data.fractional_availability,
-                            "quota_used": ad_ra_data.fractional_usage,
-                        })
-
-                    except oci.exceptions.ServiceError as e:
-                        # If we get a 400 InvalidParameter error, log a warning & skip
-                        if e.status == 400 and "InvalidParameter" in e.code:
-                            logger.warning(
-                                f"Skipping AD={ad_name} for limit_name={limit_name}; "
-                                f"service returned {e.status} {e.code}: {e.message}"
-                            )
-                            continue
-                        # Otherwise, re-raise the exception
-                        raise
+                except oci.exceptions.ServiceError as e:
+                    # If we get a 400 InvalidParameter error, log a warning & skip
+                    if e.status == 400 and "InvalidParameter" in e.code:
+                        logger.warning(
+                            f"Skipping AD={ad_name} for limit_name={limit.name}; "
+                            f"service returned {e.status} {e.code}: {e.message}"
+                        )
+                        continue
+                    # Otherwise, re-raise the exception
+                    raise
 
             else:
                 # You can handle other scope types if needed
-                raise ValueError(f"Unsupported scopeType={limit.scope_type} for limit_name={limit_name}")
+                raise ValueError(f"Unsupported scopeType={limit.scope_type} for limit_name={limit.name}")
             
             final_object = {
-                "limit_name": limit_name,
+                "limit_name": limit.name,
                 "limit_scope": limit.scope_type,
                 "region_availability": region_availability,
                 "ad_availabilities": ad_avail_list
@@ -668,7 +690,7 @@ class OciLimitsDao(object):
             if "ad_availabilities" in final_object and len(final_object["ad_availabilities"]) == 0:
                 final_object.pop("ad_availabilities")
 
-            # 5) Append to resource availability list
+            # Append to resource availability list
             resource_availabilities.append(final_object)
 
             
