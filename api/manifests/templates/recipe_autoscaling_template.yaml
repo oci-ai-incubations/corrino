@@ -9,18 +9,18 @@ spec:
       behavior:
         scaleDown:
           selectPolicy: Max
-          stabilizationWindowSeconds: 180
+          stabilizationWindowSeconds: {{ stabilization_window_down }}
           policies:
             - type: Pods
               value: 1
-              periodSeconds: 90
+              periodSeconds: {{ scaling_period_down }}
         scaleUp:
-          stabilizationWindowSeconds: 120
+          stabilizationWindowSeconds: {{ stabilization_window_up }}
           selectPolicy: Max
           policies:
             - type: Pods
               value: 1
-              periodSeconds: 60
+              periodSeconds: {{ scaling_period_up }}
   scaleTargetRef:
     name: {{ recipe_service_name }}
   minReplicaCount: {{ min_replicas }}

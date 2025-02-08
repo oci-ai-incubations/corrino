@@ -108,7 +108,11 @@ class Digest(Cmd):
     # Advanced
     recipe_key_pod_autoscaling_query = "query"
     recipe_key_pod_autoscaling_scaler_type = "scaler_type"
-    recipe_key_pod_autoscaler_server_address = "server_address"
+    recipe_key_pod_autoscaling_server_address = "server_address"
+    recipe_key_pod_autoscaling_stabil_window_down = "stabilization_window_down"
+    recipe_key_pod_autoscaling_scaling_period_down = "scaling_period_down"
+    recipe_key_pod_autoscaling_stabil_window_up = "stabilization_window_up"
+    recipe_key_pod_autoscaling_scaling_period_up = "scaling_period_up"
 
     # Startup and liveness probes
     recipe_key_recipe_liveness_probe_enabled = "recipe_liveness_probe_enabled"
@@ -920,12 +924,23 @@ class Digest(Cmd):
             params.get(self.recipe_key_pod_autoscaling_cooldown, 60)
         internals[self.recipe_key_pod_autoscaling_polling_interval] = \
             params.get(self.recipe_key_pod_autoscaling_polling_interval, 15)
-        internals[self.recipe_key_pod_autoscaler_server_address] = \
-            params.get(self.recipe_key_pod_autoscaler_server_address,
+        internals[self.recipe_key_pod_autoscaling_server_address] = \
+            params.get(self.recipe_key_pod_autoscaling_server_address,
                        "http://prometheus-server.cluster-tools.svc.cluster.local")
+        internals[self.recipe_key_pod_autoscaling_stabil_window_down] = \
+            params.get(self.recipe_key_pod_autoscaling_stabil_window_down, 180)
+        internals[self.recipe_key_pod_autoscaling_scaling_period_down] = \
+            params.get(self.recipe_key_pod_autoscaling_scaling_period_down, 90)
+        internals[self.recipe_key_pod_autoscaling_stabil_window_up] = \
+            params.get(self.recipe_key_pod_autoscaling_stabil_window_up, 120)
+        internals[self.recipe_key_pod_autoscaling_scaling_period_up] = \
+            params.get(self.recipe_key_pod_autoscaling_scaling_period_up, 60)
 
         # Several params will be used to construct query if necessary, so assign to vars.
-        metric = params.get(self.recipe_key_pod_autoscaling_metric, "vllm:e2e_request_latency_seconds_bucket")
+        # TODO: Currently not supported. Changing the metric breaks the default query, which
+        # is well tested. Users can either tune parameters or pass a custom query.
+        # metric = params.get(self.recipe_key_pod_autoscaling_metric, "vllm:e2e_request_latency_seconds_bucket")
+        metric = "vllm:e2e_request_latency_seconds_bucket"
         timespan = params.get(self.recipe_key_pod_autoscaling_metrics_timespan, "5m")
         service_name = internals.get('recipe_service_name')
         internals[self.recipe_key_pod_autoscaling_metric] = metric
