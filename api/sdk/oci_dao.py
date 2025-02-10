@@ -560,8 +560,9 @@ class OciLimitsDao(object):
                 scope_type="REGION",
                 name=limit_name
             ).data
-        except:
-            logger.error('')
+        except Exception as e:
+            logger.exception(e)
+            logger.error(f'Error listing limit values for {limit_name} in the REGION scope in {region_name}...')
 
         if region_limits is not None:
             all_limit_values.extend(region_limits)
