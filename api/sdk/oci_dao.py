@@ -3,8 +3,10 @@ from api.sdk.k8s_dao import KubernetesDao
 from api.sdk.oci_client import *
 import oci
 from django.conf import settings
+from datetime import datetime
 import logging
 from typing import List
+
 
 logger = logging.getLogger("sdk")
 
@@ -159,6 +161,12 @@ class OciContainerEngineDao(object):
         # CreateNodePoolDetails
         # -------------------------------
 
+        freeform_tags = {
+            "corrino_installed": datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        if settings.DEPLOYMENT_UUID != settings.NOT_CONFIGURED:
+            freeform_tags['corrino_uuid'] = settings.DEPLOYMENT_UUID
+
         details = oci.container_engine.models.CreateNodePoolDetails()
         details.name = pool_name
         details.compartment_id = compartment_id
@@ -166,6 +174,7 @@ class OciContainerEngineDao(object):
         details.node_shape = node_shape
         details.node_metadata = node_metadata
         details.kubernetes_version = KubernetesDao.get_kubernetes_version()
+        details.freeform_tags = freeform_tags
 
         if node_labels:
             details.initial_node_labels = []
@@ -200,7 +209,7 @@ class OciContainerEngineDao(object):
         # -------------------------------
 
         node_config_details = oci.container_engine.models.CreateNodePoolNodeConfigDetails()
-
+        node_config_details.freeform_tags = freeform_tags
         if not pool_size:
             pool_size = 1
 

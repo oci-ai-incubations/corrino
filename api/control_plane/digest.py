@@ -199,6 +199,9 @@ class Digest(Cmd):
 
     pod_utility_image_name_arm64 = 'pod-util-arm64'
     pod_utility_image_name_amd64 = 'pod-util-amd64'
+    if settings.LOCAL_MODE:
+        pod_utility_image_name_arm64 = f'{pod_utility_image_name_arm64}-latest'
+        pod_utility_image_name_amd64 = f'{pod_utility_image_name_amd64}-latest'
 
     # ARM64 architecture
 

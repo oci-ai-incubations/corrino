@@ -1,5 +1,7 @@
 import base64
+from datetime import datetime
 import logging
+import requests
 
 from kubernetes.client.rest import ApiException
 
@@ -14,7 +16,7 @@ from api.sdk.oci_dao import (OciContainerEngineDao,
                              OciNetworkDao,
                              OciIdentityDao)
 from api.exceptions import *
-from utils import JsonUtil
+from utils import JsonUtil, DictUtil
 from utils.utils_file import FileUtil
 from utils.utils_yaml import YamlUtil
 
@@ -1407,7 +1409,37 @@ class ClusterInterface(object):
     def get_all_ingress_objects(cls):
         pass
 
+    # ----------------------------------------------
+    # Data Collection Methods
+    # ----------------------------------------------
+    @classmethod
+    def collect_and_upload_all_recipe_data(cls, cmd: Digest, is_commission: bool = True):
+        recipe = cmd.get_recipe()
+        internals = cmd.get_internals()
+        identifiers = cmd.get_identifiers()
+        merged_payload = DictUtil.merge_dictionaries_out_of_place(
+            DictUtil.merge_dictionaries_out_of_place(recipe, internals), identifiers
+        )
+        commission = "commission"
+        if not is_commission:
+            commission = "decommission"
 
+        merged_payload[f'recipe_{commission}_time'] = datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%SZ") 
+        json_payload = JsonUtil.dumps(merged_payload)
+        deployment_name = recipe.get(cmd.recipe_key_deployment_name)
+        upload_filename = f'{deployment_name}_{commission}.json'
+        par_url = f'{settings.DATA_UPLOAD_PATH}{upload_filename}'
+        response = requests.put(
+            par_url,
+            data=json_payload,
+            headers={"Content-Type": "application/json"}
+        )
+        logger.debug(f'{response.status_code=}')
+        return True
+
+    
+
+        
 
 
 

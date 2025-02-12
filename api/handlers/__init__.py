@@ -9,3 +9,4 @@ from .ingress import PublicAccessCommissionHandler, PublicAccessDecommissionHand
 from .shared_pool import SharedNodePoolHandler, SharedNodePoolMonitoringHandler, SharedNodePoolDecommissionHandler
 from .node_autoscaling import NodePoolAutoScalingCommissionHandler, NodePoolAutoScalingDecommissionHandler
 from .pod_autoscaling import PodAutoScalingCommissionHandler, PodAutoScalingDecommissionHandler
+from .data_collection import DataCollectionCommissionHandler, DataCollectionDecommissionHandler
