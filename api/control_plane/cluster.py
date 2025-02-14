@@ -1414,18 +1414,58 @@ class ClusterInterface(object):
     # ----------------------------------------------
     @classmethod
     def collect_and_upload_all_recipe_data(cls, cmd: Digest, is_commission: bool = True):
+        data_collection_fields = [
+            cmd.recipe_key_recipe_id,
+            cmd.recipe_key_recipe_mode,
+            cmd.recipe_key_recipe_container_image_uri,
+            cmd.recipe_key_recipe_node_shape,
+            cmd.recipe_key_recipe_replica_count,
+            cmd.recipe_key_recipe_node_pool_size,
+            cmd.recipe_key_recipe_nvidia_gpu_count,
+            cmd.recipe_key_recipe_ephemeral_storage_size,
+            cmd.recipe_key_pod_autoscaling_params,
+            cmd.recipe_key_node_autoscaling_params,
+            cmd.recipe_key_recipe_node_boot_volume_size_in_gbs,
+            cmd.recipe_key_recipe_shared_memory_volume_size_limit_in_mb,
+            cmd.recipe_key_pod_autoscaling_scaler_type,
+            cmd.recipe_key_recipe_startup_probe_enabled,
+            cmd.recipe_key_recipe_liveness_probe_enabled,
+            cmd.recipe_key_recipe_pod_autoscaling_enabled,
+            cmd.recipe_key_recipe_node_autoscaling_enabled,
+            cmd.recipe_key_use_shared_node_pool,
+            cmd.recipe_key_use_shared_node_pool_selector,
+            cmd.recipe_key_shared_node_pool_size,
+            cmd.recipe_key_shared_node_pool_shape,
+            cmd.recipe_key_shared_node_pool_selector,
+            cmd.recipe_key_shared_node_pool_boot_volume_size_in_gbs,
+            cmd.recipe_key_shared_node_pool_flex_shape_memory,
+            cmd.recipe_key_shared_node_pool_flex_shape_ocpu_count,
+            cmd.recipe_key_startup_probe_params,
+            cmd.recipe_key_liveness_probe_params,
+            cmd.recipe_key_filesystems_enabled,
+            cmd.recipe_key_input_object_storage_enabled,
+            cmd.recipe_key_output_object_storage_enabled,
+        ]
         recipe = cmd.get_recipe()
         internals = cmd.get_internals()
         identifiers = cmd.get_identifiers()
         merged_payload = DictUtil.merge_dictionaries_out_of_place(
             DictUtil.merge_dictionaries_out_of_place(recipe, internals), identifiers
         )
+        final_payload = {}
+        for recipe_key in data_collection_fields:
+            if recipe_key in merged_payload:
+                final_payload[recipe_key] = merged_payload[recipe_key]
+            else:
+                final_payload[recipe_key] = False
+
+        logger.debug(f'{final_payload=}')
         commission = "commission"
         if not is_commission:
             commission = "decommission"
 
-        merged_payload[f'recipe_{commission}_time'] = datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%SZ") 
-        json_payload = JsonUtil.dumps(merged_payload)
+        final_payload[f'recipe_{commission}_time'] = datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%SZ") 
+        json_payload = JsonUtil.dumps(final_payload)
         deployment_name = recipe.get(cmd.recipe_key_deployment_name)
         upload_filename = f'{deployment_name}_{commission}.json'
         par_url = f'{settings.DATA_UPLOAD_PATH}{upload_filename}'
@@ -1434,8 +1474,11 @@ class ClusterInterface(object):
             data=json_payload,
             headers={"Content-Type": "application/json"}
         )
-        logger.debug(f'{response.status_code=}')
-        return True
+        if response.status_code == 200:
+            return True
+        else:
+            logger.debug(f'Failed to upload: {response.status_code=}')
+            return True
 
     
 
