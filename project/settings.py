@@ -86,8 +86,8 @@ IMAGE_REGISTRY_BASE_URI = os.getenv('IMAGE_REGISTRY_BASE_URI', NOT_CONFIGURED)
 # Data Collection Controls
 # ---------------------------------------
 DATA_SHARING_ENABLED = eval(os.getenv('DATA_SHARING_ENABLED', "False"))
-DATA_UPLOAD_PATH = os.getenv('DATA_UPLOAD_PATH', 'not-configured')
-DEPLOYMENT_UUID = os.getenv('DEPLOYMENT_UUID', 'not-configured')
+DATA_UPLOAD_PATH = os.getenv('DATA_UPLOAD_PATH', NOT_CONFIGURED)
+DEPLOYMENT_UUID = os.getenv('DEPLOYMENT_UUID', NOT_CONFIGURED)
 
 # ---------------------------------------
 # Django Security Controls
@@ -188,32 +188,32 @@ if DEVELOPER_MODE:
     # }
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+            'HOST': os.getenv('POSTGRES_HOST', NOT_CONFIGURED),
             'PORT': os.getenv('POSTGRES_PORT', 5432),
-            'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
-            'USER': os.getenv('POSTGRES_USER', 'not-configured'),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            'NAME': os.getenv('POSTGRES_DB', NOT_CONFIGURED),
+            'USER': os.getenv('POSTGRES_USER', NOT_CONFIGURED),
+            'PASSWORD': os.getenv('POSTGRES_PASSWORD', NOT_CONFIGURED),
         }
     }
 else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.oracle',
-            'NAME': os.getenv('ADB_NAME', 'not-configured'),
-            'USER': os.getenv('ADB_USER', 'not-configured'),
-            'PASSWORD': os.getenv('ADB_USER_PASSWORD', 'not-configured'),
+            'NAME': os.getenv('ADB_NAME', NOT_CONFIGURED),
+            'USER': os.getenv('ADB_USER', NOT_CONFIGURED),
+            'PASSWORD': os.getenv('ADB_USER_PASSWORD', NOT_CONFIGURED),
             'OPTIONS': {
-                'config_dir': os.getenv('TNS_ADMIN', 'not-configured'),
-                'wallet_location': os.getenv('TNS_ADMIN', 'not-configured'),
-                'wallet_password': os.getenv('ADB_WALLET_PASSWORD', 'not-configured')
+                'config_dir': os.getenv('TNS_ADMIN', NOT_CONFIGURED),
+                'wallet_location': os.getenv('TNS_ADMIN', NOT_CONFIGURED),
+                'wallet_password': os.getenv('ADB_WALLET_PASSWORD', NOT_CONFIGURED)
             }
             # 'postgres': {
             # 'ENGINE': 'django.db.backends.postgresql',
-            # 'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+            # 'HOST': os.getenv('POSTGRES_HOST', NOT_CONFIGURED),
             # 'PORT': os.getenv('POSTGRES_PORT', 5432),
-            # 'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
-            # 'USER': os.getenv('POSTGRES_USER', 'not-configured'),
-            # 'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            # 'NAME': os.getenv('POSTGRES_DB', NOT_CONFIGURED),
+            # 'USER': os.getenv('POSTGRES_USER', NOT_CONFIGURED),
+            # 'PASSWORD': os.getenv('POSTGRES_PASSWORD', NOT_CONFIGURED),
             # 'OPTIONS': {
             #     'sslmode': 'verify-full',
             #     'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
