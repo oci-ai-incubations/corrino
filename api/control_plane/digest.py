@@ -50,7 +50,9 @@ class Digest(Cmd):
     recipe_key_recipe_container_command_use_shell = "recipe_container_command_use_shell"
 
     recipe_key_input_object_storage = "input_object_storage"
+    recipe_key_input_object_storage_enabled = "input_object_storage_enabled"
     recipe_key_output_object_storage = "output_object_storage"
+    recipe_key_output_object_storage_enabled = "output_object_storage_enabled"
     recipe_key_object_storage_par = "par"
     recipe_key_object_storage_bucket_name = "bucket_name"
     recipe_key_object_storage_mount_location = "mount_location"
@@ -61,6 +63,7 @@ class Digest(Cmd):
     recipe_key_object_storage_exclude_filter = "exclude"
 
     recipe_key_file_storage = "input_file_system"
+    recipe_key_filesystems_enabled = "file_storage_enabled"
     recipe_key_file_system_ocid = "file_system_ocid"
     recipe_key_mount_target_ocid = "mount_target_ocid"
     recipe_key_persistent_volume_name = "pv_name"
@@ -199,6 +202,9 @@ class Digest(Cmd):
 
     pod_utility_image_name_arm64 = 'pod-util-arm64'
     pod_utility_image_name_amd64 = 'pod-util-amd64'
+    if settings.LOCAL_MODE:
+        pod_utility_image_name_arm64 = f'{pod_utility_image_name_arm64}-latest'
+        pod_utility_image_name_amd64 = f'{pod_utility_image_name_amd64}-latest'
 
     # ARM64 architecture
 
@@ -680,6 +686,7 @@ class Digest(Cmd):
             elif key in [self.recipe_key_file_storage]:
                 file_systems = []
                 internals['file_systems'] = file_systems
+                internals[self.recipe_key_filesystems_enabled] = True
                 for fs in value:
                     file_system = self.build_file_system_desc(fs, volume_number)
                     file_systems.append(file_system)
@@ -688,6 +695,7 @@ class Digest(Cmd):
             elif key in [self.recipe_key_input_object_storage]:
                 input_volumes = []
                 internals['input_volumes'] = input_volumes
+                internals[self.recipe_key_input_object_storage_enabled] = True
 
                 for volume in value:
                     internal_volume = self.build_input_volume_desc(volume, volume_number)
@@ -697,6 +705,7 @@ class Digest(Cmd):
             elif key in [self.recipe_key_output_object_storage]:
                 output_volumes = []
                 internals['output_volumes'] = output_volumes
+                internals[self.recipe_key_output_object_storage_enabled] = True
 
                 for volume in value:
                     internal_volume = self.build_output_volume_desc(volume, volume_number)

@@ -16,6 +16,9 @@ import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Constants used in many places
+NOT_CONFIGURED = "not-configured"
+
 # ---------------------------------------
 # Software Version
 # ---------------------------------------
@@ -33,20 +36,21 @@ TERRAFORM_TIMESTAMP = os.getenv('TERRAFORM_TIMESTAMP', '')
 # ---------------------------------------
 
 DEVELOPER_MODE = eval(os.getenv('DEVELOPER_MODE', "False"))
-OCI_CLI_PROFILE = os.getenv('OCI_CLI_PROFILE', "not-configured")
+LOCAL_MODE = eval(os.getenv('LOCAL_MODE', "False"))
+OCI_CLI_PROFILE = os.getenv('OCI_CLI_PROFILE', NOT_CONFIGURED)
 TEST_ENABLE_INTEGRATION_TESTS = eval(os.getenv('TEST_ENABLE_INTEGRATION_TESTS', "False"))
 
 # ---------------------------------------
 # Workspace Controls
 # ---------------------------------------
 
-TENANCY_ID = os.getenv('TENANCY_ID', "not-configured")
-TENANCY_NAMESPACE = os.getenv('TENANCY_NAMESPACE', "not-configured")
-COMPARTMENT_ID = os.getenv('COMPARTMENT_ID', "not-configured")
-OKE_CLUSTER_ID = os.getenv('OKE_CLUSTER_ID', "not-configured")
-OKE_NODE_SUBNET_ID = os.getenv('OKE_NODE_SUBNET_ID', "not-configured")
-REGION_NAME = os.getenv('REGION_NAME', "not-configured")
-PUBLIC_ENDPOINT_BASE = os.getenv('PUBLIC_ENDPOINT_BASE', "not-configured")
+TENANCY_ID = os.getenv('TENANCY_ID', NOT_CONFIGURED)
+TENANCY_NAMESPACE = os.getenv('TENANCY_NAMESPACE', NOT_CONFIGURED)
+COMPARTMENT_ID = os.getenv('COMPARTMENT_ID', NOT_CONFIGURED)
+OKE_CLUSTER_ID = os.getenv('OKE_CLUSTER_ID', NOT_CONFIGURED)
+OKE_NODE_SUBNET_ID = os.getenv('OKE_NODE_SUBNET_ID', NOT_CONFIGURED)
+REGION_NAME = os.getenv('REGION_NAME', NOT_CONFIGURED)
+PUBLIC_ENDPOINT_BASE = os.getenv('PUBLIC_ENDPOINT_BASE', NOT_CONFIGURED)
 
 CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv('CP_BACKGROUND_PROCESSING_ENABLED', "False"))
 CP_BACKGROUND_INTERVAL_SECONDS = os.getenv('CP_BACKGROUND_INTERVAL_SECONDS', "10")
@@ -69,14 +73,21 @@ RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED = eval(os.getenv('RECIPE_VALIDATION
 # ---------------------------------------
 
 ADDON_GRAFANA_USER = os.getenv('ADDON_GRAFANA_USER', "admin")
-ADDON_GRAFANA_TOKEN = os.getenv('ADDON_GRAFANA_TOKEN', "not-configured")
+ADDON_GRAFANA_TOKEN = os.getenv('ADDON_GRAFANA_TOKEN', NOT_CONFIGURED)
 
 # ---------------------------------------
 # OCIR Image Registry Controls
 # ---------------------------------------
 
 IMAGE_PULL_SECRETS_NAME = os.getenv('IMAGE_PULL_SECRETS_NAME', "ocirsecret")
-IMAGE_REGISTRY_BASE_URI = os.getenv('IMAGE_REGISTRY_BASE_URI', "not-configured")
+IMAGE_REGISTRY_BASE_URI = os.getenv('IMAGE_REGISTRY_BASE_URI', NOT_CONFIGURED)
+
+# ---------------------------------------
+# Data Collection Controls
+# ---------------------------------------
+DATA_SHARING_ENABLED = eval(os.getenv('DATA_SHARING_ENABLED', "False"))
+DATA_UPLOAD_PATH = os.getenv('DATA_UPLOAD_PATH', NOT_CONFIGURED)
+DEPLOYMENT_UUID = os.getenv('DEPLOYMENT_UUID', NOT_CONFIGURED)
 
 # ---------------------------------------
 # Django Security Controls
@@ -177,32 +188,32 @@ if DEVELOPER_MODE:
     # }
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+            'HOST': os.getenv('POSTGRES_HOST', NOT_CONFIGURED),
             'PORT': os.getenv('POSTGRES_PORT', 5432),
-            'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
-            'USER': os.getenv('POSTGRES_USER', 'not-configured'),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            'NAME': os.getenv('POSTGRES_DB', NOT_CONFIGURED),
+            'USER': os.getenv('POSTGRES_USER', NOT_CONFIGURED),
+            'PASSWORD': os.getenv('POSTGRES_PASSWORD', NOT_CONFIGURED),
         }
     }
 else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.oracle',
-            'NAME': os.getenv('ADB_NAME', 'not-configured'),
-            'USER': os.getenv('ADB_USER', 'not-configured'),
-            'PASSWORD': os.getenv('ADB_USER_PASSWORD', 'not-configured'),
+            'NAME': os.getenv('ADB_NAME', NOT_CONFIGURED),
+            'USER': os.getenv('ADB_USER', NOT_CONFIGURED),
+            'PASSWORD': os.getenv('ADB_USER_PASSWORD', NOT_CONFIGURED),
             'OPTIONS': {
-                'config_dir': os.getenv('TNS_ADMIN', 'not-configured'),
-                'wallet_location': os.getenv('TNS_ADMIN', 'not-configured'),
-                'wallet_password': os.getenv('ADB_WALLET_PASSWORD', 'not-configured')
+                'config_dir': os.getenv('TNS_ADMIN', NOT_CONFIGURED),
+                'wallet_location': os.getenv('TNS_ADMIN', NOT_CONFIGURED),
+                'wallet_password': os.getenv('ADB_WALLET_PASSWORD', NOT_CONFIGURED)
             }
             # 'postgres': {
             # 'ENGINE': 'django.db.backends.postgresql',
-            # 'HOST': os.getenv('POSTGRES_HOST', 'not-configured'),
+            # 'HOST': os.getenv('POSTGRES_HOST', NOT_CONFIGURED),
             # 'PORT': os.getenv('POSTGRES_PORT', 5432),
-            # 'NAME': os.getenv('POSTGRES_DB', 'not-configured'),
-            # 'USER': os.getenv('POSTGRES_USER', 'not-configured'),
-            # 'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'not-configured'),
+            # 'NAME': os.getenv('POSTGRES_DB', NOT_CONFIGURED),
+            # 'USER': os.getenv('POSTGRES_USER', NOT_CONFIGURED),
+            # 'PASSWORD': os.getenv('POSTGRES_PASSWORD', NOT_CONFIGURED),
             # 'OPTIONS': {
             #     'sslmode': 'verify-full',
             #     'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),

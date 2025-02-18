@@ -1,3 +1,4 @@
+import copy
 import json
 from django.conf import settings
 from jsonschema import validate, exceptions
@@ -198,5 +199,16 @@ class DictUtil(object):
 
         return a
 
-
+    @classmethod
+    def merge_dictionaries_out_of_place(cls, a: dict, b: dict) -> dict:
+        """
+        Recursive out-of-place merge of 2 dictionaries.
+        """
+        merged = copy.deepcopy(a)
+        for k, v in b.items():
+            if k in merged and isinstance(merged[k], dict) and isinstance(v, dict):
+                merged[k] = cls.merge_dictionaries_out_of_place(merged[k], v)
+            else:
+                merged[k] = v
+        return merged
 
