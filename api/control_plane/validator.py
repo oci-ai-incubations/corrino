@@ -3,6 +3,7 @@ from api.control_plane.digest import Digest
 from api.exceptions import RecipeSchemaValidationError
 from api.sdk.oci_dao import OciObjectStorageDao, OciFileStorageDao
 from api.sdk.rest_dao import ObjectStorageParRestAPIDao
+from api.control_plane import MIG_PROFILES
 from utils import JsonUtil
 from django.conf import settings
 import logging
@@ -510,6 +511,7 @@ class DedicatedNodePoolValidator(object):
             cls.check_gpu_ephemeral_memory(cmd=cmd, shape_name=shape_name)
             cls.check_shm_shared_memory_volume(cmd=cmd, shape_name=shape_name)
             cls.check_boot_volume_size(cmd=cmd, shape_name=shape_name)
+            cls.check_mig_profile(cmd=cmd, shape_name=shape_name)
 
 
     @classmethod
@@ -519,6 +521,12 @@ class DedicatedNodePoolValidator(object):
         if boot_vol_size is None:
             cmd.log_validation_error(f"{cls.prefix} / {shape_name} node pools require expanded boot volumes to accommodate recipe ephemeral storage")
 
+    @classmethod
+    def check_mig_profile(cls, cmd: Digest, shape_name):
+        if not cmd.is_mig_enabled():
+            return
+        if shape_name not in MIG_PROFILES:
+            cmd.log_validation_error(f"{cls.prefix} / MIG is not supported for {shape_name}. Current support: {MIG_PROFILES}")
 
     @classmethod
     def is_gpu_shape(cls, cmd:Digest, shape_name):
@@ -587,6 +595,7 @@ class SharedNodePoolValidator(object):
             return
 
         shape_name = cmd.get_shared_node_pool_shape()
+        cls.check_mig_profile(cmd=cmd, shape_name=shape_name)
         cls.check_shared_pool_boot_volume_size(cmd=cmd, shape_name=shape_name)
 
 
@@ -597,6 +606,13 @@ class SharedNodePoolValidator(object):
 
         if boot_vol_size is None:
             cmd.log_validation_error(f"{cls.prefix} / {shape_name} shared node pools require expanded boot volumes to accommodate ephemeral storage")
+
+    @classmethod
+    def check_mig_profile(cls, cmd: Digest, shape_name):
+        if not cmd.is_mig_enabled():
+            return
+        if shape_name not in MIG_PROFILES:
+            cmd.log_validation_error(f"{cls.prefix} / MIG is not supported for {shape_name}. Current support: {MIG_PROFILES}")
 
 
 class ContainerValidator(object):

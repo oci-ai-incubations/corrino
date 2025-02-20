@@ -91,6 +91,7 @@ class Digest(Cmd):
     recipe_key_shared_node_pool_boot_volume_size_in_gbs = "shared_node_pool_boot_volume_size_in_gbs"
     recipe_key_shared_node_pool_flex_shape_memory = "shared_node_pool_flex_shape_memory_size_in_gbs"
     recipe_key_shared_node_pool_flex_shape_ocpu_count = "shared_node_pool_flex_shape_ocpu_count"
+    recipe_key_shared_node_pool_mig_config = "shared_node_pool_mig_config"
 
     # Node autoscaling
     recipe_key_recipe_node_autoscaling_enabled = "recipe_node_autoscaling_enabled"
@@ -457,6 +458,10 @@ class Digest(Cmd):
 
     def is_recipe_boot_volume_expansion_requested(self):
         value =self.get_recipe().get(self.recipe_key_recipe_node_boot_volume_size_in_gbs)
+        return value is not None
+
+    def is_mig_enabled(self):
+        value = self.get_recipe().get(self.recipe_key_shared_node_pool_mig_config)
         return value is not None
 
     # ----------------------------------------------
