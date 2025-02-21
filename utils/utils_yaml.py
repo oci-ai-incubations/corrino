@@ -78,6 +78,7 @@ class YamlUtil(object):
     def save_generated_yaml(cls, filename, yaml_text):
 
         filepath = f'{settings.CP_MANIFESTS_GENERATED_DIR}{filename}'
+        logger.debug(f"filepath: {filepath}")
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
         with open(filepath, "w") as file1:
             file1.write(yaml_text)

@@ -572,7 +572,7 @@ class DedicatedNodePoolValidator(object):
 
             if ephemeral_value > boot_vol_size_value:
                 cmd.log_validation_warning(f"{cls.prefix} / Ephemeral memory ({ephemeral_value}) resource "
-                                           f"request is less than boot volume size ({boot_vol_size_value}).")
+                                           f"request is more than boot volume size ({boot_vol_size_value}).")
 
 
 

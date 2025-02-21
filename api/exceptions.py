@@ -128,3 +128,11 @@ class RequiresEnhancedClusterError(RuntimeError):
 
 class InvalidProbeTypeError(RuntimeError):
     pass
+
+# ------------------------------------------------
+# Ray Cluster Errors
+# ------------------------------------------------
+class NodePoolNotLabeledProperlyError(RuntimeError):
+    pass
+class NodePoolNotReadyError(RuntimeError):
+    pass

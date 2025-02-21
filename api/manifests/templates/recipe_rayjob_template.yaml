@@ -1,0 +1,62 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ recipe_service_name }}-rayjob
+  namespace: default
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        ray-node: enabled
+      tolerations:
+        - key: "nvidia.com/gpu"
+          operator: "Exists"
+          effect: "NoSchedule"
+      containers:
+        - name: ray-job-submitter
+          image: vllm/vllm-openai:v0.7.2
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Waiting for Ray to be ready..."
+              COUNT=0
+              while ! ray status --address="{{ raycluster_name }}-head-svc:{{ redis_port }}" && [ $COUNT -lt 30 ]; do
+                echo "Ray GCS not available, retrying... (Attempt: $COUNT)"
+                COUNT=$((COUNT+1))
+                sleep 10
+              done
+
+              if [ $COUNT -ge 30 ]; then
+                echo "❌ Ray GCS is still not available after 5 minutes. Exiting."
+                exit 1
+              fi
+
+              echo "✅ Ray is ready! Submitting vLLM Serve job to Ray..."
+              
+              ray job submit --address="{{ raycluster_name }}-head-svc:{{ redis_port }}" -- \
+                vllm serve {{ model_path_in_container }} \
+                --host 0.0.0.0 \
+                --port {{ recipe_container_port }} \
+                --tensor-parallel-size {{ worker_node_num_gpus }} \
+                --pipeline-parallel-size {{ num_worker_nodes }}
+          volumeMounts:
+              {% for volume in input_volumes %}
+            - name: {{ volume.volume_name }}
+              mountPath: {{ volume.mount_location }}
+              {% endfor %}
+      volumes:
+          {% for input_volume in input_volumes %}
+        - name: {{ input_volume.volume_name }}
+          ephemeral:
+            volumeClaimTemplate:
+              metadata:
+                labels:
+                  type: {{ input_volume.volume_name }}
+              spec:
+                accessModes: [ "ReadWriteOncePod" ]
+                storageClassName: "oci-bv"
+                resources:
+                  requests:
+                    storage: {{ input_volume.volume_size_in_gbs_with_units }}
+          {% endfor %}

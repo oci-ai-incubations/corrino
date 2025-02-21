@@ -1,6 +1,8 @@
 from api.control_plane.digest import Digest
 from api.exceptions import *
 from api.handlers import *
+from api.handlers.raycluster import RayClusterComissionHandler, RayClusterDecomissionHandler
+from api.handlers.rayjob import RayJobComissionHandler, RayJobDecomissionHandler
 from api.handlers.recipe_services import RecipeServiceMonitoringHandler
 from api.sdk.k8s_client import restart_k8s_client
 from api.sdk.oci_client import restart_oci_client
@@ -26,6 +28,8 @@ handlers = {
     "deploy_node_autoscaling": NodePoolAutoScalingCommissionHandler,
     "deploy_pod_autoscaling": PodAutoScalingCommissionHandler,
     "deploy_data_collection": DataCollectionCommissionHandler,
+    "deploy_raycluster": RayClusterComissionHandler,
+    "deploy_rayjob": RayJobComissionHandler,
     "monitor_recipe_service": RecipeServiceMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
@@ -42,6 +46,8 @@ handlers = {
     "decommission_node_autoscaling": NodePoolAutoScalingDecommissionHandler,
     "decommission_pod_autoscaling": PodAutoScalingDecommissionHandler,
     "decommission_data_collection": DataCollectionDecommissionHandler,
+    "decommision_raycluster": RayClusterDecomissionHandler,
+    "decommision_rayjob": RayJobDecomissionHandler
 }
 
 service_commission_steps = [
@@ -98,6 +104,18 @@ shared_pool_decommission_steps = [
     {"name": "decommission_data_collection", "state": "-"},
     {"name": "decommission_node_autoscaling", "state": "-"},
     {"name": "decommission_shared_pool_resources", "state": "-"},
+]
+
+raycluster_commission_steps = [
+    {"name": "deploy_node_resources", "state": "-"},
+    {"name": "deploy_raycluster", "state": "-"},
+    {"name": "deploy_rayjob", "state": "-"},
+]
+
+raycluster_decommission_steps = [
+    {"name": "decommision_rayjob", "state": "-"},
+    {"name": "decommision_raycluster", "state": "-"},
+    {"name": "decommission_node_resources", "state": "-"},
 ]
 
 version = 'corrino-1.0.1'
@@ -167,23 +185,33 @@ class ControlPlaneManager(object):
         command.add_log(f'Canonical / name assignment / {command.get_canonical_name()}')
 
         if command.is_job_mode():
+            logger.debug(f"{command.is_job_mode()=}")
             if command.is_directive_commission():
                 command.set_steps(job_commission_steps)
             else:
                 command.set_steps(job_decommission_steps)
 
         elif command.is_service_mode():
+            logger.debug(f"{command.is_service_mode()=}")
             if command.is_directive_commission():
                 command.set_steps(service_commission_steps)
             else:
                 command.set_steps(service_decommission_steps)
 
         elif command.is_shared_pool_mode():
+            logger.debug(f"{command.is_shared_pool_mode()=}")
             if command.is_directive_commission():
                 command.set_steps(shared_pool_commission_steps)
             else:
                 command.set_steps(shared_pool_decommission_steps)
-
+        elif command.is_raycluster_mode():
+            logger.debug(f"{command.is_raycluster_mode()=}")
+            logger.debug("Recipe is in raycluster mode")
+            if command.is_directive_commission():
+                command.set_steps(raycluster_commission_steps)
+            else:
+                raise RecipeError(f'unexpected recipe mode / directive: {command.get_directive()}')
+                #command.set_steps(shared_pool_decommission_steps)
         else:
             raise RecipeError(f'unexpected recipe mode / {command.is_job_mode()}')
 
@@ -215,7 +243,17 @@ class ControlPlaneManager(object):
                     command.add_steps(job_commission_steps)
                 else:
                     command.add_steps(job_decommission_steps)
-            else:
+            elif command.is_raycluster_mode():
+                if command.is_directive_commission():
+                    command.add_steps(raycluster_commission_steps)
+                else:
+                    command.add_steps(raycluster_decommission_steps)
+            elif command.is_shared_pool_mode():
+                if command.is_directive_commission():
+                    command.add_steps(shared_pool_commission_steps)
+                else:
+                    command.add_steps(shared_pool_decommission_steps)
+            else: #service mode (or other mode if not updated)
                 if command.is_directive_commission():
                     command.add_steps(service_commission_steps)
                 else:

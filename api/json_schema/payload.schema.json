@@ -12,7 +12,7 @@
       "type": "string"
     },
     "recipe_mode": {
-      "enum": ["service", "job", "shared_node_pool"]
+      "enum": ["service", "job", "shared_node_pool", "raycluster"]
     },
     "recipe_replica_count": {
       "type": "integer"
@@ -299,6 +299,57 @@
     },
     "skip_quota_validation": {
       "type": "boolean"
+    },
+    "recipe_raycluster_params": {
+      "type": "object",
+      "properties": {
+        "head_node_num_cpus": {
+          "type": "string"
+        },
+        "head_node_num_gpus": {
+          "type": "string"
+        },
+        "head_node_cpu_mem_in_gbs": {
+          "type": "string"
+        },
+        "num_worker_nodes": {
+          "type": "string"
+        },
+        "worker_node_num_cpus": {
+          "type": "string"
+        },
+        "worker_node_num_gpus": {
+          "type": "string"
+        },
+        "worker_node_cpu_mem_in_gbs": {
+          "type": "string"
+        },
+        "model_path_in_container": {
+          "type": "string"
+        },
+        "redis_port": {
+          "type": "integer"
+        },
+        "dashboard_port": {
+          "type": "integer"
+        },
+        "metrics_export_port": {
+          "type": "integer"
+        },
+        "rayclient_server_port": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "head_node_num_cpus",
+        "head_node_num_gpus",
+        "head_node_cpu_mem_in_gbs",
+        "num_worker_nodes",
+        "worker_node_num_cpus",
+        "worker_node_num_gpus",
+        "worker_node_cpu_mem_in_gbs"
+      ]
     }
   },
   "required": ["recipe_mode", "deployment_name"],

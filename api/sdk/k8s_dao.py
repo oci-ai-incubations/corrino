@@ -153,6 +153,12 @@ class KubernetesDao(object):
         return ret.items
 
     @classmethod
+    @control_plane_sentinel(label='get_pod_list_all')
+    def get_pod_list_namespaced(cls, namespace):
+        ret = get_k8s_core_api().list_namespaced_pod(namespace=namespace, watch=False)
+        return ret.items
+    
+    @classmethod
     @control_plane_sentinel(label='get_pod_list_by_label_selector')
     def get_pod_list_by_label_selector(cls, namespace, label_selector):
         ret = get_k8s_core_api().list_namespaced_pod(namespace=namespace, label_selector=label_selector)
@@ -239,15 +245,15 @@ class KubernetesDao(object):
             return None, error
 
     @classmethod
-    @control_plane_sentinel(label='create_keda_custom_object')
-    def create_scaled_object_from_yaml_object(cls, group, version, namespace, yaml_objects) -> tuple:
+    @control_plane_sentinel(label='create_namespaced_custom_object')
+    def create_namespaced_custom_object(cls, group, version, namespace, crd_plural_name, yaml_objects) -> tuple:
 
         try:
             result = get_k8s_custom_object_api().create_namespaced_custom_object(
                 group=group,
                 version=version,
                 namespace=namespace,
-                plural='scaledobjects',
+                plural=crd_plural_name,
                 body=yaml_objects
             )
             return result, None
@@ -321,15 +327,17 @@ class KubernetesDao(object):
         return result
 
     @classmethod
-    @control_plane_sentinel(label='delete_scaled_object')
-    def delete_scaled_object(cls, group, version, name, namespace) -> tuple:
+    @control_plane_sentinel(label='delete_namespaced_custom_object')
+    def delete_namespaced_custom_object(cls, group, version, name, namespace, crd_plural_name) -> tuple:
         result = get_k8s_custom_object_api().delete_namespaced_custom_object(
             group=group,
             version=version,
             namespace=namespace,
-            plural='scaledobjects',
+            plural=crd_plural_name,
             name=name
         )
+        # Ex of result object:
+        # {'kind': 'Status', 'apiVersion': 'v1', 'metadata': {}, 'status': 'Success', 'details': {'name': 'recipe-rayclustervmtest9-raycluster', 'group': 'ray.io', 'kind': 'rayclusters', 'uid': 'dcc79590-a1c9-43b5-a45f-403b32882369'}}
         logger.debug(f"{result=}")
         return result
             
