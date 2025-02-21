@@ -291,6 +291,9 @@
     "shared_node_pool_flex_shape_ocpu_count": {
       "type": "integer"
     },
+    "shared_node_pool_mig_config": {
+      "type": "string"
+    },
     "skip_capacity_validation": {
       "type": "boolean"
     },
