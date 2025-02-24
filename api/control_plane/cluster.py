@@ -416,13 +416,11 @@ class ClusterInterface(object):
         This is to ensure that we do not submit a job to the cluster before the nodes
         are in a good state.
         """
-        logger.debug(f"{raycluster_name=}")
         found_pod = False
         pods = KubernetesDao.get_pod_list_namespaced(namespace="default")
         for pod in pods:
             if (raycluster_name in pod.metadata.name):
                 found_pod = True
-                logger.debug(f"{pod.status.phase=}")
                 if (pod.status.phase != "Running"):
                     return False
         
@@ -800,9 +798,7 @@ class ClusterInterface(object):
                                                            variables=recipe,
                                                            internals=internals,
                                                            identifiers=identifiers)
-        logger.debug(yaml_manifest)
 
-        logger.debug(f'{settings.CP_MANIFESTS_GENERATED_DIR}')
         # persist generated yaml manifests to database and local file system.
 
         YamlUtil.save_generated_yaml(cmd.get_manifest_audit_filename(context_key=context_key), yaml_manifest)
@@ -895,7 +891,7 @@ class ClusterInterface(object):
         result_dict, error_list = KubernetesDao.create_namespaced_custom_object(
             group=group, version=version, namespace=namespace, crd_plural_name=crd_plural_name, yaml_objects=yaml_data
         )
-        logger.debug(f"{result_dict=}")
+
         if error_list:
             logger.debug(error_list)
             for error in error_list:
@@ -937,7 +933,6 @@ class ClusterInterface(object):
         # if not deployed, nothing to do here.
 
         if cmd.is_manifest_deployed(context_key=context_key) is False:
-            logger.debug(f"{cmd.is_manifest_deployed(context_key=context_key)}")
             return True
 
         resources = cmd.get_context_data(context_key=context_key, data_key='resources')
@@ -1021,17 +1016,12 @@ class ClusterInterface(object):
                 else:
                     raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
                 
-                logger.debug(f"{status_result=}")
-                
+                status = None
                 if kind not in crd_plural_names:
                     status = status_result.status
-                    success = 'Success' == status
                 else:
                     status = status_result.get("status", "Failed")
-                    logger.debug(f"{status=}")
-                    success = 'Success' == status
-                    logger.debug(f"{success=}")
-                    #success = True if deletion_timestamp else False
+                success = 'Success' == status
                 cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
                 is_successful &= success
 
