@@ -412,6 +412,9 @@ class ClusterInterface(object):
     @classmethod
     def are_all_raynodes_available(cls, raycluster_name, cmd: Digest) -> bool:
         """
+        Check to see if all the ray nodes (workers + head) are in state "Running".
+        This is to ensure that we do not submit a job to the cluster before the nodes
+        are in a good state.
         """
         logger.debug(f"{raycluster_name=}")
         found_pod = False
