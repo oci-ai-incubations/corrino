@@ -136,3 +136,5 @@ class NodePoolNotLabeledProperlyError(RuntimeError):
     pass
 class NodePoolNotReadyError(RuntimeError):
     pass
+class NodePoolIdNotFoundError(RuntimeError):
+    pass

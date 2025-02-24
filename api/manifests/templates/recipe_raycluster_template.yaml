@@ -17,17 +17,20 @@ spec:
         - name: ray-head
           image: vllm/vllm-openai:v0.7.2
           ports:
-            - containerPort: {{redis_port}}  # Redis port
+            - containerPort: {{ redis_port }}  # Redis port
               name: redis
               protocol: TCP
-            - containerPort: {{dashboard_port}}  # Dashboard port
+            - containerPort: {{ dashboard_port }}  # Dashboard port
               name: dashboard
               protocol: TCP
-            - containerPort: {{metrics_export_port}}  # Metrics export port
+            - containerPort: {{ metrics_export_port }}  # Metrics export port
               name: metrics
               protocol: TCP
-            - containerPort: {{rayclient_server_port}}  # Ray client server port for external connections
+            - containerPort: {{ rayclient_server_port }}  # Ray client server port for external connections
               name: client
+              protocol: TCP
+            - containerPort: {{ recipe_container_port }} # Port for vLLM connection
+              name: vllm-port
               protocol: TCP
           resources:
             requests:

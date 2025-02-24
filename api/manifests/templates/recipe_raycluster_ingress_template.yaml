@@ -1,0 +1,55 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ raycluster_name }}-dashboard-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
+    corrino/canonical-name: "{{ canonical_name }}"
+spec:
+  tls:
+    - hosts:
+        - dashboard.{{ service_endpoint_domain }}
+      secretName: dashboard-{{ raycluster_name }}-tls
+  rules:
+    - host: dashboard.{{ service_endpoint_domain }}
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: {{ raycluster_name }}-head-svc
+                port:
+                  number: 8265
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ raycluster_name }}-app-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
+    corrino/canonical-name: "{{ canonical_name }}"
+spec:
+  tls:
+    - hosts:
+        - {{ service_endpoint_domain }}
+      secretName: {{ raycluster_name }}-tls
+  rules:
+    - host: {{ service_endpoint_domain }}
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: {{ raycluster_name }}-head-svc
+                port:
+                  number: 8000

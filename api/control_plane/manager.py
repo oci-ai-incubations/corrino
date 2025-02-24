@@ -110,9 +110,11 @@ raycluster_commission_steps = [
     {"name": "deploy_node_resources", "state": "-"},
     {"name": "deploy_raycluster", "state": "-"},
     {"name": "deploy_rayjob", "state": "-"},
+    {"name": "deploy_public_access", "state": "-"},
 ]
 
 raycluster_decommission_steps = [
+    {"name": "decommission_public_access", "state": "-"},
     {"name": "decommision_rayjob", "state": "-"},
     {"name": "decommision_raycluster", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},

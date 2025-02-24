@@ -129,38 +129,42 @@ class Cmd(object):
 
     def add_log(self, log: str, area=None, focus=None, aggregate_duplicates=True):
         """
-        add log entry.
+        Add a log entry.
+        
         If aggregate_duplicates is True:
-            And the last logged message is identical, increment a counter attribute
-            in lieu of adding duplicate logs.
+            - If the last logged message is identical, increment its count.
+            - Else if the second-to-last message is identical, increment its count.
+            - Otherwise, add a fresh log entry.
         """
 
-        # ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
         ts = self.get_now_timestamp()
-        log_entry = {'ts': ts, "msg": log}
 
-        is_aggregate = False
-        if aggregate_duplicates:
-            if len(self.log):
-                last_entry =  self.log[-1]
-                msg = last_entry.get("msg")
-                count = last_entry.get("count")
-
-                if msg == log:
-                    count = 2 if count is None else count + 1
-                    log_entry["count"] = count
-                    is_aggregate = True
-
+        # Build the new log entry
+        new_entry = {'ts': ts, 'msg': log}
         if area:
-            log_entry['area'] = area
-
+            new_entry['area'] = area
         if focus:
-            log_entry['focus'] = focus
+            new_entry['focus'] = focus
 
-        if is_aggregate:
-            self.log[-1] = log_entry
-        else:
-            self.log.append(log_entry)
+        # If we're not aggregating duplicates, just append and return.
+        if not aggregate_duplicates:
+            self.log.append(new_entry)
+            return
+
+        # 1) If we have at least one entry and it matches the new message, increment the last entry's count.
+        if len(self.log) > 0 and self.log[-1].get('msg') == log:
+            self.log[-1]['count'] = self.log[-1].get('count', 1) + 1
+            return
+
+        # 2) Otherwise, if we have at least two entries and the second-to-last matches the new message,
+        #    increment the second-to-last entry's count (and do NOT touch the last entry).
+        if len(self.log) > 1 and self.log[-2].get('msg') == log:
+            self.log[-2]['count'] = self.log[-2].get('count', 1) + 1
+            return
+
+        # 3) Otherwise, it's a new message, so just append it to the log.
+        self.log.append(new_entry)
+
 
 
     # def add_log(self, log: str, area=None, focus=None):

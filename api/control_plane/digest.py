@@ -774,7 +774,8 @@ class Digest(Cmd):
             recipe_image_uri = recipe.get(self.recipe_key_recipe_container_image_uri)
             if recipe_image_uri is None:
                 raise RecipeError('recipes require a recipe image URI')
-
+        
+        if not self.is_shared_pool_mode():
             if self.is_service_endpoint_enabled():
                 internals['service_endpoint_domain'] = self.get_service_endpoint()
             elif self.is_service_entrypoint_type_load_balancer():
