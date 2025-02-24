@@ -1,7 +1,7 @@
 {
   "recipe_id": "vllm_multinode_inference",
   "recipe_mode": "raycluster",
-  "deployment_name": "raycluster_test",
+  "deployment_name": "raycluster_bm_test",
   "recipe_node_shape": "BM.GPU.A10.4",
   "input_object_storage": [
     {
@@ -15,7 +15,9 @@
   "recipe_node_boot_volume_size_in_gbs": 1000,
   "recipe_nvidia_gpu_count": 4,
   "recipe_ephemeral_storage_size": 500,
+  "recipe_container_port": "8000",
   "recipe_raycluster_params": {
+    "model_path_in_container": "/models/NousResearch/Meta-Llama-3.1-8B-Instruct",
     "head_node_num_cpus": "60",
     "head_node_num_gpus": "4",
     "head_node_cpu_mem_in_gbs": "960",
