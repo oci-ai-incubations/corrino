@@ -63,7 +63,6 @@ class RayJobDecomissionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-        logger.debug(f"{cmd.is_raycluster_mode()=}")
         if not cmd.is_raycluster_mode():
             return True
         

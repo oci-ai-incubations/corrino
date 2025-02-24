@@ -320,8 +320,6 @@ class Digest(Cmd):
                         Digest.recipe_key_recipe_mode_shared_pool,
                         Digest.recipe_key_recipe_mode_raycluster]:
             raise RecipeError(f'recipe mode is not recognized / {mode}')
-        
-        logger.debug(f"{mode=}")
         return mode
 
     def get_recipe_shape(self):

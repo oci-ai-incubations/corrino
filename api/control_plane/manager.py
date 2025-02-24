@@ -187,33 +187,27 @@ class ControlPlaneManager(object):
         command.add_log(f'Canonical / name assignment / {command.get_canonical_name()}')
 
         if command.is_job_mode():
-            logger.debug(f"{command.is_job_mode()=}")
             if command.is_directive_commission():
                 command.set_steps(job_commission_steps)
             else:
                 command.set_steps(job_decommission_steps)
 
         elif command.is_service_mode():
-            logger.debug(f"{command.is_service_mode()=}")
             if command.is_directive_commission():
                 command.set_steps(service_commission_steps)
             else:
                 command.set_steps(service_decommission_steps)
 
         elif command.is_shared_pool_mode():
-            logger.debug(f"{command.is_shared_pool_mode()=}")
             if command.is_directive_commission():
                 command.set_steps(shared_pool_commission_steps)
             else:
                 command.set_steps(shared_pool_decommission_steps)
         elif command.is_raycluster_mode():
-            logger.debug(f"{command.is_raycluster_mode()=}")
-            logger.debug("Recipe is in raycluster mode")
             if command.is_directive_commission():
                 command.set_steps(raycluster_commission_steps)
             else:
-                raise RecipeError(f'unexpected recipe mode / directive: {command.get_directive()}')
-                #command.set_steps(shared_pool_decommission_steps)
+                command.set_steps(raycluster_decommission_steps)
         else:
             raise RecipeError(f'unexpected recipe mode / {command.is_job_mode()}')
 
