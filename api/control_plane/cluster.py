@@ -112,11 +112,14 @@ class ClusterInterface(object):
         # add identity labels for any node that is provisioned in this pool.
         # we add the canonical name of the deployment for each node.
         # since this is a dedicated node pool, add that as well.
+        node_labels = {}
 
-        node_labels = {
-            cmd.k8s_identity_label_deployment: canonical_name,
-            cmd.k8s_selector_label_pool_dedicated_lvalue: canonical_name
-        }
+        if cmd.is_raycluster_mode():
+            # This is required to tell Ray that the node can be used to make a Ray cluster
+            node_labels["ray-node"] = "enabled"
+
+        node_labels[cmd.k8s_identity_label_deployment] = canonical_name
+        node_labels[cmd.k8s_selector_label_pool_dedicated_lvalue] = canonical_name
 
         # match the CNI type of the cluster
 
@@ -314,9 +317,11 @@ class ClusterInterface(object):
         nodes = node_pool.nodes
 
         for node in nodes:
-            if node.lifecycle_state in ['ACTIVE']:
+            if node.lifecycle_state in ['DELETED']: 
+                cmd.add_log(f'Node Pool / one node in lifecycle_state DELETED / skipping this node')
                 continue
-
+            elif node.lifecycle_state in ['ACTIVE']:
+                continue
             else:
                 cmd.add_log(f'Node Pool / waiting for node readiness')
                 return False
@@ -377,6 +382,54 @@ class ClusterInterface(object):
             response = True
 
         return response
+    
+    # ---------------------------------
+    # Ray Cluster
+    # ---------------------------------
+    @classmethod
+    def are_all_nodes_properly_labeled_for_raycluster(cls, cmd: Digest) -> bool:
+        """
+        A node must have the label "ray-node": "enabled" in order for the raycluster to use the node as a head or worker
+        Assumption here: all nodes in the node pool will be used for ray cluster 
+        """
+        node_pool_id = cmd.get_data('node_pool_id')
+
+        if node_pool_id is None:
+            raise NodePoolIdNotFoundError("are_all_nodes_properly_labeled_for_raycluster / node_pool_id is null which is unexpected")
+       
+        node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
+        node_labels = node_pool.initial_node_labels
+        
+        # Check if any label has key "ray-node" and value "enabled"
+        for label in node_labels:
+            if label.key == "ray-node" and label.value == "enabled":
+                return True
+
+        cmd.add_log(f"All nodes in {node_pool_id} are not labled with ray-node=enabled which is required for raycluster")
+        return False
+        
+
+    @classmethod
+    def are_all_raynodes_available(cls, raycluster_name, cmd: Digest) -> bool:
+        """
+        Check to see if all the ray nodes (workers + head) are in state "Running".
+        This is to ensure that we do not submit a job to the cluster before the nodes
+        are in a good state.
+        """
+        found_pod = False
+        pods = KubernetesDao.get_pod_list_namespaced(namespace="default")
+        for pod in pods:
+            if (raycluster_name in pod.metadata.name):
+                found_pod = True
+                if (pod.status.phase != "Running"):
+                    return False
+        
+        if not found_pod:
+            cmd.add_log(f"Ray Node Check / No ray nodes for cluster {raycluster_name} were found (head or worker)")
+            return False
+        return True
+    
+        
 
     # ---------------------------------
     # Node AutoScaler add-on
@@ -734,7 +787,7 @@ class ClusterInterface(object):
 
     @classmethod
     def generate_manifest(cls, cmd: Digest, context_key):
-
+        
         cls.build_storage_volume_handle(cmd)
         template_name = cmd.get_template_name(context_key=context_key)
         recipe = cmd.get_recipe()
@@ -745,7 +798,6 @@ class ClusterInterface(object):
                                                            variables=recipe,
                                                            internals=internals,
                                                            identifiers=identifiers)
-        # logger.debug(yaml_manifest)
 
         # persist generated yaml manifests to database and local file system.
 
@@ -816,7 +868,7 @@ class ClusterInterface(object):
         return True
 
     @classmethod
-    def apply_manifest_crd_if_needed(cls, cmd: Digest, context_key):
+    def apply_manifest_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
         """
         """
 
@@ -835,12 +887,11 @@ class ClusterInterface(object):
         metadata = yaml_data.get("metadata", {})
         name = metadata.get("name", "")
         namespace = metadata.get("namespace", "default")
-
-        result_dict, error_list = KubernetesDao.create_scaled_object_from_yaml_object(
-            group=group, version=version, namespace=namespace, yaml_objects=yaml_data
+    
+        result_dict, error_list = KubernetesDao.create_namespaced_custom_object(
+            group=group, version=version, namespace=namespace, crd_plural_name=crd_plural_name, yaml_objects=yaml_data
         )
-        logger.debug(f"{type(result_dict)=}")
-        logger.debug(f"{result_dict=}")
+
         if error_list:
             logger.debug(error_list)
             for error in error_list:
@@ -896,9 +947,12 @@ class ClusterInterface(object):
             kind = resource.get('kind')
             name = resource.get('name')
             namespace = resource.get('namespace')
+            group = resource.get('group')
+            version = resource.get('version')
 
             try:
-
+                crd_plural_names = {"ScaledObject": 'scaledobjects', "RayCluster": 'rayclusters', "RayJob": 'rayjobs'}
+            
                 if kind == 'Deployment':
 
                     status_result = KubernetesDao.delete_deployment(name=name, namespace=namespace)
@@ -949,23 +1003,25 @@ class ClusterInterface(object):
                     # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
                     # is_successful &= success
 
-                elif kind == "ScaledObject":
-
-                    status_result = KubernetesDao.delete_scaled_object(
-                        group='keda.sh', version='v1alpha1', name=name, namespace=namespace
+                elif kind in crd_plural_names:
+                    crd_plural_names = {"ScaledObject": 'scaledobjects', "RayCluster": 'rayclusters', "RayJob": 'rayjobs'}
+                    crd_plural_name = crd_plural_names[kind]
+                    logger.debug(f"{crd_plural_names[kind]=}")
+                    status_result = KubernetesDao.delete_namespaced_custom_object(
+                        group=group, version=version, name=name, namespace=namespace, crd_plural_name=crd_plural_name
                     )
+                    logger.debug(f"status_result: {status_result}")
                     metadata = status_result.get("metadata", {})
                     deletion_timestamp = metadata.get("deletionTimestamp")
-
                 else:
                     raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
-
-                logger.debug(status_result)
-                if kind != "ScaledObject":
+                
+                status = None
+                if kind not in crd_plural_names:
                     status = status_result.status
-                    success = 'Success' != status
                 else:
-                    success = True if deletion_timestamp else False
+                    status = status_result.get("status", "Failed")
+                success = 'Success' == status
                 cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
                 is_successful &= success
 

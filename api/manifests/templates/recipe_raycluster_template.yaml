@@ -1,0 +1,149 @@
+apiVersion: ray.io/v1alpha1
+kind: RayCluster
+metadata:
+  name: {{ raycluster_name }} # (ex: "ray-cluster")
+  namespace: default
+spec:
+  headGroupSpec:
+    serviceType: ClusterIP
+    rayStartParams:
+      include-dashboard: "true"
+      num-cpus: "{{ head_node_num_cpus }}"  # (ex: "60") number of cores per ray pod
+      num-gpus: "{{ head_node_num_gpus }}"   # (ex: "4") number of GPUs per ray pod
+      ray-client-server-port: "{{ rayclient_server_port }}"  
+    template:
+      spec:
+        containers:
+        - name: ray-head
+          image: {{ head_image_uri }}
+          ports:
+            - containerPort: {{ redis_port }}  # Redis port
+              name: redis
+              protocol: TCP
+            - containerPort: {{ dashboard_port }}  # Dashboard port
+              name: dashboard
+              protocol: TCP
+            - containerPort: {{ metrics_export_port }}  # Metrics export port
+              name: metrics
+              protocol: TCP
+            - containerPort: {{ rayclient_server_port }}  # Ray client server port for external connections
+              name: client
+              protocol: TCP
+            - containerPort: {{ recipe_container_port }} # Port for vLLM connection
+              name: vllm-port
+              protocol: TCP
+          resources:
+            requests:
+              memory: "{{ head_node_cpu_mem_in_gbs_with_units }}" # (ex. "960Gi")
+              cpu: "{{ head_node_num_cpus }}"  # Match `num-cpus` for the head node
+              nvidia.com/gpu: {{ head_node_num_gpus }}  # Use all GPUs
+            limits: # requests and limits should be the same according to Ray documentation
+              memory: "{{ head_node_cpu_mem_in_gbs_with_units }}"  # (ex. "960Gi")
+              cpu: "{{ head_node_num_cpus }}"
+              nvidia.com/gpu: {{ head_node_num_gpus }}
+          volumeMounts:
+              {% for volume in input_volumes %}
+            - name: {{ volume.volume_name }}
+              mountPath: {{ volume.mount_location }}
+              {% endfor %}
+        initContainers:
+        {% for input_volume in input_volumes %}
+        - name: {{ input_volume.volume_name }}
+          image: {{ input_volume.container_image }}
+          imagePullPolicy: Always
+
+          command: {{ input_volume.container_command|safe }}
+          args: {{ input_volume.container_args|safe }}
+
+          env:
+            - name: OCI_CLI_AUTH
+              value: "instance_principal"
+
+          volumeMounts:
+            - name: {{ input_volume.volume_name }}
+              mountPath: {{ input_volume.pod_utility_mount_location|safe }}
+        {% endfor %}
+        volumes:
+            {% for input_volume in input_volumes %}
+          - name: {{ input_volume.volume_name }}
+            ephemeral:
+              volumeClaimTemplate:
+                metadata:
+                  labels:
+                    type: {{ input_volume.volume_name }}
+                spec:
+                  accessModes: [ "ReadWriteOncePod" ]
+                  storageClassName: "oci-bv"
+                  resources:
+                    requests:
+                      storage: {{ input_volume.volume_size_in_gbs_with_units }}
+            {% endfor %}
+        nodeSelector:
+          ray-node: enabled
+        tolerations:
+          - key: "nvidia.com/gpu"
+            operator: "Exists"
+            effect: "NoSchedule"
+  workerGroupSpecs:
+    - groupName: worker-group
+      replicas: {{ num_worker_nodes }}  # Increase this to scale the cluster with more worker nodes
+      rayStartParams:
+        num-cpus: "{{ worker_node_num_cpus }}"  # Match the max available CPUs on worker nodes
+        num-gpus: "{{ worker_node_num_gpus }}"   # All 4 GPUs on the worker nodes
+      template:
+        spec:
+          containers:
+          - name: ray-worker
+            image: {{ worker_image_uri }}
+            resources:
+              requests:
+                memory: "{{ worker_node_cpu_mem_in_gbs_with_units }}"   # Match available memory on worker nodes
+                cpu: "{{ worker_node_num_cpus }}"        # Match available CPUs
+                nvidia.com/gpu: {{ worker_node_num_gpus }}  # Use all GPUs on the worker nodes
+              limits:
+                memory: "{{ worker_node_cpu_mem_in_gbs_with_units }}"
+                cpu: "{{ worker_node_num_cpus }}"
+                nvidia.com/gpu: {{ worker_node_num_gpus }}
+            volumeMounts:
+                {% for volume in input_volumes %}
+              - name: {{ volume.volume_name }}
+                mountPath: {{ volume.mount_location }}
+                {% endfor %}
+          initContainers:
+          {% for input_volume in input_volumes %}
+          - name: {{ input_volume.volume_name }}
+            image: {{ input_volume.container_image }}
+            imagePullPolicy: Always
+
+            command: {{ input_volume.container_command|safe }}
+            args: {{ input_volume.container_args|safe }}
+
+            env:
+              - name: OCI_CLI_AUTH
+                value: "instance_principal"
+
+            volumeMounts:
+              - name: {{ input_volume.volume_name }}
+                mountPath: {{ input_volume.pod_utility_mount_location|safe }}
+          {% endfor %}
+          volumes:
+              {% for input_volume in input_volumes %}
+            - name: {{ input_volume.volume_name }}
+              ephemeral:
+                volumeClaimTemplate:
+                  metadata:
+                    labels:
+                      type: {{ input_volume.volume_name }}
+                  spec:
+                    accessModes: [ "ReadWriteOncePod" ]
+                    storageClassName: "oci-bv"
+                    resources:
+                      requests:
+                        storage: {{ input_volume.volume_size_in_gbs_with_units }}
+              {% endfor %}
+          nodeSelector:
+            ray-node: enabled
+          tolerations:
+            - key: "nvidia.com/gpu"
+              operator: "Exists"
+              effect: "NoSchedule"
