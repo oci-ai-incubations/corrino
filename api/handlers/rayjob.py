@@ -31,9 +31,6 @@ class RayJobComissionHandler(AbstractHandler):
         if not cmd.is_raycluster_mode():
             return True
         
-        if not cmd.does_recipe_have_raycluster_params():
-            raise RecipeError("RayJob Error / Recipe is in raycluster mode but doesn't have raycluster params in the recipe")
-        
         are_all_raynodes_available = ClusterInterface.are_all_raynodes_available(raycluster_name=cmd.get_raycluster_name(), cmd=cmd)
         if not are_all_raynodes_available: 
             cmd.add_log(f'RayJob / ray nodes still initailizing / waiting to submit ray job')

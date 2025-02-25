@@ -27,16 +27,12 @@ class RayClusterComissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        logger.debug(f"{cmd.does_recipe_have_raycluster_params()=} {cmd.is_raycluster_mode()=}")
         if not cmd.is_raycluster_mode():
             return True
         
-        if not cmd.does_recipe_have_raycluster_params():
-            raise RecipeError("RayCluster Error / Recipe is in raycluster mode but doesn't have raycluster params in the recipe")
-        
         is_node_pool_ready = ClusterInterface.is_node_pool_ready(cmd)
-        if not is_node_pool_ready: 
-            #TODO: add error message here that is bubbled up to user that nodes aren't ready yet for ray cluster (but doesn't halt the flow)
+        if not is_node_pool_ready:
+            cmd.add_log(f'RayCluster / node pool is not ready yet / waiting to deploy raycluster')
             # we must return False here so that the CP suspends any further processing until the node pool is ready
             return False        
         are_nodes_labeled_properly = ClusterInterface.are_all_nodes_properly_labeled_for_raycluster(cmd)

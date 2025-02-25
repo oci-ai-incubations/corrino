@@ -304,25 +304,25 @@
       "type": "object",
       "properties": {
         "head_node_num_cpus": {
-          "type": "string"
+          "type": "integer"
         },
         "head_node_num_gpus": {
-          "type": "string"
+          "type": "integer"
         },
         "head_node_cpu_mem_in_gbs": {
-          "type": "string"
+          "type": "integer"
         },
         "num_worker_nodes": {
-          "type": "string"
+          "type": "integer"
         },
         "worker_node_num_cpus": {
-          "type": "string"
+          "type": "integer"
         },
         "worker_node_num_gpus": {
-          "type": "string"
+          "type": "integer"
         },
         "worker_node_cpu_mem_in_gbs": {
-          "type": "string"
+          "type": "integer"
         },
         "model_path_in_container": {
           "type": "string"

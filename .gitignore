@@ -134,6 +134,7 @@ cloud_sql_proxy
 # IDE configuration
 .vscode/
 .idea/
+.DS_Store
 
 # collected static resources
 staticfiles/

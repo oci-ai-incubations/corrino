@@ -10,12 +10,12 @@ spec:
       include-dashboard: "true"
       num-cpus: "{{ head_node_num_cpus }}"  # (ex: "60") number of cores per ray pod
       num-gpus: "{{ head_node_num_gpus }}"   # (ex: "4") number of GPUs per ray pod
-      ray-client-server-port: "10001"  
+      ray-client-server-port: "{{ rayclient_server_port }}"  
     template:
       spec:
         containers:
         - name: ray-head
-          image: vllm/vllm-openai:v0.7.2
+          image: {{ head_image_uri }}
           ports:
             - containerPort: {{ redis_port }}  # Redis port
               name: redis
@@ -94,7 +94,7 @@ spec:
         spec:
           containers:
           - name: ray-worker
-            image: vllm/vllm-openai:v0.7.2
+            image: {{ worker_image_uri }}
             resources:
               requests:
                 memory: "{{ worker_node_cpu_mem_in_gbs_with_units }}"   # Match available memory on worker nodes

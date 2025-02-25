@@ -394,7 +394,7 @@ class ClusterInterface(object):
         """
         node_pool_id = cmd.get_data('node_pool_id')
 
-        if node_pool_id == None:
+        if node_pool_id is None:
             raise NodePoolIdNotFoundError("are_all_nodes_properly_labeled_for_raycluster / node_pool_id is null which is unexpected")
        
         node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)

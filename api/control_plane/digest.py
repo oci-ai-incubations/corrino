@@ -111,6 +111,9 @@ class Digest(Cmd):
     recipe_key_raycluster_dashboard_port = "dashboard_port"
     recipe_key_raycluster_metrics_export_port = "metrics_export_port"
     recipe_key_raycluster_rayclient_server_port = "rayclient_server_port"
+    recipe_key_raycluster_head_image_uri = "head_image_uri"
+    recipe_key_raycluster_worker_image_uri = "worker_image_uri"
+    recipe_key_raycluster_rayjob_image_uri = "rayjob_image_uri"
 
     # Node autoscaling
     recipe_key_recipe_node_autoscaling_enabled = "recipe_node_autoscaling_enabled"
@@ -934,10 +937,15 @@ class Digest(Cmd):
     # MultiNode Inference Helpers
     # -------------------------------------------------------
     def does_recipe_have_raycluster_params(self):
-        return self.get_internals().get(self.recipe_key_raycluster_params_found, False) is True
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_raycluster_params) is not None
     
     def get_raycluster_name(self):
         return self.get_internals().get(self.manifest_key_raycluster_name, "RAYCLUSTER_NAME_NOT_FOUND")
+    
+    def get_recipe_raycluster_params_object(self) -> dict:
+        response = self.get_recipe().get(self.recipe_key_raycluster_params, dict())
+        return response
     
     def build_raycluster_internals(self, internals: dict, params: dict):
         service_name = internals.get('recipe_service_name')
@@ -970,6 +978,12 @@ class Digest(Cmd):
         internals[self.recipe_key_raycluster_rayclient_server_port] = \
             params.get(self.recipe_key_raycluster_rayclient_server_port, 10001)
         internals[self.manifest_key_raycluster_name] = f"{service_name}-raycluster"
+        internals[self.recipe_key_raycluster_head_image_uri] = \
+            params.get(self.recipe_key_raycluster_head_image_uri, "vllm/vllm-openai:v0.7.2")
+        internals[self.recipe_key_raycluster_worker_image_uri] = \
+            params.get(self.recipe_key_raycluster_worker_image_uri, "vllm/vllm-openai:v0.7.2")
+        internals[self.recipe_key_raycluster_rayjob_image_uri] = \
+            params.get(self.recipe_key_raycluster_rayjob_image_uri, "vllm/vllm-openai:v0.7.2")
     # -------------------------------------------------------
     # Autoscaling Helpers
     # -------------------------------------------------------

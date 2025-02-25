@@ -15,7 +15,7 @@ spec:
           effect: "NoSchedule"
       containers:
         - name: ray-job-submitter
-          image: vllm/vllm-openai:v0.7.2
+          image: {{ rayjob_image_uri }}
           command: ["/bin/sh", "-c"]
           args:
             - |
