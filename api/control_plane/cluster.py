@@ -1416,6 +1416,7 @@ class ClusterInterface(object):
                 cls.add_corrino_labels(labels, entry)
 
         k8s_service_objects = KubernetesDao.get_service_list_all()
+        keda_add_on_list = dict()
         for k8s_service in k8s_service_objects:
 
             name = k8s_service.metadata.name
@@ -1441,6 +1442,21 @@ class ClusterInterface(object):
                     entry['name'] = name
                     entry['public_ip'] = public_ip
                     recipes[short_name] = entry
+            elif k8s_type == 'ClusterIP':
+                entry = dict()
+                if 'kuberay' in name:
+                    entry['type'] = k8s_type
+                    entry['name'] = name
+                    entry['namespace'] = namespace
+                    add_ons['kuberay'] = entry
+                elif 'keda' in name:
+                    entry['type'] = k8s_type
+                    entry['name'] = name
+                    entry['namespace'] = namespace
+                    keda_add_on_list[name] = entry
+                
+        if len(keda_add_on_list) > 0:
+            add_ons["keda"] = keda_add_on_list
 
         cls.cache['workspace'] = workspace
 
