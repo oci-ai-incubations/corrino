@@ -1,3 +1,4 @@
+from api.control_plane import MIG_MAX_PODS_PER_NODE
 from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupportedError, InvalidProbeTypeError
 from django.conf import settings
 from utils import Cmd
@@ -21,8 +22,18 @@ class Digest(Cmd):
     recipe_key_recipe_mode = "recipe_mode"
     recipe_key_recipe_mode_job = "job"
     recipe_key_recipe_mode_service = "service"
+    recipe_key_recipe_mode_update = "update"
     recipe_key_recipe_mode_shared_pool = "shared_node_pool"
     recipe_key_recipe_mode_raycluster = "raycluster"
+
+    # Valid recipe modes
+    recipe_valid_modes = [
+        recipe_key_recipe_mode_job,
+        recipe_key_recipe_mode_service,
+        recipe_key_recipe_mode_update,
+        recipe_key_recipe_mode_shared_pool,
+        recipe_key_recipe_mode_raycluster
+    ]
 
     recipe_key_recipe_directive = "directive"
     recipe_key_recipe_commission = "commission"
@@ -37,6 +48,7 @@ class Digest(Cmd):
 
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
+    recipe_key_recipe_max_pods_per_node = "recipe_max_pods_per_node"
 
     recipe_key_recipe_flex_shape_ocpu_count = "recipe_flex_shape_ocpu_count"
     recipe_key_recipe_flex_shape_memory_size_in_gbs = "recipe_flex_shape_memory_size_in_gbs"
@@ -92,7 +104,16 @@ class Digest(Cmd):
     recipe_key_shared_node_pool_boot_volume_size_in_gbs = "shared_node_pool_boot_volume_size_in_gbs"
     recipe_key_shared_node_pool_flex_shape_memory = "shared_node_pool_flex_shape_memory_size_in_gbs"
     recipe_key_shared_node_pool_flex_shape_ocpu_count = "shared_node_pool_flex_shape_ocpu_count"
+
+    # MIG resources
     recipe_key_shared_node_pool_mig_config = "shared_node_pool_mig_config"
+    recipe_key_mig_resource_request = "mig_resource_request"
+    recipe_key_internal_mig_resource = "nvidia_mig_resource_request"
+
+    # Generic node resources
+    recipe_key_recipe_node_labels = "recipe_node_labels"
+    recipe_key_recipe_node_name = "recipe_node_name"
+    recipe_key_recipe_node_pool_name = "recipe_node_pool_name"
 
     # Ray cluster
     recipe_key_raycluster_params_found = "recipe_raycluster_params_found"
@@ -318,10 +339,7 @@ class Digest(Cmd):
         recipe = self.get_recipe()
         mode = recipe.get(Digest.recipe_key_recipe_mode)
 
-        if mode not in [Digest.recipe_key_recipe_mode_job,
-                        Digest.recipe_key_recipe_mode_service,
-                        Digest.recipe_key_recipe_mode_shared_pool,
-                        Digest.recipe_key_recipe_mode_raycluster]:
+        if mode not in self.recipe_valid_modes:
             raise RecipeError(f'recipe mode is not recognized / {mode}')
         return mode
 
@@ -364,6 +382,11 @@ class Digest(Cmd):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_flex_shape_memory_size_in_gbs)
 
+    def get_recipe_container_env(self):
+        return self.get_recipe().get(self.recipe_key_recipe_container_env)
+    
+    def get_recipe_container_args(self):
+        return self.get_recipe().get(self.recipe_key_recipe_container_args)
     # ----------------------------------------------
     #  arm64 architecture helper methods
     # ----------------------------------------------
@@ -465,6 +488,9 @@ class Digest(Cmd):
     def is_job_mode(self):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_job
 
+    def is_update_mode(self):
+        return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_update
+
     def is_shared_pool_mode(self):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_shared_pool
     
@@ -482,13 +508,53 @@ class Digest(Cmd):
         """
         return self.get_recipe().get(self.recipe_key_bypass_node_pool_provisioning)
 
+    def get_max_pods_per_node(self):
+        value = self.get_recipe().get(self.recipe_key_recipe_max_pods_per_node, None)
+        return value
+
+    def set_max_pods_per_node_default(self):
+        """ If MIG is enabled, this value needs to increase. Since this cannot be
+            changed after a node is up, setting a sane default.
+        """
+        if not self.is_shared_pool_mode():
+            return
+        if not self.is_mig_config_enabled():
+            return
+        value = self.get_max_pods_per_node()
+        if value is None:
+            self.get_recipe()[self.recipe_key_recipe_max_pods_per_node] = MIG_MAX_PODS_PER_NODE
+
     def is_recipe_boot_volume_expansion_requested(self):
         value =self.get_recipe().get(self.recipe_key_recipe_node_boot_volume_size_in_gbs)
         return value is not None
 
-    def is_mig_enabled(self):
+    def is_mig_config_enabled(self):
+        config = self.get_recipe().get(self.recipe_key_shared_node_pool_mig_config)
+        return config is not None
+    
+    def is_mig_enabled_using_shared_pool(self):
+        resource = self.get_recipe().get(self.recipe_key_mig_resource_request)
+        return resource is not None
+
+    def get_mig_config(self):
         value = self.get_recipe().get(self.recipe_key_shared_node_pool_mig_config)
-        return value is not None
+        return value
+    
+    def get_mig_resource_request(self):
+        value = self.get_recipe().get(self.recipe_key_mig_resource_request)
+        return value
+
+    def get_recipe_node_name(self):
+        value = self.get_recipe().get(self.recipe_key_recipe_node_name)
+        return value
+
+    def get_recipe_node_labels(self):
+        value = self.get_recipe().get(self.recipe_key_recipe_node_labels)
+        return value
+
+    def get_internal_node_labels(self):
+        value = self.get_internals().get(self.recipe_key_recipe_node_labels)
+        return value
 
     # ----------------------------------------------
     #  public service entrypoint helper methods
@@ -625,6 +691,16 @@ class Digest(Cmd):
     def get_internals(self):
         return self.get_data('internals')
 
+    def recipe_needs_image_uri(self):
+        """ The following recipes don't need an image. If none of these
+            are set, the recipe needs an image URI.
+        """
+        return not any([
+            self.is_shared_pool_mode(),
+            self.is_raycluster_mode(),
+            self.is_update_mode(),
+        ])
+
     def add_internal_template_properties(self):
 
         internals = dict()
@@ -694,6 +770,19 @@ class Digest(Cmd):
                 internals['shape_memory_size'] = value
                 internals['shape_memory_size_with_units'] = f'{value}Gi'
 
+            elif key in (self.recipe_key_recipe_node_labels, self.recipe_key_shared_node_pool_mig_config):
+                node_labels = internals.get(self.recipe_key_recipe_node_labels, {})
+                
+                if key == self.recipe_key_recipe_node_labels:
+                    node_labels.update(value)
+                elif key == self.recipe_key_shared_node_pool_mig_config:  # mig config
+                    node_labels['nvidia.com/mig.config'] = value
+                    
+                internals[self.recipe_key_recipe_node_labels] = node_labels
+
+            elif key == self.recipe_key_mig_resource_request:
+                internals[self.recipe_key_internal_mig_resource] = f'nvidia.com/mig-{value}'
+
             elif key == self.recipe_key_raycluster_params:
                 if not self.is_raycluster_mode():
                     raise RecipeError("recipe_mode must be equal to 'raycluster' in order to create a ray cluster")
@@ -753,6 +842,9 @@ class Digest(Cmd):
             elif key == self.recipe_key_recipe_nvidia_gpu_count:
                 internals['resources_enabled'] = True
 
+            elif key == self.recipe_key_shared_node_pool_mig_config:
+                internals['resources_enabled'] = True
+
             elif key == self.recipe_key_recipe_amd_gpu_count:
                 internals['resources_enabled'] = True
 
@@ -771,7 +863,7 @@ class Digest(Cmd):
         if self.is_raycluster_mode and not self.does_recipe_have_raycluster_params:
             raise RecipeError('Recipe in raycluster mode has to also have recipe_raycluster_params in recipe json')
 
-        if not self.is_shared_pool_mode() and not self.is_raycluster_mode():
+        if self.recipe_needs_image_uri():
             recipe_image_uri = recipe.get(self.recipe_key_recipe_container_image_uri)
             if recipe_image_uri is None:
                 raise RecipeError('recipes require a recipe image URI')
@@ -1174,6 +1266,9 @@ class Digest(Cmd):
         """
         return self.get_canonical_name()[:self.pool_name_max_length]
 
+    def get_recipe_node_pool_name(self):
+        return self.get_recipe().get(self.recipe_key_recipe_node_pool_name)
+
     def is_recipe_using_dedicated_node_pool(self):
         return not self.is_recipe_using_shared_node_pool()
 
@@ -1246,6 +1341,35 @@ class Digest(Cmd):
     def log_validation_warning(self, transgression):
         self.get_validation_warnings().append(transgression)
 
+    def get_tensor_parallel_size_from_args(self) -> int:
+        recipe_args = self.get_recipe_container_args()
+        logger.debug(f"{recipe_args=}")
+        if recipe_args:
+            for i, arg in enumerate(recipe_args):
+                # valid arguments for tensor paralle in vllm.
+                if arg in ('--tensor-parallel-size', '-tp'):
+                    if i + 1 < len(recipe_args):
+                        try:
+                            value = int(recipe_args[i + 1])
+                            return value
+                        except ValueError: # the case when '$(tensor_parallel_size)' is passed, for example.
+                            return None
+        return None
+    
+    def get_tensor_parallel_size_from_env(self) -> int:
+        recipe_env = self.get_recipe_container_env()
+        logger.debug(f'{recipe_env=}')
+        if recipe_env:
+            for item in recipe_env:
+                if item.get("key") == "tensor_parallel_size":
+                    value = item.get("value")
+                    try:
+                        return int(value)
+                    except ValueError:
+                        return None
+        return None
+
+
     # ------------------------------------------------
     # Object Storage Helpers
     # ------------------------------------------------
@@ -1300,6 +1424,3 @@ class Digest(Cmd):
         Note: volume wize with units is an internal property  -- not part of the contract
         """
         return object_storage_decl.get(self.recipe_key_object_storage_volume_size_w_units)
-
-
-

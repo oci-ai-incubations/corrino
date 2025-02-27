@@ -131,8 +131,13 @@ class KubernetesDao(object):
     @control_plane_sentinel(label='get_node')
     def get_node(cls, name):
         ret = get_k8s_core_api().read_node(name=name)
-        return ret.items
+        return ret
 
+    @classmethod
+    @control_plane_sentinel(label='list_nodes')
+    def list_nodes(cls, label_selector=None):
+        ret = get_k8s_core_api().list_node(label_selector=label_selector)
+        return ret.items
 
     @classmethod
     @control_plane_sentinel(label='get_node_status')
@@ -140,6 +145,11 @@ class KubernetesDao(object):
         ret = get_k8s_core_api().read_node_status(name=name)
         return ret
 
+    @classmethod
+    @control_plane_sentinel(label='get_node_labels')
+    def get_node_labels(cls, name):
+        node = get_k8s_core_api().read_node(name=name)
+        return node.metadata.labels
 
     # ---------------------------------
     # Pod Methods
@@ -359,6 +369,19 @@ class KubernetesDao(object):
     def delete_ingress(cls, name, namespace):
         result = get_k8s_networking_api().delete_namespaced_ingress(name=name, namespace=namespace)
         return result
+
+    # --------------------------------
+    # Update methods
+    # --------------------------------
+    @classmethod
+    @control_plane_sentinel(label="update_node_label")
+    def update_node_labels(cls, node_name, labels: dict):
+        client = get_k8s_core_api()
+        node = client.read_node(node_name)
+        for label, value in labels.items():
+            node.metadata.labels[label] = value
+        updated_node_data = client.patch_node(name=node_name, body=node)
+        return updated_node_data
 
 
     # --------------------------------

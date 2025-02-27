@@ -12,13 +12,16 @@
       "type": "string"
     },
     "recipe_mode": {
-      "enum": ["service", "job", "shared_node_pool", "raycluster"]
+      "enum": ["service", "job", "update", "shared_node_pool", "raycluster"]
     },
     "recipe_replica_count": {
       "type": "integer"
     },
     "recipe_node_shape": {
       "type": "string"
+    },
+    "recipe_max_pods_per_node": {
+      "type": "integer"
     },
     "recipe_node_pool_size": {
       "type": "integer"
@@ -292,6 +295,21 @@
       "type": "integer"
     },
     "shared_node_pool_mig_config": {
+      "type": "string"
+    },
+    "mig_resource_request": {
+      "type": "string"
+    },
+    "recipe_node_name": {
+      "type": "string"
+    },
+    "recipe_node_labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "recipe_node_pool_name": {
       "type": "string"
     },
     "skip_capacity_validation": {

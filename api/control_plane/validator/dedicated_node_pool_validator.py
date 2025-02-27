@@ -14,7 +14,8 @@ class DedicatedNodePoolValidator(object):
 
         if cmd.is_shared_pool_mode() is True:
             return
-
+        if cmd.is_update_mode() is True:
+            return
         shape_name = cmd.get_recipe_shape()
         shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
 
