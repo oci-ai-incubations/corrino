@@ -338,6 +338,15 @@
         },
         "rayclient_server_port": {
           "type": "integer"
+        },
+        "worker_image_uri": {
+          "type": "string"
+        },
+        "head_image_uri": {
+          "type": "string"
+        },
+        "rayjob_image_uri": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
