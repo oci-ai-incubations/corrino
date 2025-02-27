@@ -1,0 +1,69 @@
+import logging
+import traceback
+
+from api.control_plane.digest import Digest
+from api.exceptions import RecipeSchemaValidationError
+from django.conf import settings
+
+from .container_validator import ContainerValidator
+from .dedicated_node_pool_validator import DedicatedNodePoolValidator
+from .filesystem_validator import FileSystemValidator
+from .job_mode_validator import JobModeValidator
+from .object_storage_validator import ObjectStorageValidator
+from .ray_validator import RayClusterValidator
+from .schema_validator import SchemaValidator
+from .service_mode_validator import ServiceModeValidator
+from .shape_validator import ShapeValidator
+from .shared_node_pool_validator import SharedNodePoolValidator
+
+
+validators = [
+    SchemaValidator,
+    JobModeValidator,
+    ServiceModeValidator,
+    ShapeValidator,
+    DedicatedNodePoolValidator,
+    SharedNodePoolValidator,
+    ContainerValidator,
+    ObjectStorageValidator,
+    FileSystemValidator,
+    RayClusterValidator,
+]
+
+logger = logging.getLogger("control")
+
+
+class ApiContractValidator(object):
+
+    @classmethod
+    def validate_recipe(cls, recipe: dict):
+        cmd = Digest()
+        cmd.set_recipe(contract_recipe=recipe)
+        logger.debug(f"{recipe=}")
+        cls.validate_digest(cmd=cmd)
+        return cmd
+
+    @classmethod
+    def validate_digest(cls, cmd: Digest):
+        """
+        Iterates through the registered validators (bottom of module)
+        reporting all errors and warnings possible.
+        """
+
+        if settings.RECIPE_VALIDATION_ENABLED is False:
+            cmd.log_validation_warning(f"ALL validation checks have been disabled")
+            return cmd
+
+        for v in validators:
+            try:
+                v.validate(cmd=cmd)
+
+            except RecipeSchemaValidationError as schema_issue:
+                cmd.log_validation_error(f'{schema_issue}')
+                break
+
+            except Exception as transgression:
+                logger.debug(f'{traceback.print_exc()}')
+                cmd.log_validation_error(f'Validator logic error / {transgression}')
+
+        return cmd
