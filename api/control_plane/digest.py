@@ -1212,8 +1212,9 @@ class Digest(Cmd):
     # ------------------------------------------------
     # if cmd.skip_capacity_validation() or cmd.skip_quota_validation():
     def is_recipe_skipping_capacity_validation(self):
-        logger.debug(f"recipe_key_skip_capacity_validation: {self.recipe_key_skip_capacity_validation}")
-        return self.get_recipe().get(self.recipe_key_skip_capacity_validation) is True
+        value = self.get_recipe().get(self.recipe_key_skip_capacity_validation)
+        logger.debug(f"recipe_key_skip_capacity_validation: {value}")
+        return value is True
     
     def is_recipe_skipping_quota_validation(self):
         return self.get_recipe().get(self.recipe_key_skip_quota_validation) is True
