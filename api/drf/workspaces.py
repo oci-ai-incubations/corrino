@@ -2,7 +2,7 @@ import logging
 
 from rest_framework.viewsets import ViewSet
 
-from api.control_plane.cluster import ClusterInterface
+from api.control_plane.workspace import WorkspaceInterface
 from utils import JsonUtil
 
 from rest_framework import serializers
@@ -34,7 +34,7 @@ class WorkspaceViewSet(ViewSet):
     @performance(label='WorkspaceViewSet', log_info=True, emit_metric=True)
     def list(self, request):
 
-        workspace = ClusterInterface.get_workspace()
+        workspace = WorkspaceInterface.get_workspace()
         schema = JsonUtil.get_json_schema_file_contents("workspace.schema.json")
         JsonUtil.validate_json_schema(instance=workspace, schema=schema)
         return Response(data=workspace)

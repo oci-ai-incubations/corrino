@@ -2,7 +2,7 @@ import logging
 import os
 
 from api.control_plane.digest import Digest
-from api.control_plane.cluster import ClusterInterface
+from api.control_plane.workspace import WorkspaceInterface
 
 logger = logging.getLogger("control")
 
@@ -71,10 +71,10 @@ class RayClusterValidator(object):
     def check_if_kuberay_is_installed(cls, cmd: Digest):
         """
         Checks if the Kuberay operator is installed in the cluster by examining
-        the workspace information returned by ClusterInterface.get_workspace()
+        the workspace information returned by WorkspaceInterface.get_workspace()
         """
         try:
-            workspace = ClusterInterface.get_workspace()
+            workspace = WorkspaceInterface.get_workspace()
             add_ons = workspace.get("add_ons", {})
             if "kuberay" not in add_ons:
                 cmd.log_validation_error(f"{cls.prefix} / Kuberay operator is not installed into your Corrino cluster so RayCluster feature will not work")
