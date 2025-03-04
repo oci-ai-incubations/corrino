@@ -9,6 +9,7 @@ from .container_validator import ContainerValidator
 from .dedicated_node_pool_validator import DedicatedNodePoolValidator
 from .filesystem_validator import FileSystemValidator
 from .job_mode_validator import JobModeValidator
+from .mig_validator import SharedPoolModeMigValidator, MigResourceValidator, MigUpdateValidator
 from .object_storage_validator import ObjectStorageValidator
 from .ray_validator import RayClusterValidator
 from .schema_validator import SchemaValidator
@@ -28,6 +29,9 @@ validators = [
     ObjectStorageValidator,
     FileSystemValidator,
     RayClusterValidator,
+    SharedPoolModeMigValidator,
+    MigResourceValidator,
+    MigUpdateValidator,
 ]
 
 logger = logging.getLogger("control")

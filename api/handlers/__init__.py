@@ -10,3 +10,8 @@ from .shared_pool import SharedNodePoolHandler, SharedNodePoolMonitoringHandler,
 from .node_autoscaling import NodePoolAutoScalingCommissionHandler, NodePoolAutoScalingDecommissionHandler
 from .pod_autoscaling import PodAutoScalingCommissionHandler, PodAutoScalingDecommissionHandler
 from .data_collection import DataCollectionCommissionHandler, DataCollectionDecommissionHandler
+from .node_pool_labeler import NodePoolLabelerCommissionHandler
+from .mig_config import MigConfigCommissionHandler
+from .raycluster import RayClusterComissionHandler, RayClusterDecomissionHandler
+from .rayjob import RayJobComissionHandler, RayJobDecomissionHandler
+from .update import UpdateDecommissionHandler

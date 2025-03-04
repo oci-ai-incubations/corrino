@@ -2,9 +2,16 @@ import base64
 from datetime import datetime
 import logging
 import requests
+from typing import Tuple
 
 from kubernetes.client.rest import ApiException
 
+from api.control_plane import (MIG_PROFILE_RESOURCE_MAPPINGS,
+                               MIG_CONFIG_LABEL,
+                               MIG_CONFIG_STATE_LABEL,
+                               MIG_UPDATE_FAILED,
+                               MIG_UPDATE_PENDING,
+                               MIG_UPDATE_SUCCESS)
 from api.control_plane.compute import ComputeInterface
 from project import settings
 from api.control_plane.digest import Digest
@@ -33,6 +40,13 @@ class ClusterInterface(object):
 
     availability_domains = None
     compatible_image_map = None
+
+    # Dictionary mapping custom resource kinds to their plural names
+    CRD_PLURAL_NAMES = {
+        "ScaledObject": 'scaledobjects',
+        "RayCluster": 'rayclusters',
+        "RayJob": 'rayjobs'
+    }
 
     # ---------------------------------
     # Node Pool Methods
@@ -220,6 +234,7 @@ class ClusterInterface(object):
 
         # if a shared pool selector has been specified, add it.
 
+        # Node labeler should be a handler since this is hidden logic that could be moved.
         shared_pool_selector = cmd.get_shared_node_pool_selector()
         if shared_pool_selector:
             node_labels[cmd.k8s_selector_label_pool_shared_lvalue] = shared_pool_selector
@@ -245,6 +260,13 @@ class ClusterInterface(object):
         nominated_ad = cls.nominate_availability_domain(cmd=cmd)
         cmd.add_log(f'Node Pool / availability domain nominee / {nominated_ad}')
 
+        cmd.set_max_pods_per_node_default()
+        max_pods_per_node = cmd.get_max_pods_per_node()
+        # Refactor
+        if cmd.is_mig_config_enabled():
+            mig_config = cmd.get_mig_config()
+            node_labels["nvidia.com/mig.config"] = mig_config
+        logger.debug(f"{max_pods_per_node=}")
         work_request = \
             OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
                                                    cluster_id=oke_cluster_id,
@@ -259,7 +281,8 @@ class ClusterInterface(object):
                                                    subnet_id=subnet_id,
                                                    image_id=image_id,
                                                    cni_type=cni_type,
-                                                   node_labels=node_labels)
+                                                   node_labels=node_labels,
+                                                   max_pods_per_node=max_pods_per_node)
 
         logger.debug(f'node_pool_create_request / {work_request}')
         cmd.add_data('node_pool_create_request_id', work_request.id)
@@ -929,19 +952,23 @@ class ClusterInterface(object):
 
     @classmethod
     def delete_manifest_if_needed(cls, cmd: Digest, context_key):
-
-        # if not deployed, nothing to do here.
-
         if cmd.is_manifest_deployed(context_key=context_key) is False:
             return True
 
         resources = cmd.get_context_data(context_key=context_key, data_key='resources')
-
-        is_successful = True
-
         if resources is None:
             logger.warning(f'context / {context_key} / no resources found / {cmd.get_uuid()}')
             return True
+
+        is_successful = True
+        resource_handlers = {
+            'Deployment': lambda n, ns: KubernetesDao.delete_deployment(name=n, namespace=ns),
+            'Service': lambda n, ns: KubernetesDao.delete_service(name=n, namespace=ns),
+            'Job': lambda n, ns: KubernetesDao.delete_job(name=n, namespace=ns),
+            'PersistentVolumeClaim': lambda n, ns: KubernetesDao.delete_pvc(name=n, namespace=ns),
+            'PersistentVolume': lambda n, _: KubernetesDao.delete_pv(name=n),
+            'Ingress': lambda n, ns: KubernetesDao.delete_ingress(name=n, namespace=ns),
+        }
 
         for resource in resources:
             kind = resource.get('kind')
@@ -951,87 +978,29 @@ class ClusterInterface(object):
             version = resource.get('version')
 
             try:
-                crd_plural_names = {"ScaledObject": 'scaledobjects', "RayCluster": 'rayclusters', "RayJob": 'rayjobs'}
-            
-                if kind == 'Deployment':
-
-                    status_result = KubernetesDao.delete_deployment(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                elif kind == 'Service':
-
-                    status_result = KubernetesDao.delete_service(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                elif kind == 'Job':
-
-                    status_result = KubernetesDao.delete_job(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                elif kind == 'PersistentVolumeClaim':
-
-                    status_result = KubernetesDao.delete_pvc(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                elif kind == 'PersistentVolume':
-
-                    status_result = KubernetesDao.delete_pv(name=name)
-                    # logger.debug(status_result)
-
-                elif kind == 'Ingress':
-
-                    status_result = KubernetesDao.delete_ingress(name=name, namespace=namespace)
-                    # logger.debug(status_result)
-                    # status = status_result.status
-                    # success = 'Success' != status
-                    # cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
-                    # is_successful &= success
-
-                elif kind in crd_plural_names:
-                    crd_plural_names = {"ScaledObject": 'scaledobjects', "RayCluster": 'rayclusters', "RayJob": 'rayjobs'}
-                    crd_plural_name = crd_plural_names[kind]
-                    logger.debug(f"{crd_plural_names[kind]=}")
+                if kind in cls.CRD_PLURAL_NAMES:
+                    crd_plural_name = cls.CRD_PLURAL_NAMES[kind]
                     status_result = KubernetesDao.delete_namespaced_custom_object(
-                        group=group, version=version, name=name, namespace=namespace, crd_plural_name=crd_plural_name
+                        group=group, version=version, name=name,
+                        namespace=namespace, crd_plural_name=crd_plural_name
                     )
-                    logger.debug(f"status_result: {status_result}")
-                    metadata = status_result.get("metadata", {})
-                    deletion_timestamp = metadata.get("deletionTimestamp")
-                else:
-                    raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
-                
-                status = None
-                if kind not in crd_plural_names:
+                    logger.debug(f"CRD deletion status for {kind}/{name}: {status_result}")
+                    status = status_result.get("status", "Failed")
+                elif kind in resource_handlers:
+                    status_result = resource_handlers[kind](name, namespace)
+                    logger.debug(f"Resource deletion status for {kind}/{name}: {status_result}")
                     status = status_result.status
                 else:
-                    status = status_result.get("status", "Failed")
-                success = 'Success' == status
+                    raise ControlPlaneError(f'{kind} / {name} / unexpected kind')
+
+                success = status == 'Success'
                 cls.mark_manifest_resource_deleted(cmd, kind, name, resource, success)
                 is_successful &= success
 
             except ApiException as ae:
-
-                status = ae.status
-                if status == 404:
+                if ae.status == 404:
                     cls.mark_manifest_resource_deleted(cmd, kind, name, resource, True)
                     continue
-
                 raise ae
 
         if is_successful:
@@ -1536,10 +1505,173 @@ class ClusterInterface(object):
             logger.debug(f'Failed to upload: {response.status_code=}')
             return True
 
-    
+    @classmethod
+    def get_target_nodes(cls, cmd: Digest):
+        target_nodes = []
+        if cmd.get_recipe_node_name():
+            target_nodes = [{'name': cmd.get_recipe_node_name()}]
+        elif cmd.get_recipe_node_pool_name():
+            nodes = KubernetesDao.list_nodes(label_selector=f'corrino={cmd.get_recipe_node_pool_name()}')
+            target_nodes = [{'name': node.metadata.name} for node in nodes]
+        return target_nodes
 
+    @classmethod
+    def apply_node_labels(cls, cmd: Digest):
+        labels = cmd.get_internal_node_labels()
+        if labels is None:
+            return True
+
+        # Get target nodes based on either node_name or node_pool_name
+        target_nodes = cls.get_target_nodes(cmd)
+
+        # Apply labels to all target nodes
+        for node in target_nodes:
+            update_node_data = KubernetesDao.update_node_labels(node['name'], labels)
+            if not cls.check_node_labels_exist(labels, update_node_data.metadata.labels):
+                return False
+        return True
+
+    @classmethod
+    def check_node_labels_exist(cls, input_labels: dict, node_labels: dict):
+        for label in input_labels:
+            if label not in node_labels:
+                return False
+            if input_labels[label] != node_labels[label]:
+                return False
+        return True
+
+    @classmethod
+    def check_mig_status(cls, cmd: Digest, retries=0):
+        if cmd.is_shared_pool_mode():
+            return cls.check_mig_status_shared_pool_mode(cmd)
+        elif cmd.is_update_mode():
+            return cls.check_mig_update_status(cmd, retries)
+        else:
+            raise ControlPlaneError("MIG only supported in shared pool or update mode.")
+
+    @classmethod
+    def check_mig_update_status(cls, cmd: Digest, retries) -> Tuple[bool, bool]:
+        """Checks for MIG status. GPU operator handles MIG updates and status via
+           an asynchronous label, mig.config.state. The state has 3 statuses:
+           'pending', 'success', 'failed'. This is the most reliable way to determine
+           if a MIG configuration was successfully applied - unfortunately, by the time
+           this is checked, the operator will likely not have updated the previous state
+           label. This creates a state where we've applied the new configuration, but the state
+           label represents the last deployment.
+
+           Two boolean return values are used to track this:
+           1. the first bool tells us whether the  config is complete or not.
+           2. The second bool tells us if we should decrement retries in the handler.
+              - We decrement retries in the handler only when the status is actually
+                reporting a failure.
+           Additional cases that are considered / checked:
+           1. Pending: returns False, False - pending ALWAYS represents an updated config state
+              so it is simple.
+           2. Success: Can be from a previous state, so we must reliably ensure that
+              - Success is reported
+              - Allocatable resources from the new configuration have non-zero values
+              If 'success' is reported, but not allocatable resources are assigned, we know
+              it is from an old deployment and we must check again. We return False, False because
+              we did not hit a failure state.
+           3. Failure: There are no reliable ways based on labels to determine failure is
+              from current state. Because of this, we return (False, True) if failure is state
+              and let the handler retry while decrementing the retry counter. Generally it takes
+              anywhere from 1-5s for the initial mig.config.state to be updated.
+        """
+        target_nodes = cls.get_target_nodes(cmd)
+        mig_config = cmd.get_mig_config()
         
+        for node_info in target_nodes:
+            node = KubernetesDao.get_node(node_info['name'])
+            node_labels = KubernetesDao.get_node_labels(node_info['name'])
+
+            # Get node info.
+            node_shape = node_labels.get('beta.kubernetes.io/instance-type')
+            logger.debug(f"{node_shape=}")
+            if node_shape is None:
+                raise ControlPlaneError("Node shape could not be determined from node for MIG update.")
+            resource_shape_mapping = MIG_PROFILE_RESOURCE_MAPPINGS.get(node_shape)
+            if resource_shape_mapping is None:
+                raise ControlPlaneError(f"Shape {node_shape} is not supported with Corrino's MIG feature.")
+
+            # Grab all the resources we need to check for presence of.
+            resource_mapping = resource_shape_mapping.get(mig_config)
+            logger.debug(f"{target_nodes=}, {mig_config=}, {resource_mapping=}")
+            check_resources = []
+            if isinstance(resource_mapping, list):
+                check_resources.extend(resource_mapping)
+            elif isinstance(resource_mapping, str):
+                check_resources.append(resource_mapping)
+            logger.debug(f"{check_resources=}")
 
 
+            # First False tells handler that this needs to be checked again.
+            # Second True tells handler to decrement "retries".
+            if MIG_CONFIG_LABEL not in node_labels:
+                if retries == 0:
+                    raise ControlPlaneError(f"Node {node_info['name']} does not have nvidia.com/mig.config label")
+                return False, True
+            if MIG_CONFIG_STATE_LABEL not in node_labels:
+                if retries == 0:
+                    raise ControlPlaneError(f"Node {node_info['name']} does not have nvidia.com/mig.config.state label")
+                return False, True
+                
 
+            # Check the state and ensure all mig resources which should be
+            # allocatable after config have a non-zero value, or return False.
+            mig_config_state = node_labels.get(MIG_CONFIG_STATE_LABEL)
+            allocatable = node.status.allocatable
+            logger.debug(f"{allocatable=}")
+            if mig_config_state.lower() == MIG_UPDATE_PENDING:
+                # Handler should try again, we should NOT decrement retry count because
+                # did not report failure.
+                return False, False
+            elif mig_config_state.lower() == MIG_UPDATE_SUCCESS:
+                # Look through the resources we need.
+                for resource in check_resources:
+                    count = allocatable.get(resource)
+                    if count is None:
+                        # Success state which is old. We did not find allocatable resources yet
+                        # So we report False for handler to try again, but do not decrement
+                        # retry count because this is not a failure.
+                        return False, False
+                    try:
+                        count = int(count)
+                        if count == 0:
+                            # Old Success so tell handler to try again. Do not decrement
+                            # retry count because not a failure.
+                            return False, False
+                    except ValueError as e:
+                        logger.debug(f"{e=}")
+                        # Suspicious non-int value. Not a failure as this will go away when node is configured.
+                        return False, False
+            elif mig_config_state.lower() == MIG_UPDATE_FAILED:
+                if retries == 0:
+                    raise ControlPlaneError(f"MIG Update filed for node {node_info['name']}.")
+                # We hit a failure condition. To ensure it is not old, we return the first False
+                # to tell handler to try again, and a True to tell the handler to decrement retry count.
+                return False, True
+        return True, False
 
+    @classmethod
+    def check_mig_status_shared_pool_mode(cls, cmd: Digest):
+        target_nodes = cls.get_target_nodes(cmd)
+        for node in target_nodes:
+            node_labels = KubernetesDao.get_node_labels(node['name'])
+            if MIG_CONFIG_LABEL not in node_labels:
+                raise ControlPlaneError(f"Node {node['name']} does not have nvidia.com/mig.config label")
+            if MIG_CONFIG_STATE_LABEL not in node_labels:
+                raise ControlPlaneError(f"Node {node['name']} does not have nvidia.com/mig.config.state label")
+            mig_config_state = node_labels.get(MIG_CONFIG_STATE_LABEL)
+            # Shared pool mode is different, as it is configuring for the first time, not changing so checks
+            # are less stringent.
+
+            if mig_config_state.lower() == MIG_UPDATE_PENDING:
+                return False
+            elif mig_config_state.lower() == MIG_UPDATE_SUCCESS:
+                continue
+            elif mig_config_state.lower() == MIG_UPDATE_FAILED:
+                raise ControlPlaneError("MIG failed in shared pool mode.")
+            else:
+                raise ControlPlaneError("MIG Failed due to unknown update state.")
+        return True

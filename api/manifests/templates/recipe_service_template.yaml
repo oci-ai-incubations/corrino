@@ -35,6 +35,12 @@ spec:
       labels:
         app: {{ recipe_service_name }}
     spec:
+      {% if mig_resource_request %}
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+      {% endif %}
       containers:
       - name: {{ recipe_service_name }}
         image: {{ recipe_image_uri }}
@@ -83,7 +89,9 @@ spec:
         resources:
 
           requests:
-            {% if recipe_nvidia_gpu_count %}
+            {% if mig_resource_request %}
+            {{ nvidia_mig_resource_request }}: 1
+            {% elif recipe_nvidia_gpu_count %}
             nvidia.com/gpu: {{ recipe_nvidia_gpu_count }}
             {% endif %}
             {% if recipe_amd_gpu_count %}
@@ -97,7 +105,9 @@ spec:
              {% endif %}
 
           limits:
-            {% if recipe_nvidia_gpu_count %}
+            {% if mig_resource_request %}
+            {{ nvidia_mig_resource_request }}: 1
+            {% elif recipe_nvidia_gpu_count %}
             nvidia.com/gpu: {{ recipe_nvidia_gpu_count }}
             {% endif %}
             {% if recipe_amd_gpu_count %}

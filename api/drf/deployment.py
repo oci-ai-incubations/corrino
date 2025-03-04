@@ -630,6 +630,3 @@ class ValidateRecipeViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-
