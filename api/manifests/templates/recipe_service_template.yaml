@@ -16,8 +16,14 @@ spec:
   type: LoadBalancer
   {% endif %}
   ports:
-  - port: 80
+  - name: default
+    port: 80
     targetPort: {{ recipe_container_port }}
+  {% for ingress_port in recipe_additional_ingress_ports %}
+  - name: {{ ingress_port.name }}
+    port: {{ ingress_port.port }}
+    targetPort: {{ ingress_port.port }}
+  {% endfor %}
   selector:
     app: {{ recipe_service_name }}
 ---
@@ -62,6 +68,9 @@ spec:
 
         ports:
         - containerPort: {{ recipe_container_port }}
+        {% for ingress_port in recipe_additional_ingress_ports %}
+        - containerPort: {{ ingress_port.port }}
+        {% endfor %}
 
         volumeMounts:
 

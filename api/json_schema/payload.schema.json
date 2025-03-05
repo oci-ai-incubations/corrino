@@ -74,6 +74,24 @@
         }
       }
     },
+    "recipe_additional_ingress_ports": {
+      "type": "array",
+      "items": {
+        "additionalProperties": false,
+        "required": ["name", "port", "path"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "recipe_node_autoscaling_params": {
       "type": "object",
       "properties": {
