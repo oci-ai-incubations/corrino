@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: oci-ai-blueprints-portal
+  annotations:
+    oci.oraclecloud.com/load-balancer-type: "lb"
+    service.beta.kubernetes.io/oci-load-balancer-shape: "flexible"
+spec:
+  selector:
+    app: oci-ai-blueprints-portal
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oci-ai-blueprints-portal
+spec:
+  selector:
+    matchLabels:
+      app: oci-ai-blueprints-portal
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: oci-ai-blueprints-portal
+    spec:
+      containers:
+        - name: oci-ai-blueprints-portal
+          image: $IMAGE_REGISTRY_BASE_URI:oci-ai-blueprints-portal
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          env:
+            - name: API_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: corrino-configmap
+                  key: BACKEND_SERVICE_NAME
+            - name: NODE_ENV
+              value: "production"
+
+      nodeSelector:
+        kubernetes.io/arch: amd64
+
+      imagePullSecrets:
+        - name: ocirsecret
