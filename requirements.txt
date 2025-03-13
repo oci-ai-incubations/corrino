@@ -11,3 +11,4 @@ sqlparse==0.5.0
 oci==2.138.1
 asgiref==3.8.1
 oracledb==2.5.0
+prometheus_client=0.21.1
