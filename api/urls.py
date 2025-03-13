@@ -10,6 +10,7 @@ from api.drf.regions import RegionViewSet, RegionSubscriptionViewSet
 from api.drf.shapes import ShapeViewSet, GpuShapeAvailabilityViewSet, GpuQuotaCapacityViewSet
 from api.drf.workspaces import WorkspaceViewSet, WorkspacePodViewSet
 from api.drf.limits import ComputeLimitViewSet
+from api.drf.metrics import MetricsViewSet
 
 router = routers.DefaultRouter()
 
@@ -37,6 +38,7 @@ router.register(r'oci_gpu_quota_capacity', GpuQuotaCapacityViewSet, basename='oc
 
 router.register(r'oci_compute_limits', ComputeLimitViewSet, basename='oci_compute_limits')
 
+router.register(r'metrics', MetricsViewSet, basename='corrino_metrics')
 # Wire up our API using automatic URL routing.
 # Additionally, we include login URLs for the browsable API.
 
