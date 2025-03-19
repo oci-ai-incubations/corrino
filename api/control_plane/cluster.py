@@ -405,7 +405,7 @@ class ClusterInterface(object):
             response = True
 
         return response
-    
+
     # ---------------------------------
     # Ray Cluster
     # ---------------------------------
