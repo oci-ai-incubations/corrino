@@ -38,12 +38,12 @@ router.register(r'oci_gpu_quota_capacity', GpuQuotaCapacityViewSet, basename='oc
 
 router.register(r'oci_compute_limits', ComputeLimitViewSet, basename='oci_compute_limits')
 
-router.register(r'metrics', MetricsViewSet, basename='corrino_metrics')
 # Wire up our API using automatic URL routing.
 # Additionally, we include login URLs for the browsable API.
 
 urlpatterns = [
     path('', include(router.urls)),
+    path("metrics/", MetricsViewSet.as_view()),
 ]
 
 urlpatterns += router.urls
