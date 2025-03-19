@@ -201,8 +201,9 @@ class KubernetesDao(object):
     @classmethod
     @control_plane_sentinel(label='get_pvc')
     def get_pvc(cls, name, namespace):
+        """ Returns V1PersistentVolumeClaim object"""
         ret = get_k8s_core_api().read_namespaced_persistent_volume_claim(name=name, namespace=namespace)
-        return ret.items
+        return ret
 
     @classmethod
     @control_plane_sentinel(label='get_pvc_status')
@@ -327,7 +328,23 @@ class KubernetesDao(object):
     @classmethod
     @control_plane_sentinel(label='delete_pvc')
     def delete_pvc(cls, name, namespace):
-        result = get_k8s_core_api().delete_namespaced_persistent_volume_claim(name=name, namespace=namespace)
+        api = get_k8s_core_api()
+        pvc = cls.get_pvc(name=name, namespace=namespace)
+        
+        logger.debug(f"Initial finalizers: {pvc.metadata.finalizers}")
+
+        if pvc.metadata.finalizers and "kubernetes.io/pvc-protection" in pvc.metadata.finalizers:
+            logger.debug("Finalizers found, removing them")
+
+            patch = [{ "op": "remove", "path": "/metadata/finalizers" }]
+            api.patch_namespaced_persistent_volume_claim(name, namespace, patch)
+
+            # Retrieve the updated PVC and log its finalizers
+            pvc = cls.get_pvc(name=name, namespace=namespace)
+            logger.debug(f"Updated finalizers: {pvc.metadata.finalizers}")
+
+        # Proceed with deletion
+        result = api.delete_namespaced_persistent_volume_claim(name=name, namespace=namespace)
         return result
 
     @classmethod
