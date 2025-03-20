@@ -6,13 +6,13 @@ from utils import performance
 from django.http import HttpResponse
 from django.views import View
 
-from api.drf.deployment import DigestRecord
+from api.drf.deployment import DigestRecord, Digest
 from api.models import Deployment
 
 logger = logging.getLogger("drf")
 
 LABEL_METRIC = Gauge(
-    "corrino_info", "Expose labels for Prometheus lookup", ["cluster_ocid", "nodepool_ocid", "experiment_name"]
+    "corrino_info", "Expose labels for Prometheus lookup", ["cluster_ocid", "nodepool_ocid", "experiment_name","recipe_mode","shared_node_pool"]
 )
 
 class MetricsViewSet(View):
@@ -24,15 +24,18 @@ class MetricsViewSet(View):
 
         try:
             items = Deployment.get_eligible_entries()
-
             for deployment in items:
                 metrics_data={}
-                record = DigestRecord(deployment.command)
-                metrics_data.setdefault("experiment_name", record.digest.get('data')["recipe"]["deployment_name"])
-                metrics_data.setdefault("nodepool_ocid", record.digest.get('data')["node_pool_id"])
-                metrics_data.setdefault("cluster_ocid", record.digest.get('data')["oke_cluster_id"])
-                # Set the labels for each deployment in the Prometheus gauge
-                LABEL_METRIC.labels(**metrics_data).set(1)
+                record= DigestRecord(deployment.command)
+                digest = Digest(record.digest)
+                if digest.get_recipe_mode() == 'service' or digest.get_recipe_mode() == 'job':
+                    metrics_data.setdefault("experiment_name", digest.get_deployment_name())
+                    metrics_data.setdefault("nodepool_ocid", digest.get_data('node_pool_id'))
+                    metrics_data.setdefault("cluster_ocid", digest.get_data('oke_cluster_id'))
+                    metrics_data.setdefault("recipe_mode", digest.get_recipe_mode())
+                    metrics_data.setdefault("shared_node_pool", digest.is_recipe_using_shared_node_pool())
+                    # Set the labels for each deployment in the Prometheus gauge
+                    LABEL_METRIC.labels(**metrics_data).set(1)
 
             # Generate the latest metrics in Prometheus format
             metrics_output = generate_latest()
