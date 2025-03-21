@@ -12,7 +12,7 @@ from api.models import Deployment
 logger = logging.getLogger("drf")
 
 LABEL_METRIC = Gauge(
-    "corrino_info", "Expose labels for Prometheus lookup", ["cluster_ocid", "nodepool_ocid", "experiment_name","recipe_mode","shared_node_pool"]
+    "corrino_info", "Expose labels for Prometheus lookup", ["cluster_ocid", "nodepool_ocid", "experiment_name", "canonical_name", "recipe_mode", "shared_node_pool"]
 )
 
 class MetricsViewSet(View):
@@ -25,11 +25,12 @@ class MetricsViewSet(View):
         try:
             items = Deployment.get_eligible_entries()
             for deployment in items:
-                metrics_data={}
                 record= DigestRecord(deployment.command)
                 digest = Digest(record.digest)
                 if digest.get_recipe_mode() == 'service' or digest.get_recipe_mode() == 'job':
+                    metrics_data={}
                     metrics_data.setdefault("experiment_name", digest.get_deployment_name())
+                    metrics_data.setdefault("canonical_name", digest.get_canonical_name())
                     metrics_data.setdefault("nodepool_ocid", digest.get_data('node_pool_id'))
                     metrics_data.setdefault("cluster_ocid", digest.get_data('oke_cluster_id'))
                     metrics_data.setdefault("recipe_mode", digest.get_recipe_mode())
