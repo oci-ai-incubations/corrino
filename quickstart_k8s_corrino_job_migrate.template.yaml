@@ -88,10 +88,10 @@ spec:
             value: "j6dsfjs66dkfjkdsf989sdfysdu98ifyeuiry34hj3kh5j34h5corrino"
 
           - name: DJANGO_ALLOWED_HOSTS
-            value: "localhost,127.0.0.1"
+            value: "localhost,127.0.0.1,corrino-cp.default.svc.cluster.local:80"
 
           - name: DJANGO_CSRF_TRUSTED_ORIGINS
-            value: "http://localhost,http://120.0.0.1"
+            value: "http://localhost,http://120.0.0.1,http://corrino-cp.default.svc.cluster.local:80"
 
 #          - name: DJANGO_SECRET
 #            valueFrom:

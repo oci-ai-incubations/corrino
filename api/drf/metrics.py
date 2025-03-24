@@ -12,7 +12,7 @@ from api.models import Deployment
 logger = logging.getLogger("drf")
 
 LABEL_METRIC = Gauge(
-    "corrino_info", "Expose labels for Prometheus lookup", ["cluster_ocid", "nodepool_ocid", "experiment_name", "canonical_name", "recipe_mode", "shared_node_pool"]
+    "corrino_info", "Expose labels for Prometheus lookup", ["cluster_ocid", "nodepool_ocid", "experiment_name", "canonical_name", "recipe_mode", "shared_node_pool", "shared_node_pool_selector"]
 )
 
 class MetricsViewSet(View):
@@ -35,6 +35,7 @@ class MetricsViewSet(View):
                     metrics_data.setdefault("cluster_ocid", digest.get_data('oke_cluster_id'))
                     metrics_data.setdefault("recipe_mode", digest.get_recipe_mode())
                     metrics_data.setdefault("shared_node_pool", digest.is_recipe_using_shared_node_pool())
+                    metrics_data.setdefault("shared_node_pool_selector", digest.get_internals('k8s_selector_label_pool_shared'))
                     # Set the labels for each deployment in the Prometheus gauge
                     LABEL_METRIC.labels(**metrics_data).set(1)
 
