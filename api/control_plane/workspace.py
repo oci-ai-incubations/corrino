@@ -31,7 +31,7 @@ class WorkspaceInterface(object):
         recipes = {}
         add_ons = {}
         system = {}
-        env = cls._get_environment_info()
+        env = cls.get_environment_info()
         
         workspace = {
             "env": env,
@@ -41,15 +41,15 @@ class WorkspaceInterface(object):
         }
         
         # Process resources
-        cls._process_ingress_resources(workspace)
-        cls._process_service_resources(workspace)
+        cls.process_ingress_resources(workspace)
+        cls.process_service_resources(workspace)
         
         # Cache the result
         cls.cache['workspace'] = workspace
         return workspace
 
     @classmethod
-    def _get_environment_info(cls):
+    def get_environment_info(cls):
         """Returns environment information for the workspace."""
         return {
             "tenancy_id": settings.TENANCY_ID,
@@ -63,7 +63,7 @@ class WorkspaceInterface(object):
         }
 
     @classmethod
-    def _process_ingress_resources(cls, workspace):
+    def process_ingress_resources(cls, workspace):
         """
         Processes Kubernetes ingress resources and adds them to the workspace.
         
@@ -114,15 +114,15 @@ class WorkspaceInterface(object):
             
             # Check for valid TLS configuration
             tls_list = spec.tls
-            if not tls_list:
+            if tls_list is None:
                 continue
                 
             tls_entry = tls_list[0]
-            if not tls_entry or not tls_entry.hosts:
+            if tls_entry is None or tls_entry.hosts is None:
                 continue
             
             first_host = tls_entry.hosts[0]
-            if not first_host:
+            if first_host is None:
                 continue
                 
             # Create base entry
@@ -152,7 +152,7 @@ class WorkspaceInterface(object):
                     break
 
     @classmethod
-    def _process_service_resources(cls, workspace):
+    def process_service_resources(cls, workspace):
         """
         Processes Kubernetes service resources and adds them to the workspace.
         
@@ -165,7 +165,7 @@ class WorkspaceInterface(object):
         
         keda_add_on_list = {}
         
-        # Process LoadBalancer services
+        # Define categorization configurations
         load_balancer_categories = [
             {
                 'keyword': 'ingress-nginx-controller',
@@ -179,7 +179,6 @@ class WorkspaceInterface(object):
             }
         ]
         
-        # Process ClusterIP services
         cluster_ip_categories = [
             {
                 'keyword': 'kuberay',
@@ -193,50 +192,63 @@ class WorkspaceInterface(object):
             }
         ]
         
+        def process_load_balancer(service, name, namespace, spec):
+            """Process a LoadBalancer type service."""
+            entry = {
+                'type': 'LoadBalancer',
+                'name': name
+            }
+            
+            # Get the public IP
+            status = KubernetesDao.get_service_status(name, namespace)
+            if status.status.load_balancer.ingress:
+                entry['public_ip'] = status.status.load_balancer.ingress[0].ip
+            
+            # Find matching category
+            for config in load_balancer_categories:
+                if config['keyword'] in name:
+                    short_name = config['name_transform'](name)
+                    config['target_dict'][short_name] = entry
+                    break
+        
+        def process_cluster_ip(service, name, namespace, spec):
+            """Process a ClusterIP type service."""
+            entry = {
+                'type': 'ClusterIP',
+                'name': name,
+                'namespace': namespace
+            }
+            
+            # Find matching category
+            for config in cluster_ip_categories:
+                if config['keyword'] in name:
+                    # Determine the key to use
+                    if 'key' in config:
+                        if callable(config['key']):
+                            key = config['key'](name)
+                        else:
+                            key = config['key']
+                        config['target_dict'][key] = entry
+                        break
+        
+        # Define mapping of service types to handler functions
+        k8s_categories = {
+            'LoadBalancer': process_load_balancer,
+            'ClusterIP': process_cluster_ip
+        }
+        
+        # Process all services
         for service in KubernetesDao.get_service_list_all():
             name = service.metadata.name
             namespace = service.metadata.namespace
             spec = service.spec
             k8s_type = spec.type
             
-            if k8s_type == 'LoadBalancer':
-                # Create entry for LoadBalancer service
-                entry = {
-                    'type': k8s_type,
-                    'name': name
-                }
+            process_func = k8s_categories.get(k8s_type)
+            if process_func is None:
+                continue
                 
-                # Get the public IP
-                status = KubernetesDao.get_service_status(name, namespace)
-                if status.status.load_balancer.ingress:
-                    entry['public_ip'] = status.status.load_balancer.ingress[0].ip
-                
-                # Find matching category
-                for config in load_balancer_categories:
-                    if config['keyword'] in name:
-                        short_name = config['name_transform'](name)
-                        config['target_dict'][short_name] = entry
-                        break
-                    
-            elif k8s_type == 'ClusterIP':
-                # Create entry for ClusterIP service
-                entry = {
-                    'type': k8s_type,
-                    'name': name,
-                    'namespace': namespace
-                }
-                
-                # Find matching category
-                for config in cluster_ip_categories:
-                    if config['keyword'] in name:
-                        # Determine the key to use
-                        if 'key' in config:
-                            if callable(config['key']):
-                                key = config['key'](name)
-                            else:
-                                key = config['key']
-                            config['target_dict'][key] = entry
-                        break
+            process_func(service, name, namespace, spec)
         
         # Add keda services if any were found
         if keda_add_on_list:
