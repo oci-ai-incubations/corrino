@@ -26,7 +26,7 @@ class JsonSchemaTest(TestCase):
 
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        schema = JsonUtil.get_payload_schema_from_combined_schema()
         filepaths = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples", include_full_path=True)
 
         for filepath in filepaths:
@@ -46,6 +46,27 @@ class JsonSchemaTest(TestCase):
             instance = JsonUtil.load_from_file(filepath)
             logger.info(f'validating {filepath}')
             JsonUtil.validate_json_schema(instance=instance, schema=schema)
+            
+    def test_combined_schema_extraction(self):
+        """Test that the payload schema extracted from combined schema works correctly."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Get the extracted payload schema
+        extracted_schema = JsonUtil.get_payload_schema_from_combined_schema()
+        
+        # Get a sample payload
+        filepaths = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples", include_full_path=True)
+        if filepaths:
+            sample_instance = JsonUtil.load_from_file(filepaths[0])
+            
+            # Validate the sample instance against the extracted schema
+            JsonUtil.validate_json_schema(instance=sample_instance, schema=extracted_schema)
+            
+            # Also verify the schema has required fields
+            self.assertIn("properties", extracted_schema)
+            self.assertIn("recipe_mode", extracted_schema["properties"])
+            self.assertIn("deployment_name", extracted_schema["properties"])
+            self.assertEqual(extracted_schema["required"], ["recipe_mode", "deployment_name"])
 
     # # @skip('skip / JsonSchemaTest')
     # def test_example_shared_pool_validity(self):

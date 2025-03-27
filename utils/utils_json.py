@@ -23,6 +23,28 @@ class JsonUtil(object):
         return cls.load_from_file(filepath=filepath)
 
     @classmethod
+    def get_payload_schema_from_combined_schema(cls):
+        """
+        Extracts the payload schema from the combined_schema.json file.
+        Uses the schema defined in pre_filled_samples.items for validation.
+        """
+        combined_schema = cls.get_json_schema_file_contents("combined_schema.json")
+        
+        # Extract the schema from pre_filled_samples.items
+        payload_schema = {
+            "$schema": combined_schema.get("$schema"),
+            "$id": "payloadSchema",
+            "title": "payloadSchema",
+            "description": "payloadSchema",
+            "type": "object",
+            "properties": combined_schema.get("properties", {}).get("pre_filled_samples", {}).get("items", {}).get("properties", {}),
+            "required": combined_schema.get("properties", {}).get("pre_filled_samples", {}).get("items", {}).get("required", ["recipe_mode", "deployment_name"]),
+            "additionalProperties": combined_schema.get("properties", {}).get("pre_filled_samples", {}).get("items", {}).get("additionalProperties", False)
+        }
+        
+        return payload_schema
+
+    @classmethod
     def get_json_schema_example_file_contents(cls, example_name, example_subdir):
 
         filepath = f'{settings.CP_JSON_SCHEMA_DIR}{example_subdir}{example_name}'

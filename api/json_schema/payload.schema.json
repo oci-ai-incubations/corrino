@@ -5,6 +5,10 @@
   "description": "payloadSchema",
   "type": "object",
   "properties": {
+    "pre_filled_sample_name": {
+      "type": "string",
+      "description": "Name of the pre-filled sample"
+    },
     "recipe_id": {
       "type": "string"
     },
