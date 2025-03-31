@@ -18,7 +18,7 @@ class ManifestTest(TestCase):
 
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        schema = JsonUtil.get_payload_schema_from_combined_schema()
         filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples/", include_full_path=True)
         template_name = "recipe_service_template.yaml"
 
@@ -44,7 +44,7 @@ class ManifestTest(TestCase):
 
         template_name = "recipe_job_template.yaml"
 
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        schema = JsonUtil.get_payload_schema_from_combined_schema()
         filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples/", include_full_path=True)
 
         for filename in filenames:
@@ -67,7 +67,7 @@ class ManifestTest(TestCase):
 
         template_name = "cleanup_job_template.yaml"
 
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        schema = JsonUtil.get_payload_schema_from_combined_schema()
         filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples/", include_full_path=True)
 
         for filename in filenames:
@@ -91,7 +91,7 @@ class ManifestTest(TestCase):
 
         template_name = "recipe_ingress_template.yaml"
 
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        schema = JsonUtil.get_payload_schema_from_combined_schema()
         filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples/", include_full_path=True)
 
         for filename in filenames:
@@ -115,7 +115,7 @@ class ManifestTest(TestCase):
 
         template_name = "addon_db23ai_free_template.yaml"
 
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        schema = JsonUtil.get_payload_schema_from_combined_schema()
         filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "payload_examples/", include_full_path=True)
 
         for filename in filenames:
@@ -138,7 +138,7 @@ class ManifestTest(TestCase):
 
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        schema = JsonUtil.get_payload_schema_from_combined_schema()
         filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + "shared_pool_examples/", include_full_path=True)
         template_name = "recipe_service_template.yaml"
 

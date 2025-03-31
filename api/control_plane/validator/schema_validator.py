@@ -6,5 +6,5 @@ class SchemaValidator(AbstractValidator):
 
     @classmethod
     def validate(cls, cmd : Digest):
-        schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        schema = JsonUtil.get_payload_schema_from_combined_schema()
         JsonUtil.validate_json_schema(instance=cmd.get_recipe(), schema=schema)

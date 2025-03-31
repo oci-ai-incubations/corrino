@@ -34,7 +34,7 @@ class RecipeSerializer(serializers.Serializer):
     # recipe = serializers.JSONField()
 
     def validate(self, attrs):
-        # schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
+        # schema = JsonUtil.get_payload_schema_from_combined_schema()
         # JsonUtil.validate_json_schema(instance=self.initial_data, schema=schema)
         return self.initial_data
 
