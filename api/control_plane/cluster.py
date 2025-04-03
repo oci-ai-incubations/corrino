@@ -521,18 +521,19 @@ class ClusterInterface(object):
         # service_namespace = KubernetesDao.get_service_namespace_by_service_name(service_name)
         target = f'{service_name}.default:80'
         logger.debug(f"{target=}")
+        logger.debug(f"{settings.PROMETHEUS_NAMESPACE=}")
         if remove is False:
             result = KubernetesDao.add_prometheus_target_to_configmap(name="prometheus-server",
-                                                                      namespace="cluster-tools",
+                                                                      namespace=settings.PROMETHEUS_NAMESPACE,
                                                                       target=target)
         else:
             result = KubernetesDao.remove_prometheus_target_from_configmap(name="prometheus-server",
-                                                                           namespace="cluster-tools",
+                                                                           namespace=settings.PROMETHEUS_NAMESPACE,
                                                                            target=target)
         logger.debug(f"prometheus configmap result: {result=}")
         # if result is ok:
         result = KubernetesDao.restart_deployment(name="prometheus-server",
-                                                  namespace="cluster-tools")
+                                                  namespace=settings.PROMETHEUS_NAMESPACE)
         logger.debug(f"restarted prometheus deployment: {result=}")
 
     # ---------------------------------
