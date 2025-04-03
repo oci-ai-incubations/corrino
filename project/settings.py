@@ -74,6 +74,7 @@ RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED = eval(os.getenv('RECIPE_VALIDATION
 
 ADDON_GRAFANA_USER = os.getenv('ADDON_GRAFANA_USER', "admin")
 ADDON_GRAFANA_TOKEN = os.getenv('ADDON_GRAFANA_TOKEN', NOT_CONFIGURED)
+PROMETHEUS_NAMESPACE = os.getenv('PROMETHEUS_NAMESPACE', 'cluster-tools')
 
 # ---------------------------------------
 # OCIR Image Registry Controls
