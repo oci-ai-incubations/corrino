@@ -1,6 +1,7 @@
 from api.control_plane import MIG_MAX_PODS_PER_NODE
 from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupportedError, InvalidProbeTypeError
 from django.conf import settings
+from project.settings import PROMETHEUS_NAMESPACE
 from utils import Cmd
 import string
 import logging
@@ -1119,7 +1120,7 @@ class Digest(Cmd):
             params.get(self.recipe_key_pod_autoscaling_polling_interval, 15)
         internals[self.recipe_key_pod_autoscaling_server_address] = \
             params.get(self.recipe_key_pod_autoscaling_server_address,
-                       "http://prometheus-server.cluster-tools.svc.cluster.local")
+                       f"http://prometheus-server.{PROMETHEUS_NAMESPACE}.svc.cluster.local")
         internals[self.recipe_key_pod_autoscaling_stabil_window_down] = \
             params.get(self.recipe_key_pod_autoscaling_stabil_window_down, 180)
         internals[self.recipe_key_pod_autoscaling_scaling_period_down] = \
