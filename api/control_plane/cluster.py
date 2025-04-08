@@ -333,11 +333,9 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def get_node_pool_name(cls, cmd: Digest):
+    def get_node_pool_name_from_node_pool_id(cls, node_pool_id: str):
         """
         """
-
-        node_pool_id = cmd.get_data('node_pool_id')
         node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
         return node_pool.name
 

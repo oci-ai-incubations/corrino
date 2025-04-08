@@ -104,7 +104,7 @@ class RayClusterSharedNodePoolComissionHandler(AbstractHandler):
         if cmd.get_data('node_pool_id') is None:
             raise NodePoolIdNotFoundError(f'RayCluster / cannot find node pool id for recipe and no shared node pool selector provided / {cmd.get_canonical_name()} / {cmd.get_uuid()}')
 
-        node_pool_name = ClusterInterface.get_node_pool_name(cmd=cmd)
+        node_pool_name = ClusterInterface.get_node_pool_name_from_node_pool_id(node_pool_id=cmd.get_data('node_pool_id'))
         cmd.add_data(cmd.recipe_key_recipe_node_pool_name, node_pool_name)
         node_labels = cmd.get_internal_node_labels()
         if node_labels is None:
