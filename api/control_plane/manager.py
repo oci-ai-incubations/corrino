@@ -27,6 +27,7 @@ handlers = {
     "deploy_pod_autoscaling": PodAutoScalingCommissionHandler,
     "deploy_data_collection": DataCollectionCommissionHandler,
     "deploy_raycluster": RayClusterComissionHandler,
+    "deploy_raycluster_shared_node_pool": RayClusterSharedNodePoolComissionHandler,
     "deploy_rayjob": RayJobComissionHandler,
     "deploy_node_labeler": NodePoolLabelerCommissionHandler,
     "deploy_mig_config": MigConfigCommissionHandler,
@@ -46,6 +47,7 @@ handlers = {
     "decommission_node_autoscaling": NodePoolAutoScalingDecommissionHandler,
     "decommission_pod_autoscaling": PodAutoScalingDecommissionHandler,
     "decommission_data_collection": DataCollectionDecommissionHandler,
+    "decomission_raycluster_shared_node_pool": RayClusterSharedNodePoolDecomissionHandler,
     "decommision_raycluster": RayClusterDecomissionHandler,
     "decommision_rayjob": RayJobDecomissionHandler,
     "decommission_update": UpdateDecommissionHandler,
@@ -120,6 +122,7 @@ shared_pool_decommission_steps = [
 
 raycluster_commission_steps = [
     {"name": "deploy_node_resources", "state": "-"},
+    {"name": "deploy_raycluster_shared_node_pool", "state": "-"},
     {"name": "deploy_raycluster", "state": "-"},
     {"name": "deploy_rayjob", "state": "-"},
     {"name": "deploy_public_access", "state": "-"},
@@ -129,6 +132,7 @@ raycluster_decommission_steps = [
     {"name": "decommission_public_access", "state": "-"},
     {"name": "decommision_rayjob", "state": "-"},
     {"name": "decommision_raycluster", "state": "-"},
+    {"name": "decomission_raycluster_shared_node_pool", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
 

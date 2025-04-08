@@ -1,6 +1,6 @@
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.digest import Digest
-from api.exceptions import NodePoolNotLabeledProperlyError, RecipeError
+from api.exceptions import NodePoolNotLabeledProperlyError, RecipeError, NodePoolIdNotFoundError
 import logging
 
 from api.handlers.abstract_handler import AbstractHandler
@@ -68,3 +68,77 @@ class RayClusterDecomissionHandler(AbstractHandler):
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
+
+
+class RayClusterSharedNodePoolComissionHandler(AbstractHandler):
+    """
+    """
+
+    @classmethod
+    def get_display_name(cls):
+        return context
+
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.DEPLOYING
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
+
+        if not cmd.is_raycluster_mode():
+            return True
+
+        if not cmd.is_recipe_using_shared_node_pool():
+            return True
+
+
+        if cmd.get_data('node_pool_id') is None: 
+            shared_pool_selector = cmd.get_recipe_using_shared_node_pool_selector()
+            node_pool_id = ClusterInterface.get_node_pool_id_from_shared_node_pool_selector(cmd=cmd, shared_pool_selector=shared_pool_selector)
+            if node_pool_id:
+                cmd.add_data('node_pool_id', node_pool_id)
+                cmd.add_log(f'Using shared node pool / added node pool id to digest / {node_pool_id=}')
+            else:
+                raise NodePoolIdNotFoundError(f'RayCluster / cannot find node pool id for shared node pool with selector')
+
+        if cmd.get_data('node_pool_id') is None:
+            raise NodePoolIdNotFoundError(f'RayCluster / cannot find node pool id for recipe and no shared node pool selector provided / {cmd.get_canonical_name()} / {cmd.get_uuid()}')
+
+        node_pool_name = ClusterInterface.get_node_pool_name(cmd=cmd)
+        cmd.add_data(cmd.recipe_key_recipe_node_pool_name, node_pool_name)
+        node_labels = cmd.get_internal_node_labels()
+        if node_labels is None:
+            node_labels = {}
+        node_labels["ray-node"] = "enabled"
+        cmd.add_data(cmd.recipe_key_recipe_node_labels, node_labels)
+        return ClusterInterface.apply_node_labels(cmd=cmd)
+
+
+class RayClusterSharedNodePoolDecomissionHandler(AbstractHandler):
+    """
+    """
+
+
+    @classmethod
+    def get_display_name(cls):
+        return context
+
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.UNDEPLOYING
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
+        logger.debug(f"{cmd.is_raycluster_mode()=}")
+        if not cmd.is_raycluster_mode():
+            return True
+        
+        if not cmd.is_recipe_using_shared_node_pool():
+            return True
+
+        # remove ray-node label from all nodes in the node pool
+        node_pool_name = cmd.get_data(cmd.recipe_key_recipe_node_pool_name)
+        node_labels = cmd.get_internal_node_labels()
+        node_labels["ray-node"] = "disabled"
+        cmd.add_data(cmd.recipe_key_recipe_node_labels, node_labels)
+        return ClusterInterface.apply_node_labels(cmd=cmd)

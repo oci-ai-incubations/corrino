@@ -2,7 +2,7 @@ import logging
 import os
 
 from api.control_plane.digest import Digest
-
+from api.control_plane.cluster import ClusterInterface
 logger = logging.getLogger("control")
 
 class RayClusterValidator(object):
@@ -17,7 +17,7 @@ class RayClusterValidator(object):
         raycluster_params_object = cmd.get_recipe_raycluster_params_object()
         cls.check_head_and_worker_nodes(cmd=cmd, raycluster_params=raycluster_params_object)
         cls.check_model_path_in_container(cmd=cmd, raycluster_params=raycluster_params_object)
-
+        cls.check_shared_node_pool_properties(cmd=cmd, raycluster_params=raycluster_params_object)
 
     @classmethod
     def check_basic_required_params(cls, cmd:Digest):
@@ -65,3 +65,13 @@ class RayClusterValidator(object):
 
         if (num_worker_nodes + 1 != recipe_node_pool_size):
             cmd.log_validation_error(f"{cls.prefix} / {cmd.recipe_key_recipe_node_pool_size} must be 1 + {cmd.recipe_key_raycluster_num_worker_nodes}")
+
+    @classmethod
+    def check_shared_node_pool_properties(cls, cmd:Digest, raycluster_params:dict):
+        # check if num worker nodes plus 1 (head node) is equal to size of shared pool
+        if cmd.is_recipe_using_shared_node_pool():
+            num_worker_nodes = raycluster_params.get(cmd.recipe_key_raycluster_num_worker_nodes)
+            shared_pool_selector = cmd.get_recipe_using_shared_node_pool_selector()
+            num_nodes_in_shared_pool = ClusterInterface.check_number_of_nodes_in_shared_node_pool(cmd=cmd, shared_pool_selector=shared_pool_selector)
+            if (num_worker_nodes + 1 != num_nodes_in_shared_pool):
+                cmd.log_validation_error(f"{cls.prefix} / shared pool selected / {shared_pool_selector} / {cmd.recipe_key_raycluster_num_worker_nodes} + 1 must be equal to size of shared node pool (which is: {num_nodes_in_shared_pool})")

@@ -80,6 +80,13 @@ spec:
             {% endfor %}
         nodeSelector:
           ray-node: enabled
+          {% if k8s_selector_label_pool_shared %}
+          corrino/pool-shared: {{ k8s_selector_label_pool_shared }}
+          {% endif %}
+
+          {% if k8s_selector_label_pool_shared_any %}
+          corrino/pool-shared-any: "true"
+          {% endif %}
         tolerations:
           - key: "nvidia.com/gpu"
             operator: "Exists"
@@ -143,6 +150,13 @@ spec:
               {% endfor %}
           nodeSelector:
             ray-node: enabled
+            {% if k8s_selector_label_pool_shared %}
+            corrino/pool-shared: {{ k8s_selector_label_pool_shared }}
+            {% endif %}
+
+            {% if k8s_selector_label_pool_shared_any %}
+            corrino/pool-shared-any: "true"
+            {% endif %}
           tolerations:
             - key: "nvidia.com/gpu"
               operator: "Exists"

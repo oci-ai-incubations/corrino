@@ -333,6 +333,15 @@ class ClusterInterface(object):
 
 
     @classmethod
+    def get_node_pool_name(cls, cmd: Digest):
+        """
+        """
+
+        node_pool_id = cmd.get_data('node_pool_id')
+        node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
+        return node_pool.name
+
+    @classmethod
     def are_all_nodes_in_node_pool_ready(cls, cmd: Digest, node_pool) -> bool:
         """
         """
@@ -1540,6 +1549,39 @@ class ClusterInterface(object):
             if input_labels[label] != node_labels[label]:
                 return False
         return True
+
+    @classmethod
+    def check_number_of_nodes_in_shared_node_pool(cls, cmd:Digest, shared_pool_selector:str):
+        try:
+            nodes = KubernetesDao.list_nodes(label_selector=f'corrino/pool-shared={shared_pool_selector}')
+            return len(nodes)
+        except Exception as e:
+            message = f"Error checking number of nodes in shared node pool: {e}"
+            logger.error(message)
+            cmd.add_log(message)
+            return 0
+        
+    @classmethod
+    def get_node_pool_id_from_shared_node_pool_selector(cls, cmd: Digest, shared_pool_selector: str):
+        try:
+            compartment_id = cmd.get_data('compartment_id')
+            oke_cluster_id = cmd.get_data('oke_cluster_id')
+            node_pools = OciContainerEngineDao.list_node_pools(compartment_id, oke_cluster_id)
+            cmd.add_log(f'{len(node_pools)=}')
+            for node_pool in node_pools:
+                initial_node_labels = node_pool.initial_node_labels
+                cmd.add_log(f'{initial_node_labels=}')
+                
+                # Check if the node pool has the shared pool selector label
+                for label in initial_node_labels:
+                    if label.key == 'corrino/pool-shared' and label.value == shared_pool_selector:
+                        return node_pool.id
+
+            return None
+        except Exception as e:
+            message = f"Error getting node pool id from shared node pool selector: {e}"
+            logger.error(message)
+            return None
 
     @classmethod
     def check_mig_status(cls, cmd: Digest, retries=0):

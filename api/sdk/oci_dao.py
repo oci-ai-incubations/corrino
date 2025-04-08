@@ -238,6 +238,12 @@ class OciContainerEngineDao(object):
         oke_work_request_id = response.headers.get('opc-work-request-id')
         return cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
 
+    @classmethod
+    @control_plane_sentinel(label='list_node_pools')
+    def list_node_pools(cls, compartment_id, cluster_id):
+        response = get_ce_client().list_node_pools(compartment_id=compartment_id, cluster_id=cluster_id)
+        return response.data
+
     #---------------------
     # Autoscaling stuff
     #---------------------
