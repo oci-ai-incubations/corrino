@@ -430,15 +430,20 @@ class ClusterInterface(object):
             raise NodePoolIdNotFoundError("are_all_nodes_properly_labeled_for_raycluster / node_pool_id is null which is unexpected")
        
         node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
-        node_labels = node_pool.initial_node_labels
-        
-        # Check if any label has key "ray-node" and value "enabled"
-        for label in node_labels:
-            if label.key == "ray-node" and label.value == "enabled":
-                return True
-
-        cmd.add_log(f"All nodes in {node_pool_id} are not labled with ray-node=enabled which is required for raycluster")
-        return False
+        node_pool_name = node_pool.name
+        nodes = KubernetesDao.list_nodes(label_selector=f'corrino={node_pool_name}')
+        if len(nodes) == 0 or nodes is None:
+            return False
+        for node in nodes:
+            node_name = node.metadata.name
+            logger.debug(f"Checking node {node_name} in {node_pool_id}")
+            node_labels = KubernetesDao.get_node_labels(node_name)
+            logger.debug(f"Node labels: {node_labels}")
+            if node_labels is None or 'ray-node' not in node_labels or node_labels.get('ray-node') != "enabled":
+                cmd.add_log(f"All nodes in {node_pool_id} are NOT labled with ray-node=enabled which is required for raycluster")
+                return False
+        cmd.add_log(f"All nodes in {node_pool_id} are labled with ray-node=enabled which is required for raycluster")
+        return True
         
 
     @classmethod
@@ -1542,6 +1547,15 @@ class ClusterInterface(object):
         return True
 
     @classmethod
+    def apply_node_labels_to_pool(cls, cmd: Digest, labels: dict, node_pool_name: str):
+        nodes = KubernetesDao.list_nodes(label_selector=f'corrino={node_pool_name}')
+        for node in nodes:
+            update_node_data = KubernetesDao.update_node_labels(node.metadata.name, labels)
+            if not cls.check_node_labels_exist(labels, update_node_data.metadata.labels):
+                return False
+        return True
+
+    @classmethod
     def check_node_labels_exist(cls, input_labels: dict, node_labels: dict):
         for label in input_labels:
             if label not in node_labels:
@@ -1567,10 +1581,8 @@ class ClusterInterface(object):
             compartment_id = cmd.get_data('compartment_id')
             oke_cluster_id = cmd.get_data('oke_cluster_id')
             node_pools = OciContainerEngineDao.list_node_pools(compartment_id, oke_cluster_id)
-            cmd.add_log(f'{len(node_pools)=}')
             for node_pool in node_pools:
                 initial_node_labels = node_pool.initial_node_labels
-                cmd.add_log(f'{initial_node_labels=}')
                 
                 # Check if the node pool has the shared pool selector label
                 for label in initial_node_labels:

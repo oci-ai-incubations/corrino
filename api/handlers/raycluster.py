@@ -111,7 +111,7 @@ class RayClusterSharedNodePoolComissionHandler(AbstractHandler):
             node_labels = {}
         node_labels["ray-node"] = "enabled"
         cmd.add_data(cmd.recipe_key_recipe_node_labels, node_labels)
-        return ClusterInterface.apply_node_labels(cmd=cmd)
+        return ClusterInterface.apply_node_labels_to_pool(cmd=cmd, labels=node_labels, node_pool_name=node_pool_name)
 
 
 class RayClusterSharedNodePoolDecomissionHandler(AbstractHandler):
@@ -141,4 +141,4 @@ class RayClusterSharedNodePoolDecomissionHandler(AbstractHandler):
         node_labels = cmd.get_internal_node_labels()
         node_labels["ray-node"] = "disabled"
         cmd.add_data(cmd.recipe_key_recipe_node_labels, node_labels)
-        return ClusterInterface.apply_node_labels(cmd=cmd)
+        return ClusterInterface.apply_node_labels_to_pool(cmd=cmd, labels=node_labels, node_pool_name=node_pool_name)
