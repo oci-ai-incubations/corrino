@@ -583,18 +583,20 @@ class ControlPlaneBackgroundProcessor(object):
         Daemon thread method ... this should execute forever.
         """
 
-        try:
-            while True:
-                cls.passes += 1
-                time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
-                ControlPlaneManager.process_eligible_deployments()
+        while True:
+            try:
+                while True:
+                    cls.passes += 1
+                    time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
+                    ControlPlaneManager.process_eligible_deployments()
 
-                if cls.passes % 100 == 0:
-                    logger.info(f'background cycles / {cls.passes}')
+                    if cls.passes % 100 == 0:
+                        logger.info(f'background cycles / {cls.passes}')
 
-        except Exception as ex:
-            logger.error(f'daemon thread / {str(ex)}')
-            logger.exception(ex)
+            except Exception as ex:
+                logger.critical(f'background_processor / {str(ex)}')
+                logger.exception(ex)
+
 
     @classmethod
     def thread_monitor(cls):
