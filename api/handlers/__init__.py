@@ -4,7 +4,7 @@ from .monitoring import MonitoringHandler
 from .node_pools import NodePoolHandler, NodePoolDecommissionHandler
 from .storage import StorageCollectionJobHandler, StorageCollectionJobDecommissionHandler, StorageCollectionMonitoringHandler
 from .recipe_jobs import  RecipeJobDeployHandler, RecipeJobMonitoringHandler, RecipeJobDecommissionHandler
-from .recipe_services import RecipeServiceDeployHandler, RecipeServiceDecommissionHandler
+from .recipe_deployment import RecipeDeploymentCommissionHandler, RecipeDeploymentDecommissionHandler, RecipeDeploymentMonitoringHandler
 from .ingress import PublicAccessCommissionHandler, PublicAccessDecommissionHandler, PublicAccessCommissionHandler
 from .shared_pool import SharedNodePoolHandler, SharedNodePoolMonitoringHandler, SharedNodePoolDecommissionHandler
 from .node_autoscaling import NodePoolAutoScalingCommissionHandler, NodePoolAutoScalingDecommissionHandler
@@ -15,3 +15,6 @@ from .mig_config import MigConfigCommissionHandler
 from .raycluster import RayClusterComissionHandler, RayClusterDecomissionHandler
 from .rayjob import RayJobComissionHandler, RayJobDecomissionHandler
 from .update import UpdateDecommissionHandler
+from .recipe_leader_worker_set import RecipeLWSCommissionHandler, RecipeLWSDecommissionHandler
+from .recipe_service import RecipeServiceCommissionHandler, RecipeServiceDecommissionHandler
+from .recipe_storage import RecipeStorageCommissionHandler, RecipeStorageDecommissionHandler

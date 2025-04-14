@@ -7,16 +7,16 @@ from api.models import Deployment
 
 logger = logging.getLogger("corrino")
 
-context = 'recipe_service'
+context = 'recipe_deployment'
 manifest_type = 'deployment'
-template_name = 'recipe_service_template.yaml'
+template_name = 'recipe_deployment_template.yaml'
 
 # ------------------------------------------------
 # ------------------------------------------------
 
 
 
-class RecipeServiceDeployHandler(AbstractHandler):
+class RecipeDeploymentCommissionHandler(AbstractHandler):
     """
     """
 
@@ -31,6 +31,13 @@ class RecipeServiceDeployHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
+        # This is only true for 'multinode recipes', IE the recipe shares
+        # a state across multiple nodes. This does not apply for recipes which
+        # request a node_pool_size > 1, but the recipe itself does not use more
+        # than one node.
+        if cmd.is_recipe_multinode() is True:
+            return True
+
         # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
@@ -38,7 +45,7 @@ class RecipeServiceDeployHandler(AbstractHandler):
 
 
 
-class RecipeServiceMonitoringHandler(AbstractHandler):
+class RecipeDeploymentMonitoringHandler(AbstractHandler):
     """
     """
 
@@ -63,7 +70,7 @@ class RecipeServiceMonitoringHandler(AbstractHandler):
         return False
 
 
-class RecipeServiceDecommissionHandler(AbstractHandler):
+class RecipeDeploymentDecommissionHandler(AbstractHandler):
     """
     """
 
@@ -83,22 +90,3 @@ class RecipeServiceDecommissionHandler(AbstractHandler):
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
-
-
-# class RecipeServiceDeploymentDeletionHandler(AbstractHandler):
-#     """
-#     """
-#
-#     @classmethod
-#     def get_display_name(cls):
-#         return context
-#
-#
-#     @classmethod
-#     def handle_step(cls, cmd: Digest):
-#
-#         logger.debug(f'{cls.__name__}')
-#         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
-#         cmd.set_template_name(context_key=context, name=template_name)
-#         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
-

@@ -255,24 +255,6 @@ class KubernetesDao(object):
             error = e.api_exceptions
             return None, error
 
-    @classmethod
-    @control_plane_sentinel(label='create_namespaced_custom_object')
-    def create_namespaced_custom_object(cls, group, version, namespace, crd_plural_name, yaml_objects) -> tuple:
-
-        try:
-            result = get_k8s_custom_object_api().create_namespaced_custom_object(
-                group=group,
-                version=version,
-                namespace=namespace,
-                plural=crd_plural_name,
-                body=yaml_objects
-            )
-            return result, None
-        except utils.FailToCreateError as e:
-            logger.warning(e)
-            error = e.api_exceptions
-            return None, error
-
 
     @classmethod
     @control_plane_sentinel(label='create_from_file')
@@ -460,3 +442,37 @@ class KubernetesDao(object):
         result = get_k8s_core_api().replace_namespaced_config_map(name=name, namespace=namespace, body=configmap)
         logger.debug(f"ConfigMap {name} updated successfully.")
         return result
+
+    # ----------------------------------
+    # Custom Resource Definition Methods
+    # ----------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='create_namespaced_custom_object')
+    def create_namespaced_custom_object(cls, group, version, namespace, crd_plural_name, yaml_objects) -> tuple:
+
+        try:
+            result = get_k8s_custom_object_api().create_namespaced_custom_object(
+                group=group,
+                version=version,
+                namespace=namespace,
+                plural=crd_plural_name,
+                body=yaml_objects
+            )
+            return result, None
+        except utils.FailToCreateError as e:
+            logger.warning(e)
+            error = e.api_exceptions
+            return None, error
+
+    @classmethod
+    @control_plane_sentinel(label='get_custom_object_status')
+    def get_custom_object_status(cls, name, namespace, group, version, crd_plural_name):
+        ret = get_k8s_custom_object_api().get_namespaced_custom_object_status(
+            group=group,
+            version=version,
+            namespace=namespace,
+            plural=crd_plural_name,
+            name=name
+        )
+        return ret

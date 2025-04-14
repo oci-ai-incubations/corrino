@@ -11,7 +11,7 @@ from .filesystem_validator import FileSystemValidator
 from .job_mode_validator import JobModeValidator
 from .mig_validator import SharedPoolModeMigValidator, MigResourceValidator, MigUpdateValidator
 from .object_storage_validator import ObjectStorageValidator
-from .ray_validator import RayClusterValidator
+from .rdma_validator import RdmaValidator
 from .schema_validator import SchemaValidator
 from .service_mode_validator import ServiceModeValidator
 from .shape_validator import ShapeValidator
@@ -28,10 +28,10 @@ validators = [
     ContainerValidator,
     ObjectStorageValidator,
     FileSystemValidator,
-    RayClusterValidator,
     SharedPoolModeMigValidator,
     MigResourceValidator,
     MigUpdateValidator,
+    RdmaValidator,
 ]
 
 logger = logging.getLogger("control")

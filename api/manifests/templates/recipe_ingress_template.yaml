@@ -22,9 +22,15 @@ spec:
             path: "/"
             backend:
               service:
-                name:  {{ recipe_service_name }}
+                {% if is_multinode %}
+                name: {{ recipe_service_name }}-leader
                 port:
-                  number:  80
+                  number: {{ recipe_container_port }}
+                {% else %}
+                name: {{ recipe_service_name }}
+                port:
+                  number: 80
+                {% endif %}
           {% for ingress_port in recipe_additional_ingress_ports %}
           - pathType: Prefix
             path: {{ ingress_port.path }}

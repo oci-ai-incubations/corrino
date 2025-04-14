@@ -16,6 +16,8 @@ class DedicatedNodePoolValidator(object):
             return
         if cmd.is_update_mode() is True:
             return
+        if cmd.is_recipe_using_shared_node_pool() is True:
+            return
         shape_name = cmd.get_recipe_shape()
         shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
 
@@ -24,7 +26,7 @@ class DedicatedNodePoolValidator(object):
 
         if cls.is_gpu_shape(cmd=cmd,shape_name=shape_name):
             cls.check_gpu_count(cmd=cmd, shape_name=shape_name)
-            cls.check_gpu_ephemeral_memory(cmd=cmd, shape_name=shape_name)
+            cls.check_gpu_ephemeral_storage(cmd=cmd, shape_name=shape_name)
             cls.check_shm_shared_memory_volume(cmd=cmd, shape_name=shape_name)
             cls.check_boot_volume_size(cmd=cmd, shape_name=shape_name)
 
@@ -61,7 +63,7 @@ class DedicatedNodePoolValidator(object):
 
 
     @classmethod
-    def check_gpu_ephemeral_memory(cls, cmd: Digest, shape_name):
+    def check_gpu_ephemeral_storage(cls, cmd: Digest, shape_name):
 
         ephemeral_decl =  cmd.get_recipe_ephemeral_storage()
         boot_vol_size_decl =  cmd.get_recipe_boot_volume_size_in_gbs()
