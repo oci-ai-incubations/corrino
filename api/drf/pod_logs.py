@@ -18,20 +18,6 @@ from utils import performance
 
 logger = logging.getLogger("drf")
 
-class LimitsSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
-
-    data = serializers.JSONField()
-
-    def create(self, validated_data):
-        pass
-
-    def update(self, instance, validated_data):
-        pass
-
-
 class PodLogsViewSet(viewsets.ViewSet):
     """
     A simple ViewSet for retrieving pod logs.
