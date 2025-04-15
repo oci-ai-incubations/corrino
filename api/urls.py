@@ -11,7 +11,7 @@ from api.drf.shapes import ShapeViewSet, GpuShapeAvailabilityViewSet, GpuQuotaCa
 from api.drf.workspaces import WorkspaceViewSet, WorkspacePodViewSet
 from api.drf.limits import ComputeLimitViewSet
 from api.drf.metrics import MetricsViewSet
-from api.drf.pod_logs import PodLogsViewSet
+from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet
 router = routers.DefaultRouter()
 
 router.register(r'login', AuthenticationViewSet, basename='login')
@@ -39,6 +39,7 @@ router.register(r'oci_gpu_quota_capacity', GpuQuotaCapacityViewSet, basename='oc
 router.register(r'oci_compute_limits', ComputeLimitViewSet, basename='oci_compute_limits')
 
 router.register(r'pod_logs', PodLogsViewSet, basename='pod_logs')
+router.register(r'pods_by_namespace', PodsByNamespaceViewSet, basename='pods_by_namespace')
 
 # Wire up our API using automatic URL routing.
 # Additionally, we include login URLs for the browsable API.

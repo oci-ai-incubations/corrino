@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from api.control_plane.compute import ComputeInterface
 from api.sdk.oci_dao import OciComputeDao
 from api.sdk.k8s_dao import KubernetesDao
+from api.sdk.k8s_client import get_k8s_core_api
 from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 from utils import performance
@@ -74,3 +75,41 @@ class PodLogsViewSet(viewsets.ViewSet):
         log_data = {"logs": cleaned_log_lines}
 
         return Response(data=log_data)
+
+
+class PodsByNamespaceViewSet(viewsets.ViewSet):
+    """
+    ViewSet for listing pods grouped by namespace across the cluster.
+    """
+    
+    permission_classes = [IsAuthenticated]
+    
+    @performance(label='PodsByNamespaceViewSet', log_info=True, emit_metric=True)
+    def list(self, request):
+        """
+        Get all namespaces in the cluster, then list all pods under each namespace.
+        Returns a JSON structure of namespaces containing their pods.
+        """
+        # Get all namespaces
+        namespaces = get_k8s_core_api().list_namespace().items
+        
+        result = {}
+        
+        # For each namespace, get all pods
+        for namespace in namespaces:
+            namespace_name = namespace.metadata.name
+            pods = KubernetesDao.get_pod_list_namespaced(namespace=namespace_name)
+            
+            # Extract pod information
+            pod_list = []
+            for pod in pods:
+                pod_info = {
+                    "name": pod.metadata.name,
+                    "status": pod.status.phase,
+                    "created": pod.metadata.creation_timestamp.isoformat() if pod.metadata.creation_timestamp else None,
+                }
+                pod_list.append(pod_info)
+            
+            result[namespace_name] = pod_list
+            
+        return Response(data=result)
