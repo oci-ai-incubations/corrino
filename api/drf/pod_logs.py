@@ -34,7 +34,7 @@ class LimitsSerializer(serializers.Serializer):
 
 class PodLogsViewSet(viewsets.ViewSet):
     """
-    A simple ViewSet for listing or retrieving data.
+    A simple ViewSet for retrieving pod logs.
     """
 
     permission_classes = [IsAuthenticated]
@@ -59,9 +59,12 @@ class PodLogsViewSet(viewsets.ViewSet):
         return clean_line.strip()
 
     @performance(label='PodLogsViewSet', log_info=True, emit_metric=True)
-    def list(self, request):
-        log_text = KubernetesDao.get_pod_log(name="vllm-0", namespace="default")
-        logger.info(log_text)
+    def retrieve(self, request, namespace, pod_name):
+        """
+        Retrieve logs for a specific pod in a namespace
+        """
+        log_text = KubernetesDao.get_pod_log(name=pod_name, namespace=namespace)
+        logger.info(f"Retrieved logs for pod {pod_name} in namespace {namespace}")
 
         # Split the log by newlines and create a JSON structure
         log_lines = log_text.splitlines()

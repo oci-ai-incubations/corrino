@@ -38,7 +38,8 @@ router.register(r'oci_gpu_quota_capacity', GpuQuotaCapacityViewSet, basename='oc
 
 router.register(r'oci_compute_limits', ComputeLimitViewSet, basename='oci_compute_limits')
 
-router.register(r'pod_logs', PodLogsViewSet, basename='pod_logs')
+# Remove the router registration for pod_logs
+# router.register(r'pod_logs', PodLogsViewSet, basename='pod_logs')
 router.register(r'pods_by_namespace', PodsByNamespaceViewSet, basename='pods_by_namespace')
 
 # Wire up our API using automatic URL routing.
@@ -47,6 +48,8 @@ router.register(r'pods_by_namespace', PodsByNamespaceViewSet, basename='pods_by_
 urlpatterns = [
     path('', include(router.urls)),
     path("metrics/", MetricsViewSet.as_view()),
+    # Add custom URL pattern for pod_logs
+    path("pod_logs/<str:namespace>/<str:pod_name>/", PodLogsViewSet.as_view({"get": "retrieve"})),
 ]
 
 urlpatterns += router.urls
