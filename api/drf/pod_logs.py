@@ -65,6 +65,42 @@ class PodLogsViewSet(viewsets.ViewSet):
 
         return Response(data=log_data)
 
+    @performance(label='PodLogsViewSet.list_deployment_pods', log_info=True, emit_metric=True)
+    def list_deployment_pods(self, request, deployment_uuid):
+        """
+        Get all pods with a label matching the deployment UUID.
+        Returns a list of pod names with the label 'corrino/deployment-uuid=<deployment_uuid>'
+        """
+        # Get all namespaces
+        namespaces = get_k8s_core_api().list_namespace().items
+        
+        result = []
+        label_selector = f"corrino/deployment-uuid={deployment_uuid}"
+        
+        # For each namespace, check for pods with the label
+        for namespace in namespaces:
+            namespace_name = namespace.metadata.name
+            try:
+                # List pods in the namespace with the specific label
+                pods = get_k8s_core_api().list_namespaced_pod(
+                    namespace=namespace_name,
+                    label_selector=label_selector
+                ).items
+                
+                # Add pod names to the result
+                for pod in pods:
+                    result.append({
+                        "namespace": namespace_name,
+                        "name": pod.metadata.name,
+                        "status": pod.status.phase
+                    })
+            except Exception as e:
+                logger.warning(f"Error getting pods in namespace {namespace_name}: {str(e)}")
+                continue
+        
+        logger.info(f"Found {len(result)} pods with deployment UUID {deployment_uuid}")
+        return Response(data={"pods": result})
+
 
 class PodsByNamespaceViewSet(viewsets.ViewSet):
     """
