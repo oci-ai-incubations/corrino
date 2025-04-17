@@ -10,6 +10,8 @@ import logging
 import threading
 import time
 import hashlib
+import os
+import signal
 
 
 logger = logging.getLogger("control")
@@ -546,6 +548,7 @@ class ControlPlaneBackgroundProcessor(object):
     monitor_thread = None
     processor_thread = None
     passes = 0
+    passes_tracker = None
 
     @classmethod
     def initialize(cls):
@@ -605,16 +608,33 @@ class ControlPlaneBackgroundProcessor(object):
 
         try:
             while True:
+                time.sleep(int(settings.CP_THREAD_MONITOR_INTERVAL_SECONDS))
+
                 threads = threading.enumerate()
                 for thread in threads:
                     logger.info(f'thread_monitor / {thread.name} / alive / {thread.is_alive()}')
 
-                logger.info(f'background cycles / current count / {cls.passes}')
-                time.sleep(int(settings.CP_THREAD_MONITOR_INTERVAL_SECONDS))
+                cls.monitor_background_progress()
 
         except Exception as ex:
             logger.error(f'thread_monitor / {str(ex)}')
             logger.exception(ex)
+
+    @classmethod
+    def monitor_background_progress(cls):
+        """
+        If the thread_monitor sees that the passes number is no changing, exit immediately.
+        rely on the Kubernetes scheduler logic to restart the pod for us.
+        """
+
+        logger.info(f'thread_monitor / monitor_background_progress / passes / {cls.passes} / tracker / {cls.passes_tracker}')
+
+        if cls.passes == cls.passes_tracker:
+            logger.critical(f'thread_monitor / monitor_background_progress / restart required / exiting .. ')
+            # Exit the process (not this thread)
+            os.kill(os.getpid(), signal.SIGINT)
+
+        cls.passes_tracker = cls.passes
 
 
 class ControlPlaneValidator(object):
