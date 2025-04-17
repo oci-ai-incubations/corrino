@@ -1,7 +1,6 @@
 from api.control_plane.digest import Digest
 from api.exceptions import *
 from api.handlers import *
-from api.handlers.recipe_services import RecipeServiceMonitoringHandler
 from api.sdk.k8s_client import restart_k8s_client
 from api.sdk.oci_client import restart_oci_client
 from api.models import Deployment
@@ -14,13 +13,16 @@ import hashlib
 
 logger = logging.getLogger("control")
 
-
+# Name for kubernetes object should match kubernetes "Kind".
+# Not all things in list are kubernetes "Kind".
 handlers = {
     "deploy_node_resources": NodePoolHandler,
     "deploy_addons": AddonHandler,
-    "deploy_recipe_service": RecipeServiceDeployHandler,
+    "deploy_recipe_deployment": RecipeDeploymentCommissionHandler,
     "deploy_recipe_job": RecipeJobDeployHandler,
     "deploy_storage_job": StorageCollectionJobHandler,
+    "deploy_recipe_storage": RecipeStorageCommissionHandler,
+    "deploy_recipe_service": RecipeServiceCommissionHandler,
     "deploy_public_access": PublicAccessCommissionHandler,
     "deploy_load_balancing": LoadBalancingHandler,
     "deploy_node_autoscaling": NodePoolAutoScalingCommissionHandler,
@@ -28,15 +30,18 @@ handlers = {
     "deploy_data_collection": DataCollectionCommissionHandler,
     "deploy_raycluster": RayClusterComissionHandler,
     "deploy_rayjob": RayJobComissionHandler,
+    "deploy_leader_worker_set": RecipeLWSCommissionHandler,
     "deploy_node_labeler": NodePoolLabelerCommissionHandler,
     "deploy_mig_config": MigConfigCommissionHandler,
-    "monitor_recipe_service": RecipeServiceMonitoringHandler,
+    "monitor_recipe_service": RecipeDeploymentMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
     "decommission_public_access": PublicAccessDecommissionHandler,
-    "decommission_recipe_service": RecipeServiceDecommissionHandler,
+    "decommission_recipe_deployment": RecipeDeploymentDecommissionHandler,
     "decommission_recipe_job": RecipeJobDecommissionHandler,
     "decommission_storage_job": StorageCollectionJobDecommissionHandler,
+    "decommission_recipe_storage": RecipeStorageDecommissionHandler,
+    "decommission_recipe_service": RecipeServiceDecommissionHandler,
     "decommission_addons": AddonDecommissionHandler,
     "decommission_node_resources": NodePoolDecommissionHandler,
     "decommission_load_balancing": LoadBalancingDecommissionHandler,
@@ -48,6 +53,7 @@ handlers = {
     "decommission_data_collection": DataCollectionDecommissionHandler,
     "decommision_raycluster": RayClusterDecomissionHandler,
     "decommision_rayjob": RayJobDecomissionHandler,
+    "decommission_leader_worker_set": RecipeLWSDecommissionHandler,
     "decommission_update": UpdateDecommissionHandler,
 }
 
@@ -56,7 +62,10 @@ service_commission_steps = [
     {"name": "deploy_node_labeler", "state": "-"},
     {"name": "deploy_node_autoscaling", "state": "-"},
     {"name": "deploy_addons", "state": "-"},
+    {"name": "deploy_recipe_storage", "state": "-"},
+    {"name": "deploy_recipe_deployment", "state": "-"},
     {"name": "deploy_recipe_service", "state": "-"},
+    {"name": "deploy_leader_worker_set", "state": "-"},
     {"name": "deploy_pod_autoscaling", "state": "-"},
     {"name": "deploy_public_access", "state": "-"},
     {"name": "deploy_data_collection", "state": "-"},
@@ -66,7 +75,9 @@ service_commission_steps = [
 service_decommission_steps = [
     {"name": "decommission_data_collection", "state": "-"},
     {"name": "decommission_public_access", "state": "-"},
+    {"name": "decommission_leader_worker_set", "state": "-"},
     {"name": "decommission_recipe_service", "state": "-"},
+    {"name": "decommission_recipe_deployment", "state": "-"},
     {"name": "decommission_addons", "state": "-"},
     {"name": "decommission_pod_autoscaling", "state": "-"},
     {"name": "decommission_node_autoscaling", "state": "-"},
@@ -77,6 +88,7 @@ job_commission_steps = [
     {"name": "deploy_node_resources", "state": "-"},
     {"name": "deploy_node_labeler", "state": "-"},
     {"name": "deploy_addons", "state": "-"},
+    {"name": "deploy_recipe_storage", "state": "-"},
     {"name": "deploy_recipe_job", "state": "-"},
     {"name": "monitor_recipe_job", "state": "-"},
     {"name": "deploy_storage_job", "state": "-"},
@@ -85,6 +97,7 @@ job_commission_steps = [
     {"name": "decommission_data_collection", "state": "-"},
     {"name": "decommission_recipe_job", "state": "-"},
     {"name": "decommission_storage_job", "state": "-"},
+    {"name": "decommission_recipe_storage", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
 

@@ -1,0 +1,43 @@
+{% for output_volume in output_volumes %}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ output_volume.volume_name }}
+spec:
+  storageClassName: "oci-bv"
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ output_volume.volume_size_in_gbs_with_units }}
+{% endfor %}
+{% for file_system in file_systems %}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ file_system.volume_name }}
+spec:
+  capacity:
+    storage: {{ file_system.volume_size_in_gbs_with_units }}
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  csi:
+    driver: fss.csi.oraclecloud.com
+    volumeHandle: {{ file_system.volume_handle }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ file_system.volume_name }}
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  resources:
+    requests:
+      storage: {{ file_system.volume_size_in_gbs_with_units }}
+  volumeName: {{ file_system.volume_name }}
+{% endfor %}

@@ -1,8 +1,10 @@
 from api.control_plane import MIG_MAX_PODS_PER_NODE
+from api.control_plane.configurations import RDMA_SHAPES
 from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupportedError, InvalidProbeTypeError
 from django.conf import settings
-from project.settings import PROMETHEUS_NAMESPACE
+from project.settings import PROMETHEUS_NAMESPACE, PROBE_DEFAULTS
 from utils import Cmd
+from utils.utils_json import DictUtil
 import string
 import logging
 
@@ -85,11 +87,14 @@ class Digest(Cmd):
     recipe_key_persistent_volume_claim_name = "pvc_name"
     recipe_key_volume_handle_name = "volume_handle"
 
-
     recipe_key_recipe_node_pool_size = "recipe_node_pool_size"
     recipe_key_recipe_node_boot_volume_size_in_gbs = "recipe_node_boot_volume_size_in_gbs"
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
     recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
+
+    # Multi-node keys
+    recipe_multinode_num_nodes_to_use_from_shared_pool = "multinode_num_nodes_to_use_from_shared_pool"
+    recipe_multinode_rdma_enabled_in_pool = "multinode_rdma_enabled_in_shared_pool"
 
     # Validation Keys
     recipe_key_skip_capacity_validation = "skip_capacity_validation"
@@ -106,6 +111,7 @@ class Digest(Cmd):
     recipe_key_shared_node_pool_boot_volume_size_in_gbs = "shared_node_pool_boot_volume_size_in_gbs"
     recipe_key_shared_node_pool_flex_shape_memory = "shared_node_pool_flex_shape_memory_size_in_gbs"
     recipe_key_shared_node_pool_flex_shape_ocpu_count = "shared_node_pool_flex_shape_ocpu_count"
+    recipe_key_shared_node_pool_custom_node_selectors = "shared_node_pool_custom_node_selectors"
 
     # MIG resources
     recipe_key_shared_node_pool_mig_config = "shared_node_pool_mig_config"
@@ -163,18 +169,26 @@ class Digest(Cmd):
     recipe_key_pod_autoscaling_stabil_window_up = "stabilization_window_up"
     recipe_key_pod_autoscaling_scaling_period_up = "scaling_period_up"
 
-    # Startup and liveness probes
+    # Startup, liveness, and readiness probes
+    # names / params match kubernetes verbiage for these.
+    # https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+
+    # Liveness probes always run in background and check that pod is still alive.
+    # If this fails, k8s kills container and restarts it (app stuck or in bad state).
     recipe_key_recipe_liveness_probe_enabled = "recipe_liveness_probe_enabled"
     recipe_key_liveness_probe_params = "recipe_liveness_probe_params"
-    recipe_key_liveness_probe_failure_threshold = "failure_threshold"
-    recipe_key_liveness_probe_path = "endpoint_path"
-    recipe_key_liveness_probe_port = "port"
-    recipe_key_liveness_probe_scheme = "scheme"
-    recipe_key_liveness_probe_initial_delay_seconds = "initial_delay_seconds"
-    recipe_key_liveness_probe_period_seconds = "period_seconds"
-    recipe_key_liveness_probe_success_threshold = "success_threshold"
-    recipe_key_liveness_probe_timeout_seconds = "timeout_seconds"
+    recipe_key_liveness_probe_failure_threshold = "failure_threshold" # number of failures before marking pod "Failed"
+    recipe_key_liveness_probe_path = "endpoint_path" # Path to check (/health)
+    recipe_key_liveness_probe_port = "port" # Port to use for check
+    recipe_key_liveness_probe_scheme = "scheme" # Protocol such as HTTP or TCP
+    recipe_key_liveness_probe_initial_delay_seconds = "initial_delay_seconds" # Time before beginning probe
+    recipe_key_liveness_probe_period_seconds = "period_seconds" # Time between consecutive probes
+    recipe_key_liveness_probe_success_threshold = "success_threshold" # Num successful probes before declaring success
+    recipe_key_liveness_probe_timeout_seconds = "timeout_seconds" # Timeout of call / request sent to "path" before failing current try (counts towards failure threshold)
 
+    # Startup probes used for apps with a long startup / boot time
+    # Prevents k8s from killing slow-starting containers too early
+    # Gives app chance to fully initialize. Params are same as liveness.
     recipe_key_recipe_startup_probe_enabled = "recipe_startup_probe_enabled"
     recipe_key_startup_probe_params = "recipe_startup_probe_params"
     recipe_key_startup_probe_failure_threshold = "failure_threshold"
@@ -186,9 +200,22 @@ class Digest(Cmd):
     recipe_key_startup_probe_success_threshold = "success_threshold"
     recipe_key_startup_probe_timeout_seconds = "timeout_seconds"
 
-
+    # Check if app is ready to serve traffic
+    # Continually runs during lifetime, and after startup (if defined)
+    # If probe fails, k8s removes pod from load balancers and stops traffic
+    # Additionally, marks pod as Not Ready rather than killing it.
+    recipe_key_recipe_readiness_probe_enabled = "recipe_readiness_probe_enabled"
+    recipe_key_readiness_probe_params = "recipe_readiness_probe_params"
+    recipe_key_readiness_probe_failure_threshold = "failure_threshold"
+    recipe_key_readiness_probe_path = "endpoint_path"
+    recipe_key_readiness_probe_port = "port"
+    recipe_key_readiness_probe_scheme = "scheme"
+    recipe_key_readiness_probe_initial_delay_seconds = "initial_delay_seconds"
+    recipe_key_readiness_probe_period_seconds = "period_seconds"
+    recipe_key_readiness_probe_success_threshold = "success_threshold"
+    recipe_key_readiness_probe_timeout_seconds = "timeout_seconds"
+    
     # Architecture Constants
-
     recipe_key_arch_arm64 = 'arm64'
     recipe_key_arch_amd64 = 'amd64'
 
@@ -811,6 +838,11 @@ class Digest(Cmd):
                 internals[self.recipe_key_recipe_startup_probe_enabled] = True
                 params = recipe.get(key, dict())
                 self.build_liveness_startup_internals(internals, params, "startup")
+            
+            elif key == self.recipe_key_readiness_probe_params:
+                internals[self.recipe_key_recipe_readiness_probe_enabled] = True
+                params = recipe.get(key, dict())
+                self.build_liveness_startup_internals(internals, params, "readiness")
 
             elif key in [self.recipe_key_file_storage]:
                 file_systems = []
@@ -861,6 +893,13 @@ class Digest(Cmd):
             elif key == self.recipe_key_recipe_shared_memory_volume_size_limit_in_mb:
                 internals['shared_memory_volume_enabled'] = True
                 internals[f'{key}_with_units'] = f'{value}Mi'
+
+        if self.is_recipe_multinode():
+            internals['is_multinode'] = True
+
+        if self.is_rdma_enabled():
+            self.add_rdma_env_to_recipe_env(internals=internals)
+            logger.debug(f"RDMA ENV: {internals['recipe_rdma_environment']}")
 
         if self.is_raycluster_mode and not self.does_recipe_have_raycluster_params:
             raise RecipeError('Recipe in raycluster mode has to also have recipe_raycluster_params in recipe json')
@@ -1030,6 +1069,17 @@ class Digest(Cmd):
     # -------------------------------------------------------
     # MultiNode Inference Helpers
     # -------------------------------------------------------
+    def add_rdma_env_to_recipe_env(self, internals: dict):
+        """ This error should never be hit, as there is a guard in validation to ensure
+            RDMA for the shape is supported based on RDMA_SHAPES.
+        """
+        node_rdma_details = RDMA_SHAPES.get(self.get_recipe_shape())
+        if node_rdma_details is None:
+            raise RecipeError(f"{self.get_recipe_shape()} not supported for RDMA.")
+        rdma_env = node_rdma_details.get_rdma_environment()
+        internals['recipe_rdma_environment'] = rdma_env
+
+    # Consider removing these.
     def does_recipe_have_raycluster_params(self):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_raycluster_params) is not None
@@ -1151,7 +1201,7 @@ class Digest(Cmd):
         raise ValueError(f"Invalid variable name for probes: {var_name}")
 
     def build_liveness_startup_internals(self, internals: dict, params: dict, probe = "startup"):
-        if probe not in ("startup", "liveness"):
+        if probe not in ("startup", "liveness", "readiness"):
             raise InvalidProbeTypeError(f"Probe: {probe} not supported. Only 'startup' and 'liveness' allowed.")
         # Populate the correct key based on probe type.
         failure_threshold_key = self.get_probe_variable(probe, "failure_threshold")
@@ -1162,26 +1212,12 @@ class Digest(Cmd):
         period_seconds_key = self.get_probe_variable(probe, "period_seconds")
         success_threshold_key = self.get_probe_variable(probe, "success_threshold")
         timeout_seconds_key = self.get_probe_variable(probe, "timeout_seconds")
-        # Sane defaults for each.
-        defaults = {
-            "port": 8000,
-            "path": "/health",
-            "scheme": "HTTP",
-            "startup": {
-                "failure_threshold": 30,
-                "initial_delay_seconds": 10,
-                "period_seconds": 2,
-                "success_threshold": 1,
-                "timeout_seconds": 1
-            },
-            "liveness": {
-                "failure_threshold": 3,
-                "initial_delay_seconds": 600,
-                "period_seconds": 600,
-                "success_threshold": 1,
-                "timeout_seconds": 1
-            },
-        }
+
+        # Make deepcopy so we don't change project settings.
+        defaults = {}
+        DictUtil.merge_dictionaries(defaults, PROBE_DEFAULTS)
+        logger.debug(f"{defaults=}")
+        logger.debug(f"{PROBE_DEFAULTS=}")
         internals[failure_threshold_key] = params.get(failure_threshold_key, defaults[probe]["failure_threshold"])
         internals[path_key] = params.get(path_key, defaults["path"])
         internals[port_key] = params.get(port_key, defaults["port"])
@@ -1276,6 +1312,16 @@ class Digest(Cmd):
 
     def is_recipe_using_shared_node_pool(self):
         return self.get_recipe().get(self.recipe_key_use_shared_node_pool) is True
+    
+    def is_rdma_enabled(self):
+        return self.get_recipe().get(self.recipe_multinode_rdma_enabled_in_pool) is True
+
+    def get_recipe_multinode_num_nodes_requested_from_pool(self):
+        node_count = self.get_recipe().get(self.recipe_multinode_num_nodes_to_use_from_shared_pool, 1)
+        return node_count
+    
+    def is_recipe_multinode(self):
+        return self.get_recipe_multinode_num_nodes_requested_from_pool() > 1
 
     def get_recipe_using_shared_node_pool_selector(self):
         selector = self.get_recipe().get(self.recipe_key_use_shared_node_pool_selector)

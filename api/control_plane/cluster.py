@@ -45,7 +45,8 @@ class ClusterInterface(object):
     CRD_PLURAL_NAMES = {
         "ScaledObject": 'scaledobjects',
         "RayCluster": 'rayclusters',
-        "RayJob": 'rayjobs'
+        "RayJob": 'rayjobs',
+        "LeaderWorkerSet": 'leaderworkersets'
     }
 
     # ---------------------------------
@@ -891,6 +892,10 @@ class ClusterInterface(object):
 
         return True
 
+    # TODO: Merge this step with the previous step and handle any necessary data munging
+    # In a separate method. Merge / Create a common method that handles whether the k8s API
+    # should use the custom object create, or the standard object create. Make a jira and put
+    # ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
     @classmethod
     def apply_manifest_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
         """
@@ -1091,6 +1096,8 @@ class ClusterInterface(object):
             kind = resource.get('kind')
             name = resource.get('name')
             namespace = resource.get('namespace')
+            group = resource.get('group')
+            version = resource.get('version')
 
             try:
                 if kind == 'Deployment':
@@ -1117,6 +1124,14 @@ class ClusterInterface(object):
 
                     result = KubernetesDao.get_ingress_status(name=name, namespace=namespace)
                     is_healthy &= cls.is_resource_healthy(summary, resource, result.status, None)
+
+                elif kind in cls.CRD_PLURAL_NAMES:
+                    crd_plural_name = cls.CRD_PLURAL_NAMES[kind]
+                    # Result is a dict here, which is different than other APIs.
+                    result = KubernetesDao.get_custom_object_status(
+                        name=name, namespace=namespace, group=group, version=version, crd_plural_name=crd_plural_name
+                    )
+                    is_healthy &= cls.is_resource_healthy(summary, resource, result.get('status', False), None)
 
                 else:
                     msg = f'{kind} / {name} / {namespace} / unexpected resource kind'
@@ -1148,10 +1163,19 @@ class ClusterInterface(object):
             is_healthy &= False
             details.append(errors)
 
-        if status.conditions:
-            for condition in status.conditions:
-                is_healthy &= condition.status == 'True'
-                detail = f'{condition.type} is {condition.status} / {condition.message} / {condition.reason}'
+        # Some k8s SDK APIs return status as a dict, while others return an object.
+        conditions = status.get("conditions", []) if isinstance(status, dict) else getattr(status, "conditions", [])
+
+        if conditions:
+            for condition in conditions:
+                # The same applies to all underlying objects. If it's a dict, get the key. If it's an object, get the field.
+                cond_type = condition.get("type", "") if isinstance(condition, dict) else getattr(condition, "type", "")
+                cond_status = condition.get("status", "") if isinstance(condition, dict) else getattr(condition, "status", "")
+                cond_message = condition.get("message", "") if isinstance(condition, dict) else getattr(condition, "message", "")
+                cond_reason = condition.get("reason", "") if isinstance(condition, dict) else getattr(condition, "reason", "")
+
+                is_healthy &= cond_status == 'True'
+                detail = f'{cond_type} is {cond_status} / {cond_message} / {cond_reason}'
                 details.append(detail)
 
         resource['status'] = details

@@ -1,0 +1,210 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ recipe_service_name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ recipe_service_name }}
+  replicas: {{ recipe_replica_count }}
+  template:
+    metadata:
+      labels:
+        app: {{ recipe_service_name }}
+    spec:
+      {% if mig_resource_request %}
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+      {% endif %}
+      containers:
+      - name: {{ recipe_service_name }}
+        image: {{ recipe_image_uri }}
+        imagePullPolicy: Always
+
+        {% if recipe_container_command %}
+        command: {{ recipe_container_command|safe }}
+        {% endif %}
+
+        {% if recipe_container_command_args %}
+        args: {{ recipe_container_command_args|safe }}
+        {% endif %}
+
+        env:
+        {% for env_pair in recipe_container_env %}
+          - name: {{ env_pair.key }}
+            value: '{{ env_pair.value|safe }}'
+        {% endfor %}
+
+        ports:
+        - containerPort: {{ recipe_container_port }}
+        {% for ingress_port in recipe_additional_ingress_ports %}
+        - containerPort: {{ ingress_port.port }}
+        {% endfor %}
+
+        volumeMounts:
+
+            {% for volume in input_volumes %}
+          - name: {{ volume.volume_name }}
+            mountPath: {{ volume.mount_location }}
+            {% endfor %}
+
+            {% for volume in output_volumes %}
+          - name: {{ volume.volume_name }}
+            mountPath: {{ volume.mount_location }}
+            {% endfor %}
+
+            {% for file_system in file_systems %}
+          - name: {{ file_system.volume_name }}  
+            mountPath: {{ file_system.mount_location }}
+            {% endfor %}
+
+            {% if shared_memory_volume_enabled %}
+          - name: shared-memory-volume
+            mountPath: /dev/shm
+            {% endif %}
+
+        {% if resources_enabled %}
+        resources:
+
+          requests:
+            {% if mig_resource_request %}
+            {{ nvidia_mig_resource_request }}: 1
+            {% elif recipe_nvidia_gpu_count %}
+            nvidia.com/gpu: {{ recipe_nvidia_gpu_count }}
+            {% endif %}
+            {% if recipe_amd_gpu_count %}
+            amd.com/gpu: {{ recipe_amd_gpu_count }}
+            {% endif %}
+            {% if recipe_ephemeral_storage_size %}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size_with_units }}
+             {% endif %}
+             {% if recipe_container_memory_size %}
+            memory: {{ recipe_container_memory_size_with_units }}
+             {% endif %}
+
+          limits:
+            {% if mig_resource_request %}
+            {{ nvidia_mig_resource_request }}: 1
+            {% elif recipe_nvidia_gpu_count %}
+            nvidia.com/gpu: {{ recipe_nvidia_gpu_count }}
+            {% endif %}
+            {% if recipe_amd_gpu_count %}
+            amd.com/gpu: {{ recipe_amd_gpu_count }}
+            {% endif %}
+            {% if recipe_ephemeral_storage_size %}
+            ephemeral-storage: {{ recipe_ephemeral_storage_size_with_units }}
+             {% endif %}
+             {% if recipe_container_memory_size %}
+            memory: {{ recipe_container_memory_size_with_units }}
+             {% endif %}
+              
+        {% endif %}
+
+        {% if recipe_liveness_probe_enabled %}
+        livenessProbe:
+          failureThreshold: {{ recipe_liveness_probe_params.failure_threshold }}
+          httpGet:
+            path: {{ recipe_liveness_probe_params.endpoint_path }}
+            port: {{ recipe_liveness_probe_params.port }}
+          initialDelaySeconds: {{ recipe_liveness_probe_params.initial_delay_seconds }}
+          periodSeconds: {{ recipe_liveness_probe_params.period_seconds }}
+          successThreshold: {{ recipe_liveness_probe_params.success_threshold }}
+          timeoutSeconds: {{ recipe_liveness_probe_params.timeout_seconds }}
+        {% endif %}
+
+        {% if recipe_startup_probe_enabled %}
+        startupProbe:
+          failureThreshold: {{ recipe_startup_probe_params.failure_threshold }}
+          httpGet:
+            path: {{ recipe_startup_probe_params.endpoint_path }}
+            port: {{ recipe_startup_probe_params.port }}
+          initialDelaySeconds: {{ recipe_startup_probe_params.initial_delay_seconds }}
+          periodSeconds: {{ recipe_startup_probe_params.period_seconds }}
+          successThreshold: {{ recipe_startup_probe_params.success_threshold }}
+          timeoutSeconds: {{ recipe_startup_probe_params.timeout_seconds }}
+        {% endif %}
+
+        {% if recipe_readiness_probe_enabled %}
+        readinessProbe:
+          httpGet:
+            path: {{ recipe_readiness_probe_params.endpoint_path }}
+            port: {{ recipe_readiness_probe_params.port }}
+          initialDelaySeconds: {{ recipe_readiness_probe_params.initial_delay_seconds }}
+          periodSeconds: {{ recipe_readiness_probe_params.period_seconds }}
+          successThreshold: {{ recipe_readiness_probe_params.success_threshold }}
+          timeoutSeconds: {{ recipe_readiness_probe_params.timeout_seconds }}
+        {% endif %}
+
+      initContainers:
+      {% for input_volume in input_volumes %}
+      - name: {{ input_volume.volume_name }}
+        image: {{ input_volume.container_image }}
+        imagePullPolicy: Always
+
+        command: {{ input_volume.container_command|safe }}
+        args: {{ input_volume.container_args|safe }}
+
+        env:
+          - name: OCI_CLI_AUTH
+            value: "instance_principal"
+
+        volumeMounts:
+          - name: {{ input_volume.volume_name }}
+            mountPath: {{ input_volume.pod_utility_mount_location|safe }}
+      {% endfor %}
+
+      volumes:
+
+          {% for input_volume in input_volumes %}
+        - name: {{ input_volume.volume_name }}
+          ephemeral:
+            volumeClaimTemplate:
+              metadata:
+                labels:
+                  type: {{ input_volume.volume_name }}
+              spec:
+                accessModes: [ "ReadWriteOncePod" ]
+                storageClassName: "oci-bv"
+                resources:
+                  requests:
+                    storage: {{ input_volume.volume_size_in_gbs_with_units }}
+          {% endfor %}
+
+          {% for output_volume in output_volumes %}
+        - name: {{ output_volume.volume_name }}
+          persistentVolumeClaim:
+            claimName: {{ output_volume.volume_name }}
+          {% endfor %}
+
+          {% for file_system in file_systems %}
+        - name: {{ file_system.volume_name }}
+          persistentVolumeClaim:
+            claimName: {{ file_system.volume_name }}
+          {% endfor %}
+
+          {% if shared_memory_volume_enabled %}
+        - name: shared-memory-volume
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ recipe_shared_memory_volume_size_limit_in_mb_with_units }}
+          {% endif %}
+
+      nodeSelector:
+
+        {% if k8s_selector_label_pool_dedicated %}
+        corrino/pool-dedicated: {{ k8s_selector_label_pool_dedicated }}
+        {% endif %}
+
+        {% if k8s_selector_label_pool_shared %}
+        corrino/pool-shared: {{ k8s_selector_label_pool_shared }}
+        {% endif %}
+
+        {% if k8s_selector_label_pool_shared_any %}
+        corrino/pool-shared-any: "true"
+        {% endif %}
+
+        {% if recipe_node_selector_arch %}
+        kubernetes.io/arch: {{ recipe_node_selector_arch }}
+        {% endif %}

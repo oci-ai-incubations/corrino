@@ -90,6 +90,45 @@ DATA_SHARING_ENABLED = eval(os.getenv('DATA_SHARING_ENABLED', "False"))
 DATA_UPLOAD_PATH = os.getenv('DATA_UPLOAD_PATH', NOT_CONFIGURED)
 DEPLOYMENT_UUID = os.getenv('DEPLOYMENT_UUID', NOT_CONFIGURED)
 
+# ----------------------------------------
+# Recipe Data defaults
+# ----------------------------------------
+# These should not change as they are used in digest.
+STARTUP_PROBE_DEFAULTS_KEY = "startup"
+LIVENESS_PROBE_DEFAULTS_KEY = "liveness"
+READINESS_PROBE_DEFAULTS_KEY = "readiness"
+
+PROBE_DEFAULTS = {
+    "port": os.getenv("DEFAULT_PROBE_PORT", 8000),
+    "path": os.getenv("DEFAULT_PROBE_URL_PATH", "/health"),
+    "scheme": os.getenv("DEFAULT_PROBE_PROTOCOL_SCHEME", "HTTP"),
+    STARTUP_PROBE_DEFAULTS_KEY: {
+        "failure_threshold": os.getenv("STARTUP_PROBE_FAILURE_THRESHOLD", 30),
+        "initial_delay_seconds": os.getenv("STARTUP_PROBE_INITIAL_DELAY_SECONDS", 10),
+        "period_seconds": os.getenv("STARTUP_PROBE_PERIOD_SECONDS", 2),
+        "success_threshold": os.getenv("STARTUP_PROBE_SUCCESS_THRESHOLD", 1),
+        "timeout_seconds": os.getenv("STARTUP_PROBE_TIMEOUT_SECONDS", 1)
+    },
+    LIVENESS_PROBE_DEFAULTS_KEY: {
+        "failure_threshold": os.getenv("LIVENESS_PROBE_FAILURE_THRESHOLD", 3),
+        "initial_delay_seconds": os.getenv("LIVENESS_PROBE_INITIAL_DELAY_SECONDS", 600),
+        "period_seconds": os.getenv("LIVENESS_PROBE_PERIOD_SECONDS", 600),
+        "success_threshold": os.getenv("LIVENESS_PROBE_SUCCESS_THRESHOLD", 1),
+        "timeout_seconds": os.getenv("LIVENESS_PROBE_TIMEOUT_SECONDS", 1)
+    },
+    READINESS_PROBE_DEFAULTS_KEY: {
+        "failure_threshold": os.getenv("READINESS_PROBE_FAILURE_THRESHOLD", 30),
+        "initial_delay_seconds": os.getenv("READINESS_PROBE_INITIAL_DELAY_SECONDS", 15),
+        "period_seconds": os.getenv("READINESS_PROBE_PERIOD_SECONDS", 10),
+        "success_threshold": os.getenv("READINESS_PROBE_SUCCESS_THRESHOLD", 1),
+        "timeout_seconds": os.getenv("READINESS_PROBE_TIMEOUT_SECONDS", 2)
+    }
+}
+
+# Corrino specific labels
+CORRINO_DEFAULT_LABEL = 'corrino'
+CORRINO_RDMA_LABEL = 'corrino/rdma'
+
 # ---------------------------------------
 # Django Security Controls
 # ---------------------------------------
