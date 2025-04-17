@@ -3,6 +3,8 @@ kind: ScaledObject
 metadata:
   name: {{ recipe_service_name }}-scaledobject
   namespace: default
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
 spec:
   advanced:
     horizontalPodAutoscalerConfig:

@@ -3,12 +3,12 @@ kind: Job
 metadata:
   name: {{ recipe_job_name }}
   labels:
-    deployment-uuid: {{ uuid }}
+    corrino/deployment-uuid: "{{ uuid }}"
 spec:
   template:
     spec:
       labels:
-        deployment-uuid: {{ uuid }}
+        corrino/deployment-uuid: "{{ uuid }}"
       {% if mig_resource_request %}
       tolerations:
       - key: "nvidia.com/gpu"

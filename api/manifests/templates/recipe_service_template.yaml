@@ -14,6 +14,8 @@ metadata:
     service.beta.kubernetes.io/oci-load-balancer-shape-flex-min: "10"
     service.beta.kubernetes.io/oci-load-balancer-shape-flex-max: "100"
   {% endif %}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
 spec:
   {% if service_endpoint_type_load_balancer %}
   type: LoadBalancer

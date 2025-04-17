@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ recipe_service_name }}
+  labels:
+    deployment-uuid: {{ deployment_uuid }}
 spec:
   selector:
     matchLabels:
@@ -11,6 +13,7 @@ spec:
     metadata:
       labels:
         app: {{ recipe_service_name }}
+        corrino/deployment-uuid: "{{ uuid }}"
     spec:
       {% if mig_resource_request %}
       tolerations:

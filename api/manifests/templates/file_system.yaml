@@ -4,6 +4,8 @@ apiVersion: v1
 kind: PersistentVolume
 metadata:
   name: {{ file_system.pv_name }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
 spec:
   capacity:
     storage: {{ file_system.volume_size_in_gbs_with_units }}
@@ -19,6 +21,8 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: {{ file_system.pvc_name }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
 spec:
   accessModes:
     - ReadWriteMany
