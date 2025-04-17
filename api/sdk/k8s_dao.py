@@ -178,7 +178,16 @@ class KubernetesDao(object):
     @control_plane_sentinel(label='get_pod')
     def get_pod(cls, name, namespace):
         ret = get_k8s_core_api().read_namespaced_pod(name=name, namespace=namespace)
+        # ret is of type V1Pod: https://github.com/kubernetes-client/python/blob/master/kubernetes/docs/V1Pod.md
         return ret
+
+
+    @classmethod
+    @control_plane_sentinel(label='get_pod_labels')
+    def get_pod_labels(cls, name, namespace):
+        pod = cls.get_pod(name, namespace)
+        # pod is of type V1Pod: https://github.com/kubernetes-client/python/blob/master/kubernetes/docs/V1Pod.md
+        return pod.metadata.labels
 
     @classmethod
     @control_plane_sentinel(label='get_pod_log')
