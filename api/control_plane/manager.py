@@ -594,7 +594,12 @@ class ControlPlaneBackgroundProcessor(object):
                     ControlPlaneManager.process_eligible_deployments()
 
                     if cls.passes % 100 == 0:
-                        logger.info(f'background cycles / {cls.passes}')
+                        logger.info(f'background_processor / passes / {cls.passes}')
+
+                    if cls.passes > settings.CP_BACKGROUND_TERMINATE_AFTER_N_PASSES:
+                        logger.info(f'background_processor / passes / {cls.passes} / terminating process / {os.getpid()}')
+                        # Exit the process (not this thread)
+                        os.kill(os.getpid(), signal.SIGINT)
 
             except Exception as ex:
                 logger.critical(f'background_processor / {str(ex)}')
@@ -614,23 +619,23 @@ class ControlPlaneBackgroundProcessor(object):
                 for thread in threads:
                     logger.info(f'thread_monitor / {thread.name} / alive / {thread.is_alive()}')
 
-                cls.monitor_background_progress()
+                cls.background_progress_monitor()
 
         except Exception as ex:
             logger.error(f'thread_monitor / {str(ex)}')
             logger.exception(ex)
 
     @classmethod
-    def monitor_background_progress(cls):
+    def background_progress_monitor(cls):
         """
         If the thread_monitor sees that the passes number is no changing, exit immediately.
         rely on the Kubernetes scheduler logic to restart the pod for us.
         """
 
-        logger.info(f'thread_monitor / monitor_background_progress / passes / {cls.passes} / tracker / {cls.passes_tracker}')
+        logger.info(f'background_progress_monitor / passes / {cls.passes} / tracker / {cls.passes_tracker}')
 
         if cls.passes == cls.passes_tracker:
-            logger.critical(f'thread_monitor / monitor_background_progress / restart required / exiting .. ')
+            logger.critical(f'background_progress_monitor / stalled / terminating process / {os.getpid()}')
             # Exit the process (not this thread)
             os.kill(os.getpid(), signal.SIGINT)
 
