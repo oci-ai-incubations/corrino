@@ -29,6 +29,20 @@ class KubernetesDao(object):
         return cls.kubernetes_version
 
     # ---------------------------------
+    #  Namespace Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='list_namespaces')
+    def list_namespaces(cls):
+        """
+        List all namespaces in the cluster.
+        Returns list of namespace objects.
+        """
+        ret = get_k8s_core_api().list_namespace()
+        return ret.items
+
+    # ---------------------------------
     #  Deployment Methods
     # ---------------------------------
 

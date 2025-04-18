@@ -11,7 +11,6 @@ from rest_framework.permissions import IsAuthenticated
 from api.control_plane.compute import ComputeInterface
 from api.sdk.oci_dao import OciComputeDao
 from api.sdk.k8s_dao import KubernetesDao
-from api.sdk.k8s_client import get_k8s_core_api
 from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 from utils import performance
@@ -72,7 +71,7 @@ class PodLogsViewSet(viewsets.ViewSet):
         Returns a list of pod names with the label 'corrino/deployment-uuid=<deployment_uuid>'
         """
         # Get all namespaces
-        namespaces = get_k8s_core_api().list_namespace().items
+        namespaces = KubernetesDao.list_namespaces()
         
         result = []
         label_selector = f"corrino/deployment-uuid={deployment_uuid}"
@@ -82,10 +81,10 @@ class PodLogsViewSet(viewsets.ViewSet):
             namespace_name = namespace.metadata.name
             try:
                 # List pods in the namespace with the specific label
-                pods = get_k8s_core_api().list_namespaced_pod(
+                pods = KubernetesDao.get_pod_list_by_label_selector(
                     namespace=namespace_name,
                     label_selector=label_selector
-                ).items
+                )
                 
                 # Add pod names to the result
                 for pod in pods:
@@ -116,7 +115,7 @@ class PodsByNamespaceViewSet(viewsets.ViewSet):
         Returns a JSON structure of namespaces containing their pods.
         """
         # Get all namespaces
-        namespaces = get_k8s_core_api().list_namespace().items
+        namespaces = KubernetesDao.list_namespaces()
         
         result = {}
         
