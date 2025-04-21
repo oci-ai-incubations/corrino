@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: {{ recipe_service_name }}
   labels:
-    deployment-uuid: {{ deployment_uuid }}
+    corrino/deployment-uuid: "{{ uuid }}"
 spec:
   selector:
     matchLabels:
