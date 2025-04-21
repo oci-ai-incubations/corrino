@@ -225,10 +225,10 @@ spec:
           {% endfor %}
 
     workerTemplate:
+      metadata:
+        labels:
+          corrino/deployment-uuid: "{{ uuid }}"
       spec:
-        metadata:
-          labels:
-            corrino/deployment-uuid: "{{ uuid }}"
         containers:
           - name: {{ recipe_service_name }}-worker
             image: {{ recipe_image_uri }}

@@ -6,9 +6,10 @@ metadata:
     corrino/deployment-uuid: "{{ uuid }}"
 spec:
   template:
-    spec:
+    metadata:
       labels:
         corrino/deployment-uuid: "{{ uuid }}"
+    spec:
       {% if mig_resource_request %}
       tolerations:
       - key: "nvidia.com/gpu"
