@@ -599,24 +599,23 @@ class ControlPlaneBackgroundProcessor(object):
         Daemon thread method ... this should execute forever.
         """
 
-        while True:
-            try:
-                while True:
-                    cls.passes += 1
-                    time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
-                    ControlPlaneManager.process_eligible_deployments()
+        try:
+            while True:
+                cls.passes += 1
+                time.sleep(int(settings.CP_BACKGROUND_INTERVAL_SECONDS))
+                ControlPlaneManager.process_eligible_deployments()
 
-                    if cls.passes % 100 == 0:
-                        logger.info(f'background_processor / passes / {cls.passes}')
+                if cls.passes % 100 == 0:
+                    logger.info(f'background_processor / passes / {cls.passes}')
 
-                    if cls.passes > settings.CP_BACKGROUND_TERMINATE_AFTER_N_PASSES:
-                        logger.info(f'background_processor / passes / {cls.passes} / terminating process / {os.getpid()}')
-                        # Exit the process (not this thread)
-                        os.kill(os.getpid(), signal.SIGINT)
+                if cls.passes > settings.CP_BACKGROUND_TERMINATE_AFTER_N_PASSES:
+                    logger.info(f'background_processor / passes / {cls.passes} / {os.getpid()}')
+                    cls.terminate_process()
 
-            except Exception as ex:
-                logger.critical(f'background_processor / {str(ex)}')
-                logger.exception(ex)
+        except Exception as ex:
+            logger.critical(f'background_processor / {str(ex)}')
+            logger.exception(ex)
+            cls.terminate_process()
 
 
     @classmethod
@@ -637,6 +636,8 @@ class ControlPlaneBackgroundProcessor(object):
         except Exception as ex:
             logger.error(f'thread_monitor / {str(ex)}')
             logger.exception(ex)
+            cls.terminate_process()
+
 
     @classmethod
     def background_progress_monitor(cls):
@@ -648,11 +649,20 @@ class ControlPlaneBackgroundProcessor(object):
         logger.info(f'background_progress_monitor / passes / {cls.passes} / tracker / {cls.passes_tracker}')
 
         if cls.passes == cls.passes_tracker:
-            logger.critical(f'background_progress_monitor / stalled / terminating process / {os.getpid()}')
-            # Exit the process (not this thread)
-            os.kill(os.getpid(), signal.SIGINT)
+            logger.critical(f'background_progress_monitor / stalled / {os.getpid()}')
+            cls.terminate_process()
 
         cls.passes_tracker = cls.passes
+
+    @classmethod
+    def terminate_process(cls):
+        """
+        This method is called when background processing has encountered a critical / unrecoverable
+        condition or logic that triggers a mandatory restart of the process.
+        Exit the process (not this thread)
+        """
+        logger.critical(f'corrino / terminating process / {os.getpid()}')
+        os.kill(os.getpid(), signal.SIGINT)
 
 
 class ControlPlaneValidator(object):
