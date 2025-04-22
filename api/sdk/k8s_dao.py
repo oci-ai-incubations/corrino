@@ -1,7 +1,9 @@
 from django.conf import settings
 from kubernetes import utils
+from kubernetes.client.models import V1Pod
 from datetime import datetime
 import logging
+from typing import Dict
 import yaml
 
 from api.control_plane.sentinel import control_plane_sentinel
@@ -27,6 +29,20 @@ class KubernetesDao(object):
             logger.info(f'cluster kubernetes_version / {cls.kubernetes_version}')
 
         return cls.kubernetes_version
+
+    # ---------------------------------
+    #  Namespace Methods
+    # ---------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='list_namespaces')
+    def list_namespaces(cls):
+        """
+        List all namespaces in the cluster.
+        Returns list of namespace objects.
+        """
+        ret = get_k8s_core_api().list_namespace()
+        return ret.items
 
     # ---------------------------------
     #  Deployment Methods
@@ -176,19 +192,27 @@ class KubernetesDao(object):
 
     @classmethod
     @control_plane_sentinel(label='get_pod')
-    def get_pod(cls, name, namespace):
+    def get_pod(cls, name, namespace) -> V1Pod:
         ret = get_k8s_core_api().read_namespaced_pod(name=name, namespace=namespace)
+        # ret is of type V1Pod: https://github.com/kubernetes-client/python/blob/master/kubernetes/docs/V1Pod.md
         return ret
+
+
+    @classmethod
+    @control_plane_sentinel(label='get_pod_labels')
+    def get_pod_labels(cls, name, namespace) -> Dict[str, str]:
+        pod = cls.get_pod(name, namespace)
+        return pod.metadata.labels
 
     @classmethod
     @control_plane_sentinel(label='get_pod_log')
-    def get_pod_log(cls, name, namespace):
+    def get_pod_log(cls, name, namespace) -> str:
         ret = get_k8s_core_api().read_namespaced_pod_log(name=name, namespace=namespace)
         return ret
 
     @classmethod
     @control_plane_sentinel(label='get_pod_status')
-    def get_pod_status(cls, name, namespace):
+    def get_pod_status(cls, name, namespace) -> V1Pod:
         ret = get_k8s_core_api().read_namespaced_pod_status(name=name, namespace=namespace)
         return ret
 

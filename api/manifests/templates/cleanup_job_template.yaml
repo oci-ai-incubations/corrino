@@ -3,9 +3,14 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
   name: {{ output_volume.volume_name }}
 spec:
   template:
+    metadata:
+      labels:
+        corrino/deployment-uuid: "{{ uuid }}"
     spec:
       containers:
       - name: {{ output_volume.volume_name }}

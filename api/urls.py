@@ -50,6 +50,8 @@ urlpatterns = [
     path("metrics/", MetricsViewSet.as_view()),
     # Add custom URL pattern for pod_logs
     path("pod_logs/<str:namespace>/<str:pod_name>/", PodLogsViewSet.as_view({"get": "retrieve"})),
+    # Add new URL pattern for pod_logs by deployment UUID
+    path("pod_logs/<str:deployment_uuid>/", PodLogsViewSet.as_view({"get": "list_deployment_pods"})),
 ]
 
 urlpatterns += router.urls

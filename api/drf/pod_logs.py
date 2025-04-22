@@ -11,7 +11,6 @@ from rest_framework.permissions import IsAuthenticated
 from api.control_plane.compute import ComputeInterface
 from api.sdk.oci_dao import OciComputeDao
 from api.sdk.k8s_dao import KubernetesDao
-from api.sdk.k8s_client import get_k8s_core_api
 from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 from utils import performance
@@ -65,6 +64,42 @@ class PodLogsViewSet(viewsets.ViewSet):
 
         return Response(data=log_data)
 
+    @performance(label='PodLogsViewSet.list_deployment_pods', log_info=True, emit_metric=True)
+    def list_deployment_pods(self, request, deployment_uuid):
+        """
+        Get all pods with a label matching the deployment UUID.
+        Returns a list of pod names with the label 'corrino/deployment-uuid=<deployment_uuid>'
+        """
+        # Get all namespaces
+        namespaces = KubernetesDao.list_namespaces()
+        
+        result = []
+        label_selector = f"corrino/deployment-uuid={deployment_uuid}"
+        
+        # For each namespace, check for pods with the label
+        for namespace in namespaces:
+            namespace_name = namespace.metadata.name
+            try:
+                # List pods in the namespace with the specific label
+                pods = KubernetesDao.get_pod_list_by_label_selector(
+                    namespace=namespace_name,
+                    label_selector=label_selector
+                )
+                
+                # Add pod names to the result
+                for pod in pods:
+                    result.append({
+                        "namespace": namespace_name,
+                        "name": pod.metadata.name,
+                        "status": pod.status.phase
+                    })
+            except Exception as e:
+                logger.warning(f"Error getting pods in namespace {namespace_name}: {str(e)}")
+                continue
+        
+        logger.info(f"Found {len(result)} pods with deployment UUID {deployment_uuid}")
+        return Response(data={"pods": result})
+
 
 class PodsByNamespaceViewSet(viewsets.ViewSet):
     """
@@ -80,7 +115,7 @@ class PodsByNamespaceViewSet(viewsets.ViewSet):
         Returns a JSON structure of namespaces containing their pods.
         """
         # Get all namespaces
-        namespaces = get_k8s_core_api().list_namespace().items
+        namespaces = KubernetesDao.list_namespaces()
         
         result = {}
         
