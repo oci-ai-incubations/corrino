@@ -137,3 +137,197 @@ class PodsByNamespaceViewSet(viewsets.ViewSet):
             result[namespace_name] = pod_list
             
         return Response(data=result)
+
+
+class PodEventsViewSet(viewsets.ViewSet):
+    """
+    ViewSet for retrieving events for a specific pod in a namespace.
+    """
+    
+    permission_classes = [IsAuthenticated]
+    
+    @performance(label='PodEventsViewSet', log_info=True, emit_metric=True)
+    def retrieve(self, request, namespace, pod_name):
+        """
+        Retrieve events for a specific pod in a namespace.
+        """
+        events = KubernetesDao.get_pod_events(pod_name=pod_name, namespace=namespace)
+        logger.info(f"Retrieved events for pod {pod_name} in namespace {namespace}")
+        
+        # Format the events
+        formatted_events = []
+        for event in events.items:
+            event_info = {
+                "type": event.type,
+                "reason": event.reason,
+                "message": event.message,
+                "count": event.count,
+                "first_timestamp": event.first_timestamp.isoformat() if event.first_timestamp else None,
+                "last_timestamp": event.last_timestamp.isoformat() if event.last_timestamp else None,
+                "source": event.source.component if event.source else None,
+            }
+            formatted_events.append(event_info)
+        
+        return Response(data={"events": formatted_events})
+
+
+class DescribePodViewSet(viewsets.ViewSet):
+    """
+    ViewSet for providing detailed information about a pod, similar to kubectl describe pod.
+    """
+    
+    permission_classes = [IsAuthenticated]
+    
+    @performance(label='DescribePodViewSet', log_info=True, emit_metric=True)
+    def retrieve(self, request, namespace, pod_name):
+        """
+        Get detailed information about a specific pod in a namespace.
+        """
+        pod, events = KubernetesDao.describe_pod(pod_name=pod_name, namespace=namespace)
+        logger.info(f"Retrieved detailed description for pod {pod_name} in namespace {namespace}")
+        
+        # Format the pod description in a kubectl-like structure
+        pod_info = {
+            "metadata": {
+                "name": pod.metadata.name,
+                "namespace": pod.metadata.namespace,
+                "uid": pod.metadata.uid,
+                "labels": pod.metadata.labels or {},
+                "annotations": pod.metadata.annotations or {},
+                "creation_timestamp": pod.metadata.creation_timestamp.isoformat() if pod.metadata.creation_timestamp else None,
+            },
+            "spec": {
+                "node_name": pod.spec.node_name,
+                "priority": pod.spec.priority,
+                "service_account": pod.spec.service_account_name,
+                "node_selector": pod.spec.node_selector or {},
+                "tolerations": [
+                    {
+                        "key": t.key,
+                        "operator": t.operator,
+                        "effect": t.effect,
+                        "toleration_seconds": t.toleration_seconds
+                    } for t in (pod.spec.tolerations or [])
+                ],
+            },
+            "status": {
+                "phase": pod.status.phase,
+                "pod_ip": pod.status.pod_ip,
+                "pod_ips": [ip.ip for ip in (pod.status.pod_ips or [])] if hasattr(pod.status, "pod_ips") else [pod.status.pod_ip] if pod.status.pod_ip else [],
+                "start_time": pod.status.start_time.isoformat() if pod.status.start_time else None,
+                "qos_class": pod.status.qos_class,
+                "conditions": [
+                    {
+                        "type": cond.type,
+                        "status": cond.status,
+                        "last_transition_time": cond.last_transition_time.isoformat() if cond.last_transition_time else None,
+                        "reason": cond.reason,
+                        "message": cond.message
+                    } for cond in (pod.status.conditions or [])
+                ],
+            },
+            "owner_references": [
+                {
+                    "kind": owner.kind,
+                    "name": owner.name
+                } for owner in (pod.metadata.owner_references or [])
+            ],
+            "containers": [],
+            "volumes": [
+                {
+                    "name": vol.name,
+                    "type": next((k for k in vol.to_dict().keys() if k != "name"), "Unknown")
+                } for vol in (pod.spec.volumes or [])
+            ],
+            "events": [
+                {
+                    "type": event.type,
+                    "reason": event.reason,
+                    "message": event.message,
+                    "count": event.count,
+                    "first_timestamp": event.first_timestamp.isoformat() if event.first_timestamp else None,
+                    "last_timestamp": event.last_timestamp.isoformat() if event.last_timestamp else None,
+                    "source": event.source.component if event.source else None,
+                } for event in events.items
+            ]
+        }
+        
+        # Add container details
+        for container in pod.spec.containers:
+            container_info = {
+                "name": container.name,
+                "image": container.image,
+                "image_pull_policy": container.image_pull_policy,
+                "command": container.command or [],
+                "args": container.args or [],
+                "ports": [
+                    {
+                        "container_port": port.container_port,
+                        "protocol": port.protocol,
+                        "name": port.name
+                    } for port in (container.ports or [])
+                ],
+                "env": [
+                    {
+                        "name": env.name,
+                        "value": env.value,
+                        "value_from": env.value_from.to_dict() if env.value_from else None
+                    } for env in (container.env or [])
+                ],
+                "env_from": [
+                    {
+                        "config_map_ref": env_from.config_map_ref.to_dict() if env_from.config_map_ref else None,
+                        "secret_ref": env_from.secret_ref.to_dict() if env_from.secret_ref else None
+                    } for env_from in (container.env_from or [])
+                ],
+                "resources": container.resources.to_dict() if container.resources else {},
+                "volume_mounts": [
+                    {
+                        "name": vm.name,
+                        "mount_path": vm.mount_path,
+                        "read_only": vm.read_only
+                    } for vm in (container.volume_mounts or [])
+                ],
+                "liveness_probe": container.liveness_probe.to_dict() if container.liveness_probe else None,
+                "readiness_probe": container.readiness_probe.to_dict() if container.readiness_probe else None,
+            }
+            pod_info["containers"].append(container_info)
+        
+        # Add container statuses
+        pod_info["container_statuses"] = []
+        for status in (pod.status.container_statuses or []):
+            state_info = {}
+            if status.state:
+                if status.state.running:
+                    state_info = {
+                        "state": "running",
+                        "started_at": status.state.running.started_at.isoformat() if status.state.running.started_at else None
+                    }
+                elif status.state.waiting:
+                    state_info = {
+                        "state": "waiting",
+                        "reason": status.state.waiting.reason,
+                        "message": status.state.waiting.message
+                    }
+                elif status.state.terminated:
+                    state_info = {
+                        "state": "terminated",
+                        "exit_code": status.state.terminated.exit_code,
+                        "reason": status.state.terminated.reason,
+                        "message": status.state.terminated.message,
+                        "started_at": status.state.terminated.started_at.isoformat() if status.state.terminated.started_at else None,
+                        "finished_at": status.state.terminated.finished_at.isoformat() if status.state.terminated.finished_at else None
+                    }
+            
+            container_status = {
+                "name": status.name,
+                "ready": status.ready,
+                "restart_count": status.restart_count,
+                "container_id": status.container_id,
+                "image": status.image,
+                "image_id": status.image_id,
+                "state": state_info
+            }
+            pod_info["container_statuses"].append(container_status)
+            
+        return Response(data=pod_info)

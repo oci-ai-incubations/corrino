@@ -1,9 +1,9 @@
 from django.conf import settings
 from kubernetes import utils
-from kubernetes.client.models import V1Pod
+from kubernetes.client.models import V1Pod, CoreV1EventList
 from datetime import datetime
 import logging
-from typing import Dict
+from typing import Dict, Tuple
 import yaml
 
 from api.control_plane.sentinel import control_plane_sentinel
@@ -215,7 +215,27 @@ class KubernetesDao(object):
     def get_pod_status(cls, name, namespace) -> V1Pod:
         ret = get_k8s_core_api().read_namespaced_pod_status(name=name, namespace=namespace)
         return ret
+    
 
+    @classmethod
+    @control_plane_sentinel(label='get_pod_events')
+    def get_pod_events(cls, pod_name: str, namespace: str) -> CoreV1EventList:
+        field_selector = f"involvedObject.name={pod_name}"
+        logger.debug(f"{field_selector=}")
+        ret = get_k8s_core_api().list_namespaced_event(namespace=namespace, field_selector=field_selector)
+        logger.debug(f"{ret=}")
+        return ret
+    
+    @classmethod
+    @control_plane_sentinel(label='describe_pod')
+    def describe_pod(cls, pod_name: str, namespace: str) -> Tuple[V1Pod, CoreV1EventList]:
+        v1 = get_k8s_core_api()
+        pod = v1.read_namespaced_pod(name=pod_name, namespace=namespace)
+        events = v1.list_namespaced_event(
+            namespace=namespace,
+            field_selector=f"involvedObject.uid={pod.metadata.uid}"
+        )
+        return pod, events
 
 
     # ---------------------------------
