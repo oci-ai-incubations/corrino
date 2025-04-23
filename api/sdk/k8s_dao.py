@@ -206,8 +206,20 @@ class KubernetesDao(object):
 
     @classmethod
     @control_plane_sentinel(label='get_pod_log')
-    def get_pod_log(cls, name, namespace) -> str:
-        ret = get_k8s_core_api().read_namespaced_pod_log(name=name, namespace=namespace)
+    def get_pod_log(cls, name, namespace, container=None) -> str:
+        """
+        Get logs for a pod. If container is specified, get logs for that container.
+        For pods with multiple containers, container name is required.
+        """
+        if container:
+            ret = get_k8s_core_api().read_namespaced_pod_log(
+                name=name, 
+                namespace=namespace,
+                container=container
+            )
+        else:
+            # Try to get logs without specifying container (works for single-container pods)
+            ret = get_k8s_core_api().read_namespaced_pod_log(name=name, namespace=namespace)
         return ret
 
     @classmethod
