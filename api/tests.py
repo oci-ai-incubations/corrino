@@ -1,4 +1,3 @@
-
 import logging
 from django.test import TestCase
 
@@ -103,4 +102,46 @@ class DeploymentModelTest(TestCase):
         # has any keys
         results = Deployment.objects.filter(command__data__has_any_keys=['nope','d'])
         self.assertTrue(len(results) == 1)
+
+    def test_get_entry_by_uuid(self):
+        """
+        Test retrieving deployments by UUID
+        """
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Create test deployments with specific UUIDs
+        test_uuid1 = 'test-uuid-12345'
+        test_uuid2 = 'test-uuid-67890'
+        non_existent_uuid = 'non-existent-uuid'
+        
+        # Create first deployment
+        cmd1 = Digest()
+        cmd1.add_data('name', 'Test Deployment 1')
+        cmd1.add_data('version', 1)
+        Deployment.create_entry(cmd1, test_uuid1)
+        
+        # Create second deployment
+        cmd2 = Digest()
+        cmd2.add_data('name', 'Test Deployment 2')
+        cmd2.add_data('version', 2)
+        Deployment.create_entry(cmd2, test_uuid2)
+        
+        # Test retrieving by valid UUID
+        deployment1 = Deployment.get_entry_by_uuid(test_uuid1)
+        self.assertIsNotNone(deployment1)
+        self.assertEqual(deployment1.uuid, test_uuid1)
+        
+        # Verify the data in the retrieved deployment
+        cmd_data = deployment1.get_cmd()
+        self.assertEqual(cmd_data.get_data('name'), 'Test Deployment 1')
+        self.assertEqual(cmd_data.get_data('version'), 1)
+        
+        # Test retrieving by second valid UUID
+        deployment2 = Deployment.get_entry_by_uuid(test_uuid2)
+        self.assertIsNotNone(deployment2)
+        self.assertEqual(deployment2.uuid, test_uuid2)
+        
+        # Test retrieving by non-existent UUID should return None
+        deployment_none = Deployment.get_entry_by_uuid(non_existent_uuid)
+        self.assertIsNone(deployment_none)
 

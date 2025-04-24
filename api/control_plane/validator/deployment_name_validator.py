@@ -2,6 +2,7 @@ import logging
 
 from .abstract_validator import AbstractValidator
 from api.control_plane.digest import Digest
+from api.control_plane.manager import ControlPlaneManager
 from api.models import Deployment
 
 logger = logging.getLogger("control")
@@ -27,21 +28,8 @@ class DeploymentNameValidator(AbstractValidator):
     def check_deployment_name_uniqueness(cls, cmd:Digest):
         # Get the deployment name from the recipe
         deployment_name = cmd.get_deployment_name()
-        
-        if not deployment_name:
-            cmd.log_validation_error(f"{cls.prefix} / Deployment name is required")
+        uuid = ControlPlaneManager.get_recipe_md5_hash(deployment_name)
+
+        if (Deployment.get_entry_by_uuid(uuid)):
+            cmd.log_validation_error(f"{cls.prefix} / Deployment name '{deployment_name}' already exists")
             return
-        
-        # Get all existing deployments from the database
-        existing_deployments = Deployment.get_all_entries()
-        
-        # Check if the deployment name already exists
-        for deployment in existing_deployments:
-            existing_cmd = Digest(deployment.command)
-            existing_name = existing_cmd.get_deployment_name()
-            
-            if existing_name and existing_name == deployment_name:
-                cmd.log_validation_error(f"{cls.prefix} / Deployment name '{deployment_name}' already exists")
-                return
-    
-    

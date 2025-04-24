@@ -165,6 +165,18 @@ class Deployment(models.Model):
     def get_completed_entries ():
         result = Deployment.objects.filter(state=Deployment.States.COMPLETED)
         return result
+    
+    @staticmethod
+    def get_entry_by_uuid(uuid):
+        try:
+            result = Deployment.objects.filter(uuid=uuid)
+            if not result:
+                logging.error('Deployment entry does not exist - unable to find entry with uuid {}'.format(uuid))
+                return None
+            return result[0]
+        except Deployment.DoesNotExist:
+            logging.error('Deployment entry does not exist - unable to find entry with uuid {}'.format(uuid))
+            return None
 
     @staticmethod
     def update_entry(cmd : Digest):
