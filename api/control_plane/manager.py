@@ -642,17 +642,17 @@ class ControlPlaneBackgroundProcessor(object):
     @classmethod
     def background_health_check(cls):
         """
-        If the thread_monitor sees that the passes number is no changing, exit immediately.
+        If the thread_monitor sees that the passes number is not changing, exit immediately.
         rely on the Kubernetes scheduler logic to restart the pod for us.
         """
 
-        logger.info(f'background_health_check / operating normally / passes / {cls.passes} / tracker / {cls.passes_tracker}')
-
         if cls.passes == cls.passes_tracker:
-            logger.critical(f'background_health_check / STALLED / passes / {cls.passes} / tracker / {cls.passes_tracker}')
+            logger.critical(f'background_health_check / STALLED / processing halted after {cls.passes_tracker} passes')
             cls.terminate_process()
 
+        logger.info(f'background_health_check / normal / passes / {cls.passes} / tracker / {cls.passes_tracker}')
         cls.passes_tracker = cls.passes
+
 
     @classmethod
     def terminate_process(cls):
