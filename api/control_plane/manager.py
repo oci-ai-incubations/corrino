@@ -646,12 +646,11 @@ class ControlPlaneBackgroundProcessor(object):
         rely on the Kubernetes scheduler logic to restart the pod for us.
         """
 
-        logger.info(f'background_health_check / operating normally / passes / {cls.passes} / tracker / {cls.passes_tracker}')
-
         if cls.passes == cls.passes_tracker:
-            logger.critical(f'background_health_check / STALLED / passes / {cls.passes} / tracker / {cls.passes_tracker}')
+            logger.critical(f'background_health_check / operating ABNORMALLY / background processing stalled after {cls.passes_tracker} passes')
             cls.terminate_process()
 
+        logger.info(f'background_health_check / operating normally / passes / {cls.passes} / tracker / {cls.passes_tracker}')
         cls.passes_tracker = cls.passes
 
     @classmethod
@@ -661,7 +660,7 @@ class ControlPlaneBackgroundProcessor(object):
         condition or logic that triggers a mandatory restart of the process.
         Exit the process (not this thread)
         """
-        logger.critical(f'terminate_process / terminating / {os.getpid()}')
+        logger.critical(f'terminate_process / terminating / pid / {os.getpid()}')
         os.kill(os.getpid(), signal.SIGINT)
 
 
