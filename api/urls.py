@@ -11,7 +11,7 @@ from api.drf.shapes import ShapeViewSet, GpuShapeAvailabilityViewSet, GpuQuotaCa
 from api.drf.workspaces import WorkspaceViewSet, WorkspacePodViewSet
 from api.drf.limits import ComputeLimitViewSet
 from api.drf.metrics import MetricsViewSet
-from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet
+from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet, PodEventsViewSet, DescribePodViewSet
 router = routers.DefaultRouter()
 
 router.register(r'login', AuthenticationViewSet, basename='login')
@@ -52,6 +52,10 @@ urlpatterns = [
     path("pod_logs/<str:namespace>/<str:pod_name>/", PodLogsViewSet.as_view({"get": "retrieve"})),
     # Add new URL pattern for pod_logs by deployment UUID
     path("pod_logs/<str:deployment_uuid>/", PodLogsViewSet.as_view({"get": "list_deployment_pods"})),
+    # Add new URL pattern for pod_events
+    path("pod_events/<str:namespace>/<str:pod_name>/", PodEventsViewSet.as_view({"get": "retrieve"})),
+    # Add new URL pattern for describe_pod
+    path("describe_pod/<str:namespace>/<str:pod_name>/", DescribePodViewSet.as_view({"get": "retrieve"})),
 ]
 
 urlpatterns += router.urls
