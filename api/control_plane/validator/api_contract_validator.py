@@ -16,7 +16,7 @@ from .schema_validator import SchemaValidator
 from .service_mode_validator import ServiceModeValidator
 from .shape_validator import ShapeValidator
 from .shared_node_pool_validator import SharedNodePoolValidator
-
+from .deployment_name_validator import DeploymentNameValidator
 
 validators = [
     SchemaValidator,
@@ -32,6 +32,7 @@ validators = [
     MigResourceValidator,
     MigUpdateValidator,
     RdmaValidator,
+    DeploymentNameValidator,
 ]
 
 logger = logging.getLogger("control")
