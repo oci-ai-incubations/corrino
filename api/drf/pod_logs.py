@@ -19,6 +19,56 @@ import kubernetes
 
 logger = logging.getLogger("drf")
 
+
+def process_k8s_exceptions(result, exceptions, custom_messages=None):
+    """
+    Process exceptions and prepare a standardized response.
+    
+    Args:
+        result: Dictionary containing the operation result data and success state
+        exceptions: Dictionary with exception categories
+        custom_messages: Optional custom error messages for different exception types
+        
+    Returns:
+        Tuple of (response_data, http_status) for constructing a Response
+    """
+    # Default error messages
+    default_messages = {
+        "not_found": "Pod not found in the specified namespace",
+        "pod_exceptions": "Error accessing Kubernetes resources",
+        "general_exceptions": "An unexpected error occurred",
+        "unknown": "An unknown error occurred",
+        "container_exceptions": "Error retrieving container data"
+    }
+    
+    # Use custom messages if provided
+    messages = default_messages.copy()
+    if custom_messages:
+        messages.update(custom_messages)
+    
+    # Handle container exceptions specially - format a user-friendly message
+    if exceptions.get("container_exceptions", []) and result.get("success", False):
+        container_errors = []
+        for exc in exceptions["container_exceptions"]:
+            container_errors.append(f"Container: {exc['container']} in Pod: {exc['pod']}")
+        
+        result["warning"] = f"Error retrieving logs for {', '.join(container_errors)}"
+        return result, status.HTTP_200_OK
+    
+    # Process other exceptions in order of specificity
+    if exceptions.get("not_found", False):
+        return {"error": messages["not_found"]}, status.HTTP_404_NOT_FOUND
+    elif exceptions.get("pod_exceptions", []):
+        return {"error": messages["pod_exceptions"]}, status.HTTP_500_INTERNAL_SERVER_ERROR
+    elif exceptions.get("general_exceptions", []):
+        return {"error": messages["general_exceptions"]}, status.HTTP_500_INTERNAL_SERVER_ERROR
+    elif not result.get("success", True):
+        return {"error": messages["unknown"]}, status.HTTP_500_INTERNAL_SERVER_ERROR
+    
+    # No exceptions case
+    return None, None
+
+
 class PodLogsViewSet(viewsets.ViewSet):
     """
     A simple ViewSet for retrieving pod logs.
@@ -50,6 +100,24 @@ class PodLogsViewSet(viewsets.ViewSet):
         """
         Retrieve logs for a specific pod in a namespace
         """
+        # Prepare result container
+        result = {
+            "containers": [],
+            "success": True
+        }
+        
+        # Final response to return
+        response_data = None
+        http_status = status.HTTP_200_OK
+        
+        # Track exceptions by category for better error handling
+        exceptions = {
+            "not_found": False,
+            "container_exceptions": [],
+            "pod_exceptions": [],
+            "general_exceptions": []
+        }
+
         try:
             # First get the pod to determine its containers
             pod = KubernetesDao.get_pod(name=pod_name, namespace=namespace)
@@ -59,8 +127,6 @@ class PodLogsViewSet(viewsets.ViewSet):
             container_param = request.query_params.get('container', None)
             if container_param and container_param in container_names:
                 container_names = [container_param]
-            
-            container_logs = []
             
             # Get logs for each container
             for container_name in container_names:
@@ -80,41 +146,63 @@ class PodLogsViewSet(viewsets.ViewSet):
                     # Filter out empty lines after cleaning
                     cleaned_log_lines = [line for line in cleaned_log_lines if line]
                     
-                    container_logs.append({
+                    result["containers"].append({
                         "container": container_name,
                         "logs": cleaned_log_lines
                     })
                 except Exception as e:
+                    # Log the actual exception details but don't expose them to the client
                     logger.warning(f"Error getting logs for container {container_name} in pod {pod_name}: {str(e)}")
-                    container_logs.append({
+                    
+                    # Add a sanitized exception entry
+                    exceptions["container_exceptions"].append({
                         "container": container_name,
-                        "logs": [],
-                        "error": str(e)
+                        "pod": pod_name
+                    })
+                    
+                    # Still add an entry to the container logs, but without the raw error
+                    result["containers"].append({
+                        "container": container_name,
+                        "logs": []
                     })
             
             logger.info(f"Retrieved logs for pod {pod_name} in namespace {namespace} with {len(container_names)} containers")
-            return Response(data={"containers": container_logs})
             
         except kubernetes.client.exceptions.ApiException as api_exc:
             # Check if it's a 404 not found error
             if api_exc.status == 404:
                 logger.warning(f"Pod {pod_name} not found in namespace {namespace}")
-                return Response(
-                    {"error": f"Pod '{pod_name}' not found in namespace '{namespace}'"},
-                    status=status.HTTP_404_NOT_FOUND
-                )
-            # Handle other API exceptions
-            logger.error(f"Kubernetes API error for pod {pod_name}: {str(api_exc)}")
-            return Response(
-                {"error": f"Kubernetes API error: {str(api_exc)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+                exceptions["not_found"] = True
+            else:
+                # Handle other API exceptions
+                logger.error(f"Kubernetes API error for pod {pod_name}: {str(api_exc)}")
+                exceptions["pod_exceptions"].append({
+                    "pod": pod_name, 
+                    "namespace": namespace,
+                    "status_code": api_exc.status
+                })
+            result["success"] = False
+            
         except Exception as e:
+            # Log the full exception but don't expose details
             logger.exception(f"Error retrieving logs for pod {pod_name}: {str(e)}")
-            return Response(
-                {"error": str(e)}, 
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            exceptions["general_exceptions"].append({"pod": pod_name, "namespace": namespace})
+            result["success"] = False
+        
+        # Process exceptions using our utility function with custom messages
+        custom_messages = {
+            "pod_exceptions": "Error accessing the specified pod in Kubernetes",
+            "general_exceptions": "An unexpected error occurred while retrieving pod logs"
+        }
+        
+        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages)
+        
+        # If no exceptions were found and we have successful data
+        if response_data is None:
+            response_data = {"containers": result["containers"]}
+        
+        # Single return point
+        return Response(data=response_data, status=http_status or status.HTTP_200_OK)
 
     @performance(label='PodLogsViewSet.list_deployment_pods', log_info=True, emit_metric=True)
     def list_deployment_pods(self, request, deployment_uuid):
@@ -203,12 +291,28 @@ class PodEventsViewSet(viewsets.ViewSet):
         """
         Retrieve events for a specific pod in a namespace.
         """
+        # Prepare result container
+        result = {
+            "events": [],
+            "success": True
+        }
+        
+        # Final response to return
+        response_data = None
+        http_status = status.HTTP_200_OK
+        
+        # Track exceptions by category
+        exceptions = {
+            "not_found": False,
+            "pod_exceptions": [],
+            "general_exceptions": []
+        }
+        
         try:
             events = KubernetesDao.get_pod_events(pod_name=pod_name, namespace=namespace)
             logger.info(f"Retrieved events for pod {pod_name} in namespace {namespace}")
             
             # Format the events
-            formatted_events = []
             for event in events.items:
                 event_info = {
                     "type": event.type,
@@ -219,30 +323,43 @@ class PodEventsViewSet(viewsets.ViewSet):
                     "last_timestamp": event.last_timestamp.isoformat() if event.last_timestamp else None,
                     "source": event.source.component if event.source else None,
                 }
-                formatted_events.append(event_info)
-            
-            return Response(data={"events": formatted_events})
+                result["events"].append(event_info)
             
         except kubernetes.client.exceptions.ApiException as api_exc:
             # Check if it's a 404 not found error
             if api_exc.status == 404:
                 logger.warning(f"Pod {pod_name} not found in namespace {namespace}")
-                return Response(
-                    {"error": f"Pod '{pod_name}' not found in namespace '{namespace}'"},
-                    status=status.HTTP_404_NOT_FOUND
-                )
-            # Handle other API exceptions
-            logger.error(f"Kubernetes API error for pod {pod_name}: {str(api_exc)}")
-            return Response(
-                {"error": f"Kubernetes API error: {str(api_exc)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+                exceptions["not_found"] = True
+            else:
+                # Handle other API exceptions
+                logger.error(f"Kubernetes API error for pod {pod_name}: {str(api_exc)}")
+                exceptions["pod_exceptions"].append({
+                    "pod": pod_name,
+                    "namespace": namespace,
+                    "status_code": api_exc.status
+                })
+            result["success"] = False
+            
         except Exception as e:
+            # Log the full exception but don't expose details
             logger.exception(f"Error retrieving events for pod {pod_name}: {str(e)}")
-            return Response(
-                {"error": str(e)}, 
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            exceptions["general_exceptions"].append({"pod": pod_name, "namespace": namespace})
+            result["success"] = False
+        
+        # Process exceptions using our utility function with custom messages
+        custom_messages = {
+            "pod_exceptions": "Error accessing pod events in Kubernetes",
+            "general_exceptions": "An unexpected error occurred while retrieving pod events"
+        }
+        
+        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages)
+        
+        # If no exceptions were found and we have successful data
+        if response_data is None:
+            response_data = {"events": result["events"]}
+        
+        # Single return point
+        return Response(data=response_data, status=http_status or status.HTTP_200_OK)
 
 
 class DescribePodViewSet(viewsets.ViewSet):
@@ -257,6 +374,23 @@ class DescribePodViewSet(viewsets.ViewSet):
         """
         Get detailed information about a specific pod in a namespace.
         """
+        # Prepare result container
+        result = {
+            "pod_info": {},
+            "success": True
+        }
+        
+        # Final response to return
+        response_data = None
+        http_status = status.HTTP_200_OK
+        
+        # Track exceptions by category
+        exceptions = {
+            "not_found": False,
+            "pod_exceptions": [],
+            "general_exceptions": []
+        }
+        
         try:
             pod, events = KubernetesDao.describe_pod(pod_name=pod_name, namespace=namespace)
             logger.info(f"Retrieved detailed description for pod {pod_name} in namespace {namespace}")
@@ -370,60 +504,76 @@ class DescribePodViewSet(viewsets.ViewSet):
             
             # Add container statuses
             pod_info["container_statuses"] = []
-            for status in (pod.status.container_statuses or []):
+            for status_obj in (pod.status.container_statuses or []):
                 state_info = {}
-                if status.state:
-                    if status.state.running:
+                if status_obj.state:
+                    if status_obj.state.running:
                         state_info = {
                             "state": "running",
-                            "started_at": status.state.running.started_at.isoformat() if status.state.running.started_at else None
+                            "started_at": status_obj.state.running.started_at.isoformat() if status_obj.state.running.started_at else None
                         }
-                    elif status.state.waiting:
+                    elif status_obj.state.waiting:
                         state_info = {
                             "state": "waiting",
-                            "reason": status.state.waiting.reason,
-                            "message": status.state.waiting.message
+                            "reason": status_obj.state.waiting.reason,
+                            "message": status_obj.state.waiting.message
                         }
-                    elif status.state.terminated:
+                    elif status_obj.state.terminated:
                         state_info = {
                             "state": "terminated",
-                            "exit_code": status.state.terminated.exit_code,
-                            "reason": status.state.terminated.reason,
-                            "message": status.state.terminated.message,
-                            "started_at": status.state.terminated.started_at.isoformat() if status.state.terminated.started_at else None,
-                            "finished_at": status.state.terminated.finished_at.isoformat() if status.state.terminated.finished_at else None
+                            "exit_code": status_obj.state.terminated.exit_code,
+                            "reason": status_obj.state.terminated.reason,
+                            "message": status_obj.state.terminated.message,
+                            "started_at": status_obj.state.terminated.started_at.isoformat() if status_obj.state.terminated.started_at else None,
+                            "finished_at": status_obj.state.terminated.finished_at.isoformat() if status_obj.state.terminated.finished_at else None
                         }
                 
                 container_status = {
-                    "name": status.name,
-                    "ready": status.ready,
-                    "restart_count": status.restart_count,
-                    "container_id": status.container_id,
-                    "image": status.image,
-                    "image_id": status.image_id,
+                    "name": status_obj.name,
+                    "ready": status_obj.ready,
+                    "restart_count": status_obj.restart_count,
+                    "container_id": status_obj.container_id,
+                    "image": status_obj.image,
+                    "image_id": status_obj.image_id,
                     "state": state_info
                 }
                 pod_info["container_statuses"].append(container_status)
-                
-            return Response(data=pod_info)
-        
+            
+            # Store the pod info in the result
+            result["pod_info"] = pod_info
+            
         except kubernetes.client.exceptions.ApiException as api_exc:
             # Check if it's a 404 not found error
             if api_exc.status == 404:
                 logger.warning(f"Pod {pod_name} not found in namespace {namespace}")
-                return Response(
-                    {"error": f"Pod '{pod_name}' not found in namespace '{namespace}'"},
-                    status=status.HTTP_404_NOT_FOUND
-                )
-            # Handle other API exceptions
-            logger.error(f"Kubernetes API error for pod {pod_name}: {str(api_exc)}")
-            return Response(
-                {"error": f"Kubernetes API error: {str(api_exc)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+                exceptions["not_found"] = True
+            else:
+                # Handle other API exceptions
+                logger.error(f"Kubernetes API error for pod {pod_name}: {str(api_exc)}")
+                exceptions["pod_exceptions"].append({
+                    "pod": pod_name,
+                    "namespace": namespace,
+                    "status_code": api_exc.status
+                })
+            result["success"] = False
+            
         except Exception as e:
+            # Log the full exception but don't expose details
             logger.exception(f"Error retrieving pod description for {pod_name}: {str(e)}")
-            return Response(
-                {"error": str(e)}, 
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            exceptions["general_exceptions"].append({"pod": pod_name, "namespace": namespace})
+            result["success"] = False
+        
+        # Process exceptions using our utility function with custom messages
+        custom_messages = {
+            "pod_exceptions": "Error accessing pod information in Kubernetes",
+            "general_exceptions": "An unexpected error occurred while retrieving pod details"
+        }
+        
+        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages)
+        
+        # If no exceptions were found and we have successful data
+        if response_data is None:
+            response_data = result["pod_info"]
+        
+        # Single return point
+        return Response(data=response_data, status=http_status or status.HTTP_200_OK)
