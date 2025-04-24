@@ -627,11 +627,11 @@ class ControlPlaneBackgroundProcessor(object):
             while True:
                 time.sleep(int(settings.CP_THREAD_MONITOR_INTERVAL_SECONDS))
 
-                threads = threading.enumerate()
-                for thread in threads:
-                    logger.info(f'thread_monitor / {thread.name} / alive / {thread.is_alive()}')
+                # threads = threading.enumerate()
+                # for thread in threads:
+                #     logger.info(f'thread_monitor / {thread.name} / alive / {thread.is_alive()}')
 
-                cls.background_progress_monitor()
+                cls.background_health_check()
 
         except Exception as ex:
             logger.error(f'thread_monitor / {str(ex)}')
@@ -640,16 +640,16 @@ class ControlPlaneBackgroundProcessor(object):
 
 
     @classmethod
-    def background_progress_monitor(cls):
+    def background_health_check(cls):
         """
         If the thread_monitor sees that the passes number is no changing, exit immediately.
         rely on the Kubernetes scheduler logic to restart the pod for us.
         """
 
-        logger.info(f'background_progress_monitor / passes / {cls.passes} / tracker / {cls.passes_tracker}')
+        logger.info(f'background_health_check / operating normally / passes / {cls.passes} / tracker / {cls.passes_tracker}')
 
         if cls.passes == cls.passes_tracker:
-            logger.critical(f'background_progress_monitor / stalled / {os.getpid()}')
+            logger.critical(f'background_health_check / STALLED / passes / {cls.passes} / tracker / {cls.passes_tracker}')
             cls.terminate_process()
 
         cls.passes_tracker = cls.passes
@@ -661,7 +661,7 @@ class ControlPlaneBackgroundProcessor(object):
         condition or logic that triggers a mandatory restart of the process.
         Exit the process (not this thread)
         """
-        logger.critical(f'corrino / terminating process / {os.getpid()}')
+        logger.critical(f'terminate_process / terminating / {os.getpid()}')
         os.kill(os.getpid(), signal.SIGINT)
 
 
