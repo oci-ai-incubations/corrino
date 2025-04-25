@@ -78,7 +78,7 @@ class DigestTests(TestCase):
         self.assertEqual('doing-something', digest.get_canonical_name())
 
         digest.set_canonical_name('Recipe A-1.3')
-        self.assertEqual('recipe-a13', digest.get_canonical_name())
+        self.assertEqual('recipe-a-1-3', digest.get_canonical_name())
 
 
     def test_property_archival(self):
