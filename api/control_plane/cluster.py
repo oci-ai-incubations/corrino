@@ -44,8 +44,6 @@ class ClusterInterface(object):
     # Dictionary mapping custom resource kinds to their plural names
     CRD_PLURAL_NAMES = {
         "ScaledObject": 'scaledobjects',
-        "RayCluster": 'rayclusters',
-        "RayJob": 'rayjobs',
         "LeaderWorkerSet": 'leaderworkersets'
     }
 
@@ -128,10 +126,6 @@ class ClusterInterface(object):
         # we add the canonical name of the deployment for each node.
         # since this is a dedicated node pool, add that as well.
         node_labels = {}
-
-        if cmd.is_raycluster_mode():
-            # This is required to tell Ray that the node can be used to make a Ray cluster
-            node_labels["ray-node"] = "enabled"
 
         node_labels[cmd.k8s_identity_label_deployment] = canonical_name
         node_labels[cmd.k8s_selector_label_pool_dedicated_lvalue] = canonical_name
@@ -405,54 +399,7 @@ class ClusterInterface(object):
             logger.warning(f'Node Pool / is_node_pool_deleted / node pool not found / expected condition ')
             response = True
 
-        return response
-
-    # ---------------------------------
-    # Ray Cluster
-    # ---------------------------------
-    @classmethod
-    def are_all_nodes_properly_labeled_for_raycluster(cls, cmd: Digest) -> bool:
-        """
-        A node must have the label "ray-node": "enabled" in order for the raycluster to use the node as a head or worker
-        Assumption here: all nodes in the node pool will be used for ray cluster 
-        """
-        node_pool_id = cmd.get_data('node_pool_id')
-
-        if node_pool_id is None:
-            raise NodePoolIdNotFoundError("are_all_nodes_properly_labeled_for_raycluster / node_pool_id is null which is unexpected")
-       
-        node_pool = OciContainerEngineDao.get_node_pool(node_pool_id=node_pool_id)
-        node_labels = node_pool.initial_node_labels
-        
-        # Check if any label has key "ray-node" and value "enabled"
-        for label in node_labels:
-            if label.key == "ray-node" and label.value == "enabled":
-                return True
-
-        cmd.add_log(f"All nodes in {node_pool_id} are not labled with ray-node=enabled which is required for raycluster")
-        return False
-        
-
-    @classmethod
-    def are_all_raynodes_available(cls, raycluster_name, cmd: Digest) -> bool:
-        """
-        Check to see if all the ray nodes (workers + head) are in state "Running".
-        This is to ensure that we do not submit a job to the cluster before the nodes
-        are in a good state.
-        """
-        found_pod = False
-        pods = KubernetesDao.get_pod_list_namespaced(namespace="default")
-        for pod in pods:
-            if (raycluster_name in pod.metadata.name):
-                found_pod = True
-                if (pod.status.phase != "Running"):
-                    return False
-        
-        if not found_pod:
-            cmd.add_log(f"Ray Node Check / No ray nodes for cluster {raycluster_name} were found (head or worker)")
-            return False
-        return True
-    
+        return response    
         
 
     # ---------------------------------

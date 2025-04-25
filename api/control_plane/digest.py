@@ -29,7 +29,6 @@ class Digest(Cmd):
     recipe_key_recipe_mode_service = "service"
     recipe_key_recipe_mode_update = "update"
     recipe_key_recipe_mode_shared_pool = "shared_node_pool"
-    recipe_key_recipe_mode_raycluster = "raycluster"
 
     # Valid recipe modes
     recipe_valid_modes = [
@@ -37,7 +36,6 @@ class Digest(Cmd):
         recipe_key_recipe_mode_service,
         recipe_key_recipe_mode_update,
         recipe_key_recipe_mode_shared_pool,
-        recipe_key_recipe_mode_raycluster
     ]
 
     recipe_key_recipe_directive = "directive"
@@ -124,27 +122,6 @@ class Digest(Cmd):
     recipe_key_recipe_node_labels = "recipe_node_labels"
     recipe_key_recipe_node_name = "recipe_node_name"
     recipe_key_recipe_node_pool_name = "recipe_node_pool_name"
-
-    # Ray cluster
-    recipe_key_raycluster_params_found = "recipe_raycluster_params_found"
-    recipe_key_raycluster_params = "recipe_raycluster_params"
-    recipe_key_raycluster_model_path_in_container = "model_path_in_container"
-    recipe_key_raycluster_head_node_num_cpus = "head_node_num_cpus"
-    recipe_key_raycluster_head_node_num_gpus = "head_node_num_gpus"
-    recipe_key_raycluster_head_node_cpu_mem_in_gbs = "head_node_cpu_mem_in_gbs"
-    recipe_key_raycluster_head_node_cpu_mem_in_gbs_with_units = "head_node_cpu_mem_in_gbs_with_units"
-    recipe_key_raycluster_num_worker_nodes = "num_worker_nodes"
-    recipe_key_raycluster_worker_node_num_cpus = "worker_node_num_cpus"
-    recipe_key_raycluster_worker_node_num_gpus = "worker_node_num_gpus"
-    recipe_key_raycluster_worker_node_cpu_mem_in_gbs = "worker_node_cpu_mem_in_gbs"
-    recipe_key_raycluster_worker_node_cpu_mem_in_gbs_with_units = "worker_node_cpu_mem_in_gbs_with_units"
-    recipe_key_raycluster_redis_port = "redis_port"
-    recipe_key_raycluster_dashboard_port = "dashboard_port"
-    recipe_key_raycluster_metrics_export_port = "metrics_export_port"
-    recipe_key_raycluster_rayclient_server_port = "rayclient_server_port"
-    recipe_key_raycluster_head_image_uri = "head_image_uri"
-    recipe_key_raycluster_worker_image_uri = "worker_image_uri"
-    recipe_key_raycluster_rayjob_image_uri = "rayjob_image_uri"
 
     # Node autoscaling
     recipe_key_recipe_node_autoscaling_enabled = "recipe_node_autoscaling_enabled"
@@ -235,7 +212,6 @@ class Digest(Cmd):
     manifest_key_container_command = "container_command"
     manifest_key_container_args = "container_args"
     manifest_key_init_container_mount_location = "pod_utility_mount_location"
-    manifest_key_raycluster_name = "raycluster_name"
 
 
     #  Addons
@@ -243,7 +219,7 @@ class Digest(Cmd):
     # recipe_key_addons = "addons"
     # recipe_key_addons_db23ai = "db23ai"
     # recipe_key_addons_db23ai_free_sidb_enabled = "sidb_free_mode_enabled"
-    # # recipe_key_addons_db23ai_generate_credentials = "generate_credentials"
+    # recipe_key_addons_db23ai_generate_credentials = "generate_credentials"
     # recipe_key_addons_db23ai_system_password = "system_password"
     # recipe_key_addons_db23ai_username = "username"
     # recipe_key_addons_db23ai_password = "password"
@@ -527,9 +503,6 @@ class Digest(Cmd):
 
     def is_shared_pool_mode(self):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_shared_pool
-    
-    def is_raycluster_mode(self):
-        return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_raycluster
 
     # ----------------------------------------------
     #  node helper methods
@@ -731,7 +704,6 @@ class Digest(Cmd):
         """
         return not any([
             self.is_shared_pool_mode(),
-            self.is_raycluster_mode(),
             self.is_update_mode(),
         ])
 
@@ -816,13 +788,6 @@ class Digest(Cmd):
 
             elif key == self.recipe_key_mig_resource_request:
                 internals[self.recipe_key_internal_mig_resource] = f'nvidia.com/mig-{value}'
-
-            elif key == self.recipe_key_raycluster_params:
-                if not self.is_raycluster_mode():
-                    raise RecipeError("recipe_mode must be equal to 'raycluster' in order to create a ray cluster")
-                internals[self.recipe_key_raycluster_params_found] = True
-                params = recipe.get(key, dict())
-                self.build_raycluster_internals(internals, params)
                                                  
             elif key == self.recipe_key_node_autoscaling_params:
                 internals[self.recipe_key_recipe_node_autoscaling_enabled] = True
@@ -905,9 +870,6 @@ class Digest(Cmd):
         if self.is_rdma_enabled():
             self.add_rdma_env_to_recipe_env(internals=internals)
             logger.debug(f"RDMA ENV: {internals['recipe_rdma_environment']}")
-
-        if self.is_raycluster_mode and not self.does_recipe_have_raycluster_params:
-            raise RecipeError('Recipe in raycluster mode has to also have recipe_raycluster_params in recipe json')
 
         if self.recipe_needs_image_uri():
             recipe_image_uri = recipe.get(self.recipe_key_recipe_container_image_uri)
@@ -1084,55 +1046,6 @@ class Digest(Cmd):
         rdma_env = node_rdma_details.get_rdma_environment()
         internals['recipe_rdma_environment'] = rdma_env
 
-    # Consider removing these.
-    def does_recipe_have_raycluster_params(self):
-        recipe = self.get_recipe()
-        return recipe.get(Digest.recipe_key_raycluster_params) is not None
-    
-    def get_raycluster_name(self):
-        return self.get_internals().get(self.manifest_key_raycluster_name, "RAYCLUSTER_NAME_NOT_FOUND")
-    
-    def get_recipe_raycluster_params_object(self) -> dict:
-        response = self.get_recipe().get(self.recipe_key_raycluster_params, dict())
-        return response
-    
-    def build_raycluster_internals(self, internals: dict, params: dict):
-        service_name = internals.get('recipe_service_name')
-        internals[self.recipe_key_raycluster_model_path_in_container] = \
-            params.get(self.recipe_key_raycluster_model_path_in_container)
-        internals[self.recipe_key_raycluster_head_node_num_cpus]= \
-            params.get(self.recipe_key_raycluster_head_node_num_cpus)
-        internals[self.recipe_key_raycluster_head_node_num_gpus]= \
-            params.get(self.recipe_key_raycluster_head_node_num_gpus)
-        internals[self.recipe_key_raycluster_head_node_cpu_mem_in_gbs]= \
-            params.get(self.recipe_key_raycluster_head_node_cpu_mem_in_gbs)
-        internals[self.recipe_key_raycluster_head_node_cpu_mem_in_gbs_with_units]= \
-            f'{params.get(self.recipe_key_raycluster_head_node_cpu_mem_in_gbs)}Gi'
-        internals[self.recipe_key_raycluster_num_worker_nodes]= \
-             params.get(self.recipe_key_raycluster_num_worker_nodes)
-        internals[self.recipe_key_raycluster_worker_node_num_cpus]= \
-             params.get(self.recipe_key_raycluster_worker_node_num_cpus)
-        internals[self.recipe_key_raycluster_worker_node_num_gpus]= \
-             params.get(self.recipe_key_raycluster_worker_node_num_gpus)
-        internals[self.recipe_key_raycluster_worker_node_cpu_mem_in_gbs]= \
-             f'{params.get(self.recipe_key_raycluster_worker_node_cpu_mem_in_gbs)}'
-        internals[self.recipe_key_raycluster_worker_node_cpu_mem_in_gbs_with_units]= \
-            f'{params.get(self.recipe_key_raycluster_worker_node_cpu_mem_in_gbs)}Gi'
-        internals[self.recipe_key_raycluster_redis_port] = \
-            params.get(self.recipe_key_raycluster_redis_port, 6379)   
-        internals[self.recipe_key_raycluster_dashboard_port] = \
-            params.get(self.recipe_key_raycluster_dashboard_port, 8265)    
-        internals[self.recipe_key_raycluster_metrics_export_port] = \
-            params.get(self.recipe_key_raycluster_metrics_export_port, 8080)    
-        internals[self.recipe_key_raycluster_rayclient_server_port] = \
-            params.get(self.recipe_key_raycluster_rayclient_server_port, 10001)
-        internals[self.manifest_key_raycluster_name] = f"{service_name}-raycluster"
-        internals[self.recipe_key_raycluster_head_image_uri] = \
-            params.get(self.recipe_key_raycluster_head_image_uri, "vllm/vllm-openai:v0.7.2")
-        internals[self.recipe_key_raycluster_worker_image_uri] = \
-            params.get(self.recipe_key_raycluster_worker_image_uri, "vllm/vllm-openai:v0.7.2")
-        internals[self.recipe_key_raycluster_rayjob_image_uri] = \
-            params.get(self.recipe_key_raycluster_rayjob_image_uri, "vllm/vllm-openai:v0.7.2")
     # -------------------------------------------------------
     # Autoscaling Helpers
     # -------------------------------------------------------
