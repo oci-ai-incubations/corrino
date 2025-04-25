@@ -7,6 +7,7 @@ from utils import Cmd
 from utils.utils_json import DictUtil
 import string
 import logging
+import re
 
 logger = logging.getLogger('control')
 
@@ -18,6 +19,7 @@ class Digest(Cmd):
     recipe_key = "recipe"
 
     recipe_key_deployment_name = "deployment_name"
+    recipe_key_canonical_name = 'canonical_name'
 
     recipe_key_recipe_id = "recipe_id"
 
@@ -311,14 +313,14 @@ class Digest(Cmd):
         return self.get_data('uuid')
 
     def get_identifiers(self):
-        return {'uuid': self.get_uuid(), 'key': self.get_key(), 'canonical_name': self.get_canonical_name()}
+        return {'uuid': self.get_uuid(), 'key': self.get_key(), self.recipe_key_canonical_name: self.get_canonical_name()}
 
     def get_deployment_name(self):
         recipe = self.get_recipe()
         return recipe.get(self.recipe_key_deployment_name)
 
     def get_canonical_name(self) -> str:
-        return self.get_data('canonical_name')
+        return self.get_data(self.recipe_key_canonical_name)
 
     def set_canonical_name(self, name):
         """
@@ -334,21 +336,24 @@ class Digest(Cmd):
         if name is None:
             raise RecipeError(f'{self.recipe_key_deployment_name} is required')
 
-        # translator = str.maketrans('', '', string.punctuation)
-        # modified_name = name.translate(translator).strip().lower().replace(' ', '-')
-
         modified_name = self.get_canonical_form(name)
-        self.add_data('canonical_name', modified_name[:self.canonical_name_max_length])
+        self.add_data(self.recipe_key_canonical_name, modified_name[:self.canonical_name_max_length])
 
 
-    def get_canonical_form(self, term):
+    @classmethod
+    def get_canonical_form(cls, term):
 
         if term is None:
             return term
 
-        translator = str.maketrans('', '', string.punctuation)
-        modified_name = term.translate(translator).strip().lower().replace(' ', '-')
-        return modified_name[:self.canonical_name_max_length]
+        # Replace all non-alphanumeric characters (excluding dashes) with a dash
+        # Remove leading or trailing dashes (optional)
+        # push to all lower case
+
+        modified_name = re.sub(r'[^A-Za-z0-9\-]+', '-', term)
+        modified_name = modified_name.strip('-')
+        modified_name = modified_name.lower()
+        return modified_name[:cls.canonical_name_max_length]
 
 
     def is_dry_run(self):
@@ -737,7 +742,7 @@ class Digest(Cmd):
         recipe = self.get_recipe()
 
         canonical_name = self.get_canonical_name()
-        internals['canonical_name'] = canonical_name
+        internals[self.recipe_key_canonical_name] = canonical_name
         internals['recipe_service_name'] = f'recipe-{canonical_name}'
         internals['recipe_job_name'] = f'recipe-{canonical_name}'
         internals['cleanup_job_name'] = f'recipe-{canonical_name}-cleanup'
