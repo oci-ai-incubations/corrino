@@ -12,8 +12,6 @@ from .pod_autoscaling import PodAutoScalingCommissionHandler, PodAutoScalingDeco
 from .data_collection import DataCollectionCommissionHandler, DataCollectionDecommissionHandler
 from .node_pool_labeler import NodePoolLabelerCommissionHandler
 from .mig_config import MigConfigCommissionHandler
-from .raycluster import RayClusterComissionHandler, RayClusterDecomissionHandler
-from .rayjob import RayJobComissionHandler, RayJobDecomissionHandler
 from .update import UpdateDecommissionHandler
 from .recipe_leader_worker_set import RecipeLWSCommissionHandler, RecipeLWSDecommissionHandler
 from .recipe_service import RecipeServiceCommissionHandler, RecipeServiceDecommissionHandler

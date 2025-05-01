@@ -10,7 +10,6 @@ logger = logging.getLogger("corrino")
 context = 'recipe_ingress'
 manifest_type = 'deployment'
 template_name = 'recipe_ingress_template.yaml'
-raycluster_template_name = 'recipe_raycluster_ingress_template.yaml'
 
 class PublicAccessCommissionHandler(AbstractHandler):
     """
@@ -35,17 +34,10 @@ class PublicAccessCommissionHandler(AbstractHandler):
             cmd.add_log("Ingress / public service access / disabled")
             return True
         
-        if cmd.is_raycluster_mode():
-            cmd.add_log("Ingress / raycluster mode is true / setting up one ingress for dashboard and one for the API endpoint")
-            cmd.add_log(f"Ingress / creating service endpoint / {cmd.get_service_endpoint()}")
-            cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
-            cmd.set_template_name(context_key=context, name=raycluster_template_name)
-            return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
-        else:
-            cmd.add_log(f"Ingress / creating service endpoint / {cmd.get_service_endpoint()}")
-            cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
-            cmd.set_template_name(context_key=context, name=template_name)
-            return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
+        cmd.add_log(f"Ingress / creating service endpoint / {cmd.get_service_endpoint()}")
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
 
 
 class PublicAccessDecommissionHandler(AbstractHandler):
@@ -67,13 +59,7 @@ class PublicAccessDecommissionHandler(AbstractHandler):
         if cmd.is_service_endpoint_enabled() is False:
             return True
 
-        # logger.debug(f'{cls.__name__}')
-        if cmd.is_raycluster_mode():
-            cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
-            cmd.set_template_name(context_key=context, name=raycluster_template_name)
-            return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
-        else:
-            cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
-            cmd.set_template_name(context_key=context, name=template_name)
-            return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
 
