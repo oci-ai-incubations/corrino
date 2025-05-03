@@ -70,6 +70,9 @@
           "recipe_node_selector_arch": {
             "type": "string"
           },
+          "recipe_node_image_ocid": {
+            "type": "string"
+          },
           "recipe_flex_shape_ocpu_count": {
             "type": "integer"
           },

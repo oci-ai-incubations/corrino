@@ -119,7 +119,11 @@ class ClusterInterface(object):
         subnet_id = settings.OKE_NODE_SUBNET_ID
         cmd.add_data('subnet_id', subnet_id)
 
-        image_id = cls.select_node_image(node_shape).image_id
+        # It is reasonable for users to want to bring their own machine image for a node.
+        image_id = cmd.get_node_image_ocid()
+        if image_id is None:
+            image_id = cls.select_node_image(node_shape).image_id
+
         cmd.add_data('image_id', image_id)
 
         # add identity labels for any node that is provisioned in this pool.
@@ -220,7 +224,11 @@ class ClusterInterface(object):
         subnet_id = settings.OKE_NODE_SUBNET_ID
         cmd.add_data('subnet_id', subnet_id)
 
-        image_id = cls.select_node_image(node_shape).image_id
+        # It is reasonable for users to want to bring their own machine image for a node.
+        image_id = cmd.get_node_image_ocid()
+        if image_id is None:
+            image_id = cls.select_node_image(node_shape).image_id
+
         cmd.add_data('image_id', image_id)
 
         # add identity label for any node that is provisioned in this pool.

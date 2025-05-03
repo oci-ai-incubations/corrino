@@ -91,6 +91,7 @@ class Digest(Cmd):
     recipe_key_recipe_node_boot_volume_size_in_gbs = "recipe_node_boot_volume_size_in_gbs"
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
     recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
+    recipe_key_recipe_node_image_ocid = "recipe_node_image_ocid" # custom machine images to be passed
 
     # Multi-node keys
     recipe_multinode_num_nodes_to_use_from_shared_pool = "multinode_num_nodes_to_use_from_shared_pool"
@@ -530,6 +531,10 @@ class Digest(Cmd):
         value = self.get_max_pods_per_node()
         if value is None:
             self.get_recipe()[self.recipe_key_recipe_max_pods_per_node] = MIG_MAX_PODS_PER_NODE
+
+    def get_node_image_ocid(self):
+        value = self.get_recipe().get(self.recipe_key_recipe_node_image_ocid, None)
+        return value
 
     def is_recipe_boot_volume_expansion_requested(self):
         value =self.get_recipe().get(self.recipe_key_recipe_node_boot_volume_size_in_gbs)
