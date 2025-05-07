@@ -153,6 +153,10 @@ class ClusterInterface(object):
         nominated_ad = cls.nominate_availability_domain(cmd=cmd)
         cmd.add_log(f'Node Pool / availability domain nominee / {nominated_ad}')
 
+        worker_subnet_nsg_ocid = cmd.get_recipe_worker_subnet_nsg_ocid()
+        pod_subnet_ocid = cmd.get_recipe_pod_subnet_ocid()
+        pod_subnet_nsg_ocid = cmd.get_recipe_pod_subnet_nsg_ocid()
+
         work_request = \
             OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
                                                    cluster_id=oke_cluster_id,
@@ -167,7 +171,10 @@ class ClusterInterface(object):
                                                    subnet_id=subnet_id,
                                                    image_id=image_id,
                                                    cni_type=cni_type,
-                                                   node_labels=node_labels)
+                                                   node_labels=node_labels,
+                                                   worker_subnet_nsg_ocid=worker_subnet_nsg_ocid,
+                                                   pod_subnet_ocid=pod_subnet_ocid,
+                                                   pod_subnet_nsg_ocid=pod_subnet_nsg_ocid)
 
         logger.debug(f'node_pool_create_request / {work_request}')
         cmd.add_data('node_pool_create_request_id', work_request.id)
@@ -270,6 +277,11 @@ class ClusterInterface(object):
             mig_config = cmd.get_mig_config()
             node_labels["nvidia.com/mig.config"] = mig_config
         logger.debug(f"{max_pods_per_node=}")
+
+        worker_subnet_nsg_ocid = cmd.get_recipe_worker_subnet_nsg_ocid()
+        pod_subnet_ocid = cmd.get_recipe_pod_subnet_ocid()
+        pod_subnet_nsg_ocid = cmd.get_recipe_pod_subnet_nsg_ocid()
+
         work_request = \
             OciContainerEngineDao.create_node_pool(compartment_id=compartment_id,
                                                    cluster_id=oke_cluster_id,
@@ -285,7 +297,10 @@ class ClusterInterface(object):
                                                    image_id=image_id,
                                                    cni_type=cni_type,
                                                    node_labels=node_labels,
-                                                   max_pods_per_node=max_pods_per_node)
+                                                   max_pods_per_node=max_pods_per_node,
+                                                   worker_subnet_nsg_ocid=worker_subnet_nsg_ocid,
+                                                   pod_subnet_ocid=pod_subnet_ocid,
+                                                   pod_subnet_nsg_ocid=pod_subnet_nsg_ocid)
 
         logger.debug(f'node_pool_create_request / {work_request}')
         cmd.add_data('node_pool_create_request_id', work_request.id)

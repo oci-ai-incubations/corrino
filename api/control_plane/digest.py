@@ -49,6 +49,12 @@ class Digest(Cmd):
     recipe_key_service_endpoint_domain = "service_endpoint_domain"
     data_key_assigned_service_endpoint = "assigned_service_endpoint"
 
+    # For when the pod subnet is different than the worker node subnet as is the case
+    # with oci-oke-hpc.
+    recipe_key_recipe_worker_subnet_nsg_ocid = "recipe_worker_subnet_nsg_ocid"
+    recipe_key_recipe_pod_subnet_ocid = "recipe_pod_subnet_ocid"
+    recipe_key_recipe_pod_subnet_nsg_ocid = "recipe_pod_subnet_nsg_ocid"
+
     recipe_key_recipe_replica_count = "recipe_replica_count"
     recipe_key_recipe_node_shape = "recipe_node_shape"
     recipe_key_recipe_max_pods_per_node = "recipe_max_pods_per_node"
@@ -398,6 +404,16 @@ class Digest(Cmd):
     
     def get_recipe_container_args(self):
         return self.get_recipe().get(self.recipe_key_recipe_container_args)
+    
+    def get_recipe_worker_subnet_nsg_ocid(self):
+        return self.get_recipe().get(self.recipe_key_recipe_worker_subnet_nsg_ocid)
+
+    def get_recipe_pod_subnet_ocid(self):
+        return self.get_recipe().get(self.recipe_key_recipe_pod_subnet_ocid)
+    
+    def get_recipe_pod_subnet_nsg_ocid(self):
+        return self.get_recipe().get(self.recipe_key_recipe_pod_subnet_nsg_ocid)
+
     # ----------------------------------------------
     #  arm64 architecture helper methods
     # ----------------------------------------------

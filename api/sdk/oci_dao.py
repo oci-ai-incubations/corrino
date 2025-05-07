@@ -152,7 +152,9 @@ class OciContainerEngineDao(object):
                          image_id, node_boot_volume_size_in_gbs, subnet_id,
                          availability_domain, cni_type,
                          max_pods_per_node=None, node_metadata=None,
-                         node_labels=None):
+                         node_labels=None, worker_subnet_nsg_ocid=None,
+                         pod_subnet_ocid=None,
+                         pod_subnet_nsg_ocid=None):
 
         """
         """
@@ -210,6 +212,8 @@ class OciContainerEngineDao(object):
 
         node_config_details = oci.container_engine.models.CreateNodePoolNodeConfigDetails()
         node_config_details.freeform_tags = freeform_tags
+        if worker_subnet_nsg_ocid:
+            node_config_details.nsg_ids = [worker_subnet_nsg_ocid]
         if not pool_size:
             pool_size = 1
 
@@ -221,8 +225,11 @@ class OciContainerEngineDao(object):
         node_config_details.size = int(pool_size)
         node_pool_pod_network_option_details = oci.container_engine.models.OciVcnIpNativeNodePoolPodNetworkOptionDetails()
         node_pool_pod_network_option_details.cni_type = cni_type
-        node_pool_pod_network_option_details.pod_subnet_ids = [subnet_id]
+        pod_subnet_id = subnet_id if not pod_subnet_ocid else pod_subnet_ocid
+        node_pool_pod_network_option_details.pod_subnet_ids = [pod_subnet_id]
         node_pool_pod_network_option_details.max_pods_per_node = max_pods_per_node
+        if pod_subnet_nsg_ocid:
+            node_pool_pod_network_option_details.pod_nsg_ids=[pod_subnet_nsg_ocid]
 
         placement_config_details = oci.container_engine.models.NodePoolPlacementConfigDetails()
         placement_config_details.availability_domain = availability_domain
