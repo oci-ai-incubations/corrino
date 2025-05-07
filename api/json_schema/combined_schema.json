@@ -55,6 +55,15 @@
           "recipe_max_pods_per_node": {
             "type": "integer"
           },
+          "recipe_worker_subnet_nsg_ocid": {
+            "type": "string"
+          },
+          "recipe_pod_subnet_ocid": {
+            "type": "string"
+          },
+          "recipe_pod_subnet_nsg_ocid": {
+            "type": "string"
+          },
           "recipe_node_pool_size": {
             "type": "integer"
           },
