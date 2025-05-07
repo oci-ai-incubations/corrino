@@ -1,6 +1,7 @@
 import base64
 from datetime import datetime
 import logging
+import re
 import requests
 from typing import Tuple
 
@@ -159,8 +160,10 @@ class ClusterInterface(object):
 
         # It is reasonable for users to want to bring their own machine image for a node.
         image_id = cmd.get_node_image_ocid()
+        kubernetes_version = KubernetesDao.get_kubernetes_version()
         if image_id is None:
-            image_id = cls.select_node_image(node_shape).image_id
+            source, kubernetes_version = cls.select_node_image(node_shape)
+            image_id = source.image_id
 
         cmd.add_data('image_id', image_id)
 
@@ -212,6 +215,7 @@ class ClusterInterface(object):
                                                    subnet_id=subnet_id,
                                                    image_id=image_id,
                                                    cni_type=cni_type,
+                                                   kubernetes_version=kubernetes_version,
                                                    node_labels=node_labels,
                                                    worker_subnet_nsg_ocid=worker_subnet_nsg_ocid,
                                                    pod_subnet_ocid=pod_subnet_ocid,
@@ -274,8 +278,10 @@ class ClusterInterface(object):
 
         # It is reasonable for users to want to bring their own machine image for a node.
         image_id = cmd.get_node_image_ocid()
+        kubernetes_version = KubernetesDao.get_kubernetes_version()
         if image_id is None:
-            image_id = cls.select_node_image(node_shape).image_id
+            source, kubernetes_version = cls.select_node_image(node_shape)
+            image_id = source.image_id
 
         cmd.add_data('image_id', image_id)
 
@@ -339,6 +345,7 @@ class ClusterInterface(object):
                                                    subnet_id=subnet_id,
                                                    image_id=image_id,
                                                    cni_type=cni_type,
+                                                   kubernetes_version=kubernetes_version,
                                                    node_labels=node_labels,
                                                    max_pods_per_node=max_pods_per_node,
                                                    worker_subnet_nsg_ocid=worker_subnet_nsg_ocid,
@@ -614,21 +621,77 @@ class ClusterInterface(object):
     # ---------------------------------
 
     @classmethod
+    def parse_oke_version_from_image_name(cls, image_name):
+        """
+        Parses OKE version for images names like:
+        Oracle-Linux-8.10-Gen2-GPU-2025.02.28-0-OKE-1.32.1-760 -> 1.32.1
+        Oracle-Linux-7.9-2025.04.16-0 -> None
+        """
+        match = re.search(r'(?<=OKE-)\d+\.\d+\.\d+', image_name)
+        return f'v{match.group(0)}' if match else None
+
+    @classmethod
     def select_node_image(cls, shape_name):
         """
         Returns an image that is compatible with the given shape.
+        Returns: NodeSourceViaImageOption, kubernetes_version [str]
         """
-
+        # List[NodeSourceViaImageOption]
         compatible_images = cls.select_oke_compatible_image_map().get(shape_name)
         if compatible_images is None:
-            raise RecipeError(f'no compatible images found for shape name / {shape_name}')
+            # Since compatible_image_map only gets constructed a single time, it is possible
+            # that a shape has been added since corrino initialized the map. So, if we have a map
+            # which means we have already run the expensive construction AND this shape has no
+            # images, we will construct the map for the shape which is happening here.
+            # If, after that, there are still no compatible images, we error out.
+            compatible_images = cls.select_shape_compatible_image_map(shape_name).get(shape_name)
+            if compatible_images is None:
+                raise RecipeError(f'no compatible images found for shape name / {shape_name}')
 
-        # We are just returning the first one in the list.
-        # TODO: if the recipe includes an Oracle Linux Version etc, we can further filter down.
+        kubernetes_version = KubernetesDao.get_kubernetes_version()
+        kubernetes_version_pattern = f'OKE-{kubernetes_version[1:]}'
+        # Previous method would crash if there was no image for OKE version.
+        # We are selecting the OKE version if it exists, otherwise returning
+        # the first image.
+        for source in compatible_images:
+            if kubernetes_version_pattern in source.source_name:
+                return source, kubernetes_version
+        # Images returned from API are sorted by OS version / date / OKE version
+        source = compatible_images[0]
+        k8s_version_from_image_name = cls.parse_oke_version_from_image_name(source.source_name)
+        if k8s_version_from_image_name:
+            kubernetes_version = k8s_version_from_image_name
+        return compatible_images[0], kubernetes_version
 
-        return compatible_images[0]
 
+    @classmethod
+    def select_shape_compatible_image_map(cls, shape_name):
+        """
+        This method is hit when a shape name is not in the compatible image map.
+        Since the compatible image map gets constructed once, it is possible that
+        a new shape has been added since the map was constructed.
 
+        This runs when a shape is not found but the image map has already been initialized.
+        If the result of this is still no images, then we error out.
+        """
+        # Gets all images supported by cluster.
+        options = OciContainerEngineDao.get_oke_node_pool_options(settings.OKE_CLUSTER_ID)
+        for source in options.sources:
+            # This returns a service error when shape is invalid.
+            try:
+                _ = OciComputeDao.get_image_shape_compatibility_entry(image_id=source.image_id,
+                                                                      shape_name=shape_name)
+            except OCINotFoundError:
+                continue
+            if "OKE" in source.source_name:
+                shape_image_list = cls.compatible_image_map.get(shape_name)
+                if shape_image_list is None:
+                    cls.compatible_image_map[shape_name] = []
+                cls.compatible_image_map[shape_name].append(source)
+        
+        return cls.compatible_image_map
+
+    # TODO: This should be moved to run when blueprints starts.
     @classmethod
     def select_oke_compatible_image_map(cls):
         """
@@ -636,29 +699,23 @@ class ClusterInterface(object):
          {'shape_name' : [NodeSourceViaImageOption]}
 
         This is a VERY expensive assembly process.
-        We lazy-init this map and keep it around once assembled as a class data member.
+        We lazy-init this map and keep it around once assembled as a class data member which stays around between
+        recipe deployments.
         """
 
         if cls.compatible_image_map is not None:
             return cls.compatible_image_map
 
-        kubernetes_version = KubernetesDao.get_kubernetes_version()
-        kubernetes_version_pattern = f'OKE-{kubernetes_version[1:]}'
 
         cls.compatible_image_map = dict()
         options = OciContainerEngineDao.get_oke_node_pool_options(settings.OKE_CLUSTER_ID)
-
         for source in options.sources:
             image_id = source.image_id
             source_name = source.source_name
-
             # This corrects a bug where node pools were being created from older
             # node images instead of the current one being used by the cluster itself
-
-            if kubernetes_version_pattern in source_name:
-
+            if "OKE" in source_name:
                 entries = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
-
                 for entry in entries:
                     shape_name = entry.shape
 

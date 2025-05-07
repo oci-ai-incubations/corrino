@@ -136,3 +136,9 @@ class NodePoolNotReadyError(RuntimeError):
     pass
 class NodePoolIdNotFoundError(RuntimeError):
     pass
+
+# ------------------------------------------------
+# Data Uploading Errors
+# ------------------------------------------------
+class DataUploadingFailedError(RuntimeError):
+    pass
