@@ -212,6 +212,6 @@ spec:
         kubernetes.io/arch: {{ recipe_node_selector_arch }}
         {% endif %}
 
-        {% for custom_node_selector in recipe_custom_node_selectors %}
+        {% for custom_node_selector in shared_node_pool_custom_node_selectors %}
         {{ custom_node_selector.key }}: {{ custom_node_selector.value }}
         {% endfor %}
