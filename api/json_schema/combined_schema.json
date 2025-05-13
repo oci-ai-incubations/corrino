@@ -39,12 +39,7 @@
             "type": "string"
           },
           "recipe_mode": {
-            "enum": [
-              "service",
-              "job",
-              "update",
-              "shared_node_pool"
-            ]
+            "enum": ["service", "job", "update", "shared_node_pool", "team"]
           },
           "recipe_replica_count": {
             "type": "integer"
@@ -416,6 +411,59 @@
           },
           "recipe_node_pool_name": {
             "type": "string"
+          },
+          "team": {
+            "type": "object",
+            "properties": {
+              "team_name": {
+                "type": "string"
+              },
+              "priority_threshold": {
+                "type": "integer"
+              },
+              "quotas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "shape_name": {
+                      "type": "string"
+                    },
+                    "cpu_nominal_quota": {
+                      "type": "string"
+                    },
+                    "cpu_borrowing_limit": {
+                      "type": "string"
+                    },
+                    "cpu_lending_limit": {
+                      "type": "string"
+                    },
+                    "mem_nominal_quota": {
+                      "type": "string"
+                    },
+                    "mem_borrowing_limit": {
+                      "type": "string"
+                    },
+                    "mem_lending_limit": {
+                      "type": "string"
+                    },
+                    "gpu_nominal_quota": {
+                      "type": "string"
+                    },
+                    "gpu_borrowing_limit": {
+                      "type": "string"
+                    },
+                    "gpu_lending_limit": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["shape_name"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["team_name", "priority_threshold", "quotas"],
+            "additionalProperties": false
           },
           "skip_capacity_validation": {
             "type": "boolean"

@@ -1,0 +1,9 @@
+{% for resource_flavor in resource_flavors %}
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: ResourceFlavor
+metadata:
+  name: {{ resource_flavor.name }}
+spec:
+  nodeLabels:
+    node.kubernetes.io/instance-type: {{ resource_flavor.instance_type }}
+{% endfor %}

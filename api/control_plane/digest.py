@@ -29,6 +29,7 @@ class Digest(Cmd):
     recipe_key_recipe_mode_service = "service"
     recipe_key_recipe_mode_update = "update"
     recipe_key_recipe_mode_shared_pool = "shared_node_pool"
+    recipe_key_recipe_mode_team = "team"
 
     # Valid recipe modes
     recipe_valid_modes = [
@@ -36,6 +37,7 @@ class Digest(Cmd):
         recipe_key_recipe_mode_service,
         recipe_key_recipe_mode_update,
         recipe_key_recipe_mode_shared_pool,
+        recipe_key_recipe_mode_team,
     ]
 
     recipe_key_recipe_directive = "directive"
@@ -107,6 +109,11 @@ class Digest(Cmd):
     recipe_key_skip_capacity_validation = "skip_capacity_validation"
     recipe_key_skip_quota_validation = "skip_quota_validation"
 
+    # Team Keys
+    recipe_key_team_object_key = "team"
+    recipe_key_recipe_team_name = "team_name"
+    recipe_key_recipe_team_quotas_array_key = "quotas"
+    recipe_key_recipe_team_priority_threshold = "priority_threshold"
     # Shared node pool mode
 
     recipe_key_use_shared_node_pool = "recipe_use_shared_node_pool"
@@ -521,6 +528,9 @@ class Digest(Cmd):
     def is_shared_pool_mode(self):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_shared_pool
 
+    def is_team_mode(self):
+        return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_team
+
     # ----------------------------------------------
     #  node helper methods
     # ----------------------------------------------
@@ -726,6 +736,7 @@ class Digest(Cmd):
         return not any([
             self.is_shared_pool_mode(),
             self.is_update_mode(),
+            self.is_team_mode(),
         ])
 
     def add_internal_template_properties(self):
@@ -863,7 +874,15 @@ class Digest(Cmd):
                     internal_volume = self.build_output_volume_desc(volume, volume_number)
                     output_volumes.append(internal_volume)
                     volume_number += 1
+            elif key in [self.recipe_key_team_object_key]:
+                quotas = []
+                internals[self.recipe_key_recipe_team_name] = value.get(self.recipe_key_recipe_team_name, "undefined_team_name")
+                internals[self.recipe_key_recipe_team_priority_threshold] = value.get(self.recipe_key_recipe_team_priority_threshold, 100)
+                internals[self.recipe_key_recipe_team_quotas_array_key] = quotas
 
+                for quota in value.get(self.recipe_key_recipe_team_quotas_array_key, []):
+                    specific_quota = self.build_team_quota_desc(quota)
+                    quotas.append(specific_quota)
             elif key == self.recipe_key_recipe_nvidia_gpu_count:
                 internals['resources_enabled'] = True
 
@@ -1053,6 +1072,31 @@ class Digest(Cmd):
         }
 
         return descriptor
+    
+    # -------------------------------------------------------
+    # Team Helpers
+    # -------------------------------------------------------
+    def build_team_quota_desc(self, quota: dict):
+        result = {
+            "shape_name": quota.get("shape_name")  # Required field
+        }
+        
+        # Optional fields
+        optional_fields = [
+            "cpu_nominal_quota",
+            "cpu_borrowing_limit",
+            "mem_nominal_quota",
+            "mem_borrowing_limit",
+            "gpu_nominal_quota",
+            "gpu_borrowing_limit",
+            "gpu_lending_limit"
+        ]
+        
+        for field in optional_fields:
+            if field in quota:
+                result[field] = quota.get(field)
+                
+        return result
 
     # -------------------------------------------------------
     # MultiNode Inference Helpers

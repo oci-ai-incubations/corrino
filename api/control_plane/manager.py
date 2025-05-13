@@ -53,6 +53,12 @@ handlers = {
     "decommission_data_collection": DataCollectionDecommissionHandler,
     "decommission_leader_worker_set": RecipeLWSDecommissionHandler,
     "decommission_update": UpdateDecommissionHandler,
+    "deploy_cohort_if_necessary": CohortCommissionHandler,
+    "decommission_cohort_if_necessary": CohortDecommissionHandler,
+    "deploy_team": TeamCommissionHandler,
+    "decommission_team": TeamDecommissionHandler,
+    "deploy_resource_flavor": ResourceFlavorCommissionHandler,
+    "decommission_resource_flavor": ResourceFlavorDecommissionHandler,
 }
 
 service_commission_steps = [
@@ -129,6 +135,20 @@ shared_pool_decommission_steps = [
     {"name": "decommission_shared_pool_resources", "state": "-"},
 ]
 
+team_commission_steps = [
+    {"name": "deploy_cohort_if_necessary", "state": "-"},
+    {"name": "deploy_resource_flavor", "state": "-"},
+    {"name": "deploy_team", "state": "-"},
+]
+
+team_decommission_steps = [
+    {"name": "decommission_team", "state": "-"},
+    {"name": "decommission_resource_flavor", "state": "-"},
+    {"name": "decommission_cohort_if_necessary", "state": "-"},
+]
+
+
+
 version = 'corrino-1.0.1'
 
 # Mode to steps mapping
@@ -149,6 +169,10 @@ mode_steps_map = {
         'commission': shared_pool_commission_steps,
         'decommission': shared_pool_decommission_steps
     },
+    'team': {
+        'commission': team_commission_steps,
+        'decommission': team_decommission_steps
+    }
 }
 
 class ControlPlaneManager(object):

@@ -1,0 +1,46 @@
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: ClusterQueue
+metadata:
+  name: {{ cluster_queue_name }}
+spec:
+  cohort: {{ cohort_name }}
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: {{ team_name }}  # Only admit workloads from namespaces labeled kubernetes.io/metadata.name=<team_name>
+  resourceGroups:
+    - coveredResources: [{{ quotas.covered_resources }}]
+      {% for quota in quotas %}
+      flavors:
+        - name: {{ quota.shape_name }}
+          resources:
+            {% if quota.cpu_nominal_quota %}
+            - name: cpu
+              nominalQuota: {{ quota.cpu_nominal_quota }}
+              {% if quota.cpu_borrowing_limit %}
+              borrowingLimit: {{ quota.cpu_borrowing_limit }}
+              {% endif %}
+              {% if quota.cpu_lending_limit %}
+              lendingLimit: {{ quota.cpu_lending_limit }}
+              {% endif %}
+            {% endif %}
+            {% if quota.mem_nominal_quota %}
+            - name: memory
+              nominalQuota: {{ quota.mem_nominal_quota }}
+              {% if quota.mem_borrowing_limit %}
+              borrowingLimit: {{ quota.mem_borrowing_limit }}
+              {% endif %}
+              {% if quota.mem_lending_limit %}
+              lendingLimit: {{ quota.mem_lending_limit }}
+              {% endif %}
+            {% endif %}
+            {% if quota.gpu_nominal_quota %}
+            - name: nvidia.com/gpu
+              nominalQuota: {{ quota.gpu_nominal_quota }}
+              {% if quota.gpu_borrowing_limit %}
+              borrowingLimit: {{ quota.gpu_borrowing_limit }}
+              {% endif %}
+              {% if quota.gpu_lending_limit %}
+              lendingLimit: {{ quota.gpu_lending_limit }}
+              {% endif %}
+            {% endif %}
+      {% endfor %}

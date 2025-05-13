@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ team_name }}-user-sa
+  namespace: {{ team_name }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding                      # ← changed from ClusterRoleBinding
+metadata:
+  name: batch-user-binding
+  namespace: {{ team_name }}                  # ← restricts this binding to 'default'
+subjects:
+- kind: ServiceAccount
+  name: {{ team_name }}-user-sa
+  namespace: {{ team_name }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole                  # ← can still point at the cluster-scoped role
+  name: kueue-batch-user-role
