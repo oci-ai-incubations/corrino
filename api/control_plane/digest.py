@@ -920,13 +920,15 @@ class Digest(Cmd):
                 namespace_name = value.get(self.recipe_key_recipe_team_object_namespace_name, value.get(self.recipe_key_recipe_team_object_team_name))
                 cohort_name = value.get(self.recipe_key_recipe_team_object_cohort_name, f'{value.get(self.recipe_key_recipe_team_object_team_name)}-cohort')
                 cluster_queue_name = value.get(self.recipe_key_recipe_team_object_cluster_queue_name, f'{value.get(self.recipe_key_recipe_team_object_team_name)}-cluster-queue')
+                local_queue_name = value.get(self.recipe_key_recipe_team_object_local_queue_name, f'{value.get(self.recipe_key_recipe_team_object_team_name)}-local-queue')
                 logger.debug(f"namespace name: {namespace_name}")
                 logger.debug(f"cohort name: {cohort_name}")
                 logger.debug(f"cluster queue name: {cluster_queue_name}")
+                logger.debug(f"local queue name: {local_queue_name}")
                 internals[self.recipe_key_recipe_team_object_namespace_name] = namespace_name
                 internals[self.recipe_key_recipe_team_object_cohort_name] = cohort_name
                 internals[self.recipe_key_recipe_team_object_cluster_queue_name] = cluster_queue_name
-                
+                internals[self.recipe_key_recipe_team_object_local_queue_name] = local_queue_name
             elif key == self.recipe_key_recipe_use_team:
                 internals[self.recipe_key_recipe_use_team] = True
             elif key == self.recipe_key_recipe_team_object_priority_threshold:
