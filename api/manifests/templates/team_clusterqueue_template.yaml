@@ -6,9 +6,9 @@ spec:
   cohort: {{ cohort_name }}
   namespaceSelector:
     matchLabels:
-      kubernetes.io/metadata.name: {{ team_name }}  # Only admit workloads from namespaces labeled kubernetes.io/metadata.name=<team_name>
+      kubernetes.io/metadata.name: {{ team_namespace_name }}  # Only admit workloads from namespaces labeled kubernetes.io/metadata.name=<team_namespace_name>
   resourceGroups:
-    - coveredResources: [{{ quotas.covered_resources }}]
+    - coveredResources: {{ covered_resources|safe }}
       {% for quota in quotas %}
       flavors:
         - name: {{ quota.shape_name }}

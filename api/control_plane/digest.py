@@ -111,6 +111,7 @@ class Digest(Cmd):
     # Team Keys
     recipe_key_recipe_use_team = "use_team"
     recipe_key_recipe_resource_flavors_array_key = "resource_flavors"
+    recipe_key_recipe_covered_resources_array_key = "covered_resources"
     ## Team Object Keys
     recipe_key_recipe_team_object_key = "team"
     recipe_key_recipe_team_object_team_name = "team_name"
@@ -900,17 +901,31 @@ class Digest(Cmd):
                     specific_quota = self.build_team_quota_desc(quota)
                     quotas.append(specific_quota)
 
+                # Dynamically build covered_resources based on shape_names in quotas
+                unique_covered_resources = set()
+                for quota in value.get(self.recipe_key_recipe_team_object_quotas_array_key, []):
+                    shape_name = quota.get("shape_name")
+                    if shape_name and shape_name in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING:
+                        # Get covered_resources for this shape and add to our set
+                        shape_covered_resources = SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING[shape_name].get("covered_resources", [])
+                        unique_covered_resources.update(shape_covered_resources)
+                
+                # Convert set back to list and store in internals
+                internals[self.recipe_key_recipe_covered_resources_array_key] = list(unique_covered_resources)
+
                 for shape_name, resource_flavor in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
                     resource_flavor_desc = self.build_team_resource_flavor_desc(resource_flavor)
                     resource_flavors.append(resource_flavor_desc)
 
                 namespace_name = value.get(self.recipe_key_recipe_team_object_namespace_name, value.get(self.recipe_key_recipe_team_object_team_name))
                 cohort_name = value.get(self.recipe_key_recipe_team_object_cohort_name, f'{value.get(self.recipe_key_recipe_team_object_team_name)}-cohort')
+                cluster_queue_name = value.get(self.recipe_key_recipe_team_object_cluster_queue_name, f'{value.get(self.recipe_key_recipe_team_object_team_name)}-cluster-queue')
                 logger.debug(f"namespace name: {namespace_name}")
                 logger.debug(f"cohort name: {cohort_name}")
+                logger.debug(f"cluster queue name: {cluster_queue_name}")
                 internals[self.recipe_key_recipe_team_object_namespace_name] = namespace_name
                 internals[self.recipe_key_recipe_team_object_cohort_name] = cohort_name
-                
+                internals[self.recipe_key_recipe_team_object_cluster_queue_name] = cluster_queue_name
                 
             elif key == self.recipe_key_recipe_use_team:
                 internals[self.recipe_key_recipe_use_team] = True

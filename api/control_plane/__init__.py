@@ -54,45 +54,56 @@ SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING = {
     "BM.GPU.H200.8": {
         "name": "BM_H200_8",
         "instance_type": "BM.GPU.H200.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "BM.GPU.L40S.4": {
         "name": "BM_L40S_4",
         "instance_type": "BM.GPU.L40S.4",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "BM.GPU.H100.8": {
         "name": "BM_H100_8",
         "instance_type": "BM.GPU.H100.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "BM.GPU.A100-v2.8": {
         "name": "BM_A100_V2_8",
         "instance_type": "BM.GPU.A100-v2.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "BM.GPU.A10.4": {
         "name": "BM_A10_4",
         "instance_type": "BM.GPU.A10.4",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "BM.GPU4.8": {
         "name": "BM_GPU4_8",
         "instance_type": "BM.GPU4.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "BM.GPU3.8": {
         "name": "BM_GPU3_8",
         "instance_type": "BM.GPU3.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "BM.GPU2.2": {
         "name": "BM_GPU2_2",
         "instance_type": "BM.GPU2.2",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "VM.GPU2.1": {
         "name": "VM_GPU2_1",
         "instance_type": "VM.GPU2.1",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "VM.GPU.A10.1": {
         "name": "VM_GPU_A10_1",
         "instance_type": "VM.GPU.A10.1",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
     "VM.GPU.A10.2": {
         "name": "VM_GPU_A10_2",
         "instance_type": "VM.GPU.A10.2",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
     },
 }
