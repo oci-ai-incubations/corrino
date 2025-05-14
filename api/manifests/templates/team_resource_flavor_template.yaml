@@ -6,4 +6,5 @@ metadata:
 spec:
   nodeLabels:
     node.kubernetes.io/instance-type: {{ resource_flavor.instance_type }}
+---
 {% endfor %}

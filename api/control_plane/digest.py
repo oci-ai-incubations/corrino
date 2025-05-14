@@ -1,4 +1,4 @@
-from api.control_plane import MIG_MAX_PODS_PER_NODE
+from api.control_plane import MIG_MAX_PODS_PER_NODE, SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING
 from api.control_plane.configurations import RDMA_SHAPES
 from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupportedError, InvalidProbeTypeError
 from django.conf import settings
@@ -8,7 +8,6 @@ from utils.utils_json import DictUtil
 import string
 import logging
 import re
-
 logger = logging.getLogger('control')
 
 class Digest(Cmd):
@@ -111,6 +110,7 @@ class Digest(Cmd):
 
     # Team Keys
     recipe_key_recipe_use_team = "use_team"
+    recipe_key_recipe_resource_flavors_array_key = "resource_flavors"
     ## Team Object Keys
     recipe_key_recipe_team_object_key = "team"
     recipe_key_recipe_team_object_team_name = "team_name"
@@ -890,19 +890,28 @@ class Digest(Cmd):
                     volume_number += 1
             elif key in [self.recipe_key_recipe_team_object_key]:
                 quotas = []
+                resource_flavors = []
                 internals[self.recipe_key_recipe_team_object_team_name] = value.get(self.recipe_key_recipe_team_object_team_name, "undefined_team_name")
                 internals[self.recipe_key_recipe_team_object_priority_threshold] = value.get(self.recipe_key_recipe_team_object_priority_threshold, 100)
                 internals[self.recipe_key_recipe_team_object_quotas_array_key] = quotas
+                internals[self.recipe_key_recipe_resource_flavors_array_key] = resource_flavors 
                 
+                for quota in value.get(self.recipe_key_recipe_team_object_quotas_array_key, []):
+                    specific_quota = self.build_team_quota_desc(quota)
+                    quotas.append(specific_quota)
+
+                for shape_name, resource_flavor in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
+                    resource_flavor_desc = self.build_team_resource_flavor_desc(resource_flavor)
+                    resource_flavors.append(resource_flavor_desc)
+
                 namespace_name = value.get(self.recipe_key_recipe_team_object_namespace_name, value.get(self.recipe_key_recipe_team_object_team_name))
                 cohort_name = value.get(self.recipe_key_recipe_team_object_cohort_name, f'{value.get(self.recipe_key_recipe_team_object_team_name)}-cohort')
                 logger.debug(f"namespace name: {namespace_name}")
                 logger.debug(f"cohort name: {cohort_name}")
                 internals[self.recipe_key_recipe_team_object_namespace_name] = namespace_name
                 internals[self.recipe_key_recipe_team_object_cohort_name] = cohort_name
-                for quota in value.get(self.recipe_key_recipe_team_object_quotas_array_key, []):
-                    specific_quota = self.build_team_quota_desc(quota)
-                    quotas.append(specific_quota)
+                
+                
             elif key == self.recipe_key_recipe_use_team:
                 internals[self.recipe_key_recipe_use_team] = True
             elif key == self.recipe_key_recipe_team_object_priority_threshold:
@@ -1120,6 +1129,15 @@ class Digest(Cmd):
             if field in quota:
                 result[field] = quota.get(field)
                 
+        return result
+
+
+    def build_team_resource_flavor_desc(self, resource_flavor: dict):
+        result = {
+            "name": resource_flavor.get("name"),
+            "instance_type": resource_flavor.get("instance_type")
+        }
+        
         return result
 
     # -------------------------------------------------------
