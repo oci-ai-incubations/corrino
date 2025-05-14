@@ -894,13 +894,12 @@ class Digest(Cmd):
                 internals[self.recipe_key_recipe_team_object_priority_threshold] = value.get(self.recipe_key_recipe_team_object_priority_threshold, 100)
                 internals[self.recipe_key_recipe_team_object_quotas_array_key] = quotas
                 
-                if value.get(self.recipe_key_recipe_team_object_namespace_name) is None:
-                    logger.debug(f"namespace name: {value.get(self.recipe_key_recipe_team_object_team_name)}")
-                    internals[self.recipe_key_recipe_team_object_namespace_name] = value.get(self.recipe_key_recipe_team_object_team_name)
-                else:
-                    logger.debug(f"namespace name: {value.get(self.recipe_key_recipe_team_object_namespace_name)}")
-                    internals[self.recipe_key_recipe_team_object_namespace_name] = value.get(self.recipe_key_recipe_team_object_namespace_name)
-
+                namespace_name = value.get(self.recipe_key_recipe_team_object_namespace_name, value.get(self.recipe_key_recipe_team_object_team_name))
+                cohort_name = value.get(self.recipe_key_recipe_team_object_cohort_name, f'{value.get(self.recipe_key_recipe_team_object_team_name)}-cohort')
+                logger.debug(f"namespace name: {namespace_name}")
+                logger.debug(f"cohort name: {cohort_name}")
+                internals[self.recipe_key_recipe_team_object_namespace_name] = namespace_name
+                internals[self.recipe_key_recipe_team_object_cohort_name] = cohort_name
                 for quota in value.get(self.recipe_key_recipe_team_object_quotas_array_key, []):
                     specific_quota = self.build_team_quota_desc(quota)
                     quotas.append(specific_quota)
