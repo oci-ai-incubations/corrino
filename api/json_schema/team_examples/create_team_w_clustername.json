@@ -4,10 +4,10 @@
   "team": {
     "team_name": "team-a",
     "priority_threshold": 100,
-    "team_cluster_queue_name": "team-a-cluster-queue",
+    "team_cluster_queue_name": "team-TEST-cluster-queue",
     "quotas": [
       {
-        "shape_name": "BM.H100.8",
+        "shape_name": "BM.GPU.H100.8",
         "cpu_nominal_quota": "1",
         "cpu_borrowing_limit": "4",
         "mem_nominal_quota": "1",
@@ -17,7 +17,7 @@
         "gpu_lending_limit": "4"
       },
       {
-        "shape_name": "BM.H100.8",
+        "shape_name": "BM.GPU.A10.4",
         "cpu_nominal_quota": "1",
         "cpu_borrowing_limit": "4"
       }
