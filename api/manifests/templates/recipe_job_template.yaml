@@ -4,12 +4,20 @@ metadata:
   name: {{ recipe_job_name }}
   labels:
     corrino/deployment-uuid: "{{ uuid }}"
+  {% if use_team %}
+  namespace: {{ team_namespace_name }}
+  annotations:
+    kueue.x-k8s.io/queue-name: {{ team_cluster_queue_name }}
+  {% endif %}
 spec:
   template:
     metadata:
       labels:
         corrino/deployment-uuid: "{{ uuid }}"
     spec:
+      {% if use_team %}
+      suspend: true # always suspend the job at the beginning so that Kueue can create workload for the job and start it
+      {% endif %}
       {% if mig_resource_request %}
       tolerations:
       - key: "nvidia.com/gpu"

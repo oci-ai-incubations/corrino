@@ -110,10 +110,18 @@ class Digest(Cmd):
     recipe_key_skip_quota_validation = "skip_quota_validation"
 
     # Team Keys
-    recipe_key_team_object_key = "team"
-    recipe_key_recipe_team_name = "team_name"
-    recipe_key_recipe_team_quotas_array_key = "quotas"
-    recipe_key_recipe_team_priority_threshold = "priority_threshold"
+    recipe_key_recipe_use_team = "use_team"
+    ## Team Object Keys
+    recipe_key_recipe_team_object_key = "team"
+    recipe_key_recipe_team_object_team_name = "team_name"
+    recipe_key_recipe_team_object_cohort_name = "cohort_name"
+    recipe_key_recipe_team_object_quotas_array_key = "quotas"
+    recipe_key_recipe_team_object_priority_threshold = "priority_threshold"
+    recipe_key_recipe_team_object_namespace_name = "team_namespace_name"
+    recipe_key_recipe_team_object_local_queue_name = "team_local_queue_name"
+    recipe_key_recipe_team_object_cluster_queue_name = "team_cluster_queue_name"
+
+
     # Shared node pool mode
 
     recipe_key_use_shared_node_pool = "recipe_use_shared_node_pool"
@@ -285,7 +293,8 @@ class Digest(Cmd):
 
         super().__init__(iterable, **kwargs)
         self.context = self.get_data('context', default='default')
-        self.dry_run = self.get_bool_data('dry_run', default=False)
+        self.dry_run = self.get_bool_data('dry_run', default=True)
+        logger.debug(f"{self.dry_run=}")
 
 
     def assert_version_support(self, version):
@@ -530,6 +539,11 @@ class Digest(Cmd):
 
     def is_team_mode(self):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_team
+    
+    def recipe_is_using_kueue(self):
+        if self.get_recipe().get(self.recipe_key_recipe_team_object_team_name) is not None:
+            return True
+        return False
 
     # ----------------------------------------------
     #  node helper methods
@@ -874,15 +888,26 @@ class Digest(Cmd):
                     internal_volume = self.build_output_volume_desc(volume, volume_number)
                     output_volumes.append(internal_volume)
                     volume_number += 1
-            elif key in [self.recipe_key_team_object_key]:
+            elif key in [self.recipe_key_recipe_team_object_key]:
                 quotas = []
-                internals[self.recipe_key_recipe_team_name] = value.get(self.recipe_key_recipe_team_name, "undefined_team_name")
-                internals[self.recipe_key_recipe_team_priority_threshold] = value.get(self.recipe_key_recipe_team_priority_threshold, 100)
-                internals[self.recipe_key_recipe_team_quotas_array_key] = quotas
+                internals[self.recipe_key_recipe_team_object_team_name] = value.get(self.recipe_key_recipe_team_object_team_name, "undefined_team_name")
+                internals[self.recipe_key_recipe_team_object_priority_threshold] = value.get(self.recipe_key_recipe_team_object_priority_threshold, 100)
+                internals[self.recipe_key_recipe_team_object_quotas_array_key] = quotas
+                
+                if value.get(self.recipe_key_recipe_team_object_namespace_name) is None:
+                    logger.debug(f"namespace name: {value.get(self.recipe_key_recipe_team_object_team_name)}")
+                    internals[self.recipe_key_recipe_team_object_namespace_name] = value.get(self.recipe_key_recipe_team_object_team_name)
+                else:
+                    logger.debug(f"namespace name: {value.get(self.recipe_key_recipe_team_object_namespace_name)}")
+                    internals[self.recipe_key_recipe_team_object_namespace_name] = value.get(self.recipe_key_recipe_team_object_namespace_name)
 
-                for quota in value.get(self.recipe_key_recipe_team_quotas_array_key, []):
+                for quota in value.get(self.recipe_key_recipe_team_object_quotas_array_key, []):
                     specific_quota = self.build_team_quota_desc(quota)
                     quotas.append(specific_quota)
+            elif key == self.recipe_key_recipe_use_team:
+                internals[self.recipe_key_recipe_use_team] = True
+            elif key == self.recipe_key_recipe_team_object_priority_threshold:
+                internals[self.recipe_key_recipe_team_object_priority_threshold] = value
             elif key == self.recipe_key_recipe_nvidia_gpu_count:
                 internals['resources_enabled'] = True
 
@@ -916,7 +941,7 @@ class Digest(Cmd):
             if recipe_image_uri is None:
                 raise RecipeError('recipes require a recipe image URI')
         
-        if not self.is_shared_pool_mode():
+        if not self.is_shared_pool_mode() and not self.is_team_mode():
             if self.is_service_endpoint_enabled():
                 internals['service_endpoint_domain'] = self.get_service_endpoint()
             elif self.is_service_entrypoint_type_load_balancer():

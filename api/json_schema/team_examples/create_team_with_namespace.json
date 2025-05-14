@@ -4,6 +4,7 @@
   "team": {
     "team_name": "team-a",
     "priority_threshold": 100,
+    "team_namespace_name": "team-a-namespace",
     "quotas": [
       {
         "shape_name": "BM.H100.8",
