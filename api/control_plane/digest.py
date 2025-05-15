@@ -289,12 +289,31 @@ class Digest(Cmd):
         "VM.Standard.Ampere.Generic"
     ]
 
+    # Resource fields in a fixed, predictable order for consistent template rendering
+    # CPU, Memory, GPU - ordered by resource priority
+    team_resource_fields = [
+        # CPU fields
+        "cpu_nominal_quota", 
+        "cpu_borrowing_limit",
+        "cpu_lending_limit",
+        # Memory fields
+        "mem_nominal_quota",
+        "mem_borrowing_limit",
+        "mem_lending_limit",
+        # GPU fields
+        "gpu_nominal_quota",
+        "gpu_borrowing_limit",
+        "gpu_lending_limit"
+    ]
+    
+    # Ordered list of covered resource types to ensure consistent template rendering
+    team_covered_resource_types = ["cpu", "memory", "nvidia.com/gpu"]
 
     def __init__(self, iterable=(), **kwargs):
 
         super().__init__(iterable, **kwargs)
         self.context = self.get_data('context', default='default')
-        self.dry_run = self.get_bool_data('dry_run', default=True)
+        self.dry_run = self.get_bool_data('dry_run', default=False)
         logger.debug(f"{self.dry_run=}")
 
 
@@ -897,21 +916,14 @@ class Digest(Cmd):
                 internals[self.recipe_key_recipe_team_object_quotas_array_key] = quotas
                 internals[self.recipe_key_recipe_resource_flavors_array_key] = resource_flavors 
                 
-                for quota in value.get(self.recipe_key_recipe_team_object_quotas_array_key, []):
+                team_quotas = value.get(self.recipe_key_recipe_team_object_quotas_array_key, [])
+                for quota in team_quotas:
                     specific_quota = self.build_team_quota_desc(quota)
                     quotas.append(specific_quota)
 
-                # Dynamically build covered_resources based on shape_names in quotas
-                unique_covered_resources = set()
-                for quota in value.get(self.recipe_key_recipe_team_object_quotas_array_key, []):
-                    shape_name = quota.get("shape_name")
-                    if shape_name and shape_name in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING:
-                        # Get covered_resources for this shape and add to our set
-                        shape_covered_resources = SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING[shape_name].get("covered_resources", [])
-                        unique_covered_resources.update(shape_covered_resources)
-                
-                # Convert set back to list and store in internals
-                internals[self.recipe_key_recipe_covered_resources_array_key] = list(unique_covered_resources)
+                # Build covered resources list with consistent ordering
+                covered_resources = self.build_team_covered_resources_desc(team_quotas)
+                internals[self.recipe_key_recipe_covered_resources_array_key] = covered_resources
 
                 for shape_name, resource_flavor in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
                     resource_flavor_desc = self.build_team_resource_flavor_desc(resource_flavor)
@@ -1126,28 +1138,54 @@ class Digest(Cmd):
     # -------------------------------------------------------
     # Team Helpers
     # -------------------------------------------------------
+    def build_team_covered_resources_desc(self, quotas):
+        """
+        Build covered_resources in a fixed, predictable order that matches template rendering.
+        This ensures the order in coveredResources matches the order in the resources section.
+        
+        Args:
+            quotas: List of quota dictionaries from the team definition
+            
+        Returns:
+            List of covered resource types in the correct order
+        """
+        covered_resources = []
+        
+        # Group resource field prefixes
+        cpu_fields = [field for field in self.team_resource_fields if field.startswith("cpu_")]
+        mem_fields = [field for field in self.team_resource_fields if field.startswith("mem_")]
+        gpu_fields = [field for field in self.team_resource_fields if field.startswith("gpu_")]
+        
+        # Check for each resource type in order
+        if any(any(k in quota for k in cpu_fields) for quota in quotas):
+            covered_resources.append("cpu")
+        
+        if any(any(k in quota for k in mem_fields) for quota in quotas):
+            covered_resources.append("memory")
+        
+        if any(any(k in quota for k in gpu_fields) for quota in quotas):
+            covered_resources.append("nvidia.com/gpu")
+        
+        return covered_resources
+
     def build_team_quota_desc(self, quota: dict):
+        shape_name = quota.get("shape_name")  # Required field
+        
+        # Create the result with the shape_name and add a resource_flavor field
         result = {
-            "shape_name": quota.get("shape_name")  # Required field
+            "shape_name": shape_name
         }
         
-        # Optional fields
-        optional_fields = [
-            "cpu_nominal_quota",
-            "cpu_borrowing_limit",
-            "mem_nominal_quota",
-            "mem_borrowing_limit",
-            "gpu_nominal_quota",
-            "gpu_borrowing_limit",
-            "gpu_lending_limit"
-        ]
+        # Add the entire resource_flavor object if shape exists in the mapping
+        if shape_name and shape_name in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING:
+            result["resource_flavor"] = SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING[shape_name]
         
-        for field in optional_fields:
+        # Add all resource fields in the defined order if they exist in the quota
+        for field in self.team_resource_fields:
             if field in quota:
                 result[field] = quota.get(field)
                 
         return result
-
 
     def build_team_resource_flavor_desc(self, resource_flavor: dict):
         result = {

@@ -34,7 +34,7 @@ class CohortCommissionHandler(AbstractHandler):
         
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
-        return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
+        return ClusterInterface.apply_manifest_cluster_custom_crd_if_needed(cmd=cmd, context_key=context, crd_plural_name='cohorts')
 
 class CohortDecommissionHandler(AbstractHandler):
     """
@@ -51,4 +51,7 @@ class CohortDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):      
         logger.info(f"Cohort Decommission Handler")
-        pass
+        if not cmd.is_team_mode(): # only teams can create/delete cohorts for now
+            return True
+        
+        return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)

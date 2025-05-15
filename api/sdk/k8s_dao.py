@@ -504,6 +504,23 @@ class KubernetesDao(object):
     # ----------------------------------
 
     @classmethod
+    @control_plane_sentinel(label='create_cluster_custom_object')
+    def create_cluster_custom_object(cls, group, version, crd_plural_name, yaml_objects) -> tuple:
+
+        try:
+            result = get_k8s_custom_object_api().create_cluster_custom_object(
+                group=group,
+                version=version,
+                plural=crd_plural_name,
+                body=yaml_objects
+            )
+            return result, None
+        except utils.FailToCreateError as e:
+            logger.warning(e)
+            error = e.api_exceptions
+            return None, error
+
+    @classmethod
     @control_plane_sentinel(label='create_namespaced_custom_object')
     def create_namespaced_custom_object(cls, group, version, namespace, crd_plural_name, yaml_objects) -> tuple:
 
@@ -532,3 +549,17 @@ class KubernetesDao(object):
             name=name
         )
         return ret
+
+    @classmethod
+    @control_plane_sentinel(label='delete_cluster_custom_object')
+    def delete_cluster_custom_object(cls, group, version, name, crd_plural_name) -> tuple:
+        result = get_k8s_custom_object_api().delete_cluster_custom_object(
+            group=group,
+            version=version,
+            plural=crd_plural_name,
+            name=name
+        )
+        # Example of result object:
+        # {'kind': 'Status', 'apiVersion': 'v1', 'metadata': {}, 'status': 'Success', 'details': {'name': 'team-b-cohort', 'group': 'kueue.x-k8s.io', 'kind': 'cohorts', 'uid': '12345678-abcd-1234-efgh-1234567890ab'}}
+        logger.debug(f"{result=}")
+        return result

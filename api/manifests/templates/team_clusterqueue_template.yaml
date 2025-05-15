@@ -9,9 +9,9 @@ spec:
       kubernetes.io/metadata.name: {{ team_namespace_name }}  # Only admit workloads from namespaces labeled kubernetes.io/metadata.name=<team_namespace_name>
   resourceGroups:
     - coveredResources: {{ covered_resources|safe }}
-      {% for quota in quotas %}
       flavors:
-        - name: {{ quota.shape_name }}
+      {% for quota in quotas %}
+        - name: {{ quota.resource_flavor.name }}
           resources:
             {% if quota.cpu_nominal_quota %}
             - name: cpu
