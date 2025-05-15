@@ -1,7 +1,9 @@
 from .h100_node_details import H100RdmaNodeDetails
 from .h200_node_details import H200RdmaNodeDetails
+from .a100_b4_node_details import A100B4RdmaNodeDetails
 
 RDMA_SHAPES = {
     "BM.GPU.H100.8": H100RdmaNodeDetails,
     "BM.GPU.H200.8": H200RdmaNodeDetails,
+    "BM.GPU.B4.8": A100B4RdmaNodeDetails
 }
