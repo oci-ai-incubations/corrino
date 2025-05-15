@@ -51,5 +51,9 @@ class ResourceFlavorDecommissionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-        logger.info(f"Resource Flavor Decommission Handler")
-        pass
+        if not cmd.is_team_mode(): # only teams can delete resource flavors for now
+            return True
+        
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)

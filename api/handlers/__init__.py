@@ -21,3 +21,4 @@ from .namespace import NamespaceCommissionHandler, NamespaceDecommissionHandler
 from .resource_flavor import ResourceFlavorCommissionHandler, ResourceFlavorDecommissionHandler
 from .cluster_queue import ClusterQueueCommissionHandler, ClusterQueueDecommissionHandler
 from .local_queue import LocalQueueCommissionHandler, LocalQueueDecommissionHandler
+from .team import TeamMonitoringHandler

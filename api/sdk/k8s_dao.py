@@ -424,6 +424,12 @@ class KubernetesDao(object):
     def delete_ingress(cls, name, namespace):
         result = get_k8s_networking_api().delete_namespaced_ingress(name=name, namespace=namespace)
         return result
+    
+    @classmethod
+    @control_plane_sentinel(label='delete_namespace')
+    def delete_namespace(cls, name):
+        result = get_k8s_core_api().delete_namespace(name=name)
+        return result
 
     # --------------------------------
     # Update methods

@@ -45,7 +45,10 @@ class ClusterInterface(object):
     CRD_PLURAL_NAMES = {
         "ScaledObject": 'scaledobjects',
         "LeaderWorkerSet": 'leaderworkersets',
-        "Cohort": 'cohorts'
+        "Cohort": 'cohorts',
+        "ResourceFlavor": 'resourceflavors',
+        "ClusterQueue": 'clusterqueues',
+        "LocalQueue": 'localqueues'
     }
 
     # ---------------------------------
@@ -1005,6 +1008,7 @@ class ClusterInterface(object):
             'PersistentVolumeClaim': lambda n, ns: KubernetesDao.delete_pvc(name=n, namespace=ns),
             'PersistentVolume': lambda n, _: KubernetesDao.delete_pv(name=n),
             'Ingress': lambda n, ns: KubernetesDao.delete_ingress(name=n, namespace=ns),
+            'Namespace': lambda n, _: KubernetesDao.delete_namespace(name=n),
         }
 
         for resource in resources:

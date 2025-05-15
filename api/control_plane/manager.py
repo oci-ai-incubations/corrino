@@ -41,6 +41,7 @@ handlers = {
     "monitor_recipe_service": RecipeDeploymentMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
+    "monitor_team": TeamMonitoringHandler,
     "decommission_public_access": PublicAccessDecommissionHandler,
     "decommission_recipe_deployment": RecipeDeploymentDecommissionHandler,
     "decommission_recipe_job": RecipeJobDecommissionHandler,
@@ -145,6 +146,7 @@ team_commission_steps = [
     {"name": "deploy_resource_flavors", "state": "-"},
     {"name": "deploy_cluster_queue", "state": "-"},
     {"name": "deploy_local_queue", "state": "-"},
+    {"name": "monitor_team", "state": "-"},
 ]
 
 team_decommission_steps = [
