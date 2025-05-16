@@ -36,7 +36,7 @@ class PriorityClassCommissionHandler(AbstractHandler):
             cmd.add_log(f'PriorityClass / priority class already deployed')
             return True
         
-        cmd.add_log(f'PriorityClass / deploying priority class {cmd.get_team_priority_class_name()}')
+        cmd.add_log(f'PriorityClass / deploying priority class')
         
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)

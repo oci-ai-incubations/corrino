@@ -80,7 +80,8 @@ class ClusterInterface(object):
     def is_priority_class_deployed(cls, cmd: Digest) -> bool:
         """
         """
-        priority_class_name = cmd.get_team_priority_class_name()
+        team_name = cmd.get_team_name()
+        priority_class_name = f'{team_name}-priority-class'
         result = KubernetesDao.get_priority_class(name=priority_class_name)
         return result is not None
 
@@ -899,9 +900,11 @@ class ClusterInterface(object):
 
         return True
 
-
+    # TODO: Merge this method with the apply_manifest_namespace_scoped_crd_if_needed and apply_manifest_if_needed method 
+    #  and handle any necessary data munging in a separate method. Create a common method that handles whether the k8s API
+    # should use the custom object create, or the standard object create. Make a jira and put ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
     @classmethod
-    def apply_manifest_cluster_custom_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
+    def apply_manifest_cluster_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
         """
         Creates a cluster-scoped custom resource in Kubernetes.
         Unlike namespaced custom resources, these exist outside of any namespace.
@@ -961,10 +964,12 @@ class ClusterInterface(object):
         # Mark manifest as deployed after all resources are created
         cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
         return True
-
-
+    
+    # TODO: Merge this method with the apply_manifest_cluster_scoped_crd_if_needed and apply_manifest_if_needed method 
+    #  and handle any necessary data munging in a separate method. Create a common method that handles whether the k8s API
+    # should use the custom object create, or the standard object create. Make a jira and put ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
     @classmethod
-    def apply_manifest_namespaced_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
+    def apply_manifest_namespace_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
         """
         """
 
@@ -1055,12 +1060,12 @@ class ClusterInterface(object):
                 if kind in cls.CRD_PLURAL_NAMES:
                     crd_plural_name = cls.CRD_PLURAL_NAMES[kind]
                     # Check if the resource has a namespace - if not, it's cluster-scoped
-                    if namespace:
+                    if namespace: # namespace scoped crd
                         status_result = KubernetesDao.delete_namespaced_custom_object(
                             group=group, version=version, name=name,
                             namespace=namespace, crd_plural_name=crd_plural_name
                         )
-                    else:
+                    else: # cluster scoped crd
                         status_result = KubernetesDao.delete_cluster_custom_object(
                             group=group, version=version, name=name,
                             crd_plural_name=crd_plural_name

@@ -1,8 +1,8 @@
 {
   "recipe_mode": "team",
-  "deployment_name": "create_team_example71",
+  "deployment_name": "vinfast_test",
   "team": {
-    "team_name": "teammay155pm",
+    "team_name": "vinfast",
     "priority_threshold": 100,
     "quotas": [
       {

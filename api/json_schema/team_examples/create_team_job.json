@@ -1,12 +1,12 @@
 {
   "recipe_id": "healthcheck",
   "recipe_mode": "job",
-  "deployment_name": "teammay155pmjob",
+  "deployment_name": "vinfasttestjob",
   "recipe_image_uri": "iad.ocir.io/iduyx1qnmway/corrino-devops-repository:healthcheck_v0.3",
   "recipe_node_shape": "VM.GPU.A10.2",
   "recipe_use_shared_node_pool": true,
   "recipe_team_info": {
-    "team_name": "teammay155pm"
+    "team_name": "vinfast"
   },
   "output_object_storage": [
     {

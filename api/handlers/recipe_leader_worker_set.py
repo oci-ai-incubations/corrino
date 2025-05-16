@@ -39,7 +39,7 @@ class RecipeLWSCommissionHandler(AbstractHandler):
 
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
-        return ClusterInterface.apply_manifest_namespaced_crd_if_needed(cmd=cmd, context_key=context, crd_plural_name="leaderworkersets")
+        return ClusterInterface.apply_manifest_namespace_scoped_crd_if_needed(cmd=cmd, context_key=context, crd_plural_name="leaderworkersets")
 
 
 class RecipeLWSMonitoringHandler(AbstractHandler):

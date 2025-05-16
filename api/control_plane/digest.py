@@ -109,24 +109,24 @@ class Digest(Cmd):
     recipe_key_skip_quota_validation = "skip_quota_validation"
 
     # Team Keys
-    recipe_key_resource_flavors_array_key = "resource_flavors"
-    recipe_key_covered_resources_array_key = "covered_resources"
-    ## Team Object Keys
+    manifest_key_team_cohort_name = "cohort_name"
+    manifest_key_team_namespace_name = "team_namespace_name"
+    manifest_key_team_local_queue_name = "team_local_queue_name"
+    manifest_key_team_cluster_queue_name = "team_cluster_queue_name"
+    manifest_key_team_priority_class_name = "team_priority_class_name"
+    manifest_key_team_resource_flavors_array_key = "resource_flavors"
+    manifest_key_team_covered_resources_array_key = "covered_resources"
+    manifest_key_use_team = "recipe_use_team" # used when recipe is not creating a team but using one that already exists
+    ## Recipe Team Object Keys
     recipe_key_team_object_key = "team"
     recipe_key_team_object_team_name = "team_name"
-    recipe_key_team_object_cohort_name = "cohort_name"
     recipe_key_team_object_quotas_array_key = "quotas"
     recipe_key_team_object_priority_threshold = "priority_threshold"
-    recipe_key_team_object_namespace_name = "team_namespace_name"
-    recipe_key_team_object_local_queue_name = "team_local_queue_name"
-    recipe_key_team_object_cluster_queue_name = "team_cluster_queue_name"
-    recipe_key_team_object_priority_class_name = "team_priority_class_name"
-    # Recipe Use Team Keys
-    manifest_key_use_team = "recipe_use_team"
+    ## Recipe Team Info Object Keys
     recipe_key_team_info_object_key = "recipe_team_info"
     recipe_key_team_info_object_team_name = "team_name"
+    
     # Shared node pool mode
-
     recipe_key_use_shared_node_pool = "recipe_use_shared_node_pool"
     recipe_key_use_shared_node_pool_selector = "recipe_shared_node_pool_selector"
 
@@ -564,6 +564,12 @@ class Digest(Cmd):
     def is_team_mode(self):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_team
     
+    def is_team_info_present(self):
+        return self.get_recipe().get(self.recipe_key_team_info_object_key) is not None
+    
+    def is_team_object_present(self):
+        return self.get_recipe().get(self.recipe_key_team_object_key) is not None
+    
     # ----------------------------------------------
     #  node helper methods
     # ----------------------------------------------
@@ -911,10 +917,23 @@ class Digest(Cmd):
                 # if this is set, we are creating a team (Kueue)
                 quotas = []
                 resource_flavors = []
-                internals[self.recipe_key_team_object_team_name] = value.get(self.recipe_key_team_object_team_name, "undefined_team_name").lower()
-                internals[self.recipe_key_team_object_priority_threshold] = value.get(self.recipe_key_team_object_priority_threshold, 100)
+                covered_resources = []
+                team_name = value.get(self.recipe_key_team_object_team_name, "undefined_team_name").lower()
+                namespace_name = f'{team_name}-namespace'
+                cohort_name = f'{team_name}-cohort'
+                cluster_queue_name =  f'{team_name}-cluster-queue'
+                local_queue_name = f'{team_name}-local-queue'
+                priority_class_name = f'{team_name}-priority-class'
+
+                internals[self.manifest_key_team_namespace_name] = namespace_name
+                internals[self.manifest_key_team_cohort_name] = cohort_name
+                internals[self.manifest_key_team_cluster_queue_name] = cluster_queue_name
+                internals[self.manifest_key_team_local_queue_name] = local_queue_name
+                internals[self.recipe_key_team_object_team_name] = team_name
                 internals[self.recipe_key_team_object_quotas_array_key] = quotas
-                internals[self.recipe_key_resource_flavors_array_key] = resource_flavors 
+                internals[self.manifest_key_team_resource_flavors_array_key] = resource_flavors 
+                internals[self.recipe_key_team_object_priority_threshold] = value.get(self.recipe_key_team_object_priority_threshold, 100)
+                internals[self.manifest_key_team_priority_class_name] = priority_class_name
                 
                 team_quotas = value.get(self.recipe_key_team_object_quotas_array_key, [])
                 for quota in team_quotas:
@@ -922,32 +941,21 @@ class Digest(Cmd):
                     quotas.append(specific_quota)
 
                 # Build covered resources list with consistent ordering
-                covered_resources = self.build_team_covered_resources_desc(team_quotas)
-                internals[self.recipe_key_covered_resources_array_key] = covered_resources
+                self.build_team_covered_resources_desc(team_quotas, covered_resources)
+                internals[self.manifest_key_team_covered_resources_array_key] = covered_resources
 
                 for shape_name, resource_flavor in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
                     resource_flavor_desc = self.build_team_resource_flavor_desc(resource_flavor)
                     resource_flavors.append(resource_flavor_desc)
-
-                namespace_name = value.get(self.recipe_key_team_object_namespace_name, f'{value.get(self.recipe_key_team_object_team_name)}-namespace').lower()
-                cohort_name = value.get(self.recipe_key_team_object_cohort_name, f'{value.get(self.recipe_key_team_object_team_name)}-cohort').lower()
-                cluster_queue_name = value.get(self.recipe_key_team_object_cluster_queue_name, f'{value.get(self.recipe_key_team_object_team_name)}-cluster-queue').lower()
-                local_queue_name = value.get(self.recipe_key_team_object_local_queue_name, f'{value.get(self.recipe_key_team_object_team_name)}-local-queue').lower()
-                logger.debug(f"namespace name: {namespace_name}")
-                logger.debug(f"cohort name: {cohort_name}")
-                logger.debug(f"cluster queue name: {cluster_queue_name}")
-                logger.debug(f"local queue name: {local_queue_name}")
-                internals[self.recipe_key_team_object_namespace_name] = namespace_name
-                internals[self.recipe_key_team_object_cohort_name] = cohort_name
-                internals[self.recipe_key_team_object_cluster_queue_name] = cluster_queue_name
-                internals[self.recipe_key_team_object_local_queue_name] = local_queue_name
-                internals[self.recipe_key_team_object_priority_class_name] = self.get_team_priority_class_name()
             elif key == self.recipe_key_team_info_object_key:
                 # if this is set, we are using teams (aka Kueue)
+                team_name = value.get(self.recipe_key_team_info_object_team_name, "undefined_team_name")
+                namespace_name = f'{team_name}-namespace'
+                local_queue_name = f'{team_name}-local-queue'
                 internals[self.manifest_key_use_team] = True
-                internals[self.recipe_key_team_info_object_team_name] = value.get(self.recipe_key_team_info_object_team_name, "undefined_team_name")
-                internals[self.recipe_key_team_object_local_queue_name] = f'{value.get(self.recipe_key_team_info_object_team_name)}-local-queue'
-                internals[self.recipe_key_team_object_namespace_name] = value.get(self.recipe_key_team_object_namespace_name, f'{value.get(self.recipe_key_team_info_object_team_name)}-namespace')
+                internals[self.recipe_key_team_info_object_team_name] = team_name
+                internals[self.manifest_key_team_local_queue_name] = local_queue_name
+                internals[self.manifest_key_team_namespace_name] = namespace_name
             elif key == self.recipe_key_recipe_nvidia_gpu_count:
                 internals[self.manifest_key_resources_enabled] = True
             elif key == self.recipe_key_shared_node_pool_mig_config:
@@ -973,10 +981,8 @@ class Digest(Cmd):
         
         if internals.get(self.manifest_key_use_team, None):
             if not internals.get(self.manifest_key_resources_enabled, None):
-                raise RecipeError("Must specify resource requests when submitting a recipe to a team")
-            
-            if not internals.get(self.recipe_key_team_object_priority_class_name, None):
-                internals[self.recipe_key_team_object_priority_class_name] = self.get_team_priority_class_name()
+                # Kueue requires resource requests when submitting a job in order to schedule a workload for it
+                raise RecipeError("Must specify resource requests when submitting a recipe to a team")           
 
         if self.is_recipe_multinode():
             internals['is_multinode'] = True
@@ -1152,23 +1158,21 @@ class Digest(Cmd):
     # -------------------------------------------------------
 
     def get_team_name(self):
-        # team name can either be in the team object or the team info object (creating a team or using a team in a job)
-        team_object = self.get_recipe().get(self.recipe_key_team_info_object_key, None)
-        team_info_object = self.get_recipe().get(self.recipe_key_team_object_key, None)
-        if team_object is None and team_info_object is None:
-            return "undefined-team-name"
-        if team_object is None:
-            return team_info_object.get(self.recipe_key_team_object_team_name, "undefined-team-name").lower()
-        return team_object.get(self.recipe_key_team_object_team_name, "undefined-team-name").lower()
+        # Get team name from either team object or team info object
+        team_object = self.get_recipe().get(self.recipe_key_team_object_key)
+        team_info_object = self.get_recipe().get(self.recipe_key_team_info_object_key)
+        
+        default = "undefined-team-name"
+        
+        # Use team_object if available, otherwise use team_info_object
+        if team_object:
+            return team_object.get(self.recipe_key_team_object_team_name, default).lower()
+        if team_info_object:
+            return team_info_object.get(self.recipe_key_team_info_object_team_name, default).lower()
+            
+        return default
     
-    def get_team_priority_class_name(self):
-        team_name = self.get_team_name()
-        team_object = self.get_recipe().get(self.recipe_key_team_info_object_key, None)
-        if team_object is None:
-            return f"{team_name}-default"
-        return team_object.get(self.recipe_key_team_object_priority_class_name, f"{team_name}-default")
-    
-    def build_team_covered_resources_desc(self, quotas):
+    def build_team_covered_resources_desc(self, quotas: list[dict], covered_resources: list[str]):
         """
         Build covered_resources in a fixed, predictable order that matches template rendering.
         This ensures the order in coveredResources matches the order in the resources section.
@@ -1179,7 +1183,6 @@ class Digest(Cmd):
         Returns:
             List of covered resource types in the correct order
         """
-        covered_resources = []
         
         # Group resource field prefixes
         cpu_fields = [field for field in self.team_resource_fields if field.startswith("cpu_")]
@@ -1195,8 +1198,6 @@ class Digest(Cmd):
         
         if any(any(k in quota for k in gpu_fields) for quota in quotas):
             covered_resources.append("nvidia.com/gpu")
-        
-        return covered_resources
 
     def build_team_quota_desc(self, quota: dict):
         shape_name = quota.get("shape_name")  # Required field
