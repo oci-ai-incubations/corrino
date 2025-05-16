@@ -30,6 +30,9 @@ class SharedNodePoolHandler(AbstractHandler):
         if not cmd.is_shared_pool_mode():
             return True
 
+        if cmd.is_rdma_enabled():
+            return True
+
         while True:
             try:
                 ClusterInterface.create_shared_node_pool_if_needed(cmd)
@@ -85,6 +88,8 @@ class SharedNodePoolMonitoringHandler(AbstractHandler):
         if not cmd.is_shared_pool_mode():
             return True
 
+        if cmd.is_rdma_enabled():
+            return True
         # FIXME add some cool stuff here to check on the node pool
         # cmd.add_log(f'Shared Node Pool / nominal *')
         return False
@@ -112,7 +117,8 @@ class SharedNodePoolDecommissionHandler(AbstractHandler):
 
         if not cmd.is_shared_pool_mode():
             return True
-
+        if cmd.is_rdma_enabled():
+            return True
         try:
 
             if cmd.is_recipe_bypassing_node_pool_provisioning():

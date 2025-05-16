@@ -3,6 +3,7 @@ from unittest import TestCase
 
 from api.control_plane.digest import Digest
 from api.control_plane.validator.team_validator import TeamValidator
+from api.control_plane.validator.rdma_validator import RdmaValidator
 from api.control_plane.validator.api_contract_validator import ApiContractValidator
 
 logger = logging.getLogger("control")
