@@ -1,6 +1,6 @@
 from django.conf import settings
 from kubernetes import utils
-from kubernetes.client.models import V1Pod, CoreV1EventList
+from kubernetes.client.models import V1Pod, CoreV1EventList, V1PriorityClass
 from datetime import datetime
 import logging
 from typing import Dict, Tuple
@@ -8,8 +8,7 @@ import yaml
 
 from api.control_plane.sentinel import control_plane_sentinel
 from api.sdk.k8s_client import get_k8s_client, get_k8s_apps_api, get_k8s_core_api, get_k8s_networking_api, \
-    get_k8s_batch_api, get_k8s_version_api, get_k8s_custom_object_api
-
+    get_k8s_batch_api, get_k8s_version_api, get_k8s_custom_object_api, get_k8s_scheduling_api
 logger = logging.getLogger("sdk")
 
 
@@ -424,6 +423,12 @@ class KubernetesDao(object):
     def delete_ingress(cls, name, namespace):
         result = get_k8s_networking_api().delete_namespaced_ingress(name=name, namespace=namespace)
         return result
+    
+    @classmethod
+    @control_plane_sentinel(label='delete_namespace')
+    def delete_namespace(cls, name):
+        result = get_k8s_core_api().delete_namespace(name=name)
+        return result
 
     # --------------------------------
     # Update methods
@@ -504,6 +509,23 @@ class KubernetesDao(object):
     # ----------------------------------
 
     @classmethod
+    @control_plane_sentinel(label='create_cluster_custom_object')
+    def create_cluster_custom_object(cls, group, version, crd_plural_name, yaml_objects) -> tuple:
+
+        try:
+            result = get_k8s_custom_object_api().create_cluster_custom_object(
+                group=group,
+                version=version,
+                plural=crd_plural_name,
+                body=yaml_objects
+            )
+            return result, None
+        except utils.FailToCreateError as e:
+            logger.warning(e)
+            error = e.api_exceptions
+            return None, error
+
+    @classmethod
     @control_plane_sentinel(label='create_namespaced_custom_object')
     def create_namespaced_custom_object(cls, group, version, namespace, crd_plural_name, yaml_objects) -> tuple:
 
@@ -522,8 +544,8 @@ class KubernetesDao(object):
             return None, error
 
     @classmethod
-    @control_plane_sentinel(label='get_custom_object_status')
-    def get_custom_object_status(cls, name, namespace, group, version, crd_plural_name):
+    @control_plane_sentinel(label='get_namespaced_scoped_custom_object_status')
+    def get_namespaced_scoped_custom_object_status(cls, name, namespace, group, version, crd_plural_name):
         ret = get_k8s_custom_object_api().get_namespaced_custom_object_status(
             group=group,
             version=version,
@@ -532,3 +554,69 @@ class KubernetesDao(object):
             name=name
         )
         return ret
+    
+    @classmethod
+    @control_plane_sentinel(label='get_cluster_scoped_custom_object_status')
+    def get_cluster_scoped_custom_object_status(cls, name, group, version, crd_plural_name):
+        ret = get_k8s_custom_object_api().get_cluster_custom_object_status(
+            group=group,
+            version=version,
+            plural=crd_plural_name,
+            name=name
+        )
+        return ret
+    
+
+    @classmethod
+    @control_plane_sentinel(label='get_cluster_custom_object')
+    def get_cluster_scoped_custom_object(cls, group, version, name, crd_plural_name):
+        ret = get_k8s_custom_object_api().get_cluster_custom_object(
+            group=group,
+            version=version,
+            plural=crd_plural_name,
+            name=name
+        )
+        return ret
+    
+
+    @classmethod
+    @control_plane_sentinel(label='get_namespaced_custom_object')
+    def get_namespaced_scoped_custom_object(cls, group, version, namespace, name, crd_plural_name):
+        ret = get_k8s_custom_object_api().get_namespaced_custom_object(
+            group=group,
+            version=version,
+            namespace=namespace,
+            plural=crd_plural_name,
+            name=name
+        )
+        return ret
+    
+
+    @classmethod
+    @control_plane_sentinel(label='delete_cluster_custom_object')
+    def delete_cluster_custom_object(cls, group, version, name, crd_plural_name) -> tuple:
+        result = get_k8s_custom_object_api().delete_cluster_custom_object(
+            group=group,
+            version=version,
+            plural=crd_plural_name,
+            name=name
+        )
+        # Example of result object:
+        # {'kind': 'Status', 'apiVersion': 'v1', 'metadata': {}, 'status': 'Success', 'details': {'name': 'team-b-cohort', 'group': 'kueue.x-k8s.io', 'kind': 'cohorts', 'uid': '12345678-abcd-1234-efgh-1234567890ab'}}
+        logger.debug(f"{result=}")
+        return result
+    
+
+    # --------------------------------
+    # Team 
+    # --------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_priority_class')
+    def get_priority_class(cls, name) -> V1PriorityClass:
+        ret = get_k8s_scheduling_api().list_priority_class()
+        list = ret.items
+        for item in list:
+            if item.metadata.name == name:
+                return item
+        return None

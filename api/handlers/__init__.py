@@ -16,3 +16,10 @@ from .update import UpdateDecommissionHandler
 from .recipe_leader_worker_set import RecipeLWSCommissionHandler, RecipeLWSDecommissionHandler
 from .recipe_service import RecipeServiceCommissionHandler, RecipeServiceDecommissionHandler
 from .recipe_storage import RecipeStorageCommissionHandler, RecipeStorageDecommissionHandler
+from .cohort import CohortCommissionHandler, CohortDecommissionHandler
+from .namespace import NamespaceCommissionHandler, NamespaceDecommissionHandler
+from .resource_flavor import ResourceFlavorCommissionHandler, ResourceFlavorDecommissionHandler
+from .cluster_queue import ClusterQueueCommissionHandler, ClusterQueueDecommissionHandler
+from .local_queue import LocalQueueCommissionHandler, LocalQueueDecommissionHandler
+from .team import TeamMonitoringHandler
+from .priorityclass import PriorityClassCommissionHandler, PriorityClassDecommissionHandler

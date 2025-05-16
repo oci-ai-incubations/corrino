@@ -17,7 +17,7 @@ from .service_mode_validator import ServiceModeValidator
 from .shape_validator import ShapeValidator
 from .shared_node_pool_validator import SharedNodePoolValidator
 from .deployment_name_validator import DeploymentNameValidator
-
+from .team_validator import TeamValidator
 validators = [
     SchemaValidator,
     JobModeValidator,
@@ -33,6 +33,7 @@ validators = [
     MigUpdateValidator,
     RdmaValidator,
     DeploymentNameValidator,
+    TeamValidator,
 ]
 
 logger = logging.getLogger("control")
@@ -57,6 +58,11 @@ class ApiContractValidator(object):
 
         if settings.RECIPE_VALIDATION_ENABLED is False:
             cmd.log_validation_warning(f"ALL validation checks have been disabled")
+            return cmd
+        
+        if cmd.is_team_mode():
+            logger.info(f"Only using Team Validator, bypassing other validators")
+            TeamValidator.validate(cmd=cmd)
             return cmd
 
         for v in validators:

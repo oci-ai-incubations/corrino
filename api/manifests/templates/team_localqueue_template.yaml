@@ -1,0 +1,11 @@
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: {{ team_local_queue_name }}
+  namespace: {{ team_namespace_name }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
+spec:
+  clusterQueue: {{ team_cluster_queue_name }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"

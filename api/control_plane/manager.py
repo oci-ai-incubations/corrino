@@ -33,9 +33,16 @@ handlers = {
     "deploy_leader_worker_set": RecipeLWSCommissionHandler,
     "deploy_node_labeler": NodePoolLabelerCommissionHandler,
     "deploy_mig_config": MigConfigCommissionHandler,
+    "deploy_local_queue": LocalQueueCommissionHandler,
+    "deploy_cohort": CohortCommissionHandler,
+    "deploy_namespace": NamespaceCommissionHandler,
+    "deploy_priority_class": PriorityClassCommissionHandler,
+    "deploy_cluster_queue": ClusterQueueCommissionHandler,
+    "deploy_resource_flavors": ResourceFlavorCommissionHandler,
     "monitor_recipe_service": RecipeDeploymentMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
+    "monitor_team": TeamMonitoringHandler,
     "decommission_public_access": PublicAccessDecommissionHandler,
     "decommission_recipe_deployment": RecipeDeploymentDecommissionHandler,
     "decommission_recipe_job": RecipeJobDecommissionHandler,
@@ -53,6 +60,12 @@ handlers = {
     "decommission_data_collection": DataCollectionDecommissionHandler,
     "decommission_leader_worker_set": RecipeLWSDecommissionHandler,
     "decommission_update": UpdateDecommissionHandler,
+    "decommission_cohort": CohortDecommissionHandler,
+    "decommission_namespace": NamespaceDecommissionHandler,
+    "decommission_cluster_queue": ClusterQueueDecommissionHandler,
+    "decommission_local_queue": LocalQueueDecommissionHandler,
+    "decommission_resource_flavors": ResourceFlavorDecommissionHandler,
+    "decommission_priority_class": PriorityClassDecommissionHandler,
 }
 
 service_commission_steps = [
@@ -129,6 +142,28 @@ shared_pool_decommission_steps = [
     {"name": "decommission_shared_pool_resources", "state": "-"},
 ]
 
+team_commission_steps = [
+    {"name": "deploy_namespace", "state": "-"},
+    {"name": "deploy_cohort", "state": "-"},
+    {"name": "deploy_resource_flavors", "state": "-"},
+    {"name": "deploy_cluster_queue", "state": "-"},
+    {"name": "deploy_local_queue", "state": "-"},
+    {"name": "deploy_priority_class", "state": "-"},
+    {"name": "monitor_team", "state": "-"},
+]
+
+team_decommission_steps = [
+    {"name": "decommission_local_queue", "state": "-"},
+    {"name": "decommission_cluster_queue", "state": "-"},
+    {"name": "decommission_resource_flavors", "state": "-"},
+    {"name": "decommission_priority_class", "state": "-"},
+    {"name": "decommission_cohort", "state": "-"},
+    {"name": "decommission_namespace", "state": "-"},
+    
+]
+
+
+
 version = 'corrino-1.0.1'
 
 # Mode to steps mapping
@@ -149,6 +184,10 @@ mode_steps_map = {
         'commission': shared_pool_commission_steps,
         'decommission': shared_pool_decommission_steps
     },
+    'team': {
+        'commission': team_commission_steps,
+        'decommission': team_decommission_steps
+    }
 }
 
 class ControlPlaneManager(object):

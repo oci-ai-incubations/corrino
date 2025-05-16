@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ team_namespace_name }}
+  labels:
+    kubernetes.io/metadata.name: {{ team_namespace_name }}
+    corrino/deployment-uuid: "{{ uuid }}"

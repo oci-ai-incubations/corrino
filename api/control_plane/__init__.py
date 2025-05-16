@@ -46,3 +46,64 @@ MIG_CONFIG_STATE_LABEL = 'nvidia.com/mig.config.state'
 MIG_UPDATE_PENDING = "pending"
 MIG_UPDATE_SUCCESS = "success"
 MIG_UPDATE_FAILED = "failed"
+
+
+## TEAM MODE
+
+SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING = {
+    "BM.GPU.H200.8": {
+        "name": "bm.gpu.h200.8",
+        "instance_type": "BM.GPU.H200.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "BM.GPU.L40S.4": {
+        "name": "bm.gpu.l40s.4",
+        "instance_type": "BM.GPU.L40S.4",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "BM.GPU.H100.8": {
+        "name": "bm.gpu.h100.8",
+        "instance_type": "BM.GPU.H100.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "BM.GPU.A100-v2.8": {
+        "name": "bm.gpu.a100-v2.8",
+        "instance_type": "BM.GPU.A100-v2.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "BM.GPU.A10.4": {
+        "name": "bm.gpu.a10.4",
+        "instance_type": "BM.GPU.A10.4",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "BM.GPU4.8": {
+        "name": "bm.gpu4.8",
+        "instance_type": "BM.GPU4.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "BM.GPU3.8": {
+        "name": "bm.gpu3.8",
+        "instance_type": "BM.GPU3.8",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "BM.GPU2.2": {
+        "name": "bm.gpu2.2",
+        "instance_type": "BM.GPU2.2",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "VM.GPU2.1": {
+        "name": "vm.gpu2.1",
+        "instance_type": "VM.GPU2.1",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "VM.GPU.A10.1": {
+        "name": "vm.gpu.a10.1",
+        "instance_type": "VM.GPU.A10.1",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+    "VM.GPU.A10.2": {
+        "name": "vm.gpu.a10.2",
+        "instance_type": "VM.GPU.A10.2",
+        "covered_resources": ["cpu", "memory", "nvidia.com/gpu"],
+    },
+}

@@ -11,7 +11,8 @@ from api.control_plane import (MIG_PROFILE_RESOURCE_MAPPINGS,
                                MIG_CONFIG_STATE_LABEL,
                                MIG_UPDATE_FAILED,
                                MIG_UPDATE_PENDING,
-                               MIG_UPDATE_SUCCESS)
+                               MIG_UPDATE_SUCCESS,
+                               SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING)
 from api.control_plane.compute import ComputeInterface
 from project import settings
 from api.control_plane.digest import Digest
@@ -44,8 +45,45 @@ class ClusterInterface(object):
     # Dictionary mapping custom resource kinds to their plural names
     CRD_PLURAL_NAMES = {
         "ScaledObject": 'scaledobjects',
-        "LeaderWorkerSet": 'leaderworkersets'
+        "LeaderWorkerSet": 'leaderworkersets',
+        "Cohort": 'cohorts',
+        "ResourceFlavor": 'resourceflavors',
+        "ClusterQueue": 'clusterqueues',
+        "LocalQueue": 'localqueues'
     }
+
+    # ---------------------------------
+    # Team Specific Methods
+    # ---------------------------------
+
+    @classmethod
+    def are_all_resource_flavors_deployed(cls, cmd: Digest) -> bool:
+        """
+        """
+        for shape_name, resource_flavor_info in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
+            try:
+                result =KubernetesDao.get_cluster_scoped_custom_object(
+                    group='kueue.x-k8s.io',
+                    version='v1beta1',
+                    name=resource_flavor_info['name'],
+                    crd_plural_name='resourceflavors'
+                )
+            except ApiException as e:
+                if e.status == 404:
+                    return False
+                else:
+                    raise e
+        return True
+    
+
+    @classmethod
+    def is_priority_class_deployed(cls, cmd: Digest) -> bool:
+        """
+        """
+        team_name = cmd.get_team_name()
+        priority_class_name = f'{team_name}-priority-class'
+        result = KubernetesDao.get_priority_class(name=priority_class_name)
+        return result is not None
 
     # ---------------------------------
     # Node Pool Methods
@@ -862,12 +900,76 @@ class ClusterInterface(object):
 
         return True
 
-    # TODO: Merge this step with the previous step and handle any necessary data munging
-    # In a separate method. Merge / Create a common method that handles whether the k8s API
-    # should use the custom object create, or the standard object create. Make a jira and put
-    # ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
+    # TODO: Merge this method with the apply_manifest_namespace_scoped_crd_if_needed and apply_manifest_if_needed method 
+    #  and handle any necessary data munging in a separate method. Create a common method that handles whether the k8s API
+    # should use the custom object create, or the standard object create. Make a jira and put ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
     @classmethod
-    def apply_manifest_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
+    def apply_manifest_cluster_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
+        """
+        Creates a cluster-scoped custom resource in Kubernetes.
+        Unlike namespaced custom resources, these exist outside of any namespace.
+        """
+
+        if cmd.is_manifest_deployed(context_key=context_key):
+            logger.debug(f'{context_key} / already deployed / skipping')
+            return True
+        
+        yaml_manifest = cls.generate_manifest(cmd=cmd, context_key=context_key)
+        
+        # Use load_all_yaml to support templates with multiple resources
+        yaml_documents = YamlUtil.load_all_yaml(yaml_manifest)
+        
+        # Initialize resources list to track created resources
+        resources = []
+        cmd.add_context_data(context_key=context_key, data_key='resources', value=resources)
+        
+        for yaml_data in yaml_documents:
+            if not yaml_data:  # Skip empty documents
+                continue
+                
+            api_version = yaml_data.get("apiVersion", "")
+            group, version = api_version.split("/") if "/" in api_version else (api_version, None)
+            metadata = yaml_data.get("metadata", {})
+            name = metadata.get("name", "")
+            
+            # For cluster-scoped resources, we don't include a namespace
+            result_dict, error_list = KubernetesDao.create_cluster_custom_object(
+                group=group, version=version, crd_plural_name=crd_plural_name, yaml_objects=yaml_data
+            )
+
+            if error_list:
+                logger.debug(error_list)
+                for error in error_list:
+                    body = JsonUtil.loads(error.body)
+                    cmd.log_error(body)
+                raise ProvisioningError(f'unable to deploy cluster-scoped custom resource: {name}')
+
+            # Add each successfully created resource to the resources list
+            api_version = result_dict.get("apiVersion")
+            group, version = api_version.split("/") if "/" in api_version else (api_version, None)
+            kind = result_dict.get("kind")
+            metadata = result_dict.get("metadata")
+            name = metadata.get("name")
+
+            descriptor = {
+                "kind": kind,
+                "name": name,
+                "group": group,
+                "version": version
+            }
+
+            resources.append(descriptor)
+            cmd.add_log(f'{kind} / {name} / deployed')
+        
+        # Mark manifest as deployed after all resources are created
+        cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
+        return True
+    
+    # TODO: Merge this method with the apply_manifest_cluster_scoped_crd_if_needed and apply_manifest_if_needed method 
+    #  and handle any necessary data munging in a separate method. Create a common method that handles whether the k8s API
+    # should use the custom object create, or the standard object create. Make a jira and put ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
+    @classmethod
+    def apply_manifest_namespace_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
         """
         """
 
@@ -944,6 +1046,7 @@ class ClusterInterface(object):
             'PersistentVolumeClaim': lambda n, ns: KubernetesDao.delete_pvc(name=n, namespace=ns),
             'PersistentVolume': lambda n, _: KubernetesDao.delete_pv(name=n),
             'Ingress': lambda n, ns: KubernetesDao.delete_ingress(name=n, namespace=ns),
+            'Namespace': lambda n, _: KubernetesDao.delete_namespace(name=n),
         }
 
         for resource in resources:
@@ -956,10 +1059,17 @@ class ClusterInterface(object):
             try:
                 if kind in cls.CRD_PLURAL_NAMES:
                     crd_plural_name = cls.CRD_PLURAL_NAMES[kind]
-                    status_result = KubernetesDao.delete_namespaced_custom_object(
-                        group=group, version=version, name=name,
-                        namespace=namespace, crd_plural_name=crd_plural_name
-                    )
+                    # Check if the resource has a namespace - if not, it's cluster-scoped
+                    if namespace: # namespace scoped crd
+                        status_result = KubernetesDao.delete_namespaced_custom_object(
+                            group=group, version=version, name=name,
+                            namespace=namespace, crd_plural_name=crd_plural_name
+                        )
+                    else: # cluster scoped crd
+                        status_result = KubernetesDao.delete_cluster_custom_object(
+                            group=group, version=version, name=name,
+                            crd_plural_name=crd_plural_name
+                        )
                     logger.debug(f"CRD deletion status for {kind}/{name}: {status_result}")
                     status = status_result.get("status", "Failed")
                 elif kind in resource_handlers:
@@ -1098,7 +1208,7 @@ class ClusterInterface(object):
                 elif kind in cls.CRD_PLURAL_NAMES:
                     crd_plural_name = cls.CRD_PLURAL_NAMES[kind]
                     # Result is a dict here, which is different than other APIs.
-                    result = KubernetesDao.get_custom_object_status(
+                    result = KubernetesDao.get_cluster_scoped_custom_object_status(
                         name=name, namespace=namespace, group=group, version=version, crd_plural_name=crd_plural_name
                     )
                     is_healthy &= cls.is_resource_healthy(summary, resource, result.get('status', False), None)
