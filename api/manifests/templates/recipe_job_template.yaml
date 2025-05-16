@@ -4,20 +4,21 @@ metadata:
   name: {{ recipe_job_name }}
   labels:
     corrino/deployment-uuid: "{{ uuid }}"
-  {% if use_team %}
+  {% if recipe_use_team %}
   namespace: {{ team_namespace_name }}
   annotations:
-    kueue.x-k8s.io/queue-name: {{ team_cluster_queue_name }}
+    kueue.x-k8s.io/queue-name: {{ team_local_queue_name }}
+    kueue.x-k8s.io/priority-class: {{ team_priority_class_name }}
   {% endif %}
 spec:
+  {% if recipe_use_team %}
+  suspend: true # always suspend the job at the beginning so that Kueue can create workload for the job and start it
+  {% endif %}
   template:
     metadata:
       labels:
         corrino/deployment-uuid: "{{ uuid }}"
     spec:
-      {% if use_team %}
-      suspend: true # always suspend the job at the beginning so that Kueue can create workload for the job and start it
-      {% endif %}
       {% if mig_resource_request %}
       tolerations:
       - key: "nvidia.com/gpu"
@@ -83,6 +84,9 @@ spec:
              {% if recipe_container_memory_size %}
             memory: {{ recipe_container_memory_size_with_units }}
              {% endif %}
+             {% if recipe_container_cpu_count %}
+            cpu: {{ recipe_container_cpu_count }}
+             {% endif %}
 
           limits:
             {% if mig_resource_request %}
@@ -98,7 +102,10 @@ spec:
              {% endif %}
              {% if recipe_container_memory_size %}
             memory: {{ recipe_container_memory_size_with_units }}
-             {% endif %}
+            {% endif %}
+            {% if recipe_container_cpu_count %}
+            cpu: {{ recipe_container_cpu_count }}
+            {% endif %}
 
         {% endif %}
 

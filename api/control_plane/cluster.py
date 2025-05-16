@@ -11,7 +11,8 @@ from api.control_plane import (MIG_PROFILE_RESOURCE_MAPPINGS,
                                MIG_CONFIG_STATE_LABEL,
                                MIG_UPDATE_FAILED,
                                MIG_UPDATE_PENDING,
-                               MIG_UPDATE_SUCCESS)
+                               MIG_UPDATE_SUCCESS,
+                               SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING)
 from api.control_plane.compute import ComputeInterface
 from project import settings
 from api.control_plane.digest import Digest
@@ -50,6 +51,38 @@ class ClusterInterface(object):
         "ClusterQueue": 'clusterqueues',
         "LocalQueue": 'localqueues'
     }
+
+    # ---------------------------------
+    # Team Specific Methods
+    # ---------------------------------
+
+    @classmethod
+    def are_all_resource_flavors_deployed(cls, cmd: Digest) -> bool:
+        """
+        """
+        for shape_name, resource_flavor_info in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
+            try:
+                result =KubernetesDao.get_cluster_scoped_custom_object(
+                    group='kueue.x-k8s.io',
+                    version='v1beta1',
+                    name=resource_flavor_info['name'],
+                    crd_plural_name='resourceflavors'
+                )
+            except ApiException as e:
+                if e.status == 404:
+                    return False
+                else:
+                    raise e
+        return True
+    
+
+    @classmethod
+    def is_priority_class_deployed(cls, cmd: Digest) -> bool:
+        """
+        """
+        priority_class_name = cmd.get_team_priority_class_name()
+        result = KubernetesDao.get_priority_class(name=priority_class_name)
+        return result is not None
 
     # ---------------------------------
     # Node Pool Methods
@@ -1170,7 +1203,7 @@ class ClusterInterface(object):
                 elif kind in cls.CRD_PLURAL_NAMES:
                     crd_plural_name = cls.CRD_PLURAL_NAMES[kind]
                     # Result is a dict here, which is different than other APIs.
-                    result = KubernetesDao.get_custom_object_status(
+                    result = KubernetesDao.get_cluster_scoped_custom_object_status(
                         name=name, namespace=namespace, group=group, version=version, crd_plural_name=crd_plural_name
                     )
                     is_healthy &= cls.is_resource_healthy(summary, resource, result.get('status', False), None)

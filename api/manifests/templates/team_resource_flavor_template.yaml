@@ -3,7 +3,11 @@ apiVersion: kueue.x-k8s.io/v1beta1
 kind: ResourceFlavor
 metadata:
   name: {{ resource_flavor.name }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
 spec:
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
   nodeLabels:
     node.kubernetes.io/instance-type: {{ resource_flavor.instance_type }}
 ---

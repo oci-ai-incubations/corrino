@@ -22,3 +22,4 @@ from .resource_flavor import ResourceFlavorCommissionHandler, ResourceFlavorDeco
 from .cluster_queue import ClusterQueueCommissionHandler, ClusterQueueDecommissionHandler
 from .local_queue import LocalQueueCommissionHandler, LocalQueueDecommissionHandler
 from .team import TeamMonitoringHandler
+from .priorityclass import PriorityClassCommissionHandler, PriorityClassDecommissionHandler

@@ -249,6 +249,9 @@
           "recipe_container_memory_size": {
             "type": "integer"
           },
+          "recipe_container_cpu_count": {
+            "type": "integer"
+          },
           "input_object_storage": {
             "type": "array",
             "items": {
@@ -411,6 +414,14 @@
           },
           "recipe_node_pool_name": {
             "type": "string"
+          },
+          "recipe_team_info": {
+            "type": "object",
+            "properties": {
+              "team_name": {
+                "type": "string"
+              }
+            }
           },
           "team": {
             "type": "object",

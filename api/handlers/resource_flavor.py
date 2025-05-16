@@ -32,6 +32,12 @@ class ResourceFlavorCommissionHandler(AbstractHandler):
         if not cmd.is_team_mode(): # only teams can create namespaces for now
             return True
         
+        if ClusterInterface.are_all_resource_flavors_deployed(cmd):
+            cmd.add_log(f'ResourceFlavors / all resource flavors already deployed')
+            return True
+        
+        cmd.add_log(f'ResourceFlavors / deploying resource flavors')
+        
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.apply_manifest_cluster_custom_crd_if_needed(cmd=cmd, context_key=context, crd_plural_name='resourceflavors')

@@ -2,7 +2,11 @@ apiVersion: kueue.x-k8s.io/v1beta1
 kind: ClusterQueue
 metadata:
   name: {{ team_cluster_queue_name }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
 spec:
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
   cohort: {{ cohort_name }}
   namespaceSelector:
     matchLabels:

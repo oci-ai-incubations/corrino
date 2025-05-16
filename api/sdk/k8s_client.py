@@ -20,7 +20,7 @@ k8s_batch_api = None
 k8s_networking_api = None
 k8s_version_api = None
 k8s_custom_object_api = None
-
+k8s_scheduling_api = None
 def restart_k8s_client():
 
     global k8s_client
@@ -30,7 +30,7 @@ def restart_k8s_client():
     global k8s_networking_api
     global k8s_version_api
     global k8s_custom_object_api
-
+    global k8s_scheduling_api
     logger.warning(f're-initializing Kubernetes SDK client')
 
     k8s_client = None
@@ -40,7 +40,7 @@ def restart_k8s_client():
     k8s_networking_api = None
     k8s_version_api = None
     k8s_custom_object_api = None
-
+    k8s_scheduling_api = None
 def get_k8s_client():
 
     global k8s_client
@@ -109,3 +109,12 @@ def get_k8s_custom_object_api():
 
     return k8s_custom_object_api
 
+
+def get_k8s_scheduling_api():
+
+    global k8s_scheduling_api
+
+    if k8s_scheduling_api is None:
+        k8s_scheduling_api = client.SchedulingV1Api(api_client=get_k8s_client())
+
+    return k8s_scheduling_api

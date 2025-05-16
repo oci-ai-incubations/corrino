@@ -1,0 +1,7 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: {{ team_priority_class_name }}
+value: {{ priority_threshold }}
+globalDefault: false
+description: "Todo: add description"

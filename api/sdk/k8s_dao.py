@@ -1,6 +1,6 @@
 from django.conf import settings
 from kubernetes import utils
-from kubernetes.client.models import V1Pod, CoreV1EventList
+from kubernetes.client.models import V1Pod, CoreV1EventList, V1PriorityClass
 from datetime import datetime
 import logging
 from typing import Dict, Tuple
@@ -8,8 +8,7 @@ import yaml
 
 from api.control_plane.sentinel import control_plane_sentinel
 from api.sdk.k8s_client import get_k8s_client, get_k8s_apps_api, get_k8s_core_api, get_k8s_networking_api, \
-    get_k8s_batch_api, get_k8s_version_api, get_k8s_custom_object_api
-
+    get_k8s_batch_api, get_k8s_version_api, get_k8s_custom_object_api, get_k8s_scheduling_api
 logger = logging.getLogger("sdk")
 
 
@@ -545,8 +544,8 @@ class KubernetesDao(object):
             return None, error
 
     @classmethod
-    @control_plane_sentinel(label='get_custom_object_status')
-    def get_custom_object_status(cls, name, namespace, group, version, crd_plural_name):
+    @control_plane_sentinel(label='get_namespaced_scoped_custom_object_status')
+    def get_namespaced_scoped_custom_object_status(cls, name, namespace, group, version, crd_plural_name):
         ret = get_k8s_custom_object_api().get_namespaced_custom_object_status(
             group=group,
             version=version,
@@ -555,6 +554,43 @@ class KubernetesDao(object):
             name=name
         )
         return ret
+    
+    @classmethod
+    @control_plane_sentinel(label='get_cluster_scoped_custom_object_status')
+    def get_cluster_scoped_custom_object_status(cls, name, group, version, crd_plural_name):
+        ret = get_k8s_custom_object_api().get_cluster_custom_object_status(
+            group=group,
+            version=version,
+            plural=crd_plural_name,
+            name=name
+        )
+        return ret
+    
+
+    @classmethod
+    @control_plane_sentinel(label='get_cluster_custom_object')
+    def get_cluster_scoped_custom_object(cls, group, version, name, crd_plural_name):
+        ret = get_k8s_custom_object_api().get_cluster_custom_object(
+            group=group,
+            version=version,
+            plural=crd_plural_name,
+            name=name
+        )
+        return ret
+    
+
+    @classmethod
+    @control_plane_sentinel(label='get_namespaced_custom_object')
+    def get_namespaced_scoped_custom_object(cls, group, version, namespace, name, crd_plural_name):
+        ret = get_k8s_custom_object_api().get_namespaced_custom_object(
+            group=group,
+            version=version,
+            namespace=namespace,
+            plural=crd_plural_name,
+            name=name
+        )
+        return ret
+    
 
     @classmethod
     @control_plane_sentinel(label='delete_cluster_custom_object')
@@ -569,3 +605,18 @@ class KubernetesDao(object):
         # {'kind': 'Status', 'apiVersion': 'v1', 'metadata': {}, 'status': 'Success', 'details': {'name': 'team-b-cohort', 'group': 'kueue.x-k8s.io', 'kind': 'cohorts', 'uid': '12345678-abcd-1234-efgh-1234567890ab'}}
         logger.debug(f"{result=}")
         return result
+    
+
+    # --------------------------------
+    # Team 
+    # --------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='get_priority_class')
+    def get_priority_class(cls, name) -> V1PriorityClass:
+        ret = get_k8s_scheduling_api().list_priority_class()
+        list = ret.items
+        for item in list:
+            if item.metadata.name == name:
+                return item
+        return None
