@@ -915,47 +915,10 @@ class Digest(Cmd):
                     volume_number += 1
             elif key in [self.recipe_key_team_object_key]:
                 # if this is set, we are creating a team (Kueue)
-                quotas = []
-                resource_flavors = []
-                covered_resources = []
-                team_name = value.get(self.recipe_key_team_object_team_name, "undefined_team_name").lower()
-                namespace_name = f'{team_name}-namespace'
-                cohort_name = f'{team_name}-cohort'
-                cluster_queue_name =  f'{team_name}-cluster-queue'
-                local_queue_name = f'{team_name}-local-queue'
-                priority_class_name = f'{team_name}-priority-class'
-
-                internals[self.manifest_key_team_namespace_name] = namespace_name
-                internals[self.manifest_key_team_cohort_name] = cohort_name
-                internals[self.manifest_key_team_cluster_queue_name] = cluster_queue_name
-                internals[self.manifest_key_team_local_queue_name] = local_queue_name
-                internals[self.recipe_key_team_object_team_name] = team_name
-                internals[self.recipe_key_team_object_quotas_array_key] = quotas
-                internals[self.manifest_key_team_resource_flavors_array_key] = resource_flavors 
-                internals[self.recipe_key_team_object_priority_threshold] = value.get(self.recipe_key_team_object_priority_threshold, 100)
-                internals[self.manifest_key_team_priority_class_name] = priority_class_name
-                
-                team_quotas = value.get(self.recipe_key_team_object_quotas_array_key, [])
-                for quota in team_quotas:
-                    specific_quota = self.build_team_quota_desc(quota)
-                    quotas.append(specific_quota)
-
-                # Build covered resources list with consistent ordering
-                self.build_team_covered_resources_desc(team_quotas, covered_resources)
-                internals[self.manifest_key_team_covered_resources_array_key] = covered_resources
-
-                for shape_name, resource_flavor in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
-                    resource_flavor_desc = self.build_team_resource_flavor_desc(resource_flavor)
-                    resource_flavors.append(resource_flavor_desc)
+                self.build_team_desc(value, internals)
             elif key == self.recipe_key_team_info_object_key:
                 # if this is set, we are using teams (aka Kueue)
-                team_name = value.get(self.recipe_key_team_info_object_team_name, "undefined_team_name")
-                namespace_name = f'{team_name}-namespace'
-                local_queue_name = f'{team_name}-local-queue'
-                internals[self.manifest_key_use_team] = True
-                internals[self.recipe_key_team_info_object_team_name] = team_name
-                internals[self.manifest_key_team_local_queue_name] = local_queue_name
-                internals[self.manifest_key_team_namespace_name] = namespace_name
+                self.build_team_info_desc(value, internals)
             elif key == self.recipe_key_recipe_nvidia_gpu_count:
                 internals[self.manifest_key_resources_enabled] = True
             elif key == self.recipe_key_shared_node_pool_mig_config:
@@ -979,10 +942,10 @@ class Digest(Cmd):
                 internals['shared_memory_volume_enabled'] = True
                 internals[f'{key}_with_units'] = f'{value}Mi'
         
-        if internals.get(self.manifest_key_use_team, None):
-            if not internals.get(self.manifest_key_resources_enabled, None):
-                # Kueue requires resource requests when submitting a job in order to schedule a workload for it
-                raise RecipeError("Must specify resource requests when submitting a recipe to a team")           
+        # if use_team is true and resources are not enabled, raise an error
+        if internals.get(self.manifest_key_use_team, None) and not internals.get(self.manifest_key_resources_enabled, None):
+            # Kueue requires resource requests when submitting a job in order to schedule a workload for it
+            raise RecipeError("Must specify resource requests when submitting a recipe to a team")           
 
         if self.is_recipe_multinode():
             internals['is_multinode'] = True
@@ -1001,6 +964,56 @@ class Digest(Cmd):
                 internals['service_endpoint_domain'] = self.get_service_endpoint()
             elif self.is_service_entrypoint_type_load_balancer():
                 internals['service_endpoint_type_load_balancer'] = True
+
+    def build_team_desc(self, value, internals):
+        """
+        Process team object data and build team description with properties.
+        """
+        quotas = []
+        resource_flavors = []
+        covered_resources = []
+        team_name = value.get(self.recipe_key_team_object_team_name, "undefined_team_name").lower()
+        namespace_name = f'{team_name}-namespace'
+        cohort_name = f'{team_name}-cohort'
+        cluster_queue_name = f'{team_name}-cluster-queue'
+        local_queue_name = f'{team_name}-local-queue'
+        priority_class_name = f'{team_name}-priority-class'
+
+        internals[self.manifest_key_team_namespace_name] = namespace_name
+        internals[self.manifest_key_team_cohort_name] = cohort_name
+        internals[self.manifest_key_team_cluster_queue_name] = cluster_queue_name
+        internals[self.manifest_key_team_local_queue_name] = local_queue_name
+        internals[self.recipe_key_team_object_team_name] = team_name
+        internals[self.recipe_key_team_object_quotas_array_key] = quotas
+        internals[self.manifest_key_team_resource_flavors_array_key] = resource_flavors 
+        internals[self.recipe_key_team_object_priority_threshold] = value.get(self.recipe_key_team_object_priority_threshold, 100)
+        internals[self.manifest_key_team_priority_class_name] = priority_class_name
+        
+        team_quotas = value.get(self.recipe_key_team_object_quotas_array_key, [])
+        for quota in team_quotas:
+            specific_quota = self.build_team_quota_desc(quota)
+            quotas.append(specific_quota)
+
+        # Build covered resources list with consistent ordering
+        self.build_team_covered_resources_desc(team_quotas, covered_resources)
+        internals[self.manifest_key_team_covered_resources_array_key] = covered_resources
+
+        for shape_name, resource_flavor in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
+            resource_flavor_desc = self.build_team_resource_flavor_desc(resource_flavor)
+            resource_flavors.append(resource_flavor_desc)
+
+    def build_team_info_desc(self, value, internals):
+        """
+        Process team info object data and build team info description with properties.
+        """
+        team_name = value.get(self.recipe_key_team_info_object_team_name, "undefined_team_name")
+        namespace_name = f'{team_name}-namespace'
+        local_queue_name = f'{team_name}-local-queue'
+        
+        internals[self.manifest_key_use_team] = True
+        internals[self.recipe_key_team_info_object_team_name] = team_name
+        internals[self.manifest_key_team_local_queue_name] = local_queue_name
+        internals[self.manifest_key_team_namespace_name] = namespace_name
 
     # -------------------------------------------------------
     # Input and Output Volume Helpers

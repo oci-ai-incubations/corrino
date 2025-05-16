@@ -1,16 +1,18 @@
 {
   "recipe_mode": "team",
-  "deployment_name": "vinfast_test",
+  "deployment_name": "vinfast_test2",
   "team": {
-    "team_name": "vinfast",
+    "team_name": "vinfast2",
     "priority_threshold": 100,
     "quotas": [
       {
         "shape_name": "BM.GPU.H100.8",
         "cpu_nominal_quota": "10",
         "cpu_borrowing_limit": "4",
+        "cpu_lending_limit": "4",
         "mem_nominal_quota": "10",
         "mem_borrowing_limit": "4",
+        "mem_lending_limit": "4",
         "gpu_nominal_quota": "10",
         "gpu_borrowing_limit": "4",
         "gpu_lending_limit": "4"
@@ -19,8 +21,10 @@
         "shape_name": "VM.GPU.A10.2",
         "cpu_nominal_quota": "10",
         "cpu_borrowing_limit": "4",
+        "cpu_lending_limit": "4",
         "mem_nominal_quota": "10",
         "mem_borrowing_limit": "4",
+        "mem_lending_limit": "4",
         "gpu_nominal_quota": "10",
         "gpu_borrowing_limit": "4",
         "gpu_lending_limit": "4"
