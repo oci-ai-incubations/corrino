@@ -14,6 +14,11 @@ spec:
   {% if recipe_use_team %}
   suspend: true # always suspend the job at the beginning so that Kueue can create workload for the job and start it
   {% endif %}
+  {% if is_multinode %}
+  completions: {{ multinode_num_nodes_to_use_from_shared_pool }} # specifies how many successful completions required
+  parallelism: {{ multinode_num_nodes_to_use_from_shared_pool }} # specified how many jobs to submit in parallel
+  completionMode: Indexed # Gives us indexes into job ids
+  {% endif %}
   template:
     metadata:
       labels:
@@ -39,10 +44,21 @@ spec:
         {% endif %}
 
         env:
+          # Pushes this NODE_IP down to env. Useful in a lot of recipes.
+          - name: NODE_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.hostIP
         {% for env_pair in recipe_container_env %}
           - name: {{ env_pair.key }}
             value: '{{ env_pair.value|safe }}'
         {% endfor %}
+        {% if multinode_rdma_enabled_in_shared_pool %}
+        {% for env_pair in recipe_rdma_environment %}
+          - name: {{ env_pair.key }}
+            value: '{{ env_pair.value|safe }}'
+        {% endfor %}
+        {% endif %}
 
         volumeMounts:
 
@@ -65,6 +81,20 @@ spec:
           - name: shared-memory-volume
             mountPath: /dev/shm
             {% endif %}
+
+            {% if multinode_rdma_enabled_in_shared_pool %}
+          - name: devinf
+            mountPath: /dev/infiniband
+            {% endif %}
+
+        {% if multinode_rdma_enabled_in_shared_pool %}
+        securityContext:
+          privileged: true
+          capabilities:
+            add:
+            - IPC_LOCK
+            - CAP_SYS_ADMIN
+        {% endif %}
 
         {% if resources_enabled %}
         resources:
@@ -127,6 +157,12 @@ spec:
             mountPath: {{ input_volume.pod_utility_mount_location|safe }}
       {% endfor %}
 
+      {% if multinode_rdma_enabled_in_shared_pool %}
+      dnsPolicy: ClusterFirstWithHostNet
+      hostNetwork: true
+      terminationGracePeriodSeconds: 15
+      {% endif %}
+
       volumes:
 
           {% for input_volume in input_volumes %}
@@ -163,6 +199,12 @@ spec:
             sizeLimit: {{ recipe_shared_memory_volume_size_limit_in_mb_with_units }}
           {% endif %}
 
+          {% if multinode_rdma_enabled_in_shared_pool %}
+        - name: devinf
+          hostPath:
+            path: /dev/infiniband
+          {% endif %}
+
       nodeSelector:
 
         {% if k8s_selector_label_pool_dedicated %}
@@ -179,6 +221,10 @@ spec:
 
         {% if recipe_node_selector_arch %}
         kubernetes.io/arch: {{ recipe_node_selector_arch }}
+        {% endif %}
+
+        {% if multinode_rdma_enabled_in_shared_pool %}
+        corrino/rdma: "true"
         {% endif %}
 
         {% for custom_node_selector in shared_node_pool_custom_node_selectors %}
