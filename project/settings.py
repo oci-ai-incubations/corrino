@@ -23,7 +23,7 @@ NOT_CONFIGURED = "not-configured"
 # Software Version
 # ---------------------------------------
 
-CORRINO_VERSION = os.getenv('CORRINO_VERSION', '')
+CONTROL_PLANE_VERSION = os.getenv('CONTROL_PLANE_VERSION', '')
 
 # ---------------------------------------
 # Terraform Deployment

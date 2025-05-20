@@ -18,7 +18,7 @@
         "oke_cluster_id": {
           "type": "string"
         },
-        "corrino_version": {
+        "control_plane_version": {
           "type": "string"
         },
         "kubernetes_version": {
@@ -156,4 +156,3 @@
     }
   }
 }
-

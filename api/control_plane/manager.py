@@ -687,7 +687,7 @@ class ControlPlaneValidator(object):
 
     @classmethod
     def initialize(cls):
-        logger.info(f'Corrino / version / {settings.CORRINO_VERSION}')
+        logger.info(f'Corrino / version / {settings.CONTROL_PLANE_VERSION}')
         cls.validate()
 
     @classmethod
