@@ -1368,7 +1368,7 @@ class Digest(Cmd):
 
     def get_pod_utility_image_uri(self):
         image_name = self.pod_utility_image_name_arm64 if self.is_arm64_shape() else self.pod_utility_image_name_amd64
-        software_version = f'-{settings.CORRINO_VERSION}' if settings.CORRINO_VERSION else ''
+        software_version = f'-{settings.CONTROL_PLANE_VERSION}' if settings.CONTROL_PLANE_VERSION else ''
         return f'{settings.IMAGE_REGISTRY_BASE_URI}:{image_name}{software_version}'
 
     # ------------------------------------------------
