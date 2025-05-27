@@ -188,7 +188,10 @@ class ClusterInterface(object):
             cmd.add_log(msg)
             node_metadata["user_data"] = cls.select_cloudinit_script_base64_encoded()
 
-        nominated_ad = cls.nominate_availability_domain(cmd=cmd)
+        nominated_ad = cmd.get_recipe_availability_domain()
+        if not nominated_ad:
+            nominated_ad = cls.nominate_availability_domain(cmd=cmd)
+
         cmd.add_log(f'Node Pool / availability domain nominee / {nominated_ad}')
 
         worker_subnet_nsg_ocid = cmd.get_recipe_worker_subnet_nsg_ocid()
@@ -305,7 +308,9 @@ class ClusterInterface(object):
             cmd.add_log(msg)
             node_metadata["user_data"] = cls.select_cloudinit_script_base64_encoded()
 
-        nominated_ad = cls.nominate_availability_domain(cmd=cmd)
+        nominated_ad = cmd.get_recipe_availability_domain()
+        if not nominated_ad:
+            nominated_ad = cls.nominate_availability_domain(cmd=cmd)
         cmd.add_log(f'Node Pool / availability domain nominee / {nominated_ad}')
 
         cmd.set_max_pods_per_node_default()

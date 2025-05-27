@@ -95,7 +95,6 @@ spec:
             - IPC_LOCK
             - CAP_SYS_ADMIN
         {% endif %}
-
         {% if resources_enabled %}
         resources:
 
@@ -197,6 +196,11 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: {{ recipe_shared_memory_volume_size_limit_in_mb_with_units }}
+          {% endif %}
+          {% if multinode_rdma_enabled_in_shared_pool %}
+        - name: devinf
+          hostPath:
+            path: /dev/infiniband
           {% endif %}
 
           {% if multinode_rdma_enabled_in_shared_pool %}

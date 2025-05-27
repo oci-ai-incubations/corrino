@@ -99,6 +99,8 @@ class Digest(Cmd):
     recipe_key_bypass_node_pool_provisioning = "bypass_node_pool_provisioning"
     recipe_key_recipe_node_selector_arch = "recipe_node_selector_arch"
     recipe_key_recipe_node_image_ocid = "recipe_node_image_ocid" # custom machine images to be passed
+    recipe_key_recipe_availability_domain = "recipe_availability_domain"
+    recipe_key_recipe_public_ssh_key = "recipe_public_ssh_key"
 
     # Multi-node keys
     recipe_multinode_num_nodes_to_use_from_shared_pool = "multinode_num_nodes_to_use_from_shared_pool"
@@ -268,6 +270,7 @@ class Digest(Cmd):
     k8s_selector_label_pool_shared_lvalue = "corrino/pool-shared"
     k8s_selector_label_pool_shared_any = "k8s_selector_label_pool_shared_any"
     k8s_selector_label_pool_shared_any_lvalue = "corrino/pool-shared-any"
+    k8s_selector_label_pool_shared_rdma = "corrino/rdma"
     k8s_selector_label_pool_shared_any_rvalue = "true"
     # k8s_selector_label_pool_shared_any_lvalue = "corrino/pool-shared-any"
     # k8s_selector_label_pool_shared_any_rvalue = "true"
@@ -453,6 +456,19 @@ class Digest(Cmd):
     
     def get_recipe_pod_subnet_nsg_ocid(self):
         return self.get_recipe().get(self.recipe_key_recipe_pod_subnet_nsg_ocid)
+
+    def get_recipe_availability_domain(self):
+        return self.get_recipe().get(self.recipe_key_recipe_availability_domain)
+    
+    def get_recipe_ssh_key(self) -> str:
+        return self.get_recipe().get(self.recipe_key_recipe_public_ssh_key)
+
+    def get_clean_recipe_ssh_key(self):
+        raw_key = self.get_recipe_ssh_key()
+        if not raw_key:
+            return None
+        key = raw_key.replace("\n", "")
+        return key
 
     # ----------------------------------------------
     #  arm64 architecture helper methods
@@ -1246,7 +1262,11 @@ class Digest(Cmd):
         """ This error should never be hit, as there is a guard in validation to ensure
             RDMA for the shape is supported based on RDMA_SHAPES.
         """
-        node_rdma_details = RDMA_SHAPES.get(self.get_recipe_shape())
+        if self.is_shared_pool_mode():
+            shape = self.get_shared_node_pool_shape()
+        else:
+            shape = self.get_recipe_shape()
+        node_rdma_details = RDMA_SHAPES.get(shape)
         if node_rdma_details is None:
             raise RecipeError(f"{self.get_recipe_shape()} not supported for RDMA.")
         rdma_env = node_rdma_details.get_rdma_environment()

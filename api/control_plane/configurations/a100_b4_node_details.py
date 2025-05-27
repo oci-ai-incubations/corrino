@@ -20,7 +20,9 @@ class A100B4RdmaNodeDetails(AbstractRdmaNodeDetails):
             {"key": "NCCL_IB_TIMEOUT", "value": "22"},
             {"key": "NCCL_SOCKET_IFNAME", "value": "eth0"},
             {"key": "GLOO_SOCKET_IFNAME", "value": "eth0"},
-            {"key": "NCCL_IGNORE_CPU_AFFINITY", "value": "1"},
+            {"key": "HCOLL_ENABLE_MCAST_ALL", "value": "0"},
+            {"key": "UCX_TLS", "value": "tcp"},
+            {"key": "UCX_NET_DEVICES", "value": "eth0"},
         ]
     
     @classmethod

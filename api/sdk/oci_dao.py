@@ -107,6 +107,95 @@ class OciComputeDao(object):
         response = get_compute_client().create_compute_capacity_report(create_compute_capacity_report_details=details)
         return response.data
 
+class OciComputeManagementDao(object):
+
+    @classmethod
+    @control_plane_sentinel(label="create_instance_configuration")
+    def create_instance_configuration(cls, availability_domain: str, compartment_id: str, boot_volume_size_in_gbs: int,
+                                      display_name: str, shape: str, image_id: str, encoded_cloud_init: str,
+                                      agent_config: List[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
+                                      ssh_key = None):
+        launch_details = oci.core.models.InstanceConfigurationLaunchInstanceDetails(
+            availability_domain=availability_domain,
+            compartment_id=compartment_id,
+            display_name=display_name,
+            shape=shape,
+            source_details=oci.core.models.InstanceConfigurationInstanceSourceViaImageDetails(image_id=image_id,
+                                                                                              boot_volume_size_in_gbs=boot_volume_size_in_gbs),
+            create_vnic_details=oci.core.models.InstanceConfigurationCreateVnicDetails(),
+            agent_config=agent_config
+        )
+        metadata = {"user_data": encoded_cloud_init}
+        if ssh_key:
+            metadata["ssh_authorized_keys"] = ssh_key
+        launch_details.metadata = metadata
+        instance_details = oci.core.models.ComputeInstanceDetails(
+            launch_details=launch_details
+        )
+        create_instance_config_details = oci.core.models.CreateInstanceConfigurationDetails(
+            display_name=display_name,
+            compartment_id=compartment_id,
+            instance_details=instance_details
+        )
+        response = get_cm_client().create_instance_configuration(
+            create_instance_configuration=create_instance_config_details
+        )
+        return response.data
+
+    @classmethod
+    @control_plane_sentinel(label="delete_instance_configuration")
+    def delete_instance_configuration(cls, instance_configuration_id):
+        response = get_cm_client().delete_instance_configuration(instance_configuration_id=instance_configuration_id)
+        return response.data
+
+
+    @classmethod
+    @control_plane_sentinel(label="create_cluster_network")
+    def create_cluster_network(cls, agent_config: List[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
+                               b64_cloud_init: str, node_pool_name: str, compartment_id: str, node_shape: str,
+                               image_id: str, availability_domain: str, subnet_id: str, node_pool_size: int,
+                               boot_volume_size_in_gbs: int, ssh_key = None):
+
+        instance_config = cls.create_instance_configuration(availability_domain=availability_domain,
+                                                            compartment_id=compartment_id,
+                                                            display_name=node_pool_name,
+                                                            shape=node_shape, image_id=image_id,
+                                                            encoded_cloud_init=b64_cloud_init,
+                                                            agent_config=agent_config,
+                                                            boot_volume_size_in_gbs=boot_volume_size_in_gbs,
+                                                            ssh_key=ssh_key)
+        logger.debug(f"create_cluster_network: {ssh_key=}")
+        placement_config = oci.core.models.ClusterNetworkPlacementConfigurationDetails()
+        placement_config.availability_domain = availability_domain
+        placement_config.primary_subnet_id = subnet_id
+
+        instance_pool_def = oci.core.models.CreateClusterNetworkInstancePoolDetails()
+        instance_pool_def.instance_configuration_id = instance_config.id
+        instance_pool_def.size = node_pool_size
+
+        create_cluster_network_details = oci.core.models.CreateClusterNetworkDetails()
+        create_cluster_network_details.compartment_id = compartment_id
+        create_cluster_network_details.display_name = node_pool_name
+        create_cluster_network_details.instance_pools = [instance_pool_def]
+        create_cluster_network_details.placement_configuration = placement_config
+
+        response = get_cm_client().create_cluster_network(
+            create_cluster_network_details=create_cluster_network_details
+        )
+
+        return response.data, instance_config.id
+
+    @classmethod
+    @control_plane_sentinel(label='get_cluster_network')
+    def get_cluster_network(cls, cluster_network_id):
+        response = get_cm_client().get_cluster_network(cluster_network_id=cluster_network_id)
+        return response.data
+
+    @classmethod
+    @control_plane_sentinel(label='delete_cluster_network')
+    def delete_cluster_network(cls, cluster_network_id):
+        response = get_cm_client().terminate_cluster_network(cluster_network_id=cluster_network_id)
+        return response.data
 
 class OciNetworkDao(object):
 
@@ -244,6 +333,20 @@ class OciContainerEngineDao(object):
         response = get_ce_client().create_node_pool(create_node_pool_details=details)
         oke_work_request_id = response.headers.get('opc-work-request-id')
         return cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
+
+    # --------------------
+    # Kubeconfig
+    # --------------------
+    @classmethod
+    @control_plane_sentinel(label='create_kubeconfig')
+    def create_kubeconfig(cls, cluster_id):
+        resp = get_ce_client().create_kubeconfig(
+            cluster_id=cluster_id,
+            create_cluster_kubeconfig_content_details=oci.container_engine.models.CreateClusterKubeconfigContentDetails(
+                endpoint=oci.container_engine.models.CreateClusterKubeconfigContentDetails.ENDPOINT_PRIVATE_ENDPOINT
+            )
+        ).data
+        return resp
 
     #---------------------
     # Autoscaling stuff

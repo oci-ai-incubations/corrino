@@ -1,6 +1,6 @@
 import logging
 import oci
-from oci.core import ComputeClient, VirtualNetworkClient
+from oci.core import ComputeClient, ComputeManagementClient, VirtualNetworkClient
 from oci.identity import IdentityClient
 from oci.limits import LimitsClient, QuotasClient
 from oci.object_storage import ObjectStorageClient
@@ -16,6 +16,7 @@ logger = logging.getLogger("sdk")
 ce_client = None
 identity_client = None
 compute_client = None
+compute_management_client = None
 network_client = None
 object_storage_client = None
 file_storage_client = None
@@ -28,6 +29,7 @@ def restart_oci_client():
     global ce_client
     global identity_client
     global compute_client
+    global compute_management_client
     global network_client
     global object_storage_client
     global file_storage_client
@@ -40,6 +42,7 @@ def restart_oci_client():
     ce_client = None
     identity_client = None
     compute_client = None
+    compute_management_client = None
     network_client = None
     object_storage_client = None
     file_storage_client = None
@@ -80,6 +83,21 @@ def get_compute_client():
     return compute_client
 
 
+def get_cm_client():
+
+    global compute_management_client
+    service_endpoint = f'https://iaas.{settings.REGION_NAME}.oraclecloud.com'
+
+    if compute_management_client is None:
+        if settings.DEVELOPER_MODE:
+            compute_management_client = ComputeManagementClient(config=get_config(), service_endpoint=service_endpoint,
+                                                                retry_strategy=oci.retry.DEFAULT_RETRY_STRATEGY)
+        else:
+            compute_management_client = ComputeManagementClient(config={}, signer=get_signer(), service_endpoint=service_endpoint,
+                                                                retry_strategy=oci.retry.DEFAULT_RETRY_STRATEGY)
+    return compute_management_client
+
+
 def get_ce_client():
 
     global ce_client
@@ -115,7 +133,7 @@ def get_network_client():
 def get_object_storage_client():
 
     global object_storage_client
-    service_endpoint = f'https://objectstorage.{settings.REGION_NAME}.oraclecloud.com'
+    service_endpoint = f'https://{settings.TENANCY_NAMESPACE}.objectstorage.{settings.REGION_NAME}.oci.customer-oci.com'
 
     if object_storage_client is None:
         if settings.DEVELOPER_MODE:

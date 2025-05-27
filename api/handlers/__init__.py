@@ -23,3 +23,4 @@ from .cluster_queue import ClusterQueueCommissionHandler, ClusterQueueDecommissi
 from .local_queue import LocalQueueCommissionHandler, LocalQueueDecommissionHandler
 from .team import TeamMonitoringHandler
 from .priorityclass import PriorityClassCommissionHandler, PriorityClassDecommissionHandler
+from .cluster_network import ClusterNetworkCommissionHandler, ClusterNetworkDecommissionHandler, ClusterNetworkMonitoringHandler
