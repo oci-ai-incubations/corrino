@@ -16,7 +16,7 @@ ADD . /app/
 # Install pod utilities requirements as well as the OCI CLI.
 
 RUN pip3 install -r requirements.txt
-RUN pip3 install oci-cli
+RUN pip3 install oci-cli==3.57.0
 
 CMD ["oci", "--version"]
 
