@@ -253,7 +253,10 @@ class ControlPlaneManager(object):
 
         command.add_data('uuid', uuid)
         command.set_directive(directive)
-        command.add_data('compartment_id', settings.COMPARTMENT_ID)
+
+        compartment_id = command.get_recipe_compartment_id()
+
+        command.add_data('compartment_id', compartment_id)
         command.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
         command.add_data('region_name', settings.REGION_NAME)
 

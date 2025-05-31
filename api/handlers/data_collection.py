@@ -2,6 +2,7 @@ from requests.exceptions import ConnectionError
 
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.digest import Digest
+from requests.exceptions import ConnectionError
 from django.conf import settings
 import logging
 
@@ -32,11 +33,11 @@ class DataCollectionCommissionHandler(AbstractHandler):
             logger.debug(f"{settings.DATA_SHARING_ENABLED=}")
             if not settings.DATA_SHARING_ENABLED:
                 return True
+            
             return ClusterInterface.collect_and_upload_all_recipe_data(cmd=cmd, is_commission=True)
         except ConnectionError:
             logger.error(f"Data Collection / Error / Failed to connect to data upload endpoint... Continuing")
             return True
-
 
 class DataCollectionDecommissionHandler(AbstractHandler):
     """
@@ -57,6 +58,7 @@ class DataCollectionDecommissionHandler(AbstractHandler):
         try:
             if not settings.DATA_SHARING_ENABLED:
                 return True
+            
             return ClusterInterface.collect_and_upload_all_recipe_data(cmd=cmd, is_commission=False)
         except ConnectionError:
             logger.error(f"Data Collection / Error / Failed to connect to data upload endpoint... Continuing")

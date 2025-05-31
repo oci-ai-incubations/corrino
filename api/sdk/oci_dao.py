@@ -239,7 +239,7 @@ class OciContainerEngineDao(object):
     def create_node_pool(cls, compartment_id, cluster_id, pool_name, pool_size,
                          node_shape, node_memory_in_gbs, node_ocpu_count,
                          image_id, node_boot_volume_size_in_gbs, subnet_id,
-                         availability_domain, cni_type,
+                         availability_domain, cni_type, kubernetes_version,
                          max_pods_per_node=None, node_metadata=None,
                          node_labels=None, worker_subnet_nsg_ocid=None,
                          pod_subnet_ocid=None,
@@ -264,7 +264,7 @@ class OciContainerEngineDao(object):
         details.cluster_id = cluster_id
         details.node_shape = node_shape
         details.node_metadata = node_metadata
-        details.kubernetes_version = KubernetesDao.get_kubernetes_version()
+        details.kubernetes_version = kubernetes_version
         details.freeform_tags = freeform_tags
 
         if node_labels:

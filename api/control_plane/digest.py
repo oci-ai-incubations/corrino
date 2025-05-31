@@ -22,6 +22,8 @@ class Digest(Cmd):
 
     recipe_key_recipe_id = "recipe_id"
 
+    recipe_key_recipe_compartment_ocid = "recipe_compartment_ocid"
+
     # Recipe Modes
     recipe_key_recipe_mode = "recipe_mode"
     recipe_key_recipe_mode_job = "job"
@@ -402,6 +404,12 @@ class Digest(Cmd):
         if mode not in self.recipe_valid_modes:
             raise RecipeError(f'recipe mode is not recognized / {mode}')
         return mode
+
+    def get_recipe_compartment_id(self):
+        compartment_ocid = self.get_recipe().get(Digest.recipe_key_recipe_compartment_ocid)
+        if compartment_ocid is None:
+            compartment_ocid = settings.COMPARTMENT_ID
+        return compartment_ocid
 
     def get_recipe_shape(self):
         recipe = self.get_recipe()
