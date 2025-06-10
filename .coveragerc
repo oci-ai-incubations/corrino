@@ -1,0 +1,45 @@
+[run]
+source = api, utils
+branch = True
+omit = 
+    */migrations/*
+    */venv/*
+    */env/*
+    */__pycache__/*
+    */tests.py
+    */test_*.py
+    */tests/*
+    manage.py
+    project/asgi.py
+    project/wsgi.py
+    */settings.py
+    */.git/*
+    */node_modules/*
+    coverage_runner.py
+    */test_utils/*
+    gunicorn_conf.py
+    utils_expand.py
+
+
+[report]
+exclude_lines =
+    pragma: no cover
+    def __repr__
+    if self.debug:
+    if settings.DEBUG
+    raise AssertionError
+    raise NotImplementedError
+    if 0:
+    if __name__ == .__main__.:
+    class .*\bProtocol\):
+    @(abc\.)?abstractmethod
+
+show_missing = True
+precision = 2
+
+[html]
+directory = htmlcov
+title = Django Project Coverage Report
+
+[xml]
+output = coverage.xml 

@@ -1,5 +1,6 @@
 import logging
 from django.test import TestCase
+from django.conf import settings
 
 from api.control_plane.digest import Digest
 from api.models import Deployment
@@ -79,29 +80,32 @@ class DeploymentModelTest(TestCase):
         results = Deployment.objects.filter(command__data__b={'whatever': whatever_value, "goober": goober_value})
         self.assertTrue(len(results) == 1)
 
-        # top dict contains (2 matches)
-        results = Deployment.objects.filter(command__data__contains={'owner': 'Bob'})
-        self.assertTrue(len(results) == 2)
+        # PostgreSQL-specific JSON field operations
+        # These are only supported when using PostgreSQL as the backend
+        if getattr(settings, 'SUPPORTS_JSON_FIELD_OPERATIONS', False):
+            # top dict contains (2 matches)
+            results = Deployment.objects.filter(command__data__contains={'owner': 'Bob'})
+            self.assertTrue(len(results) == 2)
 
-        # nested dict contains
-        results = Deployment.objects.filter(command__data__b__contains={'goober': True})
-        self.assertTrue(len(results) == 1)
+            # nested dict contains
+            results = Deployment.objects.filter(command__data__b__contains={'goober': True})
+            self.assertTrue(len(results) == 1)
 
-        # nested dict contains multiple key/value pairs
-        results = Deployment.objects.filter(command__data__b__contains={'goober': True, 'whatever': 30000})
-        self.assertTrue(len(results) == 1)
+            # nested dict contains multiple key/value pairs
+            results = Deployment.objects.filter(command__data__b__contains={'goober': True, 'whatever': 30000})
+            self.assertTrue(len(results) == 1)
 
-        # ignore case anywhere
-        results = Deployment.objects.filter(command__data__icontains='GOOBER')
-        self.assertTrue(len(results) == 1)
+            # ignore case anywhere
+            results = Deployment.objects.filter(command__data__icontains='GOOBER')
+            self.assertTrue(len(results) == 1)
 
-        # has keys (2 matches)
-        results = Deployment.objects.filter(command__data__has_keys=['owner','user_id'])
-        self.assertTrue(len(results) == 2)
+            # has keys (2 matches)
+            results = Deployment.objects.filter(command__data__has_keys=['owner','user_id'])
+            self.assertTrue(len(results) == 2)
 
-        # has any keys
-        results = Deployment.objects.filter(command__data__has_any_keys=['nope','d'])
-        self.assertTrue(len(results) == 1)
+            # has any keys
+            results = Deployment.objects.filter(command__data__has_any_keys=['nope','d'])
+            self.assertTrue(len(results) == 1)
 
     def test_get_entry_by_uuid(self):
         """

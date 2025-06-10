@@ -1,0 +1,223 @@
+name: Coverage with PR Comparison
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  coverage-comparison:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+    - name: Checkout PR code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: 3.11
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run tests with coverage for PR
+      env:
+        DJANGO_TESTING: "true"
+      run: |
+        coverage run --source='.' manage.py test --settings=project.test_settings
+        coverage report > pr_coverage.txt
+        coverage xml -o pr_coverage.xml
+        
+        # Extract PR coverage percentage
+        PR_COVERAGE=$(coverage report | grep TOTAL | awk '{print $4}')
+        echo "PR_COVERAGE=$PR_COVERAGE" >> $GITHUB_ENV
+        echo "PR coverage: $PR_COVERAGE"
+
+    - name: Checkout base branch
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.base_ref }}
+        path: base-branch
+
+    - name: Run coverage on base branch
+      run: |
+        cd base-branch
+        python -m pip install -r requirements.txt
+        
+        # Run coverage on base branch (with error handling)
+        if python manage.py test --settings=project.test_settings >/dev/null 2>&1; then
+          coverage run --source='.' manage.py test --settings=project.test_settings
+          coverage report > ../base_coverage.txt
+          BASE_COVERAGE=$(coverage report | grep TOTAL | awk '{print $4}')
+          echo "BASE_COVERAGE=$BASE_COVERAGE" >> $GITHUB_ENV
+          echo "Base coverage: $BASE_COVERAGE"
+        else
+          echo "BASE_COVERAGE=N/A" >> $GITHUB_ENV
+          echo "Could not run tests on base branch" > ../base_coverage.txt
+        fi
+
+    - name: Calculate coverage diff and post comment
+      uses: actions/github-script@v7
+      env:
+        PR_COVERAGE: ${{ env.PR_COVERAGE }}
+        BASE_COVERAGE: ${{ env.BASE_COVERAGE }}
+      with:
+        script: |
+          const fs = require('fs');
+          
+          // Read coverage reports
+          const prCoverage = process.env.PR_COVERAGE || 'N/A';
+          const baseCoverage = process.env.BASE_COVERAGE || 'N/A';
+          
+          let prCoverageReport = '';
+          let baseCoverageReport = '';
+          
+          try {
+            prCoverageReport = fs.readFileSync('pr_coverage.txt', 'utf8');
+          } catch (e) {
+            prCoverageReport = 'Coverage report not available';
+          }
+          
+          try {
+            baseCoverageReport = fs.readFileSync('base_coverage.txt', 'utf8');
+          } catch (e) {
+            baseCoverageReport = 'Base coverage report not available';
+          }
+          
+          // Calculate coverage difference
+          let coverageDiff = 'N/A';
+          let diffEmoji = '➖';
+          let diffText = '';
+          
+          if (prCoverage !== 'N/A' && baseCoverage !== 'N/A') {
+            const prNum = parseFloat(prCoverage.replace('%', ''));
+            const baseNum = parseFloat(baseCoverage.replace('%', ''));
+            const diff = prNum - baseNum;
+            
+            if (diff > 0) {
+              diffEmoji = '📈';
+              coverageDiff = `+${diff.toFixed(2)}%`;
+              diffText = 'Coverage increased!';
+            } else if (diff < 0) {
+              diffEmoji = '📉';
+              coverageDiff = `${diff.toFixed(2)}%`;
+              diffText = 'Coverage decreased';
+            } else {
+              diffEmoji = '➖';
+              coverageDiff = '0.00%';
+              diffText = 'Coverage unchanged';
+            }
+          }
+          
+          // Determine overall status
+          const prCoverageNum = parseFloat(prCoverage.replace('%', ''));
+          let statusEmoji = '🔴';
+          let statusText = 'Low Coverage';
+          
+          if (prCoverageNum >= 80) {
+            statusEmoji = '🟢';
+            statusText = 'Excellent Coverage';
+          } else if (prCoverageNum >= 60) {
+            statusEmoji = '🟡';
+            statusText = 'Good Coverage';
+          }
+          
+          // Create comprehensive comment
+          const commentBody = `## ${statusEmoji} Coverage Report
+          
+          ### 📊 Coverage Summary
+          | Metric | Value |
+          |--------|-------|
+          | **PR Coverage** | **${prCoverage}** |
+          | **Base Coverage** | ${baseCoverage} |
+          | **Difference** | ${diffEmoji} ${coverageDiff} |
+          | **Status** | ${statusText} |
+          
+          ${diffText ? `**${diffText}**` : ''}
+          
+          <details>
+          <summary>📈 PR Coverage Report</summary>
+          
+          \`\`\`
+          ${prCoverageReport}
+          \`\`\`
+          
+          </details>
+          
+          ${baseCoverage !== 'N/A' ? `
+          <details>
+          <summary>📊 Base Branch Coverage Report</summary>
+          
+          \`\`\`
+          ${baseCoverageReport}
+          \`\`\`
+          
+          </details>
+          ` : ''}
+          
+          <details>
+          <summary>📋 Coverage Guidelines</summary>
+          
+          | Coverage | Status | Action |
+          |----------|--------|--------|
+          | 🟢 80%+ | Excellent | Maintain this level |
+          | 🟡 60-79% | Good | Consider adding tests for uncovered areas |
+          | 🔴 <60% | Needs Improvement | Add more comprehensive tests |
+          
+          ### Tips for Improving Coverage:
+          - Focus on uncovered lines shown in the detailed report
+          - Add tests for edge cases and error conditions  
+          - Test both success and failure scenarios
+          - Consider integration tests for complex workflows
+          
+          </details>
+          
+          ---
+          *Coverage analysis completed on ${new Date().toISOString().split('T')[0]} • Generated by GitHub Actions*`;
+          
+          // Post the comment
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: commentBody
+          });
+
+    - name: Upload coverage artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-comparison-${{ github.sha }}
+        path: |
+          pr_coverage.xml
+          pr_coverage.txt
+          base_coverage.txt
+        retention-days: 30
+
+    - name: Set coverage status
+      run: |
+        PR_NUM=$(echo "${{ env.PR_COVERAGE }}" | sed 's/%//')
+        MIN_COVERAGE=40
+        
+        if [[ "$PR_NUM" =~ ^[0-9]+\.?[0-9]*$ ]]; then
+          if (( $(echo "$PR_NUM < $MIN_COVERAGE" | bc -l) )); then
+            echo "::error::Coverage ${{ env.PR_COVERAGE }} is below minimum threshold of ${MIN_COVERAGE}%"
+            exit 1
+          else
+            echo "::notice::Coverage ${{ env.PR_COVERAGE }} meets minimum threshold of ${MIN_COVERAGE}%"
+          fi
+        else
+          echo "::warning::Could not determine coverage percentage"
+        fi 

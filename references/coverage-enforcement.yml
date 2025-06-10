@@ -1,0 +1,105 @@
+name: Coverage Enforcement
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  enforce-coverage:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: 3.11
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run tests with coverage
+      env:
+        DJANGO_TESTING: "true"
+      run: |
+        coverage run --source='.' manage.py test --settings=project.test_settings
+
+    - name: Enforce minimum coverage threshold
+      env:
+        DJANGO_TESTING: "true"
+      run: |
+        # Set your minimum coverage threshold here (currently 40%)
+        coverage report --fail-under=40
+        
+        # Get current coverage percentage
+        COVERAGE=$(coverage report | grep TOTAL | awk '{print $4}' | sed 's/%//')
+        echo "Current coverage: ${COVERAGE}%"
+        
+        # Set output for other steps
+        echo "coverage=${COVERAGE}" >> $GITHUB_OUTPUT
+      id: coverage
+
+    - name: Coverage status comment
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const coverage = '${{ steps.coverage.outputs.coverage }}';
+          const threshold = 40; // Match the threshold above
+          const status = coverage >= threshold ? 'PASS' : 'FAIL';
+          const color = coverage >= threshold ? 'green' : 'red';
+          
+          const body = `## Coverage Status: ${status}
+
+          **Current Coverage: ${coverage}%**
+          **Required Minimum: ${threshold}%**
+
+          ${coverage >= threshold 
+            ? 'Great job! Your code coverage meets the minimum requirements.' 
+            : 'Coverage is below the minimum threshold. Please add more tests.'}
+
+          View detailed coverage report in the [workflow artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+          `;
+
+          // Find existing coverage comment
+          const comments = await github.rest.issues.listComments({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+          });
+
+          const existingComment = comments.data.find(comment => 
+            comment.body.includes('## Coverage Status:')
+          );
+
+          if (existingComment) {
+            // Update existing comment
+            await github.rest.issues.updateComment({
+              comment_id: existingComment.id,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
+          } else {
+            // Create new comment
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
+          }
+
+    - name: Upload coverage reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-enforcement-${{ github.sha }}
+        path: |
+          coverage.xml
+          htmlcov/
+        retention-days: 14 

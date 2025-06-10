@@ -405,6 +405,27 @@ class Digest(Cmd):
             raise RecipeError(f'recipe mode is not recognized / {mode}')
         return mode
 
+    def get_recipe_mode_safe(self):
+        """
+        Safely get recipe mode without raising exceptions.
+        Returns None if mode is invalid or missing.
+        Used during validation of potentially invalid recipes.
+        """
+        recipe = self.get_recipe()
+        mode = recipe.get(Digest.recipe_key_recipe_mode)
+        
+        if mode in self.recipe_valid_modes:
+            return mode
+        return None
+
+    def is_team_mode_safe(self):
+        """
+        Safely check if recipe is in team mode without raising exceptions.
+        Returns False if mode is invalid or missing.
+        """
+        mode = self.get_recipe_mode_safe()
+        return mode == Digest.recipe_key_recipe_mode_team
+
     def get_recipe_compartment_id(self):
         compartment_ocid = self.get_recipe().get(Digest.recipe_key_recipe_compartment_ocid)
         if compartment_ocid is None:

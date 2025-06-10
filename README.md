@@ -1,5 +1,7 @@
 # Corrino 
 
+![Coverage](https://github.com/oci-ai-incubations/corrino/actions/workflows/simple-coverage.yml/badge.svg)
+
 [//]: # (![]&#40;images/corrino.png&#41;)
 
 [Dune: House Corrino](https://en.wikipedia.org/wiki/Dune:_House_Corrino)

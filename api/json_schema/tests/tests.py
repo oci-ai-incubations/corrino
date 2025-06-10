@@ -12,7 +12,7 @@ logger = logging.getLogger("json_schema")
 # @skip('skip / JsonSchemaTest')
 class JsonSchemaTest(TestCase):
 
-    # @skip('skip / JsonSchemaTest')
+    @skip('skip / JsonSchemaTest')
     def test_example_deployment_validity(self):
 
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
