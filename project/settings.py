@@ -246,10 +246,11 @@ else:
             'NAME': os.getenv('POSTGRES_DB', NOT_CONFIGURED),
             'USER': os.getenv('POSTGRES_USER', NOT_CONFIGURED),
             'PASSWORD': os.getenv('POSTGRES_PASSWORD', NOT_CONFIGURED),
-            # 'OPTIONS': {
-            #     'sslmode': 'verify-full',
-            #     'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
-            # }
+            'OPTIONS': {
+                # Full SSL verification including hostname checking
+                'sslmode': os.getenv('POSTGRES_SSL_MODE', 'verify-full'),
+                'sslrootcert': os.getenv('POSTGRES_SSL_ROOTCERT', '/etc/ssl/certs/postgres/tls.crt'),
+            }
             # 'oracle':
             # 'ENGINE': 'django.db.backends.oracle',
             # 'NAME': os.getenv('ADB_NAME', NOT_CONFIGURED),
