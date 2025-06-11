@@ -70,11 +70,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: postgres-lb
+  name: postgres          # cluster-internal DNS name: postgres.default.svc.cluster.local
   labels:
     app: postgres
 spec:
-  type: LoadBalancer
   selector:
     app: postgres
   ports:
@@ -82,3 +81,4 @@ spec:
       protocol: TCP
       port: 5432
       targetPort: 5432
+  # type: ClusterIP          # optional; default is ClusterIP
