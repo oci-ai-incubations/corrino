@@ -67,6 +67,7 @@ class Digest(Cmd):
 
     recipe_key_recipe_container_image_uri = "recipe_image_uri"
     recipe_key_recipe_container_command = "recipe_container_command"
+    recipe_key_recipe_host_port = "recipe_host_port"
     recipe_key_recipe_container_port = "recipe_container_port"
     recipe_key_recipe_additional_ingress_ports = "recipe_additional_ingress_ports"
     recipe_key_recipe_container_env = "recipe_container_env"
