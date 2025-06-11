@@ -22,7 +22,11 @@ spec:
   {% endif %}
   ports:
   - name: default
+    {% if recipe_host_port %}
+    port: {{ recipe_host_port }}
+    {% else %}
     port: 80
+    {% endif %}
     {% if is_multinode %}
     protocol: TCP
     {% endif %}
