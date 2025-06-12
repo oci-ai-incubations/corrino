@@ -239,7 +239,7 @@
           },
           "recipe_container_port": {
             "type": "string",
-            "description": "The port in the container, one which your containerized app should listen on."
+            "description": "The port in the container, one which the application running inside the container listens on."
           },
           "recipe_host_port": {
             "type": "string",
