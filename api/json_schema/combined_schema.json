@@ -238,7 +238,12 @@
             "additionalProperties": false
           },
           "recipe_container_port": {
-            "type": "string"
+            "type": "string",
+            "description": "The port in the container, one which the application running inside the container listens on."
+          },
+          "recipe_host_port": {
+            "type": "string",
+            "description": "The outward-facing port, OCI AI Blueprints opens so traffic can reach your workload. This defaults to port 80 if not specified."
           },
           "recipe_container_command_use_shell": {
             "type": "boolean"
