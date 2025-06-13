@@ -9,6 +9,7 @@ from api.sdk.oci_dao import OciObjectStorageDao
 from project import settings
 from utils import JsonUtil
 from utils.utils_file import FileUtil
+from tests.utils.base import BaseAPITestCase
 
 logger = logging.getLogger("control")
 
@@ -169,7 +170,7 @@ class GpuValidationTest(TestCase):
         # self.assertFalse(validator.validate(throw_exception=False).is_valid())
 
 # @skip('skip / SchemaValidationTest')
-class SchemaValidationTest(TestCase):
+class SchemaValidationTest(BaseAPITestCase):
 
     def test_invalid_recipe_json_schema(self):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
@@ -252,17 +253,19 @@ class ArchitectureValidationTests(TestCase):
 
 
 # @skip('skip / ObjectStorageValidatorTests')
-class ObjectStorageValidatorTests(TestCase):
+class ObjectStorageValidatorTests(BaseAPITestCase):
 
     random_bucket_info = None
 
     @classmethod
     def get_random_bucket_info(cls):
-
+        # Use our mock directly instead of relying on global imports
+        from tests.settings.oci import MockOciObjectStorageDao
+        
         if cls.random_bucket_info is None:
-            bucket_list = OciObjectStorageDao.get_bucket_list()
-            for bucket in bucket_list:
-                cls.random_bucket_info = OciObjectStorageDao.get_bucket_info(bucket.name)
+            bucket_list = MockOciObjectStorageDao.get_bucket_list()
+            for bucket in bucket_list.data:
+                cls.random_bucket_info = MockOciObjectStorageDao.get_bucket_info(bucket.name)
                 break
 
         return cls.random_bucket_info

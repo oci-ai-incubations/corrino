@@ -60,7 +60,7 @@ class ApiContractValidator(object):
             cmd.log_validation_warning(f"ALL validation checks have been disabled")
             return cmd
         
-        if cmd.is_team_mode():
+        if cmd.is_team_mode_safe():
             logger.info(f"Only using Team Validator, bypassing other validators")
             TeamValidator.validate(cmd=cmd)
             return cmd
