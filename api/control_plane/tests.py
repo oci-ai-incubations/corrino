@@ -568,10 +568,10 @@ class DeploymentGroupsTests(TestCase):
         self.assertIsInstance(result, list)
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].get_canonical_name(), "single-service")
-        self.assertFalse(result[0].is_deployment_group_component())
+        self.assertFalse(result[0].is_deployment_group_sub_deployment())
 
     def test_empty_deployment_groups(self):
-        """Test deployment groups with empty components list."""
+        """Test deployment groups with empty sub_deployments list."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -584,8 +584,8 @@ class DeploymentGroupsTests(TestCase):
         self.assertIsInstance(result, list)
         self.assertEqual(len(result), 0)
 
-    def test_single_component_deployment_group(self):
-        """Test deployment group with single component."""
+    def test_single_sub_deployment_deployment_group(self):
+        """Test deployment group with single sub_deployment."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -615,15 +615,14 @@ class DeploymentGroupsTests(TestCase):
         self.assertIsInstance(result, list)
         self.assertEqual(len(result), 1)
         
-        component = result[0]
-        self.assertTrue(component.is_deployment_group_component())
-        self.assertEqual(component.get_component_name(), "database")
-        self.assertEqual(component.get_canonical_name(), "my-database")
-        self.assertEqual(component.get_component_exports(), {"db_url": "{{this.service_endpoint}}"})
-        self.assertEqual(component.get_component_imports(), {})
-        self.assertEqual(component.get_component_dependencies(), [])
+        sub_deployment = result[0]
+        self.assertTrue(sub_deployment.is_deployment_group_sub_deployment())
+        self.assertEqual(sub_deployment.get_sub_deployment_name(), "database")
+        self.assertEqual(sub_deployment.get_canonical_name(), "my-database")
+        self.assertEqual(sub_deployment.get_sub_deployment_exports(), {"db_url": "{{this.service_endpoint}}"})
+        self.assertEqual(sub_deployment.get_sub_deployment_dependencies(), [])
 
-    def test_multi_component_linear_dependencies(self):
+    def test_multi_sub_deployment_linear_dependencies(self):
         """Test deployment group with linear dependency chain: A -> B -> C."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
@@ -658,9 +657,6 @@ class DeploymentGroupsTests(TestCase):
                         "recipe_node_shape": "VM.Standard2.1",
                         "recipe_node_pool_size": 1
                     },
-                    "imports": {
-                        "DATABASE_URL": "{{database.db_url}}"
-                    },
                     "exports": {
                         "api_url": "{{this.service_endpoint}}"
                     }
@@ -677,9 +673,6 @@ class DeploymentGroupsTests(TestCase):
                         "recipe_replica_count": 1,
                         "recipe_node_shape": "VM.Standard2.1",
                         "recipe_node_pool_size": 1
-                    },
-                    "imports": {
-                        "API_URL": "{{api.api_url}}"
                     }
                 }
             ]
@@ -691,16 +684,16 @@ class DeploymentGroupsTests(TestCase):
         self.assertEqual(len(result), 3)
         
         # Check order: database, api, frontend
-        self.assertEqual(result[0].get_component_name(), "database")
-        self.assertEqual(result[1].get_component_name(), "api")
-        self.assertEqual(result[2].get_component_name(), "frontend")
+        self.assertEqual(result[0].get_sub_deployment_name(), "database")
+        self.assertEqual(result[1].get_sub_deployment_name(), "api")
+        self.assertEqual(result[2].get_sub_deployment_name(), "frontend")
         
         # Verify metadata
-        self.assertEqual(result[0].get_component_dependencies(), [])
-        self.assertEqual(result[1].get_component_dependencies(), ["database"])
-        self.assertEqual(result[2].get_component_dependencies(), ["api"])
+        self.assertEqual(result[0].get_sub_deployment_dependencies(), [])
+        self.assertEqual(result[1].get_sub_deployment_dependencies(), ["database"])
+        self.assertEqual(result[2].get_sub_deployment_dependencies(), ["api"])
 
-    def test_multi_component_diamond_dependencies(self):
+    def test_multi_sub_deployment_diamond_dependencies(self):
         """Test deployment group with diamond dependency: A -> B,C -> D."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
@@ -735,9 +728,6 @@ class DeploymentGroupsTests(TestCase):
                         "recipe_node_shape": "VM.Standard2.1",
                         "recipe_node_pool_size": 1
                     },
-                    "imports": {
-                        "DATABASE_URL": "{{database.db_url}}"
-                    },
                     "exports": {
                         "api_url": "{{this.service_endpoint}}"
                     }
@@ -753,9 +743,6 @@ class DeploymentGroupsTests(TestCase):
                         "recipe_replica_count": 1,
                         "recipe_node_shape": "VM.Standard2.1",
                         "recipe_node_pool_size": 1
-                    },
-                    "imports": {
-                        "DATABASE_URL": "{{database.db_url}}"
                     }
                 },
                 {
@@ -770,9 +757,6 @@ class DeploymentGroupsTests(TestCase):
                         "recipe_replica_count": 1,
                         "recipe_node_shape": "VM.Standard2.1",
                         "recipe_node_pool_size": 1
-                    },
-                    "imports": {
-                        "API_URL": "{{api.api_url}}"
                     }
                 }
             ]
@@ -784,14 +768,14 @@ class DeploymentGroupsTests(TestCase):
         self.assertEqual(len(result), 4)
         
         # Check that database comes first
-        self.assertEqual(result[0].get_component_name(), "database")
+        self.assertEqual(result[0].get_sub_deployment_name(), "database")
         
         # Check that api and worker come after database but before monitor
-        component_names = [r.get_component_name() for r in result]
-        db_index = component_names.index("database")
-        api_index = component_names.index("api")
-        worker_index = component_names.index("worker")
-        monitor_index = component_names.index("monitor")
+        sub_deployment_names = [r.get_sub_deployment_name() for r in result]
+        db_index = sub_deployment_names.index("database")
+        api_index = sub_deployment_names.index("api")
+        worker_index = sub_deployment_names.index("worker")
+        monitor_index = sub_deployment_names.index("monitor")
         
         self.assertTrue(db_index < api_index)
         self.assertTrue(db_index < worker_index)
@@ -855,7 +839,7 @@ class DeploymentGroupsTests(TestCase):
                        "Failed to resolve dependencies" in str(context.exception))
 
     def test_missing_deployment_name_in_recipe(self):
-        """Test that missing deployment_name in component recipe raises an error."""
+        """Test that missing deployment_name in sub_deployment recipe raises an error."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -876,8 +860,8 @@ class DeploymentGroupsTests(TestCase):
         
         self.assertIn("missing required key 'deployment_name'", str(context.exception))
 
-    def test_complex_imports_and_exports_metadata(self):
-        """Test that complex import/export metadata is stored correctly."""
+    def test_complex_exports_metadata(self):
+        """Test that complex export metadata is stored correctly."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -912,11 +896,6 @@ class DeploymentGroupsTests(TestCase):
                         "deployment_name": "my-api",
                         "recipe_image_uri": "api:latest"
                     },
-                    "imports": {
-                        "DATABASE_URL": "{{database.db_url}}",
-                        "DATABASE_PORT": "{{database.db_port}}",
-                        "CACHE_URL": "{{cache.cache_url}}"
-                    },
                     "exports": {
                         "api_endpoint": "{{this.service_endpoint}}"
                     }
@@ -929,27 +908,21 @@ class DeploymentGroupsTests(TestCase):
         
         self.assertEqual(len(result), 3)
         
-        # Find components by name
-        components = {r.get_component_name(): r for r in result}
+        # Find sub_deployments by name
+        sub_deployments = {r.get_sub_deployment_name(): r for r in result}
         
         # Check database exports
-        db_exports = components["database"].get_component_exports()
+        db_exports = sub_deployments["database"].get_sub_deployment_exports()
         self.assertEqual(db_exports, {
             "db_url": "{{this.service_endpoint}}"
         })
         
         # Check cache exports
-        cache_exports = components["cache"].get_component_exports()
+        cache_exports = sub_deployments["cache"].get_sub_deployment_exports()
         self.assertEqual(cache_exports, {"cache_url": "{{this.service_endpoint}}"})
         
-        # Check API imports and exports
-        api_imports = components["api"].get_component_imports()
-        self.assertEqual(api_imports, {
-            "DATABASE_URL": "{{database.db_url}}",
-            "DATABASE_PORT": "{{database.db_port}}",
-            "CACHE_URL": "{{cache.cache_url}}"
-        })
-        api_exports = components["api"].get_component_exports()
+        # Check API exports
+        api_exports = sub_deployments["api"].get_sub_deployment_exports()
         self.assertEqual(api_exports, {"api_endpoint": "{{this.service_endpoint}}"})
 
     def test_mixed_recipe_modes(self):
@@ -1003,13 +976,13 @@ class DeploymentGroupsTests(TestCase):
         
         self.assertEqual(len(result), 3)
         
-        # Check that all components are processed and have correct modes
+        # Check that all sub_deployments are processed and have correct modes
         modes = [r.get_recipe_mode() for r in result]
         self.assertIn("service", modes)
         self.assertIn("job", modes)
 
-    def test_component_without_dependencies_or_imports_exports(self):
-        """Test component with minimal configuration (no deps, imports, or exports)."""
+    def test_sub_deployment_without_dependencies_or_exports(self):
+        """Test sub_deployment with minimal configuration (no deps or exports)."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -1033,16 +1006,15 @@ class DeploymentGroupsTests(TestCase):
         result = digest.accept_contract_recipe(contract)
         
         self.assertEqual(len(result), 1)
-        component = result[0]
+        sub_deployment = result[0]
         
-        self.assertEqual(component.get_component_name(), "standalone")
-        self.assertEqual(component.get_component_dependencies(), [])
-        self.assertEqual(component.get_component_imports(), {})
-        self.assertEqual(component.get_component_exports(), {})
-        self.assertTrue(component.is_deployment_group_component())
+        self.assertEqual(sub_deployment.get_sub_deployment_name(), "standalone")
+        self.assertEqual(sub_deployment.get_sub_deployment_dependencies(), [])
+        self.assertEqual(sub_deployment.get_sub_deployment_exports(), {})
+        self.assertTrue(sub_deployment.is_deployment_group_sub_deployment())
 
-    def test_duplicate_component_names(self):
-        """Test that deployment group handles duplicate component names properly."""
+    def test_duplicate_sub_deployment_names(self):
+        """Test that deployment group handles duplicate sub_deployment names properly."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -1069,13 +1041,13 @@ class DeploymentGroupsTests(TestCase):
         digest = Digest()
         result = digest.accept_contract_recipe(contract)
         
-        # The second component should overwrite the first in the component_map
+        # The second sub_deployment should overwrite the first in the sub_deployment_map
         # This is expected behavior based on dict behavior
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].get_canonical_name(), "service-2")
 
     def test_internal_template_properties_are_generated(self):
-        """Test that internal template properties are generated for each component."""
+        """Test that internal template properties are generated for each sub_deployment."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -1098,8 +1070,8 @@ class DeploymentGroupsTests(TestCase):
         digest = Digest()
         result = digest.accept_contract_recipe(contract)
         
-        component = result[0]
-        internals = component.get_internals()
+        sub_deployment = result[0]
+        internals = sub_deployment.get_internals()
         
         # Check that internal template properties were generated
         self.assertIsNotNone(internals)
@@ -1108,8 +1080,8 @@ class DeploymentGroupsTests(TestCase):
         self.assertIn('image_pull_secrets_name', internals)
         self.assertIn('image_registry_base_uri', internals)
 
-    def test_empty_recipe_in_component(self):
-        """Test component with empty recipe object."""
+    def test_empty_recipe_in_sub_deployment(self):
+        """Test sub_deployment with empty recipe object."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -1127,8 +1099,8 @@ class DeploymentGroupsTests(TestCase):
         
         self.assertIn("missing required key 'deployment_name'", str(context.exception))
 
-    def test_parallel_deployable_components(self):
-        """Test components that can be deployed in parallel (no dependencies between them)."""
+    def test_parallel_deployable_sub_deployments(self):
+        """Test sub_deployments that can be deployed in parallel (no dependencies between them)."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -1165,13 +1137,13 @@ class DeploymentGroupsTests(TestCase):
         
         self.assertEqual(len(result), 3)
         
-        # All components should have no dependencies
-        for component in result:
-            self.assertEqual(component.get_component_dependencies(), [])
-            self.assertTrue(component.is_deployment_group_component())
+        # All sub_deployments should have no dependencies
+        for sub_deployment in result:
+            self.assertEqual(sub_deployment.get_sub_deployment_dependencies(), [])
+            self.assertTrue(sub_deployment.is_deployment_group_sub_deployment())
 
-    def test_new_import_export_syntax(self):
-        """Test the new syntax: exports as arrays, imports using ${component.export} in args and env."""
+    def test_new_export_syntax(self):
+        """Test the new syntax: exports as arrays, using ${sub_deployment.export} in args and env."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
@@ -1207,9 +1179,6 @@ class DeploymentGroupsTests(TestCase):
                         "recipe_container_env": [
                             { "key": "VDB_URL", "value": "${vector-db.service_url}" }
                         ]
-                    },
-                    "imports": {
-                        "VDB_URL": "vector-db.service_url"
                     }
                 }
             ]
@@ -1220,19 +1189,15 @@ class DeploymentGroupsTests(TestCase):
         
         self.assertEqual(len(result), 2)
         
-        # Find components by name
-        components = {r.get_component_name(): r for r in result}
+        # Find sub_deployments by name
+        sub_deployments = {r.get_sub_deployment_name(): r for r in result}
         
         # Check vector-db exports (should be simple array)
-        vdb_exports = components["vector-db"].get_component_exports()
+        vdb_exports = sub_deployments["vector-db"].get_sub_deployment_exports()
         self.assertEqual(vdb_exports, ["service_url"])
         
-        # Check embedder imports
-        embedder_imports = components["embedder"].get_component_imports()
-        self.assertEqual(embedder_imports, {"VDB_URL": "vector-db.service_url"})
-        
         # Check that recipe contains the placeholders (will be resolved at deployment time)
-        embedder_recipe = components["embedder"].get_recipe()
+        embedder_recipe = sub_deployments["embedder"].get_recipe()
         self.assertIn("recipe_container_command_args", embedder_recipe)
         self.assertEqual(embedder_recipe["recipe_container_command_args"], [
             "--vector-db-endpoint",
@@ -1245,7 +1210,7 @@ class DeploymentGroupsTests(TestCase):
         ])
 
     def test_placeholder_resolution(self):
-        """Test that ${component.export} placeholders are resolved correctly."""
+        """Test that ${sub_deployment.export} placeholders are resolved correctly."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         # Create a digest with placeholders
@@ -1295,7 +1260,7 @@ class DeploymentGroupsTests(TestCase):
         ])
 
     def test_placeholder_resolution_any_field(self):
-        """Test that ${component.export} placeholders work in any string field."""
+        """Test that ${sub_deployment.export} placeholders work in any string field."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         digest = Digest()

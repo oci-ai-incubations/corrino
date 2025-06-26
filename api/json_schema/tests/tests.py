@@ -105,25 +105,22 @@ class JsonSchemaTest(TestCase):
         valid_dg_payload = {
             "deployment_groups": [
                 {
-                    "name": "component-a",
+                    "name": "sub-deployment-a",
                     "recipe": {
-                        "deployment_name": "component-a",
+                        "deployment_name": "sub-deployment-a",
                         "recipe_mode": "service",
-                        "recipe_image_uri": "test/component-a:latest"
+                        "recipe_image_uri": "test/sub-deployment-a:latest"
                     },
                     "exports": ["service_url"]
                 },
                 {
-                    "name": "component-b",
+                    "name": "sub-deployment-b",
                     "recipe": {
-                        "deployment_name": "component-b",
+                        "deployment_name": "sub-deployment-b",
                         "recipe_mode": "service",
-                        "recipe_image_uri": "test/component-b:latest"
+                        "recipe_image_uri": "test/sub-deployment-b:latest"
                     },
-                    "depends_on": ["component-a"],
-                    "imports": {
-                        "COMPONENT_A_URL": "component-a.service_url"
-                    }
+                    "depends_on": ["sub-deployment-a"]
                 }
             ]
         }
@@ -135,13 +132,13 @@ class JsonSchemaTest(TestCase):
         """Test an invalid deployment_groups payload."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
-        # Invalid: component is missing required fields
+        # Invalid: sub_deployment is missing required fields
         invalid_dg_payload = {
             "deployment_groups": [
                 {
-                    "name": "component-a",
+                    "name": "sub-deployment-a",
                     "recipe": {
-                        "deployment_name": "component-a"
+                        "deployment_name": "sub-deployment-a"
                         # Missing recipe_mode
                     }
                 }

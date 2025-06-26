@@ -24,10 +24,7 @@
           { "key": "VDB_URL", "value": "${vector-db.service_url}" }
         ]
       },
-      "depends_on": ["vector-db"],
-      "imports": {
-        "VDB_URL": "vector-db.service_url"
-      }
+      "depends_on": ["vector-db"]
     },
     {
       "name": "rag-orchestrator",
@@ -46,11 +43,7 @@
           { "key": "VDB_URL", "value": "${vector-db.service_url}" }
         ]
       },
-      "depends_on": ["vector-db", "embedder"],
-      "imports": {
-        "EMBED_URL": "embedder.service_url",
-        "VDB_URL": "vector-db.service_url"
-      }
+      "depends_on": ["vector-db", "embedder"]
     }
   ]
 }

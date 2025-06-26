@@ -38,7 +38,6 @@ class Digest(Cmd):
 
     # Deployment groups keys
     recipe_key_depends_on = "depends_on"
-    recipe_key_imports = "imports"
     recipe_key_exports = "exports"
 
     # Valid recipe modes
@@ -352,59 +351,58 @@ class Digest(Cmd):
             self.add_internal_template_properties()
             return [self]
 
-    def _resolve_dependencies(self, component_map):
+    def _resolve_dependencies(self, sub_deployment_map):
         """
-        Performs a topological sort on the components based on 'depends_on'.
+        Performs a topological sort on the sub_deployments based on 'depends_on'.
         """
-        graph = {name: set(data.get(self.recipe_key_depends_on, [])) for name, data in component_map.items()}
+        graph = {name: set(data.get(self.recipe_key_depends_on, [])) for name, data in sub_deployment_map.items()}
         try:
             ts = TopologicalSorter(graph)
             return list(ts.static_order())
         except ValueError as e:
             # This catches cycles and missing dependencies
-            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing components: {e}")
+            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}")
         except Exception as e:
-            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing components: {e}")
+            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}")
 
     def _handle_deployment_groups(self, contract_dict):
         """
         Processes a deployment group blueprint into a list of Digest objects with metadata.
         Import/export resolution is deferred to deployment time.
         """
-        components = contract_dict.get(self.recipe_key_deployment_groups, [])
-        if not components:
+        sub_deployments = contract_dict.get(self.recipe_key_deployment_groups, [])
+        if not sub_deployments:
             return []
             
-        component_map = {c['name']: c for c in components}
+        sub_deployment_map = {sd['name']: sd for sd in sub_deployments}
         
-        resolved_order = self._resolve_dependencies(component_map)
+        resolved_order = self._resolve_dependencies(sub_deployment_map)
         
-        component_digests = []
+        sub_deployment_digests = []
 
-        for component_name in resolved_order:
-            component_data = component_map[component_name]
-            component_cmd = self.copy()
+        for sub_deployment_name in resolved_order:
+            sub_deployment_data = sub_deployment_map[sub_deployment_name]
+            sub_deployment_cmd = self.copy()
 
-            # Process the component's recipe without resolving imports yet
-            component_recipe = deepcopy(component_data.get('recipe', {}))
-            component_cmd.set_recipe(component_recipe)
+            # Process the sub_deployment's recipe without resolving imports yet
+            sub_deployment_recipe = deepcopy(sub_deployment_data.get('recipe', {}))
+            sub_deployment_cmd.set_recipe(sub_deployment_recipe)
             
-            deployment_name = component_recipe.get(Digest.recipe_key_deployment_name)
+            deployment_name = sub_deployment_recipe.get(Digest.recipe_key_deployment_name)
             if not deployment_name:
-                raise RecipeError(f"Component '{component_name}' is missing required key '{Digest.recipe_key_deployment_name}' in its recipe.")
+                raise RecipeError(f"Sub_deployment '{sub_deployment_name}' is missing required key '{Digest.recipe_key_deployment_name}' in its recipe.")
 
-            component_cmd.set_canonical_name(deployment_name)
-            component_cmd.add_internal_template_properties()
+            sub_deployment_cmd.set_canonical_name(deployment_name)
+            sub_deployment_cmd.add_internal_template_properties()
             
-            # Store import/export metadata for deployment-time resolution
-            component_cmd.add_data('component_name', component_name)
-            component_cmd.add_data('component_imports', component_data.get(self.recipe_key_imports, {}))
-            component_cmd.add_data('component_exports', component_data.get(self.recipe_key_exports, {}))
-            component_cmd.add_data('component_dependencies', component_data.get(self.recipe_key_depends_on, []))
+            # Store export metadata for deployment-time resolution
+            sub_deployment_cmd.add_data('sub_deployment_name', sub_deployment_name)
+            sub_deployment_cmd.add_data('sub_deployment_exports', sub_deployment_data.get(self.recipe_key_exports, {}))
+            sub_deployment_cmd.add_data('sub_deployment_dependencies', sub_deployment_data.get(self.recipe_key_depends_on, []))
             
-            component_digests.append(component_cmd)
+            sub_deployment_digests.append(sub_deployment_cmd)
 
-        return component_digests
+        return sub_deployment_digests
 
     def get_uuid(self) -> str:
         return self.get_data('uuid')
@@ -1697,25 +1695,21 @@ class Digest(Cmd):
         """
         return object_storage_decl.get(self.recipe_key_object_storage_volume_size_w_units)
 
-    def get_component_name(self):
-        """Get the component name for deployment groups."""
-        return self.get_data('component_name')
+    def get_sub_deployment_name(self):
+        """Get the sub_deployment name for deployment groups."""
+        return self.get_data('sub_deployment_name')
 
-    def get_component_imports(self):
-        """Get the import metadata for this component."""
-        return self.get_data('component_imports', {})
+    def get_sub_deployment_exports(self):
+        """Get the export metadata for this sub_deployment."""
+        return self.get_data('sub_deployment_exports', {})
 
-    def get_component_exports(self):
-        """Get the export metadata for this component."""
-        return self.get_data('component_exports', {})
+    def get_sub_deployment_dependencies(self):
+        """Get the dependency list for this sub_deployment."""
+        return self.get_data('sub_deployment_dependencies', [])
 
-    def get_component_dependencies(self):
-        """Get the dependency list for this component."""
-        return self.get_data('component_dependencies', [])
-
-    def is_deployment_group_component(self):
+    def is_deployment_group_sub_deployment(self):
         """Check if this digest is part of a deployment group."""
-        return self.get_data('component_name') is not None
+        return self.get_data('sub_deployment_name') is not None
 
     def copy(self):
         """Create a copy of this Digest object."""
@@ -1727,7 +1721,7 @@ class Digest(Cmd):
 
     def resolve_recipe_placeholders(self, resolved_exports):
         """
-        Resolve ${component.export} placeholders in recipe fields.
+        Resolve ${sub_deployment.export} placeholders in recipe fields.
         This is called during deployment time when exports are available.
         """
         recipe = self.get_recipe()
@@ -1735,7 +1729,7 @@ class Digest(Cmd):
 
     def _resolve_placeholders_recursive(self, obj, resolved_exports):
         """
-        Recursively resolve ${component.export} placeholders in any string values.
+        Recursively resolve ${sub_deployment.export} placeholders in any string values.
         """
         if isinstance(obj, dict):
             for key, value in obj.items():
@@ -1750,25 +1744,25 @@ class Digest(Cmd):
 
     def _resolve_placeholder_value(self, value, resolved_exports):
         """
-        Resolve ${component.export} placeholders in a single value.
+        Resolve ${sub_deployment.export} placeholders in a single value.
         """
         if not isinstance(value, str):
             return value
             
         import re
-        # Pattern to match ${component.export}
+        # Pattern to match ${sub_deployment.export}
         pattern = r'\$\{([^}]+)\}'
         
         def replace_placeholder(match):
-            placeholder = match.group(1)  # component.export
+            placeholder = match.group(1)  # sub_deployment.export
             parts = placeholder.split('.', 1)
             if len(parts) != 2:
                 logger.warning(f"Invalid placeholder format: ${{{placeholder}}}")
                 return match.group(0)  # Return original if invalid
             
-            component_name, export_key = parts
+            sub_deployment_name, export_key = parts
             try:
-                return resolved_exports[component_name][export_key]
+                return resolved_exports[sub_deployment_name][export_key]
             except KeyError:
                 logger.warning(f"Could not resolve placeholder: ${{{placeholder}}}")
                 return match.group(0)  # Return original if not found

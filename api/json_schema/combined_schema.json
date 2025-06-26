@@ -560,7 +560,7 @@
   "properties": {
     "deployment_groups": {
       "type": "array",
-      "description": "A group of dependent components to be deployed together.",
+      "description": "A group of dependent sub_deployments to be deployed together.",
       "items": {
         "type": "object",
         "properties": {
@@ -579,12 +579,6 @@
           "exports": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
-          },
-          "imports": {
-            "type": "object",
-            "additionalProperties": {
               "type": "string"
             }
           }
