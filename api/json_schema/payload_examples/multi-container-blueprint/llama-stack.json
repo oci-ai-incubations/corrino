@@ -1,0 +1,56 @@
+{
+  "deployment_groups": [
+    {
+      "name": "vector-db",
+      "recipe": {
+        "deployment_name": "vector-db",
+        "recipe_mode": "service",
+        "recipe_image_uri": "my/vectordb:latest",
+        "recipe_container_port": "8080"
+      },
+      "exports": ["service_url"]
+    },
+    {
+      "name": "embedder",
+      "recipe": {
+        "deployment_name": "embedder",
+        "recipe_mode": "service",
+        "recipe_image_uri": "my/embedder:latest",
+        "recipe_container_command_args": [
+          "--vector-db-endpoint",
+          "${vector-db.service_url}"
+        ],
+        "recipe_container_env": [
+          { "key": "VDB_URL", "value": "${vector-db.service_url}" }
+        ]
+      },
+      "depends_on": ["vector-db"],
+      "imports": {
+        "VDB_URL": "vector-db.service_url"
+      }
+    },
+    {
+      "name": "rag-orchestrator",
+      "recipe": {
+        "deployment_name": "rag-orchestrator",
+        "recipe_mode": "service",
+        "recipe_image_uri": "my/rag:latest",
+        "recipe_container_command_args": [
+          "--embedder-endpoint",
+          "${embedder.service_url}",
+          "--vector-db-endpoint",
+          "${vector-db.service_url}"
+        ],
+        "recipe_container_env": [
+          { "key": "EMBED_URL", "value": "${embedder.service_url}" },
+          { "key": "VDB_URL", "value": "${vector-db.service_url}" }
+        ]
+      },
+      "depends_on": ["vector-db", "embedder"],
+      "imports": {
+        "EMBED_URL": "embedder.service_url",
+        "VDB_URL": "vector-db.service_url"
+      }
+    }
+  ]
+}

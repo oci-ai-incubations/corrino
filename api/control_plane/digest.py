@@ -8,6 +8,9 @@ from utils.utils_json import DictUtil
 import string
 import logging
 import re
+from copy import deepcopy
+from graphlib import TopologicalSorter
+
 logger = logging.getLogger('control')
 
 class Digest(Cmd):
@@ -31,6 +34,12 @@ class Digest(Cmd):
     recipe_key_recipe_mode_update = "update"
     recipe_key_recipe_mode_shared_pool = "shared_node_pool"
     recipe_key_recipe_mode_team = "team"
+    recipe_key_deployment_groups = "deployment_groups"
+
+    # Deployment groups keys
+    recipe_key_depends_on = "depends_on"
+    recipe_key_imports = "imports"
+    recipe_key_exports = "exports"
 
     # Valid recipe modes
     recipe_valid_modes = [
@@ -335,11 +344,67 @@ class Digest(Cmd):
             raise CommandVersionNotSupportedError(f'command version not supported {version} / {self.kind}')
 
     def accept_contract_recipe(self, contract_dict):
+        if self.recipe_key_deployment_groups in contract_dict:
+            return self._handle_deployment_groups(contract_dict)
+        else:
+            self.set_recipe(contract_dict)
+            self.set_canonical_name(contract_dict.get(Digest.recipe_key_deployment_name))
+            self.add_internal_template_properties()
+            return [self]
 
-        self.set_recipe(contract_dict)
-        self.set_canonical_name(contract_dict.get(Digest.recipe_key_deployment_name))
-        self.add_internal_template_properties()
-        return self
+    def _resolve_dependencies(self, component_map):
+        """
+        Performs a topological sort on the components based on 'depends_on'.
+        """
+        graph = {name: set(data.get(self.recipe_key_depends_on, [])) for name, data in component_map.items()}
+        try:
+            ts = TopologicalSorter(graph)
+            return list(ts.static_order())
+        except ValueError as e:
+            # This catches cycles and missing dependencies
+            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing components: {e}")
+        except Exception as e:
+            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing components: {e}")
+
+    def _handle_deployment_groups(self, contract_dict):
+        """
+        Processes a deployment group blueprint into a list of Digest objects with metadata.
+        Import/export resolution is deferred to deployment time.
+        """
+        components = contract_dict.get(self.recipe_key_deployment_groups, [])
+        if not components:
+            return []
+            
+        component_map = {c['name']: c for c in components}
+        
+        resolved_order = self._resolve_dependencies(component_map)
+        
+        component_digests = []
+
+        for component_name in resolved_order:
+            component_data = component_map[component_name]
+            component_cmd = self.copy()
+
+            # Process the component's recipe without resolving imports yet
+            component_recipe = deepcopy(component_data.get('recipe', {}))
+            component_cmd.set_recipe(component_recipe)
+            
+            deployment_name = component_recipe.get(Digest.recipe_key_deployment_name)
+            if not deployment_name:
+                raise RecipeError(f"Component '{component_name}' is missing required key '{Digest.recipe_key_deployment_name}' in its recipe.")
+
+            component_cmd.set_canonical_name(deployment_name)
+            component_cmd.add_internal_template_properties()
+            
+            # Store import/export metadata for deployment-time resolution
+            component_cmd.add_data('component_name', component_name)
+            component_cmd.add_data('component_imports', component_data.get(self.recipe_key_imports, {}))
+            component_cmd.add_data('component_exports', component_data.get(self.recipe_key_exports, {}))
+            component_cmd.add_data('component_dependencies', component_data.get(self.recipe_key_depends_on, []))
+            
+            component_digests.append(component_cmd)
+
+        return component_digests
 
     def get_uuid(self) -> str:
         return self.get_data('uuid')
@@ -593,7 +658,11 @@ class Digest(Cmd):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_shared_pool
 
     def is_team_mode(self):
-        return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_team
+        try:
+            return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_team
+        except:
+            # If recipe_mode is missing or invalid, it's definitely not team mode
+            return False
     
     def is_team_info_present(self):
         return self.get_recipe().get(self.recipe_key_team_info_object_key) is not None
@@ -1627,3 +1696,81 @@ class Digest(Cmd):
         Note: volume wize with units is an internal property  -- not part of the contract
         """
         return object_storage_decl.get(self.recipe_key_object_storage_volume_size_w_units)
+
+    def get_component_name(self):
+        """Get the component name for deployment groups."""
+        return self.get_data('component_name')
+
+    def get_component_imports(self):
+        """Get the import metadata for this component."""
+        return self.get_data('component_imports', {})
+
+    def get_component_exports(self):
+        """Get the export metadata for this component."""
+        return self.get_data('component_exports', {})
+
+    def get_component_dependencies(self):
+        """Get the dependency list for this component."""
+        return self.get_data('component_dependencies', [])
+
+    def is_deployment_group_component(self):
+        """Check if this digest is part of a deployment group."""
+        return self.get_data('component_name') is not None
+
+    def copy(self):
+        """Create a copy of this Digest object."""
+        new_digest = Digest()
+        # Copy all the data from the current digest using deepcopy to handle nested structures
+        for key, value in self.data.items():
+            new_digest.add_data(key, deepcopy(value))
+        return new_digest
+
+    def resolve_recipe_placeholders(self, resolved_exports):
+        """
+        Resolve ${component.export} placeholders in recipe fields.
+        This is called during deployment time when exports are available.
+        """
+        recipe = self.get_recipe()
+        self._resolve_placeholders_recursive(recipe, resolved_exports)
+
+    def _resolve_placeholders_recursive(self, obj, resolved_exports):
+        """
+        Recursively resolve ${component.export} placeholders in any string values.
+        """
+        if isinstance(obj, dict):
+            for key, value in obj.items():
+                obj[key] = self._resolve_placeholders_recursive(value, resolved_exports)
+        elif isinstance(obj, list):
+            for i, item in enumerate(obj):
+                obj[i] = self._resolve_placeholders_recursive(item, resolved_exports)
+        elif isinstance(obj, str):
+            return self._resolve_placeholder_value(obj, resolved_exports)
+        
+        return obj
+
+    def _resolve_placeholder_value(self, value, resolved_exports):
+        """
+        Resolve ${component.export} placeholders in a single value.
+        """
+        if not isinstance(value, str):
+            return value
+            
+        import re
+        # Pattern to match ${component.export}
+        pattern = r'\$\{([^}]+)\}'
+        
+        def replace_placeholder(match):
+            placeholder = match.group(1)  # component.export
+            parts = placeholder.split('.', 1)
+            if len(parts) != 2:
+                logger.warning(f"Invalid placeholder format: ${{{placeholder}}}")
+                return match.group(0)  # Return original if invalid
+            
+            component_name, export_key = parts
+            try:
+                return resolved_exports[component_name][export_key]
+            except KeyError:
+                logger.warning(f"Could not resolve placeholder: ${{{placeholder}}}")
+                return match.group(0)  # Return original if not found
+        
+        return re.sub(pattern, replace_placeholder, value)
