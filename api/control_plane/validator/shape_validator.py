@@ -18,7 +18,7 @@ class ShapeValidator(object):
         if cmd.is_update_mode():
             return
         if cmd.is_shared_pool_mode():
-            shape_name = cmd.get_shared_node_pool_shape()
+            shape_name = cmd.get_recipe_shape()
             logger.debug(f'{shape_name=}')
         else:
             shape_name = cmd.get_recipe_shape()
@@ -44,7 +44,7 @@ class ShapeValidator(object):
             return
 
         if cmd.is_shared_pool_mode():
-            shape_name = cmd.get_shared_node_pool_shape()
+            shape_name = cmd.get_recipe_shape()
             pool_size = cmd.get_shared_node_pool_size()
         else:
             shape_name = cmd.get_recipe_shape()

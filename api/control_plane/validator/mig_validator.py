@@ -28,7 +28,7 @@ class SharedPoolModeMigValidator(object):
     @classmethod
     def validate_mig_support(cls, cmd: Digest):
         """Ensure the node shape supports MIG"""
-        shape_name = cmd.get_shared_node_pool_shape()
+        shape_name = cmd.get_recipe_shape()
         if shape_name not in MIG_PROFILES:
             cmd.log_validation_error(
                 f"{cls.prefix} / MIG is not supported for {shape_name}. Current support: {MIG_PROFILES}"
@@ -37,7 +37,7 @@ class SharedPoolModeMigValidator(object):
     @classmethod
     def validate_mig_config(cls, cmd: Digest):
         """Ensure a valid MIG configuration is provided"""
-        shape_name = cmd.get_shared_node_pool_shape()
+        shape_name = cmd.get_recipe_shape()
         mig_config = cmd.get_mig_config()
         
         if mig_config not in MIG_PROFILES.get(shape_name, []):

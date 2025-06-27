@@ -157,11 +157,11 @@ oke bootstrap {labels_string}
         Marshals information for the OCI client call.
         """
 
-        if not cmd.is_shared_pool_mode():
-            raise ControlPlaneError(f' {cmd.get_uuid()} / is_recipe_shared_pool_mode / false')
+        #if not cmd.is_shared_pool_mode():
+        #    raise ControlPlaneError(f' {cmd.get_uuid()} / is_recipe_shared_pool_mode / false')
         
-        if not cmd.is_rdma_enabled():
-            raise ControlPlaneError(f' {cmd.get_uuid()} / is_rdma_enabled / false')
+        #if not cmd.is_rdma_enabled():
+        #    raise ControlPlaneError(f' {cmd.get_uuid()} / is_rdma_enabled / false')
         
         cluster_network_id = cmd.get_data('cluster_network_id')
         if cluster_network_id:
@@ -171,7 +171,7 @@ oke bootstrap {labels_string}
         pool_name = cmd.get_node_pool_name()
 
         pool_size = cmd.get_shared_node_pool_size()
-        node_shape = cmd.get_shared_node_pool_shape()
+        node_shape = cmd.get_recipe_shape()
         node_boot_volume_size_in_gbs = cmd.get_shared_node_pool_boot_volume_size_in_gbs()
 
         subnet_id = settings.OKE_NODE_SUBNET_ID

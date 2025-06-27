@@ -259,7 +259,7 @@ class ClusterInterface(object):
         pool_name = cmd.get_node_pool_name()
 
         pool_size = cmd.get_shared_node_pool_size()
-        node_shape = cmd.get_shared_node_pool_shape()
+        node_shape = cmd.get_recipe_shape()
         node_boot_volume_size_in_gbs = cmd.get_shared_node_pool_boot_volume_size_in_gbs()
 
         flex_node_memory_in_gbs = cmd.get_shared_node_flex_shape_memory()
@@ -534,7 +534,7 @@ class ClusterInterface(object):
 
 
     @classmethod
-    def update_prometheus_configmap(cls, cmd: Digest, remove=False) -> None:
+    def update_prometheus_configmap(cls, cmd: Digest, remove=False) -> bool:
         # recipe_name.recipe_namespace:port
         internals = cmd.get_internals()
         service_name = internals.get("recipe_service_name")
@@ -551,6 +551,7 @@ class ClusterInterface(object):
             result = KubernetesDao.remove_prometheus_target_from_configmap(name="prometheus-server",
                                                                            namespace=settings.PROMETHEUS_NAMESPACE,
                                                                            target=target)
+        logger.debug(f"{type(result)}")
         logger.debug(f"prometheus configmap result: {result=}")
         # if result is ok:
         result = KubernetesDao.restart_deployment(name="prometheus-server",

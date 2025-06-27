@@ -18,7 +18,7 @@ class RdmaValidator(object):
             return
         
         if cmd.is_shared_pool_mode():
-            shape_name = cmd.get_shared_node_pool_shape()
+            shape_name = cmd.get_recipe_shape()
         else:
             shape_name = cmd.get_recipe_shape()
 

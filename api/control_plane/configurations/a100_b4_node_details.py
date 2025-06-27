@@ -12,7 +12,7 @@ class A100B4RdmaNodeDetails(AbstractRdmaNodeDetails):
         return [
             {"key": "NCCL_P2P_LEVEL", "value": "NVL"},
             {"key": "NCCL_IB_SPLIT_DATA_ON_QPS", "value": "0"},
-            {"key": "NCCL_IB_QPS_PER_CONNECTION", "value": "4"},
+            {"key": "NCCL_IB_QPS_PER_CONNECTION", "value": "1"},
             {"key": "NCCL_IB_GID_INDEX", "value": "3"},
             {"key": "NCCL_IB_HCA", "value": "=mlx5_1,mlx5_2,mlx5_3,mlx5_4,mlx5_5,mlx5_6,mlx5_7,mlx5_8,mlx5_14,mlx5_15,mlx5_16,mlx5_17,mlx5_9,mlx5_10,mlx5_11,mlx5_12"},
             {"key": "NCCL_IB_TC", "value": "41"},
