@@ -5,6 +5,7 @@ from api.control_plane.cluster import ClusterInterface
 from api.exceptions import ProvisioningNoHostCapacityError, OCINotFoundError
 from api.handlers.abstract_handler import AbstractHandler
 from api.models import Deployment
+from api.control_plane import NO_OKE_SUPPORT_SHAPES
 
 logger = logging.getLogger("corrino")
 
@@ -31,6 +32,9 @@ class SharedNodePoolHandler(AbstractHandler):
             return True
 
         if cmd.is_rdma_enabled():
+            return True
+
+        if cmd.get_recipe_shape() in NO_OKE_SUPPORT_SHAPES:
             return True
 
         while True:
@@ -118,6 +122,8 @@ class SharedNodePoolDecommissionHandler(AbstractHandler):
         if not cmd.is_shared_pool_mode():
             return True
         if cmd.is_rdma_enabled():
+            return True
+        if cmd.get_recipe_shape() in NO_OKE_SUPPORT_SHAPES:
             return True
         try:
 

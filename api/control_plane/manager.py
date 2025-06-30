@@ -39,6 +39,7 @@ handlers = {
     "deploy_priority_class": PriorityClassCommissionHandler,
     "deploy_cluster_queue": ClusterQueueCommissionHandler,
     "deploy_resource_flavors": ResourceFlavorCommissionHandler,
+    "deploy_prometheus": PrometheusCommissionHandler,
     "monitor_recipe_service": RecipeDeploymentMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
@@ -60,6 +61,7 @@ handlers = {
     "decommission_cluster_network_resources": ClusterNetworkDecommissionHandler,
     "decommission_node_autoscaling": NodePoolAutoScalingDecommissionHandler,
     "decommission_pod_autoscaling": PodAutoScalingDecommissionHandler,
+    "decommission_prometheus": PrometheusDecommissionHandler,
     "decommission_data_collection": DataCollectionDecommissionHandler,
     "decommission_leader_worker_set": RecipeLWSDecommissionHandler,
     "decommission_update": UpdateDecommissionHandler,
@@ -80,6 +82,7 @@ service_commission_steps = [
     {"name": "deploy_recipe_deployment", "state": "-"},
     {"name": "deploy_recipe_service", "state": "-"},
     {"name": "deploy_leader_worker_set", "state": "-"},
+    {"name": "deploy_prometheus", "state": "-"},
     {"name": "deploy_pod_autoscaling", "state": "-"},
     {"name": "deploy_public_access", "state": "-"},
     {"name": "deploy_data_collection", "state": "-"},
@@ -94,6 +97,7 @@ service_decommission_steps = [
     {"name": "decommission_recipe_deployment", "state": "-"},
     {"name": "decommission_addons", "state": "-"},
     {"name": "decommission_pod_autoscaling", "state": "-"},
+    {"name": "decommission_prometheus", "state": "-"},
     {"name": "decommission_node_autoscaling", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
@@ -103,6 +107,7 @@ job_commission_steps = [
     {"name": "deploy_node_labeler", "state": "-"},
     {"name": "deploy_addons", "state": "-"},
     {"name": "deploy_recipe_storage", "state": "-"},
+    {"name": "deploy_prometheus", "state": "-"},
     {"name": "deploy_recipe_job", "state": "-"},
     {"name": "monitor_recipe_job", "state": "-"},
     {"name": "deploy_storage_job", "state": "-"},
@@ -112,6 +117,7 @@ job_commission_steps = [
     {"name": "decommission_recipe_job", "state": "-"},
     {"name": "decommission_storage_job", "state": "-"},
     {"name": "decommission_recipe_storage", "state": "-"},
+    {"name": "decommission_prometheus", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]
 
@@ -119,6 +125,7 @@ job_decommission_steps = [
     {"name": "decommission_data_collection", "state": "-"},
     {"name": "decommission_recipe_job", "state":"-"},
     {"name": "decommission_storage_job", "state": "-"},
+    {"name": "decommission_prometheus", "state": "-"},
     {"name": "decommission_addons", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
 ]

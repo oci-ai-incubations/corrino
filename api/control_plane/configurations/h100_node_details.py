@@ -15,7 +15,7 @@ class H100RdmaNodeDetails(AbstractRdmaNodeDetails):
             {"key": "NCCL_SOCKET_NTHREADS", "value": "16"},
             {"key": "NCCL_CUMEM_ENABLE", "value": "0"},
             {"key": "NCCL_IB_SPLIT_DATA_ON_QPS", "value": "0"},
-            {"key": "NCCL_IB_QPS_PER_CONNECTION", "value": "16"},
+            {"key": "NCCL_IB_QPS_PER_CONNECTION", "value": "2"},
             {"key": "NCCL_IB_GID_INDEX", "value": "3"},
             {"key": "NCCL_IB_HCA", "value": "=mlx5_0,mlx5_1,mlx5_3,mlx5_4,mlx5_5,mlx5_6,mlx5_7,mlx5_8,mlx5_9,mlx5_10,mlx5_12,mlx5_13,mlx5_14,mlx5_15,mlx5_16,mlx5_17"},
             {"key": "NCCL_IB_TC", "value": "41"},

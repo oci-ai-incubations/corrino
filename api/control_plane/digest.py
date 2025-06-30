@@ -153,6 +153,9 @@ class Digest(Cmd):
     recipe_key_recipe_node_name = "recipe_node_name"
     recipe_key_recipe_node_pool_name = "recipe_node_pool_name"
 
+    # Prometheus
+    recipe_key_recipe_prometheus_enabled = "recipe_prometheus_enabled"
+
     # Node autoscaling
     recipe_key_recipe_node_autoscaling_enabled = "recipe_node_autoscaling_enabled"
     recipe_key_node_autoscaling_params = "recipe_node_autoscaling_params"
@@ -413,8 +416,16 @@ class Digest(Cmd):
         return compartment_ocid
 
     def get_recipe_shape(self):
+        """
+        Returns the node shape for the recipe. 
+        If in shared pool mode, returns the shared node pool shape,
+        otherwise returns the recipe node shape.
+        """
         recipe = self.get_recipe()
-        return recipe.get(Digest.recipe_key_recipe_node_shape)
+        if self.is_shared_pool_mode():
+            return recipe.get(self.recipe_key_shared_node_pool_shape)
+        else:
+            return recipe.get(self.recipe_key_recipe_node_shape)
 
     def get_recipe_ephemeral_storage(self):
         recipe = self.get_recipe()
@@ -484,12 +495,7 @@ class Digest(Cmd):
     # ----------------------------------------------
 
     def is_arm64_shape(self):
-
-        if self.is_shared_pool_mode():
-            shape_name = self.get_shared_node_pool_shape()
-        else:
-            shape_name = self.get_recipe_shape()
-
+        shape_name = self.get_recipe_shape()
         return shape_name in self.arch_arm64_supported_shape_names
 
     # ----------------------------------------------
@@ -665,6 +671,8 @@ class Digest(Cmd):
     def is_service_endpoint_enabled(self):
         return self.get_service_endpoint() is not None
 
+    def is_prometheus_enabled(self):
+        return self.get_recipe().get(self.recipe_key_recipe_prometheus_enabled) is True
 
     def is_service_entrypoint_type_load_balancer(self):
         """
@@ -832,7 +840,7 @@ class Digest(Cmd):
         if self.is_shared_pool_mode():
 
             selector = self.get_shared_node_pool_selector()
-            shape = self.get_shared_node_pool_shape()
+            shape = self.get_recipe_shape()
 
             if selector:
                 self.add_log(f'Eligibility / shared node pool will accommodate recipes targeting {shape} with selector {selector}')
@@ -884,7 +892,7 @@ class Digest(Cmd):
 
             elif key == self.recipe_key_mig_resource_request:
                 internals[self.recipe_key_internal_mig_resource] = f'nvidia.com/mig-{value}'
-                                                 
+
             elif key == self.recipe_key_node_autoscaling_params:
                 internals[self.recipe_key_recipe_node_autoscaling_enabled] = True
                 params = recipe.get(key, dict())
@@ -1271,10 +1279,7 @@ class Digest(Cmd):
         """ This error should never be hit, as there is a guard in validation to ensure
             RDMA for the shape is supported based on RDMA_SHAPES.
         """
-        if self.is_shared_pool_mode():
-            shape = self.get_shared_node_pool_shape()
-        else:
-            shape = self.get_recipe_shape()
+        shape = self.get_recipe_shape()
         node_rdma_details = RDMA_SHAPES.get(shape)
         if node_rdma_details is None:
             raise RecipeError(f"{self.get_recipe_shape()} not supported for RDMA.")
@@ -1479,9 +1484,6 @@ class Digest(Cmd):
     def get_recipe_using_shared_node_pool_selector(self):
         selector = self.get_recipe().get(self.recipe_key_use_shared_node_pool_selector)
         return self.get_canonical_form(selector)
-
-    def get_shared_node_pool_shape(self):
-        return self.get_recipe().get(self.recipe_key_shared_node_pool_shape)
 
     def get_shared_node_pool_size(self):
         return self.get_recipe().get(self.recipe_key_shared_node_pool_size)
