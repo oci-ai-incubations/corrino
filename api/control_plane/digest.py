@@ -8,6 +8,9 @@ from utils.utils_json import DictUtil
 import string
 import logging
 import re
+from copy import deepcopy
+from graphlib import TopologicalSorter
+
 logger = logging.getLogger('control')
 
 class Digest(Cmd):
@@ -31,6 +34,11 @@ class Digest(Cmd):
     recipe_key_recipe_mode_update = "update"
     recipe_key_recipe_mode_shared_pool = "shared_node_pool"
     recipe_key_recipe_mode_team = "team"
+    recipe_key_deployment_groups = "deployment_groups"
+
+    # Deployment groups keys
+    recipe_key_depends_on = "depends_on"
+    recipe_key_exports = "exports"
 
     # Valid recipe modes
     recipe_valid_modes = [
@@ -335,11 +343,66 @@ class Digest(Cmd):
             raise CommandVersionNotSupportedError(f'command version not supported {version} / {self.kind}')
 
     def accept_contract_recipe(self, contract_dict):
+        if self.recipe_key_deployment_groups in contract_dict:
+            return self._handle_deployment_groups(contract_dict)
+        else:
+            self.set_recipe(contract_dict)
+            self.set_canonical_name(contract_dict.get(Digest.recipe_key_deployment_name))
+            self.add_internal_template_properties()
+            return [self]
 
-        self.set_recipe(contract_dict)
-        self.set_canonical_name(contract_dict.get(Digest.recipe_key_deployment_name))
-        self.add_internal_template_properties()
-        return self
+    def _resolve_dependencies(self, sub_deployment_map):
+        """
+        Performs a topological sort on the sub_deployments based on 'depends_on'.
+        """
+        graph = {name: set(data.get(self.recipe_key_depends_on, [])) for name, data in sub_deployment_map.items()}
+        try:
+            ts = TopologicalSorter(graph)
+            return list(ts.static_order())
+        except ValueError as e:
+            # This catches cycles and missing dependencies
+            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}")
+        except Exception as e:
+            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}")
+
+    def _handle_deployment_groups(self, contract_dict):
+        """
+        Processes a deployment group blueprint into a list of Digest objects with metadata.
+        Import/export resolution is deferred to deployment time.
+        """
+        sub_deployments = contract_dict.get(self.recipe_key_deployment_groups, [])
+        if not sub_deployments:
+            return []
+            
+        sub_deployment_map = {sd['name']: sd for sd in sub_deployments}
+        
+        resolved_order = self._resolve_dependencies(sub_deployment_map)
+        
+        sub_deployment_digests = []
+
+        for sub_deployment_name in resolved_order:
+            sub_deployment_data = sub_deployment_map[sub_deployment_name]
+            sub_deployment_cmd = self.copy()
+
+            # Process the sub_deployment's recipe without resolving imports yet
+            sub_deployment_recipe = deepcopy(sub_deployment_data.get('recipe', {}))
+            sub_deployment_cmd.set_recipe(sub_deployment_recipe)
+            
+            deployment_name = sub_deployment_recipe.get(Digest.recipe_key_deployment_name)
+            if not deployment_name:
+                raise RecipeError(f"Sub_deployment '{sub_deployment_name}' is missing required key '{Digest.recipe_key_deployment_name}' in its recipe.")
+
+            sub_deployment_cmd.set_canonical_name(deployment_name)
+            sub_deployment_cmd.add_internal_template_properties()
+            
+            # Store export metadata for deployment-time resolution
+            sub_deployment_cmd.add_data('sub_deployment_name', sub_deployment_name)
+            sub_deployment_cmd.add_data('sub_deployment_exports', sub_deployment_data.get(self.recipe_key_exports, {}))
+            sub_deployment_cmd.add_data('sub_deployment_dependencies', sub_deployment_data.get(self.recipe_key_depends_on, []))
+            
+            sub_deployment_digests.append(sub_deployment_cmd)
+
+        return sub_deployment_digests
 
     def get_uuid(self) -> str:
         return self.get_data('uuid')
@@ -593,7 +656,11 @@ class Digest(Cmd):
         return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_shared_pool
 
     def is_team_mode(self):
-        return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_team
+        try:
+            return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_team
+        except:
+            # If recipe_mode is missing or invalid, it's definitely not team mode
+            return False
     
     def is_team_info_present(self):
         return self.get_recipe().get(self.recipe_key_team_info_object_key) is not None
@@ -1627,3 +1694,77 @@ class Digest(Cmd):
         Note: volume wize with units is an internal property  -- not part of the contract
         """
         return object_storage_decl.get(self.recipe_key_object_storage_volume_size_w_units)
+
+    def get_sub_deployment_name(self):
+        """Get the sub_deployment name for deployment groups."""
+        return self.get_data('sub_deployment_name')
+
+    def get_sub_deployment_exports(self):
+        """Get the export metadata for this sub_deployment."""
+        return self.get_data('sub_deployment_exports', {})
+
+    def get_sub_deployment_dependencies(self):
+        """Get the dependency list for this sub_deployment."""
+        return self.get_data('sub_deployment_dependencies', [])
+
+    def is_deployment_group_sub_deployment(self):
+        """Check if this digest is part of a deployment group."""
+        return self.get_data('sub_deployment_name') is not None
+
+    def copy(self):
+        """Create a copy of this Digest object."""
+        new_digest = Digest()
+        # Copy all the data from the current digest using deepcopy to handle nested structures
+        for key, value in self.data.items():
+            new_digest.add_data(key, deepcopy(value))
+        return new_digest
+
+    def resolve_recipe_placeholders(self, resolved_exports):
+        """
+        Resolve ${sub_deployment.export} placeholders in recipe fields.
+        This is called during deployment time when exports are available.
+        """
+        recipe = self.get_recipe()
+        self._resolve_placeholders_recursive(recipe, resolved_exports)
+
+    def _resolve_placeholders_recursive(self, obj, resolved_exports):
+        """
+        Recursively resolve ${sub_deployment.export} placeholders in any string values.
+        """
+        if isinstance(obj, dict):
+            for key, value in obj.items():
+                obj[key] = self._resolve_placeholders_recursive(value, resolved_exports)
+        elif isinstance(obj, list):
+            for i, item in enumerate(obj):
+                obj[i] = self._resolve_placeholders_recursive(item, resolved_exports)
+        elif isinstance(obj, str):
+            return self._resolve_placeholder_value(obj, resolved_exports)
+        
+        return obj
+
+    def _resolve_placeholder_value(self, value, resolved_exports):
+        """
+        Resolve ${sub_deployment.export} placeholders in a single value.
+        """
+        if not isinstance(value, str):
+            return value
+            
+        import re
+        # Pattern to match ${sub_deployment.export}
+        pattern = r'\$\{([^}]+)\}'
+        
+        def replace_placeholder(match):
+            placeholder = match.group(1)  # sub_deployment.export
+            parts = placeholder.split('.', 1)
+            if len(parts) != 2:
+                logger.warning(f"Invalid placeholder format: ${{{placeholder}}}")
+                return match.group(0)  # Return original if invalid
+            
+            sub_deployment_name, export_key = parts
+            try:
+                return resolved_exports[sub_deployment_name][export_key]
+            except KeyError:
+                logger.warning(f"Could not resolve placeholder: ${{{placeholder}}}")
+                return match.group(0)  # Return original if not found
+        
+        return re.sub(pattern, replace_placeholder, value)

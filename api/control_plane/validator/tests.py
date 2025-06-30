@@ -317,6 +317,7 @@ class TeamValidatorIntegrationTests(TestCase):
             "recipe_image_uri": "iad.ocir.io/example/test:latest",
             "recipe_container_memory_size": 16,
             "recipe_container_cpu_count": 4,
+            "recipe_node_shape": "VM.Standard2.1",  # Add required node shape
             "skip_capacity_validation": True,  # Skip other validations
             "skip_quota_validation": True,     # Skip other validations
             "recipe_team_info": {

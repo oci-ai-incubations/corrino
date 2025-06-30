@@ -26,20 +26,22 @@ class JsonUtil(object):
     def get_payload_schema_from_combined_schema(cls):
         """
         Extracts the payload schema from the combined_schema.json file.
-        Uses the schema defined in pre_filled_samples.items for validation.
+        Uses the schema defined in $defs.recipe_payload for validation.
         """
         combined_schema = cls.get_json_schema_file_contents("combined_schema.json")
         
-        # Extract the schema from pre_filled_samples.items
+        # Extract the schema from $defs/recipe_payload
+        recipe_payload_def = combined_schema.get("$defs", {}).get("recipe_payload", {})
+        
         payload_schema = {
             "$schema": combined_schema.get("$schema"),
             "$id": "payloadSchema",
             "title": "payloadSchema",
             "description": "payloadSchema",
             "type": "object",
-            "properties": combined_schema.get("properties", {}).get("pre_filled_samples", {}).get("items", {}).get("properties", {}),
-            "required": combined_schema.get("properties", {}).get("pre_filled_samples", {}).get("items", {}).get("required", ["recipe_mode", "deployment_name"]),
-            "additionalProperties": combined_schema.get("properties", {}).get("pre_filled_samples", {}).get("items", {}).get("additionalProperties", False)
+            "properties": recipe_payload_def.get("properties", {}),
+            "required": recipe_payload_def.get("required", []),
+            "additionalProperties": False 
         }
         
         return payload_schema
