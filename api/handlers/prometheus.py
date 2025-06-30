@@ -53,7 +53,7 @@ class PrometheusDecommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
 
-        if not cmd.is_pod_autoscaling_enabled():
+        if not cmd.is_prometheus_enabled():
             return True
         try:
             ClusterInterface.update_prometheus_configmap(cmd, remove=True)
