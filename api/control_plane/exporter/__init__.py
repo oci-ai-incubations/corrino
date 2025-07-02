@@ -5,11 +5,11 @@ This package provides export collection capabilities for multi-container deploym
 """
 
 from .export_collector import ExportCollector
-from .service_url import extract_service_url
-from .internal_dns_name import extract_internal_dns_name
+from .service_url import ServiceUrlExporter
+from .internal_dns_name import InternalDnsNameExporter
 
-# Register the handlers
-ExportCollector.register_handler('service_url', extract_service_url)
-ExportCollector.register_handler('internal_dns_name', extract_internal_dns_name)
+# Register the class-based exporters
+ExportCollector.register_exporter(ServiceUrlExporter)
+ExportCollector.register_exporter(InternalDnsNameExporter)
 
-__all__ = ['ExportCollector'] 
+__all__ = ['ExportCollector', 'ServiceUrlExporter', 'InternalDnsNameExporter'] 

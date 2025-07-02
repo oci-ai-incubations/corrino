@@ -6,7 +6,7 @@ extracting export values from completed deployments.
 """
 
 import logging
-from typing import Dict, Optional
+from typing import Dict
 
 from api.exceptions import ExportingVariableError
 
@@ -20,9 +20,15 @@ class ExportCollector:
     _handlers = {}
     
     @classmethod
-    def register_handler(cls, export_type: str, handler_func):
-        """Register a handler function for a specific export type"""
-        cls._handlers[export_type] = handler_func
+    def register_exporter(cls, exporter_class):
+        """
+        Register an AbstractExporter class using its auto-generated export type.
+        
+        Args:
+            exporter_class: A class that inherits from AbstractExporter
+        """
+        export_type = exporter_class.get_export_type()
+        cls._handlers[export_type] = exporter_class
         logger.debug(f"Registered export handler for: {export_type}")
     
     @classmethod
@@ -49,7 +55,9 @@ class ExportCollector:
         for export_type in declared_exports:
             if export_type in cls._handlers:
                 try:
-                    export_value = cls._handlers[export_type](completed_command)
+                    exporter_class = cls._handlers[export_type]
+                    export_value = exporter_class.extract(completed_command)
+                    
                     if export_value:
                         exports[export_type] = export_value
                         logger.info(f"Collected export {export_type}={export_value} from {sub_deployment_name}")

@@ -7,94 +7,109 @@ such as Ingress and LoadBalancer services.
 
 import logging
 from .export_collector import ExportCollector
+from .abstract_exporter import AbstractExporter
 from api.exceptions import ExportingVariableError
 from api.sdk.k8s_dao import KubernetesDao
+
 logger = logging.getLogger("control")
 
 
-def extract_service_url(completed_command) -> str:
+class ServiceUrlExporter(AbstractExporter):
     """
-    Extract service_url from deployed Kubernetes resources
-    
-    Args:
-        completed_command: The completed Digest command object
-        
-    Returns:
-        The service URL if found, None otherwise
+    Exporter for extracting service URLs from deployed Kubernetes resources.
     """
-    # First try to get from Ingress (preferred for public endpoints)
-    service_url = _extract_from_ingress(completed_command)
-    if service_url:
-        return service_url
-    
-    # Fallback to LoadBalancer Service
-    service_url = _extract_from_load_balancer_service(completed_command)
-    if service_url:
-        return service_url
-    
-    # Final fallback - use the original reconstruction logic
-    service_endpoint = completed_command.get_service_endpoint()
-    if service_endpoint:
-        return f"http://{service_endpoint}"
-    
-    raise ExportingVariableError(f'No service URL found for {completed_command.get_canonical_name()} in {completed_command.get_sub_deployment_name()}')
 
+    @classmethod
+    def get_export_type(cls) -> str:
+        return "service_url"
 
-def _extract_from_ingress(completed_command) -> str:
-    """Extract service_url from Ingress resources"""
-    # Look for ingress resources in deployed contexts
-    for context_key in ['recipe_ingress']:  # Add more contexts as needed
-        ingress_resources = ExportCollector.get_deployed_resources(
-            completed_command, context_key, 'Ingress'
-        )
+    @classmethod
+    def extract(cls, completed_command) -> str:
+        """
+        Extract service_url from deployed Kubernetes resources
         
-        for resource in ingress_resources:
-            name = resource.get('name')
-            namespace = resource.get('namespace', 'default')
+        Args:
+            completed_command: The completed Digest command object
             
-            try:
-                # Read the actual Ingress from Kubernetes
-                ingress = KubernetesDao.get_ingress(name=name, namespace=namespace)
-                
-                # Extract host from spec.rules
-                if ingress.spec and ingress.spec.rules:
-                    host = ingress.spec.rules[0].host
-                    if host:
-                        return f"http://{host}"
-                        
-            except Exception as e:
-                logger.error(f'Error extracting from ingress {name} in {namespace}: {e}')
-    
-    return None
-
-
-def _extract_from_load_balancer_service(completed_command) -> str:
-    """Extract service_url from LoadBalancer Service resources"""
-    # Look for service resources in deployed contexts  
-    for context_key in ['recipe_service']:  # Add more contexts as needed
-        service_resources = ExportCollector.get_deployed_resources(
-            completed_command, context_key, 'Service'
-        )
+        Returns:
+            The service URL if found
+            
+        Raises:
+            ExportingVariableError: If no service URL is found
+        """
+        # First try to get from Ingress (preferred for public endpoints)
+        service_url = cls._extract_from_ingress(completed_command)
+        if service_url:
+            return service_url
         
-        for resource in service_resources:
-            name = resource.get('name')
-            namespace = resource.get('namespace', 'default')
+        # Fallback to LoadBalancer Service
+        service_url = cls._extract_from_load_balancer_service(completed_command)
+        if service_url:
+            return service_url
+        
+        # Final fallback - use the original reconstruction logic
+        service_endpoint = completed_command.get_service_endpoint()
+        if service_endpoint:
+            return f"http://{service_endpoint}"
+        
+        raise ExportingVariableError(f'No service URL found for {completed_command.get_canonical_name()} in {completed_command.get_sub_deployment_name()}')
+
+    @classmethod
+    def _extract_from_ingress(cls, completed_command) -> str:
+        """Extract service_url from Ingress resources"""
+        # Look for ingress resources in deployed contexts
+        for context_key in ['recipe_ingress']:  # Add more contexts as needed
+            ingress_resources = ExportCollector.get_deployed_resources(
+                completed_command, context_key, 'Ingress'
+            )
             
-            try:
-                # Read the actual Service from Kubernetes
-                service = KubernetesDao.get_service_status(name=name, namespace=namespace)
+            for resource in ingress_resources:
+                name = resource.get('name')
+                namespace = resource.get('namespace', 'default')
                 
-                # Check if it's a LoadBalancer with external IP
-                if (service.spec and service.spec.type == 'LoadBalancer' and 
-                    service.status and service.status.load_balancer and 
-                    service.status.load_balancer.ingress):
+                try:
+                    # Read the actual Ingress from Kubernetes
+                    ingress = KubernetesDao.get_ingress(name=name, namespace=namespace)
                     
-                    external_ip = service.status.load_balancer.ingress[0].ip
-                    port = service.spec.ports[0].port if service.spec.ports else 80
-                    if external_ip:
-                        return f"http://{external_ip}:{port}"
+                    # Extract host from spec.rules
+                    if ingress.spec and ingress.spec.rules:
+                        host = ingress.spec.rules[0].host
+                        if host:
+                            return f"http://{host}"
+                            
+                except Exception as e:
+                    logger.error(f'Error extracting from ingress {name} in {namespace}: {e}')
+        
+        return None
+
+    @classmethod
+    def _extract_from_load_balancer_service(cls, completed_command) -> str:
+        """Extract service_url from LoadBalancer Service resources"""
+        # Look for service resources in deployed contexts  
+        for context_key in ['recipe_service']:  # Add more contexts as needed
+            service_resources = ExportCollector.get_deployed_resources(
+                completed_command, context_key, 'Service'
+            )
+            
+            for resource in service_resources:
+                name = resource.get('name')
+                namespace = resource.get('namespace', 'default')
+                
+                try:
+                    # Read the actual Service from Kubernetes
+                    service = KubernetesDao.get_service_status(name=name, namespace=namespace)
+                    
+                    # Check if it's a LoadBalancer with external IP
+                    if (service.spec and service.spec.type == 'LoadBalancer' and 
+                        service.status and service.status.load_balancer and 
+                        service.status.load_balancer.ingress):
                         
-            except Exception as e:
-                logger.error(f'Error extracting from service {name} in {namespace}: {e}')
-    
-    return None
+                        external_ip = service.status.load_balancer.ingress[0].ip
+                        port = service.spec.ports[0].port if service.spec.ports else 80
+                        if external_ip:
+                            return f"http://{external_ip}:{port}"
+                            
+                except Exception as e:
+                    logger.error(f'Error extracting from service {name} in {namespace}: {e}')
+        
+        return None
