@@ -620,3 +620,57 @@ class KubernetesDao(object):
             if item.metadata.name == name:
                 return item
         return None
+
+    # ----------------------------------
+    # Secret Methods
+    # ----------------------------------
+
+    @classmethod
+    @control_plane_sentinel(label='list_secrets')
+    def list_secrets(cls, namespace):
+        """
+        List all secrets in the specified namespace.
+        Returns list of secret objects.
+        """
+        ret = get_k8s_core_api().list_namespaced_secret(namespace=namespace)
+        return ret.items
+
+    @classmethod
+    @control_plane_sentinel(label='get_secret')
+    def get_secret(cls, name, namespace):
+        """
+        Get a specific secret by name and namespace.
+        Returns secret object.
+        """
+        ret = get_k8s_core_api().read_namespaced_secret(name=name, namespace=namespace)
+        return ret
+
+    @classmethod
+    @control_plane_sentinel(label='create_secret')
+    def create_secret(cls, secret_body, namespace):
+        """
+        Create a secret in the specified namespace.
+        Returns created secret object.
+        """
+        ret = get_k8s_core_api().create_namespaced_secret(namespace=namespace, body=secret_body)
+        return ret
+
+    @classmethod
+    @control_plane_sentinel(label='update_secret')
+    def update_secret(cls, name, namespace, secret_body):
+        """
+        Update a secret in the specified namespace.
+        Returns updated secret object.
+        """
+        ret = get_k8s_core_api().replace_namespaced_secret(name=name, namespace=namespace, body=secret_body)
+        return ret
+
+    @classmethod
+    @control_plane_sentinel(label='delete_secret')
+    def delete_secret(cls, name, namespace):
+        """
+        Delete a secret in the specified namespace.
+        Returns status object.
+        """
+        ret = get_k8s_core_api().delete_namespaced_secret(name=name, namespace=namespace)
+        return ret

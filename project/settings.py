@@ -360,6 +360,7 @@ logging_handlers = {
 
 if DEVELOPER_MODE:
     handlers_list.append('file')
+    os.makedirs(f'{BASE_DIR}/logs', exist_ok=True)
     logging_handlers['file'] = {
         'level': 'DEBUG',
         'class': 'logging.handlers.RotatingFileHandler',

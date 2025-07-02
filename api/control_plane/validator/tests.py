@@ -1,11 +1,13 @@
 import logging
 from unittest import TestCase
+from jsonschema import validate, ValidationError
 
 from api.control_plane.digest import Digest
 from api.control_plane.validator.deployment_group_validator import DeploymentGroupValidator
 from api.control_plane.validator.team_validator import TeamValidator
 from api.control_plane.validator.rdma_validator import RdmaValidator
 from api.control_plane.validator.api_contract_validator import ApiContractValidator
+from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("control")
 
@@ -1408,3 +1410,232 @@ class DeploymentGroupValidatorEdgeCaseTests(TestCase):
         finally:
             # Restore original method
             cmd.is_deployment_group = original_method
+
+class SecretsPayloadValidatorTests(TestCase):
+    """Unit tests for secrets payload schema validation"""
+
+    def setUp(self):
+        """Load the secrets payload schema for testing"""
+        self.schema = JsonUtil.get_secrets_payload_from_secrets_schema()
+
+    def test_valid_container_registry_secret(self):
+        """Test validation of a valid container registry secret payload"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        valid_payload = {
+            'name': 'iad-creds',
+            'action': 'create', 
+            'type': 'container_registry',
+            'data': {
+                'registry_server': 'iad.ocir.io',
+                'username': 'mytenancy/myuser@oracle.com',
+                'password': 'secret123',
+                'email': 'myuser@oracle.com'
+            }
+        }
+
+        try:
+            validate(instance=valid_payload, schema=self.schema)
+        except ValidationError as e:
+            self.fail(f"Valid container registry payload failed validation: {e.message}")
+
+    def test_invalid_container_registry_secret_missing_password(self):
+        """Test validation fails for container registry secret missing password"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            'name': 'iad-creds',
+            'action': 'create', 
+            'type': 'container_registry',
+            'data': {
+                'registry_server': 'iad.ocir.io',
+                'username': 'mytenancy/myuser@oracle.com',
+                'email': 'myuser@oracle.com'
+                # Missing password
+            }
+        }
+
+        with self.assertRaises(ValidationError) as context:
+            validate(instance=invalid_payload, schema=self.schema)
+        
+        self.assertIn("'password' is a required property", str(context.exception))
+
+    def test_invalid_container_registry_secret_missing_email(self):
+        """Test validation fails for container registry secret missing email"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            'name': 'iad-creds',
+            'action': 'create', 
+            'type': 'container_registry',
+            'data': {
+                'registry_server': 'iad.ocir.io',
+                'username': 'mytenancy/myuser@oracle.com',
+                'password': 'secret123'
+                # Missing email
+            }
+        }
+
+        with self.assertRaises(ValidationError) as context:
+            validate(instance=invalid_payload, schema=self.schema)
+        
+        self.assertIn("'email' is a required property", str(context.exception))
+
+    def test_valid_opaque_secret(self):
+        """Test validation of a valid opaque secret payload"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        valid_payload = {
+            'name': 'app-config',
+            'action': 'create',
+            'type': 'opaque',
+            'data': {
+                'database_url': 'postgresql://localhost:5432/mydb',
+                'api_key': 'secret-key-123',
+                'debug_mode': 'false'
+            }
+        }
+
+        try:
+            validate(instance=valid_payload, schema=self.schema)
+        except ValidationError as e:
+            self.fail(f"Valid opaque secret payload failed validation: {e.message}")
+
+    def test_valid_delete_action(self):
+        """Test validation of a valid delete action (no type or data required)"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        delete_payload = {
+            'name': 'old-secret',
+            'action': 'delete'
+        }
+
+        try:
+            validate(instance=delete_payload, schema=self.schema)
+        except ValidationError as e:
+            self.fail(f"Valid delete payload failed validation: {e.message}")
+
+    def test_invalid_delete_action_with_type(self):
+        """Test validation fails for delete action when type is provided"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            'name': 'old-secret',
+            'action': 'delete',
+            'type': 'opaque'  # Should not be provided for delete
+        }
+
+        with self.assertRaises(ValidationError):
+            validate(instance=invalid_payload, schema=self.schema)
+
+    def test_invalid_delete_action_with_data(self):
+        """Test validation fails for delete action when data is provided"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            'name': 'old-secret',
+            'action': 'delete',
+            'data': {'some': 'data'}  # Should not be provided for delete
+        }
+
+        with self.assertRaises(ValidationError):
+            validate(instance=invalid_payload, schema=self.schema)
+
+    def test_invalid_create_action_missing_type(self):
+        """Test validation fails for create action missing type"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            'name': 'new-secret',
+            'action': 'create',
+            # Missing type
+            'data': {'key': 'value'}
+        }
+
+        with self.assertRaises(ValidationError) as context:
+            validate(instance=invalid_payload, schema=self.schema)
+        
+        self.assertIn("'type' is a required property", str(context.exception))
+
+    def test_invalid_create_action_missing_data(self):
+        """Test validation fails for create action missing data"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            'name': 'new-secret',
+            'action': 'create',
+            'type': 'opaque'
+            # Missing data
+        }
+
+        with self.assertRaises(ValidationError) as context:
+            validate(instance=invalid_payload, schema=self.schema)
+        
+        self.assertIn("'data' is a required property", str(context.exception))
+
+    def test_invalid_action_type(self):
+        """Test validation fails for invalid action type"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            'name': 'test-secret',
+            'action': 'invalid_action',  # Invalid action
+            'type': 'opaque',
+            'data': {'key': 'value'}
+        }
+
+        with self.assertRaises(ValidationError) as context:
+            validate(instance=invalid_payload, schema=self.schema)
+        
+        self.assertIn("'invalid_action' is not one of ['create', 'update', 'delete']", str(context.exception))
+
+    def test_invalid_secret_type(self):
+        """Test validation fails for invalid secret type"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            'name': 'test-secret',
+            'action': 'create',
+            'type': 'invalid_type',  # Invalid type
+            'data': {'key': 'value'}
+        }
+
+        with self.assertRaises(ValidationError) as context:
+            validate(instance=invalid_payload, schema=self.schema)
+        
+        self.assertIn("'invalid_type' is not one of ['opaque', 'container_registry']", str(context.exception))
+
+    def test_missing_name_field(self):
+        """Test validation fails when name field is missing"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        invalid_payload = {
+            # Missing name
+            'action': 'create',
+            'type': 'opaque',
+            'data': {'key': 'value'}
+        }
+
+        with self.assertRaises(ValidationError) as context:
+            validate(instance=invalid_payload, schema=self.schema)
+        
+        self.assertIn("'name' is a required property", str(context.exception))
+
+    def test_valid_update_action(self):
+        """Test validation of a valid update action"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        valid_payload = {
+            'name': 'existing-secret',
+            'action': 'update',
+            'type': 'opaque',
+            'data': {
+                'updated_key': 'updated_value',
+                'new_setting': 'new_value'
+            }
+        }
+
+        try:
+            validate(instance=valid_payload, schema=self.schema)
+        except ValidationError as e:
+            self.fail(f"Valid update payload failed validation: {e.message}")
