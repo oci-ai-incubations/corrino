@@ -47,6 +47,35 @@ class Deployment(models.Model):
     def is_state_active(self):
         return self.state in [Deployment.States.ACTIVE]
 
+    def is_ready_for_dependents(self):
+        """
+        Returns True if this deployment is in a state that satisfies dependencies.
+        A deployment is considered ready when it's monitoring (running) or completed.
+        """
+        return self.state in [Deployment.States.MONITORING, Deployment.States.COMPLETED]
+    
+    def is_transitioning_to_ready(self):
+        """
+        Returns True if this deployment just transitioned to a state that makes it ready for dependents.
+        Used to trigger dependency activation checks.
+        """
+        return self.state == Deployment.States.MONITORING
+
+    @staticmethod
+    def get_ready_states_for_dependents():
+        """
+        Returns the list of states that indicate a deployment is ready to satisfy dependencies.
+        """
+        return [Deployment.States.MONITORING, Deployment.States.COMPLETED]
+
+    @staticmethod
+    def should_trigger_dependency_activation(state):
+        """
+        Returns True if transitioning to this state should trigger dependency activation checks.
+        Only MONITORING state should trigger this, as it indicates the deployment is now ready.
+        """
+        return state == Deployment.States.MONITORING
+
     @staticmethod
     def create_entry(cmd : Digest, uuid, state=States.ACTIVE):
 
@@ -110,7 +139,8 @@ class Deployment(models.Model):
                                                       Deployment.States.MONITORING,
                                                       Deployment.States.UNDEPLOYING,
                                                       Deployment.States.COMPLETED,
-                                                      Deployment.States.FAILED])
+                                                      Deployment.States.FAILED,
+                                                      Deployment.States.SCHEDULED])
         return result
 
     @staticmethod
@@ -118,7 +148,8 @@ class Deployment(models.Model):
         result = Deployment.objects.filter(state__in=[Deployment.States.ACTIVE,
                                                       Deployment.States.DEPLOYING,
                                                       Deployment.States.MONITORING,
-                                                      Deployment.States.UNDEPLOYING])
+                                                      Deployment.States.UNDEPLOYING,
+                                                      Deployment.States.SCHEDULED])
         return result
 
     @staticmethod

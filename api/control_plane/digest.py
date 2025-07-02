@@ -34,9 +34,9 @@ class Digest(Cmd):
     recipe_key_recipe_mode_update = "update"
     recipe_key_recipe_mode_shared_pool = "shared_node_pool"
     recipe_key_recipe_mode_team = "team"
-    recipe_key_deployment_groups = "deployment_groups"
+    recipe_key_deployment_group = "deployment_group"
 
-    # Deployment groups keys
+    # Deployment group keys
     recipe_key_depends_on = "depends_on"
     recipe_key_exports = "exports"
 
@@ -343,8 +343,8 @@ class Digest(Cmd):
             raise CommandVersionNotSupportedError(f'command version not supported {version} / {self.kind}')
 
     def accept_contract_recipe(self, contract_dict):
-        if self.recipe_key_deployment_groups in contract_dict:
-            return self._handle_deployment_groups(contract_dict)
+        if self.recipe_key_deployment_group in contract_dict:
+            return self._handle_deployment_group(contract_dict)
         else:
             self.set_recipe(contract_dict)
             self.set_canonical_name(contract_dict.get(Digest.recipe_key_deployment_name))
@@ -365,18 +365,23 @@ class Digest(Cmd):
         except Exception as e:
             raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}")
 
-    def _handle_deployment_groups(self, contract_dict):
+    def _handle_deployment_group(self, contract_dict):
         """
         Processes a deployment group blueprint into a list of Digest objects with metadata.
         Import/export resolution is deferred to deployment time.
         """
-        sub_deployments = contract_dict.get(self.recipe_key_deployment_groups, [])
+        deployment_group = contract_dict.get(self.recipe_key_deployment_group, {})
+        sub_deployments = deployment_group.get('deployments', [])
         if not sub_deployments:
             return []
             
         sub_deployment_map = {sd['name']: sd for sd in sub_deployments}
         
         resolved_order = self._resolve_dependencies(sub_deployment_map)
+        
+        # Generate deployment group metadata
+        deployment_group_name = deployment_group.get('name', 'unnamed-group')
+        deployment_group_id = self.get_canonical_form(deployment_group_name)
         
         sub_deployment_digests = []
 
@@ -392,12 +397,16 @@ class Digest(Cmd):
             if not deployment_name:
                 raise RecipeError(f"Sub_deployment '{sub_deployment_name}' is missing required key '{Digest.recipe_key_deployment_name}' in its recipe.")
 
+            # Set deployment group metadata before setting canonical name
+            sub_deployment_cmd.add_data('deployment_group_id', deployment_group_id)
+            sub_deployment_cmd.add_data('deployment_group_name', deployment_group_name)
+            
             sub_deployment_cmd.set_canonical_name(deployment_name)
             sub_deployment_cmd.add_internal_template_properties()
             
             # Store export metadata for deployment-time resolution
             sub_deployment_cmd.add_data('sub_deployment_name', sub_deployment_name)
-            sub_deployment_cmd.add_data('sub_deployment_exports', sub_deployment_data.get(self.recipe_key_exports, {}))
+            sub_deployment_cmd.add_data('sub_deployment_exports', sub_deployment_data.get(self.recipe_key_exports, []))
             sub_deployment_cmd.add_data('sub_deployment_dependencies', sub_deployment_data.get(self.recipe_key_depends_on, []))
             
             sub_deployment_digests.append(sub_deployment_cmd)
@@ -426,12 +435,26 @@ class Digest(Cmd):
             Convert to lower case
             Replace spaces with dash
             Truncate if > max length
+            
+        For deployment groups, adds a unique suffix to prevent naming conflicts.
         """
 
         if name is None:
             raise RecipeError(f'{self.recipe_key_deployment_name} is required')
 
         modified_name = self.get_canonical_form(name)
+        
+        # For deployment groups, make the canonical name unique by adding deployment group context
+        deployment_group_id = self.get_data('deployment_group_id')
+        if deployment_group_id:
+            # Take first 8 characters of the deployment group ID as a suffix
+            group_suffix = deployment_group_id[:8]
+            # Ensure the full name fits within the max length constraint
+            max_base_length = self.canonical_name_max_length - len(group_suffix) - 1  # -1 for the dash
+            if len(modified_name) > max_base_length:
+                modified_name = modified_name[:max_base_length]
+            modified_name = f"{modified_name}-{group_suffix}"
+        
         self.add_data(self.recipe_key_canonical_name, modified_name[:self.canonical_name_max_length])
 
 
@@ -661,6 +684,11 @@ class Digest(Cmd):
         except:
             # If recipe_mode is missing or invalid, it's definitely not team mode
             return False
+
+    def is_deployment_group(self):
+        """Check if this recipe contains a deployment group."""
+        recipe = self.get_recipe()
+        return self.recipe_key_deployment_group in recipe
     
     def is_team_info_present(self):
         return self.get_recipe().get(self.recipe_key_team_info_object_key) is not None
@@ -1701,19 +1729,21 @@ class Digest(Cmd):
 
     def get_sub_deployment_exports(self):
         """Get the export metadata for this sub_deployment."""
-        return self.get_data('sub_deployment_exports', {})
+        return self.get_data('sub_deployment_exports', [])
 
     def get_sub_deployment_dependencies(self):
-        """Get the dependency list for this sub_deployment."""
         return self.get_data('sub_deployment_dependencies', [])
 
     def is_deployment_group_sub_deployment(self):
-        """Check if this digest is part of a deployment group."""
-        return self.get_data('sub_deployment_name') is not None
+        return self.get_data('deployment_group_id') is not None
+    
+    def get_deployment_group_name(self):
+        """Get the original deployment group name (before hashing to create deployment_group_id)"""
+        return self.get_data('deployment_group_name')
 
     def copy(self):
         """Create a copy of this Digest object."""
-        new_digest = Digest()
+        new_digest = Digest(kind=self.kind)
         # Copy all the data from the current digest using deepcopy to handle nested structures
         for key, value in self.data.items():
             new_digest.add_data(key, deepcopy(value))
@@ -1749,7 +1779,6 @@ class Digest(Cmd):
         if not isinstance(value, str):
             return value
             
-        import re
         # Pattern to match ${sub_deployment.export}
         pattern = r'\$\{([^}]+)\}'
         

@@ -7,6 +7,7 @@ from django.conf import settings
 
 from .container_validator import ContainerValidator
 from .dedicated_node_pool_validator import DedicatedNodePoolValidator
+from .deployment_group_validator import DeploymentGroupValidator
 from .filesystem_validator import FileSystemValidator
 from .job_mode_validator import JobModeValidator
 from .mig_validator import SharedPoolModeMigValidator, MigResourceValidator, MigUpdateValidator
@@ -18,6 +19,7 @@ from .shape_validator import ShapeValidator
 from .shared_node_pool_validator import SharedNodePoolValidator
 from .deployment_name_validator import DeploymentNameValidator
 from .team_validator import TeamValidator
+
 validators = [
     SchemaValidator,
     JobModeValidator,
@@ -46,14 +48,21 @@ class ApiContractValidator(object):
         cmd = Digest()
         cmd.set_recipe(contract_recipe=recipe)
         logger.debug(f"{recipe=}")
-        cls.validate_digest(cmd=cmd)
-        return cmd
-
+        
+        # Check if this is a deployment group
+        if cmd.is_deployment_group():
+            return DeploymentGroupValidator.validate(cmd=cmd)
+        else:
+            # Regular single deployment validation
+            cls.validate_digest(cmd=cmd)
+            return cmd
+    
     @classmethod
     def validate_digest(cls, cmd: Digest):
         """
         Iterates through the registered validators (bottom of module)
         reporting all errors and warnings possible.
+        This method validates individual deployments only.
         """
 
         if settings.RECIPE_VALIDATION_ENABLED is False:

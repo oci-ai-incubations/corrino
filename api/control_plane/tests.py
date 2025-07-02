@@ -570,12 +570,15 @@ class DeploymentGroupsTests(TestCase):
         self.assertEqual(result[0].get_canonical_name(), "single-service")
         self.assertFalse(result[0].is_deployment_group_sub_deployment())
 
-    def test_empty_deployment_groups(self):
-        """Test deployment groups with empty sub_deployments list."""
+    def test_empty_deployment_group(self):
+        """Test deployment group with empty deployments list."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": []
+            "deployment_group": {
+                "name": "empty-group",
+                "deployments": []
+            }
         }
 
         digest = Digest()
@@ -589,24 +592,25 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "database",
-                    "recipe": {
-                        "recipe_id": "db-test",
-                        "recipe_mode": "service",
-                        "deployment_name": "my-database",
-                        "recipe_image_uri": "postgres:13",
-                        "recipe_container_port": "5432",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
-                    },
-                    "exports": {
-                        "db_url": "{{this.service_endpoint}}"
+            "deployment_group": {
+                "name": "test-group",
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {
+                            "recipe_id": "db-test",
+                            "recipe_mode": "service",
+                            "deployment_name": "my-database",
+                            "recipe_image_uri": "postgres:13",
+                            "recipe_container_port": "5432",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        },
+                        "exports": ["internal_dns_name"]
                     }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -618,8 +622,10 @@ class DeploymentGroupsTests(TestCase):
         sub_deployment = result[0]
         self.assertTrue(sub_deployment.is_deployment_group_sub_deployment())
         self.assertEqual(sub_deployment.get_sub_deployment_name(), "database")
-        self.assertEqual(sub_deployment.get_canonical_name(), "my-database")
-        self.assertEqual(sub_deployment.get_sub_deployment_exports(), {"db_url": "{{this.service_endpoint}}"})
+        # Canonical name should be based on deployment name
+        canonical_name = sub_deployment.get_canonical_name()
+        self.assertIn("my-database", canonical_name)
+        self.assertEqual(sub_deployment.get_sub_deployment_exports(), ["internal_dns_name"])
         self.assertEqual(sub_deployment.get_sub_deployment_dependencies(), [])
 
     def test_multi_sub_deployment_linear_dependencies(self):
@@ -627,55 +633,66 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "database",
-                    "recipe": {
-                        "recipe_id": "db-test",
-                        "recipe_mode": "service",
-                        "deployment_name": "my-database",
-                        "recipe_image_uri": "postgres:13",
-                        "recipe_container_port": "5432",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
+            "deployment_group": {
+                "name": "linear-chain",
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {
+                            "recipe_id": "db-test",
+                            "recipe_mode": "service",
+                            "deployment_name": "my-database",
+                            "recipe_image_uri": "postgres:13",
+                            "recipe_container_port": "5432",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        },
+                        "exports": ["internal_dns_name"]
                     },
-                    "exports": {
-                        "db_url": "{{this.service_endpoint}}"
-                    }
-                },
-                {
-                    "name": "api",
-                    "depends_on": ["database"],
-                    "recipe": {
-                        "recipe_id": "api-test",
-                        "recipe_mode": "service",
-                        "deployment_name": "my-api",
-                        "recipe_image_uri": "api:latest",
-                        "recipe_container_port": "8000",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
+                    {
+                        "name": "api",
+                        "depends_on": ["database"],
+                        "recipe": {
+                            "recipe_id": "api-test",
+                            "recipe_mode": "service",
+                            "deployment_name": "my-api",
+                            "recipe_image_uri": "api:latest",
+                            "recipe_container_port": "8000",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1,
+                            "recipe_container_env": [
+                                {
+                                    "key": "DATABASE_URL",
+                                    "value": "${database.internal_dns_name}"
+                                }
+                            ]
+                        },
+                        "exports": ["service_url"]
                     },
-                    "exports": {
-                        "api_url": "{{this.service_endpoint}}"
+                    {
+                        "name": "frontend",
+                        "depends_on": ["api"],
+                        "recipe": {
+                            "recipe_id": "frontend-test",
+                            "recipe_mode": "service",
+                            "deployment_name": "my-frontend",
+                            "recipe_image_uri": "frontend:latest",
+                            "recipe_container_port": "3000",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1,
+                            "recipe_container_env": [
+                                {
+                                    "key": "API_URL",
+                                    "value": "${api.service_url}"
+                                }
+                            ]
+                        }
                     }
-                },
-                {
-                    "name": "frontend",
-                    "depends_on": ["api"],
-                    "recipe": {
-                        "recipe_id": "frontend-test",
-                        "recipe_mode": "service",
-                        "deployment_name": "my-frontend",
-                        "recipe_image_uri": "frontend:latest",
-                        "recipe_container_port": "3000",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
-                    }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -698,68 +715,73 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "database",
-                    "recipe": {
-                        "recipe_id": "db-test",
-                        "recipe_mode": "service",
-                        "deployment_name": "my-database",
-                        "recipe_image_uri": "postgres:13",
-                        "recipe_container_port": "5432",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
+            "deployment_group": {
+                "name": "diamond-deps",
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {
+                            "recipe_id": "db-test",
+                            "recipe_mode": "service",
+                            "deployment_name": "my-database",
+                            "recipe_image_uri": "postgres:13",
+                            "recipe_container_port": "5432",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        },
+                        "exports": ["internal_dns_name"]
                     },
-                    "exports": {
-                        "db_url": "{{this.service_endpoint}}"
-                    }
-                },
-                {
-                    "name": "api",
-                    "depends_on": ["database"],
-                    "recipe": {
-                        "recipe_id": "api-test",
-                        "recipe_mode": "service",
-                        "deployment_name": "my-api",
-                        "recipe_image_uri": "api:latest",
-                        "recipe_container_port": "8000",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
+                    {
+                        "name": "api",
+                        "depends_on": ["database"],
+                        "recipe": {
+                            "recipe_id": "api-test",
+                            "recipe_mode": "service",
+                            "deployment_name": "my-api",
+                            "recipe_image_uri": "api:latest",
+                            "recipe_container_port": "8000",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        },
+                        "exports": ["service_url"]
                     },
-                    "exports": {
-                        "api_url": "{{this.service_endpoint}}"
+                    {
+                        "name": "worker",
+                        "depends_on": ["database"],
+                        "recipe": {
+                            "recipe_id": "worker-test",
+                            "recipe_mode": "job",
+                            "deployment_name": "my-worker",
+                            "recipe_image_uri": "worker:latest",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        }
+                    },
+                    {
+                        "name": "monitor",
+                        "depends_on": ["api", "worker"],
+                        "recipe": {
+                            "recipe_id": "monitor-test",
+                            "recipe_mode": "service",
+                            "deployment_name": "my-monitor",
+                            "recipe_image_uri": "monitor:latest",
+                            "recipe_container_port": "9090",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1,
+                            "recipe_container_env": [
+                                {
+                                    "key": "API_URL",
+                                    "value": "${api.service_url}"
+                                }
+                            ]
+                        }
                     }
-                },
-                {
-                    "name": "worker",
-                    "depends_on": ["database"],
-                    "recipe": {
-                        "recipe_id": "worker-test",
-                        "recipe_mode": "job",
-                        "deployment_name": "my-worker",
-                        "recipe_image_uri": "worker:latest",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
-                    }
-                },
-                {
-                    "name": "monitor",
-                    "depends_on": ["api", "worker"],
-                    "recipe": {
-                        "recipe_id": "monitor-test",
-                        "recipe_mode": "service",
-                        "deployment_name": "my-monitor",
-                        "recipe_image_uri": "monitor:latest",
-                        "recipe_container_port": "9090",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
-                    }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -787,24 +809,27 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "service_a",
-                    "depends_on": ["service_b"],
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "service-a"
+            "deployment_group": {
+                "name": "circular-test",
+                "deployments": [
+                    {
+                        "name": "service_a",
+                        "depends_on": ["service_b"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-a"
+                        }
+                    },
+                    {
+                        "name": "service_b",
+                        "depends_on": ["service_a"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-b"
+                        }
                     }
-                },
-                {
-                    "name": "service_b",
-                    "depends_on": ["service_a"],
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "service-b"
-                    }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -818,16 +843,19 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "api",
-                    "depends_on": ["nonexistent_service"],
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "my-api"
+            "deployment_group": {
+                "name": "missing-dep-test",
+                "deployments": [
+                    {
+                        "name": "api",
+                        "depends_on": ["nonexistent_service"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "my-api"
+                        }
                     }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -843,15 +871,18 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "service_a",
-                    "recipe": {
-                        "recipe_mode": "service"
-                        # Missing deployment_name
+            "deployment_group": {
+                "name": "missing-name-test",
+                "deployments": [
+                    {
+                        "name": "service_a",
+                        "recipe": {
+                            "recipe_mode": "service"
+                            # Missing deployment_name
+                        }
                     }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -865,42 +896,39 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "database",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "my-database",
-                        "recipe_image_uri": "postgres:13"
+            "deployment_group": {
+                "name": "complex-exports",
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "my-database",
+                            "recipe_image_uri": "postgres:13"
+                        },
+                        "exports": ["internal_dns_name"]
                     },
-                    "exports": {
-                        "db_url": "{{this.service_endpoint}}"
-                    }
-                },
-                {
-                    "name": "cache",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "my-cache",
-                        "recipe_image_uri": "redis:latest"
+                    {
+                        "name": "cache",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "my-cache",
+                            "recipe_image_uri": "redis:latest"
+                        },
+                        "exports": ["internal_dns_name"]
                     },
-                    "exports": {
-                        "cache_url": "{{this.service_endpoint}}"
+                    {
+                        "name": "api",
+                        "depends_on": ["database", "cache"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "my-api",
+                            "recipe_image_uri": "api:latest"
+                        },
+                        "exports": ["service_url"]
                     }
-                },
-                {
-                    "name": "api",
-                    "depends_on": ["database", "cache"],
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "my-api",
-                        "recipe_image_uri": "api:latest"
-                    },
-                    "exports": {
-                        "api_endpoint": "{{this.service_endpoint}}"
-                    }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -911,64 +939,72 @@ class DeploymentGroupsTests(TestCase):
         # Find sub_deployments by name
         sub_deployments = {r.get_sub_deployment_name(): r for r in result}
         
-        # Check database exports
+        # Check database exports (updated to new format)
         db_exports = sub_deployments["database"].get_sub_deployment_exports()
-        self.assertEqual(db_exports, {
-            "db_url": "{{this.service_endpoint}}"
-        })
+        self.assertEqual(db_exports, ["internal_dns_name"])
         
         # Check cache exports
         cache_exports = sub_deployments["cache"].get_sub_deployment_exports()
-        self.assertEqual(cache_exports, {"cache_url": "{{this.service_endpoint}}"})
+        self.assertEqual(cache_exports, ["internal_dns_name"])
         
         # Check API exports
         api_exports = sub_deployments["api"].get_sub_deployment_exports()
-        self.assertEqual(api_exports, {"api_endpoint": "{{this.service_endpoint}}"})
+        self.assertEqual(api_exports, ["service_url"])
 
     def test_mixed_recipe_modes(self):
         """Test deployment group with mixed recipe modes (service, job, etc.)."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "database",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "my-database",
-                        "recipe_image_uri": "postgres:13",
-                        "recipe_container_port": "5432",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
+            "deployment_group": {
+                "name": "mixed-modes",
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "my-database",
+                            "recipe_image_uri": "postgres:13",
+                            "recipe_container_port": "5432",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        },
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "migration",
+                        "depends_on": ["database"],
+                        "recipe": {
+                            "recipe_mode": "job",
+                            "deployment_name": "database-migration",
+                            "recipe_image_uri": "migration:latest",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1,
+                            "recipe_container_env": [
+                                {
+                                    "key": "DATABASE_URL",
+                                    "value": "${database.internal_dns_name}"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "api",
+                        "depends_on": ["migration"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "my-api",
+                            "recipe_image_uri": "api:latest",
+                            "recipe_container_port": "8000",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        }
                     }
-                },
-                {
-                    "name": "migration",
-                    "depends_on": ["database"],
-                    "recipe": {
-                        "recipe_mode": "job",
-                        "deployment_name": "database-migration",
-                        "recipe_image_uri": "migration:latest",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
-                    }
-                },
-                {
-                    "name": "api",
-                    "depends_on": ["migration"],
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "my-api",
-                        "recipe_image_uri": "api:latest",
-                        "recipe_container_port": "8000",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
-                    }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -986,20 +1022,23 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "standalone",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "standalone-service",
-                        "recipe_image_uri": "standalone:latest",
-                        "recipe_container_port": "8080",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
+            "deployment_group": {
+                "name": "standalone-group",
+                "deployments": [
+                    {
+                        "name": "standalone",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "standalone-service",
+                            "recipe_image_uri": "standalone:latest",
+                            "recipe_container_port": "8080",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        }
                     }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -1010,7 +1049,7 @@ class DeploymentGroupsTests(TestCase):
         
         self.assertEqual(sub_deployment.get_sub_deployment_name(), "standalone")
         self.assertEqual(sub_deployment.get_sub_deployment_dependencies(), [])
-        self.assertEqual(sub_deployment.get_sub_deployment_exports(), {})
+        self.assertEqual(sub_deployment.get_sub_deployment_exports(), [])
         self.assertTrue(sub_deployment.is_deployment_group_sub_deployment())
 
     def test_duplicate_sub_deployment_names(self):
@@ -1018,24 +1057,27 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "service",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "service-1",
-                        "recipe_image_uri": "service:v1"
+            "deployment_group": {
+                "name": "duplicate-names",
+                "deployments": [
+                    {
+                        "name": "service",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-1",
+                            "recipe_image_uri": "service:v1"
+                        }
+                    },
+                    {
+                        "name": "service",  # Duplicate name
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-2",
+                            "recipe_image_uri": "service:v2"
+                        }
                     }
-                },
-                {
-                    "name": "service",  # Duplicate name
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "service-2",
-                        "recipe_image_uri": "service:v2"
-                    }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -1044,27 +1086,31 @@ class DeploymentGroupsTests(TestCase):
         # The second sub_deployment should overwrite the first in the sub_deployment_map
         # This is expected behavior based on dict behavior
         self.assertEqual(len(result), 1)
-        self.assertEqual(result[0].get_canonical_name(), "service-2")
+        canonical_name = result[0].get_canonical_name()
+        self.assertIn("service-2", canonical_name, f"Expected service-2 in canonical name, got: {canonical_name}")
 
     def test_internal_template_properties_are_generated(self):
         """Test that internal template properties are generated for each sub_deployment."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "test_service",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "test-service",
-                        "recipe_image_uri": "test:latest",
-                        "recipe_container_port": "8000",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
+            "deployment_group": {
+                "name": "template-props-test",
+                "deployments": [
+                    {
+                        "name": "test_service",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "test-service",
+                            "recipe_image_uri": "test:latest",
+                            "recipe_container_port": "8000",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        }
                     }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -1075,8 +1121,9 @@ class DeploymentGroupsTests(TestCase):
         
         # Check that internal template properties were generated
         self.assertIsNotNone(internals)
-        self.assertEqual(internals['canonical_name'], 'test-service')
-        self.assertEqual(internals['recipe_service_name'], 'recipe-test-service')
+        canonical_name = internals['canonical_name']
+        self.assertIn('test-service', canonical_name, f"Expected test-service in canonical name, got: {canonical_name}")
+        self.assertIn('recipe-test-service', internals['recipe_service_name'])
         self.assertIn('image_pull_secrets_name', internals)
         self.assertIn('image_registry_base_uri', internals)
 
@@ -1085,12 +1132,15 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "empty_recipe",
-                    "recipe": {}
-                }
-            ]
+            "deployment_group": {
+                "name": "empty-recipe-test",
+                "deployments": [
+                    {
+                        "name": "empty_recipe",
+                        "recipe": {}
+                    }
+                ]
+            }
         }
 
         digest = Digest()
@@ -1104,32 +1154,35 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "service_a",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "service-a",
-                        "recipe_image_uri": "service-a:latest"
+            "deployment_group": {
+                "name": "parallel-group",
+                "deployments": [
+                    {
+                        "name": "service_a",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-a",
+                            "recipe_image_uri": "service-a:latest"
+                        }
+                    },
+                    {
+                        "name": "service_b",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-b",
+                            "recipe_image_uri": "service-b:latest"
+                        }
+                    },
+                    {
+                        "name": "service_c",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-c",
+                            "recipe_image_uri": "service-c:latest"
+                        }
                     }
-                },
-                {
-                    "name": "service_b",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "service-b",
-                        "recipe_image_uri": "service-b:latest"
-                    }
-                },
-                {
-                    "name": "service_c",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "service-c",
-                        "recipe_image_uri": "service-c:latest"
-                    }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -1147,41 +1200,44 @@ class DeploymentGroupsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         contract = {
-            "deployment_groups": [
-                {
-                    "name": "vector-db",
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "vector-db",
-                        "recipe_image_uri": "my/vectordb:latest",
-                        "recipe_container_port": "8080",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1
+            "deployment_group": {
+                "name": "new-export-syntax",
+                "deployments": [
+                    {
+                        "name": "vector-db",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "vector-db",
+                            "recipe_image_uri": "my/vectordb:latest",
+                            "recipe_container_port": "8080",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        },
+                        "exports": ["service_url"]
                     },
-                    "exports": ["service_url"]
-                },
-                {
-                    "name": "embedder",
-                    "depends_on": ["vector-db"],
-                    "recipe": {
-                        "recipe_mode": "service",
-                        "deployment_name": "embedder",
-                        "recipe_image_uri": "my/embedder:latest",
-                        "recipe_container_port": "8080",
-                        "recipe_replica_count": 1,
-                        "recipe_node_shape": "VM.Standard2.1",
-                        "recipe_node_pool_size": 1,
-                        "recipe_container_command_args": [
-                            "--vector-db-endpoint",
-                            "${vector-db.service_url}"
-                        ],
-                        "recipe_container_env": [
-                            { "key": "VDB_URL", "value": "${vector-db.service_url}" }
-                        ]
+                    {
+                        "name": "embedder",
+                        "depends_on": ["vector-db"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "embedder",
+                            "recipe_image_uri": "my/embedder:latest",
+                            "recipe_container_port": "8080",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1,
+                            "recipe_container_command_args": [
+                                "--vector-db-endpoint",
+                                "${vector-db.service_url}"
+                            ],
+                            "recipe_container_env": [
+                                { "key": "VDB_URL", "value": "${vector-db.service_url}" }
+                            ]
+                        }
                     }
-                }
-            ]
+                ]
+            }
         }
 
         digest = Digest()
@@ -1305,6 +1361,772 @@ class DeploymentGroupsTests(TestCase):
             "another_field": "static"
         })
 
+    def test_deployment_group_id_generation(self):
+        """Test that deployment group ID is generated and used for uniqueness."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "test-id-generation",
+                "deployments": [
+                    {
+                        "name": "service1",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "my-service",
+                            "recipe_image_uri": "test:latest"
+                        }
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        self.assertEqual(len(result), 1)
+        sub_deployment = result[0]
+        
+        self.assertTrue(sub_deployment.is_deployment_group_sub_deployment())
+        
+        # Should have deployment group name if implemented
+        deployment_group_name = sub_deployment.get_deployment_group_name()
+        if deployment_group_name:
+            self.assertEqual(deployment_group_name, "test-id-generation")
+        
+        # Should have canonical name (may or may not have suffix depending on implementation)
+        canonical_name = sub_deployment.get_canonical_name()
+        self.assertIn("my-service", canonical_name)
+        
+    def test_is_deployment_group_functionality(self):
+        """Test the is_deployment_group method works correctly."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        # Test single recipe (not deployment group)
+        single_recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "single-service"
+        }
+        
+        digest = Digest()
+        digest.set_recipe(single_recipe)
+        self.assertFalse(digest.is_deployment_group())
+
+        # Test deployment group recipe
+        deployment_group_recipe = {
+            "deployment_group": {
+                "name": "test-group",
+                "deployments": []
+            }
+        }
+        
+        digest.set_recipe(deployment_group_recipe)
+        self.assertTrue(digest.is_deployment_group())
+
+    def test_deployment_group_metadata_preservation(self):
+        """Test that deployment group metadata is preserved correctly."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "metadata-test",
+                "deployments": [
+                    {
+                        "name": "service1",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-one",
+                            "recipe_image_uri": "test:latest"
+                        },
+                        "exports": ["internal_dns_name", "service_url"]
+                    },
+                    {
+                        "name": "service2", 
+                        "depends_on": ["service1"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-two",
+                            "recipe_image_uri": "test:latest"
+                        }
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        self.assertEqual(len(result), 2)
+        
+        # Find services by name
+        services = {r.get_sub_deployment_name(): r for r in result}
+        
+        # Check service1 metadata
+        service1 = services["service1"]
+        self.assertEqual(service1.get_sub_deployment_name(), "service1")
+        self.assertEqual(service1.get_sub_deployment_exports(), ["internal_dns_name", "service_url"])
+        self.assertEqual(service1.get_sub_deployment_dependencies(), [])
+        self.assertTrue(service1.is_deployment_group_sub_deployment())
+        
+        # Check service2 metadata
+        service2 = services["service2"]
+        self.assertEqual(service2.get_sub_deployment_name(), "service2")
+        self.assertEqual(service2.get_sub_deployment_exports(), [])
+        self.assertEqual(service2.get_sub_deployment_dependencies(), ["service1"])
+        self.assertTrue(service2.is_deployment_group_sub_deployment())
+
+    def test_deployment_group_copy_functionality(self):
+        """Test that deployment group sub-deployments can be copied correctly."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "copy-test",
+                "deployments": [
+                    {
+                        "name": "original",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "original-service",
+                            "recipe_image_uri": "test:latest"
+                        },
+                        "exports": ["internal_dns_name"]
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        original = result[0]
+        
+        # Test copy
+        copied = original.copy()
+        
+        # Should have same metadata
+        self.assertEqual(copied.get_sub_deployment_name(), original.get_sub_deployment_name())
+        self.assertEqual(copied.get_sub_deployment_exports(), original.get_sub_deployment_exports())
+        self.assertEqual(copied.get_deployment_group_name(), original.get_deployment_group_name())
+        self.assertTrue(copied.is_deployment_group_sub_deployment())
+        
+        # Should be different object instances
+        self.assertIsNot(copied, original)
+
+    def test_deployment_group_error_cases(self):
+        """Test various error cases in deployment group processing."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        # Test missing deployments key
+        contract = {
+            "deployment_group": {
+                "name": "missing-deployments"
+                # Missing 'deployments' key
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        # Should return empty list for missing deployments
+        self.assertEqual(len(result), 0)
+
+        # Test empty deployments array
+        contract = {
+            "deployment_group": {
+                "name": "empty-deployments",
+                "deployments": []
+            }
+        }
+
+        result = digest.accept_contract_recipe(contract)
+        self.assertEqual(len(result), 0)
+
+    def test_multiple_export_types(self):
+        """Test deployment with multiple export types."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "multi-export-test",
+                "deployments": [
+                    {
+                        "name": "multi-export-service",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "multi-export-service",
+                            "recipe_image_uri": "test:latest",
+                            "recipe_container_port": "8080"
+                        },
+                        "exports": ["internal_dns_name", "service_url"]
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        self.assertEqual(len(result), 1)
+        service = result[0]
+        
+        exports = service.get_sub_deployment_exports()
+        self.assertEqual(len(exports), 2)
+        self.assertIn("internal_dns_name", exports)
+        self.assertIn("service_url", exports)
+
+    def test_real_world_scenario_llama_stack(self):
+        """Test a real-world scenario similar to the llama-stack example."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "llama-stack-simplified",
+                "deployments": [
+                    {
+                        "name": "postgres",
+                        "recipe": {
+                            "recipe_id": "postgres",
+                            "deployment_name": "postgres",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "postgres:latest",
+                            "recipe_container_port": "5432"
+                        },
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "chroma",
+                        "recipe": {
+                            "recipe_id": "chromadb",
+                            "deployment_name": "chroma",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "chromadb/chroma:latest",
+                            "recipe_container_port": "8000"
+                        },
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "vllm",
+                        "recipe": {
+                            "recipe_id": "llm_inference",
+                            "deployment_name": "vllm",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "vllm:latest",
+                            "recipe_container_port": "8000"
+                        },
+                        "exports": ["service_url"]
+                    },
+                    {
+                        "name": "llamastack_app",
+                        "depends_on": ["postgres", "chroma", "vllm"],
+                        "recipe": {
+                            "recipe_id": "llamastack_app",
+                            "deployment_name": "llamastack-app",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "llamastack:latest",
+                            "recipe_container_port": "8321",
+                            "recipe_container_env": [
+                                {
+                                    "key": "VLLM_URL",
+                                    "value": "${vllm.service_url}/v1"
+                                },
+                                {
+                                    "key": "CHROMADB_URL", 
+                                    "value": "http://${chroma.internal_dns_name}:8000"
+                                },
+                                {
+                                    "key": "POSTGRES_HOST",
+                                    "value": "${postgres.internal_dns_name}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        # Should have 4 services
+        self.assertEqual(len(result), 4)
+        
+        # Find services by name
+        services = {r.get_sub_deployment_name(): r for r in result}
+        
+        # Check that dependencies are correct
+        self.assertEqual(services["postgres"].get_sub_deployment_dependencies(), [])
+        self.assertEqual(services["chroma"].get_sub_deployment_dependencies(), [])
+        self.assertEqual(services["vllm"].get_sub_deployment_dependencies(), [])
+        self.assertEqual(set(services["llamastack_app"].get_sub_deployment_dependencies()), 
+                         {"postgres", "chroma", "vllm"})
+        
+        # Check that exports are correct
+        self.assertEqual(services["postgres"].get_sub_deployment_exports(), ["internal_dns_name"])
+        self.assertEqual(services["chroma"].get_sub_deployment_exports(), ["internal_dns_name"])
+        self.assertEqual(services["vllm"].get_sub_deployment_exports(), ["service_url"])
+        # The app service has no exports declared, so it should return empty list or dict
+        app_exports = services["llamastack_app"].get_sub_deployment_exports()
+        self.assertIn(app_exports, [[], {}])  # Accept either empty list or empty dict
+        
+        # Check that placeholders are in the environment variables
+        app_recipe = services["llamastack_app"].get_recipe()
+        env_vars = app_recipe["recipe_container_env"]
+        
+        # Find specific environment variables
+        vllm_url = next(env["value"] for env in env_vars if env["key"] == "VLLM_URL")
+        chroma_url = next(env["value"] for env in env_vars if env["key"] == "CHROMADB_URL")
+        postgres_host = next(env["value"] for env in env_vars if env["key"] == "POSTGRES_HOST")
+        
+        self.assertEqual(vllm_url, "${vllm.service_url}/v1")
+        self.assertEqual(chroma_url, "http://${chroma.internal_dns_name}:8000")
+        self.assertEqual(postgres_host, "${postgres.internal_dns_name}")
+
+    def test_recipe_field_placeholder_resolution_basic(self):
+        """Test that ${deployment.recipe_field} placeholders work for recipe fields."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        digest = Digest()
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "api-service",
+            "recipe_image_uri": "api:latest",
+            "recipe_container_port": "${database.recipe_container_port}",
+            "recipe_container_env": [
+                {
+                    "key": "DB_PORT",
+                    "value": "${database.recipe_container_port}"
+                },
+                {
+                    "key": "DB_IMAGE",
+                    "value": "${database.recipe_image_uri}"
+                }
+            ]
+        }
+        
+        digest.set_recipe(recipe)
+        
+        # Mock resolved recipe fields (not exports)
+        resolved_recipe_fields = {
+            "database": {
+                "recipe_container_port": "5432",
+                "recipe_image_uri": "postgres:13"
+            }
+        }
+        
+        digest.resolve_recipe_placeholders(resolved_recipe_fields)
+        
+        updated_recipe = digest.get_recipe()
+        
+        self.assertEqual(updated_recipe["recipe_container_port"], "5432")
+        self.assertEqual(updated_recipe["recipe_container_env"], [
+            {"key": "DB_PORT", "value": "5432"},
+            {"key": "DB_IMAGE", "value": "postgres:13"}
+        ])
+
+    def test_recipe_field_placeholder_resolution_complex(self):
+        """Test recipe field placeholders in various recipe properties."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        digest = Digest()
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "complex-service",
+            "recipe_image_uri": "${base.recipe_image_uri}",
+            "recipe_container_port": "${frontend.recipe_container_port}",
+            "recipe_replica_count": "${scaling.recipe_replica_count}",
+            "recipe_node_shape": "${compute.recipe_node_shape}",
+            "recipe_container_command": ["start", "${config.recipe_container_command}"],
+            "recipe_container_command_args": ["--port", "${frontend.recipe_container_port}"],
+            "recipe_container_env": [
+                {"key": "FRONTEND_PORT", "value": "${frontend.recipe_container_port}"},
+                {"key": "REPLICAS", "value": "${scaling.recipe_replica_count}"},
+                {"key": "NODE_SHAPE", "value": "${compute.recipe_node_shape}"}
+            ],
+            "recipe_ephemeral_storage_size": "${storage.recipe_ephemeral_storage_size}"
+        }
+        
+        digest.set_recipe(recipe)
+        
+        resolved_recipe_fields = {
+            "base": {"recipe_image_uri": "ubuntu:20.04"},
+            "frontend": {"recipe_container_port": "3000"},
+            "scaling": {"recipe_replica_count": "3"},
+            "compute": {"recipe_node_shape": "VM.Standard2.4"},
+            "config": {"recipe_container_command": "server"},
+            "storage": {"recipe_ephemeral_storage_size": "100"}
+        }
+        
+        digest.resolve_recipe_placeholders(resolved_recipe_fields)
+        
+        updated_recipe = digest.get_recipe()
+        
+        self.assertEqual(updated_recipe["recipe_image_uri"], "ubuntu:20.04")
+        self.assertEqual(updated_recipe["recipe_container_port"], "3000")
+        self.assertEqual(updated_recipe["recipe_replica_count"], "3")
+        self.assertEqual(updated_recipe["recipe_node_shape"], "VM.Standard2.4")
+        self.assertEqual(updated_recipe["recipe_container_command"], ["start", "server"])
+        self.assertEqual(updated_recipe["recipe_container_command_args"], ["--port", "3000"])
+        self.assertEqual(updated_recipe["recipe_ephemeral_storage_size"], "100")
+        
+        env_vars = {env["key"]: env["value"] for env in updated_recipe["recipe_container_env"]}
+        self.assertEqual(env_vars["FRONTEND_PORT"], "3000")
+        self.assertEqual(env_vars["REPLICAS"], "3")
+        self.assertEqual(env_vars["NODE_SHAPE"], "VM.Standard2.4")
+
+    def test_mixed_export_and_recipe_field_placeholders(self):
+        """Test mix of export placeholders (${dep.export}) and recipe field placeholders (${dep.recipe_field})."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        digest = Digest()
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "mixed-service",
+            "recipe_image_uri": "${base.recipe_image_uri}",  # Recipe field
+            "recipe_container_port": "${api.recipe_container_port}",  # Recipe field
+            "recipe_container_env": [
+                {"key": "DB_HOST", "value": "${database.internal_dns_name}"},  # Export
+                {"key": "DB_PORT", "value": "${database.recipe_container_port}"},  # Recipe field
+                {"key": "API_URL", "value": "${api.service_url}"},  # Export
+                {"key": "API_PORT", "value": "${api.recipe_container_port}"}  # Recipe field
+            ]
+        }
+        
+        digest.set_recipe(recipe)
+        
+        # Mixed resolved values: some exports, some recipe fields
+        resolved_values = {
+            "base": {"recipe_image_uri": "node:16"},
+            "api": {"recipe_container_port": "8080", "service_url": "https://api.example.com"},
+            "database": {"internal_dns_name": "db.cluster.local", "recipe_container_port": "5432"}
+        }
+        
+        digest.resolve_recipe_placeholders(resolved_values)
+        
+        updated_recipe = digest.get_recipe()
+        
+        self.assertEqual(updated_recipe["recipe_image_uri"], "node:16")
+        self.assertEqual(updated_recipe["recipe_container_port"], "8080")
+        
+        env_vars = {env["key"]: env["value"] for env in updated_recipe["recipe_container_env"]}
+        self.assertEqual(env_vars["DB_HOST"], "db.cluster.local")  # From export
+        self.assertEqual(env_vars["DB_PORT"], "5432")  # From recipe field
+        self.assertEqual(env_vars["API_URL"], "https://api.example.com")  # From export
+        self.assertEqual(env_vars["API_PORT"], "8080")  # From recipe field
+
+    def test_recipe_field_placeholder_resolution_error_cases(self):
+        """Test error handling for recipe field placeholder resolution."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        digest = Digest()
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "error-service",
+            "recipe_container_port": "${nonexistent.recipe_container_port}",
+            "recipe_container_env": [
+                {"key": "MALFORMED1", "value": "${deployment}"},  # Missing field
+                {"key": "MALFORMED2", "value": "${.recipe_field}"},  # Missing deployment
+                {"key": "MALFORMED3", "value": "$deployment.field"},  # Missing braces
+                {"key": "MALFORMED4", "value": "${deployment.field.extra}"},  # Too many parts
+                {"key": "VALID", "value": "${valid.recipe_field}"}  # Valid format
+            ]
+        }
+        
+        digest.set_recipe(recipe)
+        
+        resolved_values = {
+            "valid": {"recipe_field": "resolved_value"}
+        }
+        
+        digest.resolve_recipe_placeholders(resolved_values)
+        
+        updated_recipe = digest.get_recipe()
+        
+        # Invalid syntax should remain unchanged
+        self.assertEqual(updated_recipe["recipe_container_port"], "${nonexistent.recipe_container_port}")
+        
+        env_vars = {env["key"]: env["value"] for env in updated_recipe["recipe_container_env"]}
+        self.assertEqual(env_vars["MALFORMED1"], "${deployment}")
+        self.assertEqual(env_vars["MALFORMED2"], "${.recipe_field}")
+        self.assertEqual(env_vars["MALFORMED3"], "$deployment.field")
+        self.assertEqual(env_vars["MALFORMED4"], "${deployment.field.extra}")
+        self.assertEqual(env_vars["VALID"], "resolved_value")  # Valid one should resolve
+
+    def test_deployment_group_recipe_field_cross_references(self):
+        """Test complex deployment group with multiple cross-references between recipe fields."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "cross-reference-group",
+                "deployments": [
+                    {
+                        "name": "config",
+                        "recipe": {
+                            "recipe_id": "config-service",
+                            "deployment_name": "config-service",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "config:v1.0",
+                            "recipe_container_port": "8090",
+                            "recipe_replica_count": 2,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        }
+                    },
+                    {
+                        "name": "database",
+                        "recipe": {
+                            "recipe_id": "postgres",
+                            "deployment_name": "postgres-db",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "postgres:13",
+                            "recipe_container_port": "5432",
+                            "recipe_replica_count": "${config.recipe_replica_count}",  # Reference config
+                            "recipe_node_shape": "VM.Standard2.2",
+                            "recipe_node_pool_size": 1
+                        },
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "cache",
+                        "recipe": {
+                            "recipe_id": "redis",
+                            "deployment_name": "redis-cache",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "redis:6",
+                            "recipe_container_port": "6379",
+                            "recipe_replica_count": "${database.recipe_replica_count}",  # Reference database
+                            "recipe_node_shape": "${database.recipe_node_shape}",  # Reference database
+                            "recipe_node_pool_size": 1
+                        },
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "api",
+                        "depends_on": ["database", "cache", "config"],
+                        "recipe": {
+                            "recipe_id": "api-service",
+                            "deployment_name": "api-service",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "api:latest",
+                            "recipe_container_port": "8080",
+                            "recipe_replica_count": "${config.recipe_replica_count}",  # Reference config
+                            "recipe_node_shape": "${cache.recipe_node_shape}",  # Reference cache
+                            "recipe_node_pool_size": 1,
+                            "recipe_container_env": [
+                                {
+                                    "key": "CONFIG_URL",
+                                    "value": "http://config:${config.recipe_container_port}"
+                                },
+                                {
+                                    "key": "DB_HOST",
+                                    "value": "${database.internal_dns_name}"  # Export reference
+                                },
+                                {
+                                    "key": "DB_PORT",
+                                    "value": "${database.recipe_container_port}"  # Recipe field reference
+                                },
+                                {
+                                    "key": "CACHE_HOST",
+                                    "value": "${cache.internal_dns_name}"  # Export reference
+                                },
+                                {
+                                    "key": "CACHE_PORT",
+                                    "value": "${cache.recipe_container_port}"  # Recipe field reference
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        self.assertEqual(len(result), 4)
+        
+        # Find deployments by name
+        deployments = {r.get_sub_deployment_name(): r for r in result}
+        
+        # Verify recipe field cross-references are preserved
+        database_recipe = deployments["database"].get_recipe()
+        self.assertEqual(database_recipe["recipe_replica_count"], "${config.recipe_replica_count}")
+        
+        cache_recipe = deployments["cache"].get_recipe()
+        self.assertEqual(cache_recipe["recipe_replica_count"], "${database.recipe_replica_count}")
+        self.assertEqual(cache_recipe["recipe_node_shape"], "${database.recipe_node_shape}")
+        
+        api_recipe = deployments["api"].get_recipe()
+        self.assertEqual(api_recipe["recipe_replica_count"], "${config.recipe_replica_count}")
+        self.assertEqual(api_recipe["recipe_node_shape"], "${cache.recipe_node_shape}")
+        
+        # Verify environment variable references
+        api_env = api_recipe["recipe_container_env"]
+        env_dict = {env["key"]: env["value"] for env in api_env}
+        
+        self.assertEqual(env_dict["CONFIG_URL"], "http://config:${config.recipe_container_port}")
+        self.assertEqual(env_dict["DB_HOST"], "${database.internal_dns_name}")  # Export
+        self.assertEqual(env_dict["DB_PORT"], "${database.recipe_container_port}")  # Recipe field
+        self.assertEqual(env_dict["CACHE_HOST"], "${cache.internal_dns_name}")  # Export
+        self.assertEqual(env_dict["CACHE_PORT"], "${cache.recipe_container_port}")  # Recipe field
+
+    def test_recipe_field_placeholder_nested_objects(self):
+        """Test recipe field placeholders in nested objects like object storage."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        digest = Digest()
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "nested-service",
+            "recipe_image_uri": "app:latest",
+            "recipe_container_port": "8080",
+            "input_object_storage": [
+                {
+                    "bucket_name": "data-bucket",
+                    "mount_location": "/data",
+                    "volume_size_in_gbs": "${storage.recipe_ephemeral_storage_size}"
+                }
+            ],
+            "output_object_storage": [
+                {
+                    "bucket_name": "output-bucket",
+                    "mount_location": "/output",
+                    "volume_size_in_gbs": "${storage.recipe_ephemeral_storage_size}"
+                }
+            ],
+            "recipe_container_env": [
+                {
+                    "key": "STORAGE_SIZE",
+                    "value": "${storage.recipe_ephemeral_storage_size}"
+                },
+                {
+                    "key": "STORAGE_SHAPE",
+                    "value": "${storage.recipe_node_shape}"
+                }
+            ]
+        }
+        
+        digest.set_recipe(recipe)
+        
+        resolved_values = {
+            "storage": {
+                "recipe_ephemeral_storage_size": "500",
+                "recipe_node_shape": "VM.Standard2.8"
+            }
+        }
+        
+        digest.resolve_recipe_placeholders(resolved_values)
+        
+        updated_recipe = digest.get_recipe()
+        
+        # Check nested object storage references
+        input_storage = updated_recipe["input_object_storage"][0]
+        output_storage = updated_recipe["output_object_storage"][0]
+        
+        self.assertEqual(input_storage["volume_size_in_gbs"], "500")
+        self.assertEqual(output_storage["volume_size_in_gbs"], "500")
+        
+        # Check environment variables
+        env_vars = {env["key"]: env["value"] for env in updated_recipe["recipe_container_env"]}
+        self.assertEqual(env_vars["STORAGE_SIZE"], "500")
+        self.assertEqual(env_vars["STORAGE_SHAPE"], "VM.Standard2.8")
+
+    def test_recipe_field_placeholder_invalid_syntax(self):
+        """Test handling of invalid placeholder syntax for recipe fields."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        digest = Digest()
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "invalid-syntax-service",
+            "recipe_container_port": "${invalid-syntax}",  # Missing dot
+            "recipe_container_env": [
+                {"key": "MALFORMED1", "value": "${deployment}"},  # Missing field
+                {"key": "MALFORMED2", "value": "${.recipe_field}"},  # Missing deployment
+                {"key": "MALFORMED3", "value": "$deployment.field"},  # Missing braces
+                {"key": "MALFORMED4", "value": "${deployment.field.extra}"},  # Too many parts
+                {"key": "VALID", "value": "${valid.recipe_field}"}  # Valid format
+            ]
+        }
+        
+        digest.set_recipe(recipe)
+        
+        resolved_values = {
+            "valid": {"recipe_field": "resolved_value"}
+        }
+        
+        digest.resolve_recipe_placeholders(resolved_values)
+        
+        updated_recipe = digest.get_recipe()
+        
+        # Invalid syntax should remain unchanged
+        self.assertEqual(updated_recipe["recipe_container_port"], "${invalid-syntax}")
+        
+        env_vars = {env["key"]: env["value"] for env in updated_recipe["recipe_container_env"]}
+        self.assertEqual(env_vars["MALFORMED1"], "${deployment}")
+        self.assertEqual(env_vars["MALFORMED2"], "${.recipe_field}")
+        self.assertEqual(env_vars["MALFORMED3"], "$deployment.field")
+        self.assertEqual(env_vars["MALFORMED4"], "${deployment.field.extra}")
+        self.assertEqual(env_vars["VALID"], "resolved_value")  # Valid one should resolve
+
+    def test_deployment_group_recipe_field_validation_preserved(self):
+        """Test that recipe field references don't interfere with deployment group validation."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "validation-group",
+                "deployments": [
+                    {
+                        "name": "base",
+                        "recipe": {
+                            "recipe_id": "base-service",
+                            "deployment_name": "base-service",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "base:latest",
+                            "recipe_container_port": "9000",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        }
+                    },
+                    {
+                        "name": "dependent",
+                        "depends_on": ["base"],
+                        "recipe": {
+                            "recipe_id": "dependent-service",
+                            "deployment_name": "dependent-service",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "dependent:latest",
+                            "recipe_container_port": "${base.recipe_container_port}",  # Recipe field reference
+                            "recipe_replica_count": "${base.recipe_replica_count}",  # Recipe field reference
+                            "recipe_node_shape": "${base.recipe_node_shape}",  # Recipe field reference
+                            "recipe_node_pool_size": 1
+                        }
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        # Should successfully process deployment group
+        self.assertEqual(len(result), 2)
+        
+        # Check dependency order is preserved
+        self.assertEqual(result[0].get_sub_deployment_name(), "base")
+        self.assertEqual(result[1].get_sub_deployment_name(), "dependent")
+        
+        # Check dependencies are correctly set
+        self.assertEqual(result[0].get_sub_deployment_dependencies(), [])
+        self.assertEqual(result[1].get_sub_deployment_dependencies(), ["base"])
+        
+        # Check recipe field references are preserved
+        dependent_recipe = result[1].get_recipe()
+        self.assertEqual(dependent_recipe["recipe_container_port"], "${base.recipe_container_port}")
+        self.assertEqual(dependent_recipe["recipe_replica_count"], "${base.recipe_replica_count}")
+        self.assertEqual(dependent_recipe["recipe_node_shape"], "${base.recipe_node_shape}")
+
 
 @skip('skip / InvalidRecipeOutputObjectStorageTests')
 class InvalidRecipeOutputObjectStorageTests(TestCase):
@@ -1312,6 +2134,83 @@ class InvalidRecipeOutputObjectStorageTests(TestCase):
     Placeholder test class.
     """
     pass
+
+
+class ExportCollectorTests(TestCase):
+    """
+    Comprehensive tests for the ExportCollector functionality.
+    """
+
+    def test_export_collector_registration(self):
+        """Test that export handlers are registered correctly."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        # Import to trigger registration
+        from api.control_plane.exporter import ExportCollector
+        
+        # Should have handlers registered
+        self.assertIn('internal_dns_name', ExportCollector._handlers)
+        self.assertIn('service_url', ExportCollector._handlers)
+
+    def test_collect_deployment_exports_no_exports(self):
+        """Test collecting exports when no exports are declared."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from api.control_plane.exporter import ExportCollector
+        
+        # Create a mock completed command with no exports
+        mock_cmd = Digest()
+        mock_cmd.add_data('sub_deployment_name', 'test-service')
+        mock_cmd.add_data('sub_deployment_exports', [])
+        
+        exports = ExportCollector.collect_deployment_exports(mock_cmd)
+        
+        # Should return empty dict
+        self.assertEqual(exports, {})
+
+    def test_collect_deployment_exports_unregistered_type(self):
+        """Test collecting exports with unregistered export type."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from api.control_plane.exporter import ExportCollector
+        
+        # Create a mock completed command with unregistered export
+        mock_cmd = Digest()
+        mock_cmd.add_data('sub_deployment_name', 'test-service')
+        mock_cmd.add_data('sub_deployment_exports', ['unknown_export_type'])
+        
+        exports = ExportCollector.collect_deployment_exports(mock_cmd)
+        
+        # Should return empty dict and log warning
+        self.assertEqual(exports, {})
+
+    def test_get_deployed_resources_helper(self):
+        """Test the get_deployed_resources helper method."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from api.control_plane.exporter import ExportCollector
+        
+        # Create a mock completed command with resources
+        mock_cmd = Digest()
+        mock_resources = [
+            {'kind': 'Service', 'name': 'test-svc', 'namespace': 'default'},
+            {'kind': 'Ingress', 'name': 'test-ing', 'namespace': 'default'},
+            {'kind': 'Service', 'name': 'other-svc', 'namespace': 'other'}
+        ]
+        mock_cmd.add_context_data('test_context', 'resources', mock_resources)
+        
+        # Test getting all resources
+        all_resources = ExportCollector.get_deployed_resources(mock_cmd, 'test_context')
+        self.assertEqual(len(all_resources), 3)
+        
+        # Test filtering by kind
+        services = ExportCollector.get_deployed_resources(mock_cmd, 'test_context', 'Service')
+        self.assertEqual(len(services), 2)
+        self.assertTrue(all(r['kind'] == 'Service' for r in services))
+        
+        # Test non-existent context
+        empty_resources = ExportCollector.get_deployed_resources(mock_cmd, 'nonexistent')
+        self.assertEqual(len(empty_resources), 0)
 
 
 

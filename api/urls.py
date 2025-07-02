@@ -4,7 +4,7 @@ from rest_framework import routers
 from api.drf.authentication import AuthenticationViewSet
 from api.drf.compartments import CompartmentViewSet, TenancyViewSet
 from api.drf.deployment import DeploymentViewSet, DeployViewSet, UndeployViewSet, DeploymentLogsViewSet, \
-    ValidateRecipeViewSet, DeploymentDigestViewSet, ArchiveViewSet
+    ValidateRecipeViewSet, DeploymentDigestViewSet, ArchiveViewSet, DeploymentGroupsViewSet
 from api.drf.manifest import WorkspaceManifestViewSet
 from api.drf.regions import RegionViewSet, RegionSubscriptionViewSet
 from api.drf.shapes import ShapeViewSet, GpuShapeAvailabilityViewSet, GpuQuotaCapacityViewSet
@@ -19,6 +19,7 @@ router.register(r'validate', ValidateRecipeViewSet, basename='validate_recipe')
 router.register(r'deployment', DeploymentViewSet, basename='deployment')
 router.register(r'deployment_logs', DeploymentLogsViewSet, basename='deployment_logs')
 router.register(r'deployment_digests', DeploymentDigestViewSet, basename='deployment_digests')
+router.register(r'deployment_groups', DeploymentGroupsViewSet, basename='deployment_groups')
 # router.register(r'deployment_model', DeploymentDBModelViewSet, basename='deployment_model')
 router.register(r'deploy', DeployViewSet, basename='deploy_deployment')
 router.register(r'undeploy', UndeployViewSet, basename='undeploy_deployment')
