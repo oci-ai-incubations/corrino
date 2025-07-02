@@ -22,7 +22,6 @@ from .team_validator import TeamValidator
 
 validators = [
     SchemaValidator,
-    DeploymentGroupsValidator,
     JobModeValidator,
     ServiceModeValidator,
     ShapeValidator,
@@ -73,11 +72,6 @@ class ApiContractValidator(object):
         if cmd.is_team_mode():
             logger.info(f"Only using Team Validator, bypassing other validators")
             TeamValidator.validate(cmd=cmd)
-            return cmd
-        
-        if cmd.is_deployment_group():
-            logger.info(f"Only using Deployment Group Validator, bypassing other validators")
-            DeploymentGroupsValidator.validate(cmd=cmd)
             return cmd
 
         for v in validators:
