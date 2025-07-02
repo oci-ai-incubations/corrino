@@ -573,24 +573,37 @@
             "type": "object",
             "properties": {
               "name": {
-                "type": "string"
+                "type": "string",
+                "description": "Name of the deployment. Must be unique within the deployment group."
               },
               "recipe": {
                 "$ref": "#/$defs/recipe_payload"
               },
               "depends_on": {
                 "type": "array",
+                "description": "Names of other deployments this deployment depends on.",
                 "items": {
                   "type": "string"
                 }
               },
               "exports": {
                 "type": "array",
+                "description": "Values this deployment exports for dependent deployments.",
                 "items": {
-                  "type": "string",
-                  "enum": ["service_url", "internal_dns_name"]
+                  "oneOf": [
+                    {
+                      "const": "service_url",
+                      "title": "Service URL",
+                      "description": "Public endpoint (load balancer URL) that other services/users can reach."
+                    },
+                    {
+                      "const": "internal_dns_name",
+                      "title": "Internal DNS name",
+                      "description": "Cluster-internal DNS record for service-to-service communication."
+                    }
+                  ]
                 },
-                "description": "List of values this deployment exports for use by dependent deployments. Note: Recipe properties (recipe_host_port, recipe_container_port, recipe_node_shape, recipe_replica_count, deployment_name, recipe_id) are automatically available for variable interpolation without being listed here."
+                "uniqueItems": true
               }
             },
             "required": ["name", "recipe"],
