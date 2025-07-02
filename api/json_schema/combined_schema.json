@@ -558,34 +558,48 @@
     }
   },
   "properties": {
-    "deployment_groups": {
-      "type": "array",
-      "description": "A group of dependent sub_deployments to be deployed together.",
-      "items": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "recipe": {
-            "$ref": "#/$defs/recipe_payload"
-          },
-          "depends_on": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "exports": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
+    "deployment_group": {
+      "type": "object",
+      "description": "A group of dependent deployments to be deployed together.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the deployment group, used to generate unique deployment group ID"
         },
-        "required": ["name", "recipe"],
-        "unevaluatedProperties": false
-      }
+        "deployments": {
+          "type": "array",
+          "description": "Array of deployments in this group",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "recipe": {
+                "$ref": "#/$defs/recipe_payload"
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "exports": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["service_url", "internal_dns_name"]
+                },
+                "description": "List of values this deployment exports for use by dependent deployments. Note: Recipe properties (recipe_host_port, recipe_container_port, recipe_node_shape, recipe_replica_count, deployment_name, recipe_id) are automatically available for variable interpolation without being listed here."
+              }
+            },
+            "required": ["name", "recipe"],
+            "unevaluatedProperties": false
+          }
+        }
+      },
+      "required": ["name", "deployments"],
+      "unevaluatedProperties": false
     },
     "blueprint_type": {
       "type": "string",
@@ -620,7 +634,7 @@
   },
   "oneOf": [
     {
-      "required": ["deployment_groups"]
+      "required": ["deployment_group"]
     },
     {
       "required": [

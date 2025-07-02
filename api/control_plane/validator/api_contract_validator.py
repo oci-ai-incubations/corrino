@@ -7,6 +7,7 @@ from django.conf import settings
 
 from .container_validator import ContainerValidator
 from .dedicated_node_pool_validator import DedicatedNodePoolValidator
+from .deployment_groups_validator import DeploymentGroupsValidator
 from .filesystem_validator import FileSystemValidator
 from .job_mode_validator import JobModeValidator
 from .mig_validator import SharedPoolModeMigValidator, MigResourceValidator, MigUpdateValidator
@@ -20,6 +21,7 @@ from .deployment_name_validator import DeploymentNameValidator
 from .team_validator import TeamValidator
 validators = [
     SchemaValidator,
+    DeploymentGroupsValidator,
     JobModeValidator,
     ServiceModeValidator,
     ShapeValidator,
@@ -63,6 +65,11 @@ class ApiContractValidator(object):
         if cmd.is_team_mode():
             logger.info(f"Only using Team Validator, bypassing other validators")
             TeamValidator.validate(cmd=cmd)
+            return cmd
+        
+        if cmd.is_deployment_group():
+            logger.info(f"Only using Deployment Group Validator, bypassing other validators")
+            DeploymentGroupsValidator.validate(cmd=cmd)
             return cmd
 
         for v in validators:

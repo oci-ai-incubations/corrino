@@ -1,4 +1,5 @@
 from api.control_plane.digest import Digest
+from api.control_plane.exporter import ExportCollector
 from api.exceptions import *
 from api.handlers import *
 from api.sdk.k8s_client import restart_k8s_client
@@ -211,10 +212,234 @@ class ControlPlaneManager(object):
 
     @classmethod
     def create_deployment(cls, recipe):
-        # already has computed values here from API
+        # Check if this is a deployment group recipe
+        if Digest.recipe_key_deployment_group in recipe:
+            return cls._create_deployment_group(recipe)
+        else:
+            return cls._create_single_deployment(recipe)
+
+    @classmethod
+    def _create_single_deployment(cls, recipe):
+        """Create a single deployment (original behavior)"""
         uuid = cls.get_recipe_md5_hash(recipe[Digest.recipe_key_deployment_name])
         command = cls.create_new_command(directive='commission', recipe=recipe, uuid=uuid)
         return command
+
+    @classmethod
+    def _create_deployment_group(cls, recipe):
+        """Create multiple deployments for a deployment group with dependency tracking"""
+        logger.info("Creating deployment group with multiple sub-deployments")
+        
+        # Extract the deployment group name and create ID from it
+        deployment_group = recipe.get(Digest.recipe_key_deployment_group, {})
+        deployment_group_name = deployment_group.get('name', 'unnamed-group')
+        deployment_group_id = cls.get_recipe_md5_hash(deployment_group_name)
+        
+        # Create a temporary digest to parse the deployment group
+        temp_digest = Digest(kind=version)
+        sub_deployment_digests = temp_digest.accept_contract_recipe(recipe)
+        
+        created_deployments = []
+        
+        for index, sub_digest in enumerate(sub_deployment_digests):
+            # Generate unique UUID for each sub-deployment
+            deployment_name = sub_digest.get_deployment_name()
+            uuid = cls.get_recipe_md5_hash(f"{deployment_group_id}_{deployment_name}")
+            
+            # Set up the command with all necessary data
+            sub_digest.add_data('uuid', uuid)
+            sub_digest.set_directive('commission')
+            
+            compartment_id = sub_digest.get_recipe_compartment_id()
+            sub_digest.add_data('compartment_id', compartment_id)
+            sub_digest.add_data('oke_cluster_id', settings.OKE_CLUSTER_ID)
+            sub_digest.add_data('region_name', settings.REGION_NAME)
+            
+            # Add deployment group metadata
+            sub_digest.add_data('deployment_group_id', deployment_group_id)
+            sub_digest.add_data('deployment_group_name', deployment_group_name)
+            sub_digest.add_data('deployment_group_index', index)
+            sub_digest.add_data('deployment_group_total', len(sub_deployment_digests))
+            
+            # Make deployment_name unique by appending deployment_group_name to avoid conflicts
+            original_deployment_name = sub_digest.get_deployment_name()
+            unique_deployment_name = f"{original_deployment_name}-{deployment_group_name}"
+            
+            # Update the recipe with the unique deployment name
+            recipe = sub_digest.get_recipe()
+            recipe[Digest.recipe_key_deployment_name] = unique_deployment_name
+            sub_digest.set_recipe(recipe)
+            
+            # Re-set canonical name now that deployment_group_id is available
+            # This ensures unique resource names for deployment groups
+            deployment_name = sub_digest.get_deployment_name()
+            sub_digest.set_canonical_name(deployment_name)
+            
+            # Re-generate internal template properties with the updated canonical name
+            sub_digest.add_internal_template_properties()
+            
+            sub_digest.add_log(f'Deployment Group / {deployment_name} / initializing')
+            sub_digest.add_log(f'Canonical / name assignment / {sub_digest.get_canonical_name()}')
+            
+            # Get the recipe mode and set up steps
+            mode = sub_digest.get_recipe_mode()
+            directive = 'commission'
+            
+            try:
+                steps = mode_steps_map[mode][directive]
+                sub_digest.set_steps(steps)
+            except KeyError:
+                raise RecipeError(f'unexpected recipe mode or missing steps for mode: {mode}')
+            
+            # Create deployment entry - only the first one starts as ACTIVE, others as SCHEDULED
+            dependencies = sub_digest.get_sub_deployment_dependencies()
+            initial_state = Deployment.States.ACTIVE if not dependencies else Deployment.States.SCHEDULED
+            
+            Deployment.create_entry(cmd=sub_digest, uuid=uuid, state=initial_state)
+            created_deployments.append({'uuid': uuid, 'command': sub_digest})
+            
+            if dependencies:
+                sub_digest.add_log(f'Deployment Group / waiting for dependencies: {dependencies}')
+            else:
+                sub_digest.add_log(f'Deployment Group / starting immediately (no dependencies)')
+                # For deployments with no dependencies, don't trigger activation here
+                # They will trigger dependency checks when they reach MONITORING state
+        
+        logger.info(f"Created {len(created_deployments)} deployments in group {deployment_group_id}")
+        return created_deployments
+
+    @classmethod
+    def _handle_deployment_group_activation(cls, activated_command):
+        """Handle activation of a deployment in a deployment group"""
+        deployment_group_id = activated_command.get_data('deployment_group_id')
+        activated_sub_deployment_name = activated_command.get_sub_deployment_name()
+        
+        logger.info(f"Deployment group activation: {activated_sub_deployment_name} in group {deployment_group_id}")
+        
+        # Collect exports from the activated deployment
+        exports = ExportCollector.collect_deployment_exports(activated_command)
+        
+        # Find and activate dependent deployments
+        cls._activate_dependent_deployments(deployment_group_id, activated_sub_deployment_name, exports)
+    
+    
+    @classmethod
+    def _activate_dependent_deployments(cls, deployment_group_id, activated_sub_deployment_name, exports):
+        """Find and activate deployments that depend on the activated deployment"""
+        # Find all scheduled deployments in the same group
+        scheduled_deployments = Deployment.objects.filter(
+            command__data__deployment_group_id=deployment_group_id,
+            state=Deployment.States.SCHEDULED
+        )
+        
+        for deployment in scheduled_deployments:
+            deployment_cmd = deployment.get_cmd()
+            dependencies = deployment_cmd.get_sub_deployment_dependencies()
+            
+            # Check if this deployment depends on the activated one
+            if activated_sub_deployment_name in dependencies:
+                logger.info(f"Resolving exports for dependent deployment: {deployment_cmd.get_sub_deployment_name()}")
+                
+                # Build resolved exports map for this deployment
+                resolved_exports = cls._build_resolved_exports_for_deployment(deployment_group_id, deployment_cmd)
+                resolved_exports[activated_sub_deployment_name] = exports
+                
+                # Resolve placeholders in the recipe
+                deployment_cmd.resolve_recipe_placeholders(resolved_exports)
+                
+                # Check if all dependencies are satisfied
+                if cls._are_all_dependencies_satisfied(deployment_cmd, resolved_exports):
+                    logger.info(f"All dependencies satisfied, activating: {deployment_cmd.get_sub_deployment_name()}")
+                    Deployment.update_cmd_active(deployment_cmd)
+                else:
+                    logger.info(f"Still waiting for more dependencies: {deployment_cmd.get_sub_deployment_name()}")
+                    Deployment.update_entry(deployment_cmd)
+    
+    @classmethod
+    def _build_resolved_exports_for_deployment(cls, deployment_group_id, deployment_cmd):
+        """
+        Build a dictionary of resolved exports for all deployments in the same deployment group.
+        This includes both exports and recipe properties.
+        """
+        # Get all deployments in the same deployment group
+        all_deployments = Deployment.get_all_current_entries()
+        resolved_exports = {}
+        
+        for deployment in all_deployments:
+            cmd = Digest(deployment.command)
+            if cmd.get_data('deployment_group_id') == deployment_group_id:
+                sub_name = cmd.get_sub_deployment_name()
+                if sub_name:
+                    # Collect exports (service_url, internal_dns_name, etc.)
+                    exports = ExportCollector.collect_deployment_exports(cmd)
+                    
+                    # Collect recipe properties for interpolation
+                    recipe_properties = cls._collect_recipe_properties(cmd)
+                    
+                    # Combine exports and recipe properties
+                    resolved_exports[sub_name] = {**exports, **recipe_properties}
+        
+        return resolved_exports
+    
+    @classmethod
+    def _collect_recipe_properties(cls, deployment_cmd):
+        """
+        Collect commonly used recipe properties that can be referenced by other deployments.
+        """
+        recipe = deployment_cmd.get_recipe()
+        
+        # Define which recipe properties should be accessible via variable interpolation
+        accessible_properties = {
+            'recipe_host_port': recipe.get('recipe_host_port'),
+            'recipe_container_port': recipe.get('recipe_container_port'), 
+            'recipe_node_shape': recipe.get('recipe_node_shape'),
+            'recipe_replica_count': recipe.get('recipe_replica_count'),
+            'deployment_name': recipe.get('deployment_name'),
+            'recipe_id': recipe.get('recipe_id'),
+        }
+        
+        # Filter out None values
+        return {k: v for k, v in accessible_properties.items() if v is not None}
+    
+    @classmethod
+    def _are_all_dependencies_satisfied(cls, deployment_cmd, resolved_exports):
+        """Check if all dependencies for a deployment are satisfied by checking their states"""
+        dependencies = deployment_cmd.get_sub_deployment_dependencies()
+        if not dependencies:
+            return True
+        
+        deployment_group_id = deployment_cmd.get_data('deployment_group_id')
+        if not deployment_group_id:
+            return True
+        
+        logger.info(f"Checking dependencies for {deployment_cmd.get_sub_deployment_name()}: {dependencies}")
+        
+        # Get all deployments in the same deployment group
+        all_deployments = Deployment.get_all_current_entries()
+        group_deployments = {}
+        
+        for deployment in all_deployments:
+            cmd = Digest(deployment.command)
+            if cmd.get_data('deployment_group_id') == deployment_group_id:
+                sub_name = cmd.get_sub_deployment_name()
+                group_deployments[sub_name] = deployment
+        
+        # Check each dependency's state
+        for dependency_name in dependencies:
+            dependency_deployment = group_deployments.get(dependency_name)
+            if not dependency_deployment:
+                logger.warning(f"Dependency {dependency_name} not found in deployment group")
+                return False
+            
+            # Use the centralized method to check if dependency is ready
+            if not dependency_deployment.is_ready_for_dependents():
+                logger.info(f"Dependency {dependency_name} not ready yet (state: {dependency_deployment.state})")
+                return False
+            
+            logger.info(f"Dependency {dependency_name} is ready (state: {dependency_deployment.state})")
+        
+        logger.info(f"All dependencies satisfied for {deployment_cmd.get_sub_deployment_name()}")
+        return True
 
     @classmethod
     def archive_deployment(cls, uuid):
@@ -408,6 +633,28 @@ class ControlPlaneManager(object):
         """
 
         try:
+            # Handle SCHEDULED deployments - check if dependencies are satisfied
+            deployment = Deployment.objects.get(pk=command.get_key())
+            if deployment.state == Deployment.States.SCHEDULED:
+                deployment_group_id = command.get_data('deployment_group_id')
+                if deployment_group_id:
+                    # Build resolved exports for this deployment
+                    resolved_exports = cls._build_resolved_exports_for_deployment(deployment_group_id, command)
+                    
+                    # Check if all dependencies are satisfied
+                    if cls._are_all_dependencies_satisfied(command, resolved_exports):
+                        logger.info(f"Dependencies satisfied, activating scheduled deployment: {command.get_sub_deployment_name()}")
+                        # Resolve placeholders in the recipe
+                        command.resolve_recipe_placeholders(resolved_exports)
+                        # Activate the deployment
+                        Deployment.update_cmd_active(command)
+                    else:
+                        logger.debug(f"Dependencies not yet satisfied for: {command.get_sub_deployment_name()}")
+                        return  # Exit early, dependencies not ready
+                else:
+                    logger.warning(f"SCHEDULED deployment without deployment_group_id: {command.get_uuid()}")
+                    return
+
             command.assert_version_support(version)
             directive = command.get_directive()
             steps = command.get_steps()
@@ -439,6 +686,12 @@ class ControlPlaneManager(object):
                 nominal_deployment_state = handler.get_nominal_deployment_state(cmd=command)
                 # command.set_step_deployment_state_change(step, nominal_deployment_state)
                 Deployment.update_cmd_state(command, state=nominal_deployment_state)
+                
+                # If this deployment just reached a state that triggers dependency activation
+                # and is part of a deployment group, trigger dependency activation for any dependent deployments
+                if (Deployment.should_trigger_dependency_activation(nominal_deployment_state) and 
+                    command.is_deployment_group_sub_deployment()):
+                    cls._handle_deployment_group_activation(command)
 
                 ControlPlaneLeaseManager.reacquire_lease(command)
 

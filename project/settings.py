@@ -348,21 +348,31 @@ LOGGING_LEVEL_K8S_CLIENT_REST = os.getenv('LOGGING_LEVEL_K8S_CLIENT_REST', "INFO
 LOGGING_LEVEL_GUNICORN_ACCESS = os.getenv('LOGGING_LEVEL_GUNICORN_ACCESS', "INFO")
 LOGGING_FORMAT = '[%(asctime)s] [%(process)d] %(levelname)-7s %(name)-16s %(module)-25s %(message)s'
 
+# Build handlers list - add file handler only in developer mode
+handlers_list = ['console']
+logging_handlers = {
+    'console': {
+        'level': LOGGING_LEVEL,
+        'class': 'logging.StreamHandler',
+        'formatter': 'verbose'
+    },
+}
+
+if DEVELOPER_MODE:
+    handlers_list.append('file')
+    logging_handlers['file'] = {
+        'level': 'DEBUG',
+        'class': 'logging.handlers.RotatingFileHandler',
+        'filename': f'{BASE_DIR}/logs/django_debug.log',
+        'maxBytes': 1024*1024*10,  # 10 MB
+        'backupCount': 5,
+        'formatter': 'verbose'
+    }
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
-    'handlers': {
-        # 'file': {
-        #     'level': 'DEBUG',
-        #     'class': 'logging.FileHandler',
-        #     'filename': '/logs/django/debug.log',
-        # },
-        'console': {
-            'level': LOGGING_LEVEL,
-            'class': 'logging.StreamHandler',
-            'formatter': 'verbose'
-        },
-    },
+    'handlers': logging_handlers,
     'formatters': {
         'verbose': {
             'format': LOGGING_FORMAT,
@@ -381,6 +391,16 @@ LOGGING = {
             'handlers': ['console'],
             'level': LOGGING_LEVEL,
             'propagate': True,
+        },
+        'control': {
+            'handlers': handlers_list,
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+        'drf': {
+            'handlers': handlers_list,
+            'level': 'DEBUG',
+            'propagate': False,
         },
         'gunicorn.access': {
             'handlers': ['console'],
