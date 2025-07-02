@@ -7,8 +7,9 @@ which can be used by other containers to connect within the cluster.
 
 import logging
 import os
-from .main import ExportCollector
-
+from api.sdk.k8s_dao import KubernetesDao
+from .export_collector import ExportCollector
+from api.exceptions import ExportingVariableError
 logger = logging.getLogger("control")
 
 
@@ -34,7 +35,6 @@ def extract_internal_dns_name(completed_command) -> str:
             
             try:
                 # Read the actual Service from Kubernetes to verify it exists
-                from api.sdk.k8s_dao import KubernetesDao
                 service = KubernetesDao.get_service_status(name=name, namespace=namespace)
                 
                 # Check if it's a ClusterIP service (the most common internal service type)
@@ -45,24 +45,8 @@ def extract_internal_dns_name(completed_command) -> str:
                     
                     logger.debug(f"Built internal DNS name: {internal_dns_name} for service {name}")
                     return internal_dns_name
-                        
+            
             except Exception as e:
-                logger.debug(f"Could not extract internal DNS name from service {name} in {namespace}: {e}")
-                continue
+                raise ExportingVariableError(f'Error extracting internal DNS name from service {name} in {namespace}: {e}')
     
-    # Fallback: if no service found, try to construct from deployment name
-    deployment_name = completed_command.get_canonical_name()
-    if deployment_name:
-        # Use default namespace and cluster domain
-        namespace = 'default'  # This could be made configurable
-        cluster_domain = os.getenv("CLUSTER_DOMAIN", "cluster.local")
-        fallback_dns_name = f"recipe-{deployment_name}.{namespace}.svc.{cluster_domain}"
-        
-        logger.debug(f"Using fallback internal DNS name: {fallback_dns_name}")
-        return fallback_dns_name
-    
-    return None
-
-
-# Register the internal_dns_name handler
-ExportCollector.register_handler('internal_dns_name', extract_internal_dns_name) 
+    raise ExportingVariableError(f'No internal DNS name found for {completed_command.get_canonical_name()} in {completed_command.get_sub_deployment_name()}')

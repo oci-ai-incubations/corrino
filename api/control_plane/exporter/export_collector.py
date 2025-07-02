@@ -8,6 +8,8 @@ extracting export values from completed deployments.
 import logging
 from typing import Dict, Optional
 
+from api.exceptions import ExportingVariableError
+
 logger = logging.getLogger("control")
 
 
@@ -54,7 +56,7 @@ class ExportCollector:
                     else:
                         logger.warning(f"Export {export_type} declared but could not extract value for {sub_deployment_name}")
                 except Exception as e:
-                    logger.error(f"Error extracting {export_type} from {sub_deployment_name}: {e}")
+                    raise ExportingVariableError(f'Error extracting {export_type} from {sub_deployment_name}: {e}')
             else:
                 logger.warning(f"No handler registered for export type: {export_type}")
         

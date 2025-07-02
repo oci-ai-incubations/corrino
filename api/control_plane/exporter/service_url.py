@@ -6,8 +6,9 @@ such as Ingress and LoadBalancer services.
 """
 
 import logging
-from .main import ExportCollector
-
+from .export_collector import ExportCollector
+from api.exceptions import ExportingVariableError
+from api.sdk.k8s_dao import KubernetesDao
 logger = logging.getLogger("control")
 
 
@@ -36,7 +37,7 @@ def extract_service_url(completed_command) -> str:
     if service_endpoint:
         return f"http://{service_endpoint}"
     
-    return None
+    raise ExportingVariableError(f'No service URL found for {completed_command.get_canonical_name()} in {completed_command.get_sub_deployment_name()}')
 
 
 def _extract_from_ingress(completed_command) -> str:
@@ -53,7 +54,6 @@ def _extract_from_ingress(completed_command) -> str:
             
             try:
                 # Read the actual Ingress from Kubernetes
-                from api.sdk.k8s_dao import KubernetesDao
                 ingress = KubernetesDao.get_ingress(name=name, namespace=namespace)
                 
                 # Extract host from spec.rules
@@ -63,8 +63,7 @@ def _extract_from_ingress(completed_command) -> str:
                         return f"http://{host}"
                         
             except Exception as e:
-                logger.debug(f"Could not extract from ingress {name} in {namespace}: {e}")
-                continue
+                logger.error(f'Error extracting from ingress {name} in {namespace}: {e}')
     
     return None
 
@@ -83,7 +82,6 @@ def _extract_from_load_balancer_service(completed_command) -> str:
             
             try:
                 # Read the actual Service from Kubernetes
-                from api.sdk.k8s_dao import KubernetesDao
                 service = KubernetesDao.get_service_status(name=name, namespace=namespace)
                 
                 # Check if it's a LoadBalancer with external IP
@@ -97,11 +95,6 @@ def _extract_from_load_balancer_service(completed_command) -> str:
                         return f"http://{external_ip}:{port}"
                         
             except Exception as e:
-                logger.debug(f"Could not extract from service {name} in {namespace}: {e}")
-                continue
+                logger.error(f'Error extracting from service {name} in {namespace}: {e}')
     
     return None
-
-
-# Register the service_url handler
-ExportCollector.register_handler('service_url', extract_service_url)

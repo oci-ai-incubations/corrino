@@ -142,3 +142,10 @@ class NodePoolIdNotFoundError(RuntimeError):
 # ------------------------------------------------
 class DataUploadingFailedError(RuntimeError):
     pass
+
+# ------------------------------------------------
+# Exporting Errors
+# ------------------------------------------------
+class ExportingVariableError(RuntimeError):
+    pass
+
