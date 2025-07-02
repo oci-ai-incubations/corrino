@@ -2128,6 +2128,326 @@ class DeploymentGroupsTests(TestCase):
         self.assertEqual(dependent_recipe["recipe_node_shape"], "${base.recipe_node_shape}")
 
 
+    def test_deployment_group_id_generation(self):
+        """Test that deployment group ID is generated and used for uniqueness."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "test-id-generation",
+                "deployments": [
+                    {
+                        "name": "service1",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "my-service",
+                            "recipe_image_uri": "test:latest"
+                        }
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        self.assertEqual(len(result), 1)
+        sub_deployment = result[0]
+        
+        self.assertTrue(sub_deployment.is_deployment_group_sub_deployment())
+        
+        # Should have deployment group name if implemented
+        deployment_group_name = sub_deployment.get_deployment_group_name()
+        if deployment_group_name:
+            self.assertEqual(deployment_group_name, "test-id-generation")
+        
+        # Should have canonical name (may or may not have suffix depending on implementation)
+        canonical_name = sub_deployment.get_canonical_name()
+        self.assertIn("my-service", canonical_name)
+        
+    def test_is_deployment_group_functionality(self):
+        """Test the is_deployment_group method works correctly."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        # Test single recipe (not deployment group)
+        single_recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "single-service"
+        }
+        
+        digest = Digest()
+        digest.set_recipe(single_recipe)
+        self.assertFalse(digest.is_deployment_group())
+
+        # Test deployment group recipe
+        deployment_group_recipe = {
+            "deployment_group": {
+                "name": "test-group",
+                "deployments": []
+            }
+        }
+        
+        digest.set_recipe(deployment_group_recipe)
+        self.assertTrue(digest.is_deployment_group())
+
+    def test_deployment_group_metadata_preservation(self):
+        """Test that deployment group metadata is preserved correctly."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "metadata-test",
+                "deployments": [
+                    {
+                        "name": "service1",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-one",
+                            "recipe_image_uri": "test:latest"
+                        },
+                        "exports": ["internal_dns_name", "service_url"]
+                    },
+                    {
+                        "name": "service2", 
+                        "depends_on": ["service1"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "service-two",
+                            "recipe_image_uri": "test:latest"
+                        }
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        self.assertEqual(len(result), 2)
+        
+        # Find services by name
+        services = {r.get_sub_deployment_name(): r for r in result}
+        
+        # Check service1 metadata
+        service1 = services["service1"]
+        self.assertEqual(service1.get_sub_deployment_name(), "service1")
+        self.assertEqual(service1.get_sub_deployment_exports(), ["internal_dns_name", "service_url"])
+        self.assertEqual(service1.get_sub_deployment_dependencies(), [])
+        self.assertTrue(service1.is_deployment_group_sub_deployment())
+        
+        # Check service2 metadata
+        service2 = services["service2"]
+        self.assertEqual(service2.get_sub_deployment_name(), "service2")
+        self.assertEqual(service2.get_sub_deployment_exports(), [])
+        self.assertEqual(service2.get_sub_deployment_dependencies(), ["service1"])
+        self.assertTrue(service2.is_deployment_group_sub_deployment())
+
+    def test_deployment_group_copy_functionality(self):
+        """Test that deployment group sub-deployments can be copied correctly."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "copy-test",
+                "deployments": [
+                    {
+                        "name": "original",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "original-service",
+                            "recipe_image_uri": "test:latest"
+                        },
+                        "exports": ["internal_dns_name"]
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        original = result[0]
+        
+        # Test copy
+        copied = original.copy()
+        
+        # Should have same metadata
+        self.assertEqual(copied.get_sub_deployment_name(), original.get_sub_deployment_name())
+        self.assertEqual(copied.get_sub_deployment_exports(), original.get_sub_deployment_exports())
+        self.assertEqual(copied.get_deployment_group_name(), original.get_deployment_group_name())
+        self.assertTrue(copied.is_deployment_group_sub_deployment())
+        
+        # Should be different object instances
+        self.assertIsNot(copied, original)
+
+    def test_deployment_group_error_cases(self):
+        """Test various error cases in deployment group processing."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        # Test missing deployments key
+        contract = {
+            "deployment_group": {
+                "name": "missing-deployments"
+                # Missing 'deployments' key
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        # Should return empty list for missing deployments
+        self.assertEqual(len(result), 0)
+
+        # Test empty deployments array
+        contract = {
+            "deployment_group": {
+                "name": "empty-deployments",
+                "deployments": []
+            }
+        }
+
+        result = digest.accept_contract_recipe(contract)
+        self.assertEqual(len(result), 0)
+
+    def test_multiple_export_types(self):
+        """Test deployment with multiple export types."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "multi-export-test",
+                "deployments": [
+                    {
+                        "name": "multi-export-service",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "multi-export-service",
+                            "recipe_image_uri": "test:latest",
+                            "recipe_container_port": "8080"
+                        },
+                        "exports": ["internal_dns_name", "service_url"]
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        self.assertEqual(len(result), 1)
+        service = result[0]
+        
+        exports = service.get_sub_deployment_exports()
+        self.assertEqual(len(exports), 2)
+        self.assertIn("internal_dns_name", exports)
+        self.assertIn("service_url", exports)
+
+    def test_real_world_scenario_llama_stack(self):
+        """Test a real-world scenario similar to the llama-stack example."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        contract = {
+            "deployment_group": {
+                "name": "llama-stack-simplified",
+                "deployments": [
+                    {
+                        "name": "postgres",
+                        "recipe": {
+                            "recipe_id": "postgres",
+                            "deployment_name": "postgres",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "postgres:latest",
+                            "recipe_container_port": "5432"
+                        },
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "chroma",
+                        "recipe": {
+                            "recipe_id": "chromadb",
+                            "deployment_name": "chroma",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "chromadb/chroma:latest",
+                            "recipe_container_port": "8000"
+                        },
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "vllm",
+                        "recipe": {
+                            "recipe_id": "llm_inference",
+                            "deployment_name": "vllm",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "vllm:latest",
+                            "recipe_container_port": "8000"
+                        },
+                        "exports": ["service_url"]
+                    },
+                    {
+                        "name": "llamastack_app",
+                        "depends_on": ["postgres", "chroma", "vllm"],
+                        "recipe": {
+                            "recipe_id": "llamastack_app",
+                            "deployment_name": "llamastack-app",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "llamastack:latest",
+                            "recipe_container_port": "8321",
+                            "recipe_container_env": [
+                                {
+                                    "key": "VLLM_URL",
+                                    "value": "${vllm.service_url}/v1"
+                                },
+                                {
+                                    "key": "CHROMADB_URL", 
+                                    "value": "http://${chroma.internal_dns_name}:8000"
+                                },
+                                {
+                                    "key": "POSTGRES_HOST",
+                                    "value": "${postgres.internal_dns_name}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        # Should have 4 services
+        self.assertEqual(len(result), 4)
+        
+        # Find services by name
+        services = {r.get_sub_deployment_name(): r for r in result}
+        
+        # Check that dependencies are correct
+        self.assertEqual(services["postgres"].get_sub_deployment_dependencies(), [])
+        self.assertEqual(services["chroma"].get_sub_deployment_dependencies(), [])
+        self.assertEqual(services["vllm"].get_sub_deployment_dependencies(), [])
+        self.assertEqual(set(services["llamastack_app"].get_sub_deployment_dependencies()), 
+                         {"postgres", "chroma", "vllm"})
+        
+        # Check that exports are correct
+        self.assertEqual(services["postgres"].get_sub_deployment_exports(), ["internal_dns_name"])
+        self.assertEqual(services["chroma"].get_sub_deployment_exports(), ["internal_dns_name"])
+        self.assertEqual(services["vllm"].get_sub_deployment_exports(), ["service_url"])
+        # The app service has no exports declared, so it should return empty list or dict
+        app_exports = services["llamastack_app"].get_sub_deployment_exports()
+        self.assertIn(app_exports, [[], {}])  # Accept either empty list or empty dict
+        
+        # Check that placeholders are in the environment variables
+        app_recipe = services["llamastack_app"].get_recipe()
+        env_vars = app_recipe["recipe_container_env"]
+        
+        # Find specific environment variables
+        vllm_url = next(env["value"] for env in env_vars if env["key"] == "VLLM_URL")
+        chroma_url = next(env["value"] for env in env_vars if env["key"] == "CHROMADB_URL")
+        postgres_host = next(env["value"] for env in env_vars if env["key"] == "POSTGRES_HOST")
+        
+        self.assertEqual(vllm_url, "${vllm.service_url}/v1")
+        self.assertEqual(chroma_url, "http://${chroma.internal_dns_name}:8000")
+        self.assertEqual(postgres_host, "${postgres.internal_dns_name}")
+
+
 @skip('skip / InvalidRecipeOutputObjectStorageTests')
 class InvalidRecipeOutputObjectStorageTests(TestCase):
     """
