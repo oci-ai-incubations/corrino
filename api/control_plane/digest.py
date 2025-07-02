@@ -379,6 +379,10 @@ class Digest(Cmd):
         
         resolved_order = self._resolve_dependencies(sub_deployment_map)
         
+        # Generate deployment group metadata
+        deployment_group_name = deployment_group.get('name', 'unnamed-group')
+        deployment_group_id = self.get_canonical_form(deployment_group_name)
+        
         sub_deployment_digests = []
 
         for sub_deployment_name in resolved_order:
@@ -393,12 +397,16 @@ class Digest(Cmd):
             if not deployment_name:
                 raise RecipeError(f"Sub_deployment '{sub_deployment_name}' is missing required key '{Digest.recipe_key_deployment_name}' in its recipe.")
 
+            # Set deployment group metadata before setting canonical name
+            sub_deployment_cmd.add_data('deployment_group_id', deployment_group_id)
+            sub_deployment_cmd.add_data('deployment_group_name', deployment_group_name)
+            
             sub_deployment_cmd.set_canonical_name(deployment_name)
             sub_deployment_cmd.add_internal_template_properties()
             
             # Store export metadata for deployment-time resolution
             sub_deployment_cmd.add_data('sub_deployment_name', sub_deployment_name)
-            sub_deployment_cmd.add_data('sub_deployment_exports', sub_deployment_data.get(self.recipe_key_exports, {}))
+            sub_deployment_cmd.add_data('sub_deployment_exports', sub_deployment_data.get(self.recipe_key_exports, []))
             sub_deployment_cmd.add_data('sub_deployment_dependencies', sub_deployment_data.get(self.recipe_key_depends_on, []))
             
             sub_deployment_digests.append(sub_deployment_cmd)
@@ -1721,7 +1729,7 @@ class Digest(Cmd):
 
     def get_sub_deployment_exports(self):
         """Get the export metadata for this sub_deployment."""
-        return self.get_data('sub_deployment_exports', {})
+        return self.get_data('sub_deployment_exports', [])
 
     def get_sub_deployment_dependencies(self):
         return self.get_data('sub_deployment_dependencies', [])
