@@ -107,17 +107,17 @@ class SecretsViewSet(ViewSet):
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @performance(label='SecretsViewSet.retrieve', log_info=True, emit_metric=True)
-    def retrieve(self, request, secret_name=None):
+    def retrieve(self, request, pk=None):
         """
         Retrieve a specific secret by name. 
-        secret_name should be in format "namespace:name" or just "name" (defaults to default namespace)
+        pk should be in format "namespace:name" or just "name" (defaults to default namespace)
         """
         try:
-            if ':' in secret_name:
-                namespace, name = secret_name.split(':', 1)
+            if ':' in pk:
+                namespace, name = pk.split(':', 1)
             else:
                 namespace = request.query_params.get('namespace', 'default')
-                name = secret_name
+                name = pk
 
             secret = KubernetesDao.get_secret(name=name, namespace=namespace)
             
