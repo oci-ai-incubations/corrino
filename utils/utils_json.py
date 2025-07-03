@@ -45,6 +45,13 @@ class JsonUtil(object):
         }
         
         return payload_schema
+    
+    @classmethod
+    def get_secrets_payload_from_secrets_schema(cls):
+        """
+        Loads the secrets payload schema from the separate secrets_payload.schema.json file.
+        """
+        return cls.get_json_schema_file_contents("secrets_payload_schema.json")
 
     @classmethod
     def get_json_schema_example_file_contents(cls, example_name, example_subdir):

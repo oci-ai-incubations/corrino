@@ -12,6 +12,7 @@ from api.drf.workspaces import WorkspaceViewSet, WorkspacePodViewSet
 from api.drf.limits import ComputeLimitViewSet
 from api.drf.metrics import MetricsViewSet
 from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet, PodEventsViewSet, DescribePodViewSet
+from api.drf.secrets import SecretsViewSet
 router = routers.DefaultRouter()
 
 router.register(r'login', AuthenticationViewSet, basename='login')
@@ -38,6 +39,8 @@ router.register(r'oci_gpu_capacity', GpuShapeAvailabilityViewSet, basename='oci_
 router.register(r'oci_gpu_quota_capacity', GpuQuotaCapacityViewSet, basename='oci_gpu_quota_capacity')
 
 router.register(r'oci_compute_limits', ComputeLimitViewSet, basename='oci_compute_limits')
+
+router.register(r'secrets', SecretsViewSet, basename='secrets')
 
 # Remove the router registration for pod_logs
 # router.register(r'pod_logs', PodLogsViewSet, basename='pod_logs')
