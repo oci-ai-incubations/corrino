@@ -316,11 +316,25 @@ class ControlPlaneManager(object):
         
         logger.info(f"Deployment group activation: {activated_sub_deployment_name} in group {deployment_group_id}")
         
-        # Collect exports from the activated deployment
-        exports = ExportCollector.collect_deployment_exports(activated_command)
-        
-        # Find and activate dependent deployments
-        cls._activate_dependent_deployments(deployment_group_id, activated_sub_deployment_name, exports)
+        # Try to collect exports from the activated deployment
+        # If export collection fails, it means the resources aren't ready yet
+        # In this case, we'll defer dependency activation until the next cycle
+        try:
+            exports = ExportCollector.collect_deployment_exports(activated_command)
+            
+            # Only proceed with dependency activation if we successfully collected exports
+            # or if no exports were declared for this deployment
+            declared_exports = activated_command.get_sub_deployment_exports()
+            if not declared_exports or exports:
+                # Find and activate dependent deployments
+                cls._activate_dependent_deployments(deployment_group_id, activated_sub_deployment_name, exports)
+            else:
+                logger.info(f"Exports declared but not yet available for {activated_sub_deployment_name}. Deferring dependency activation.")
+                
+        except ExportingVariableError as e:
+            logger.info(f"Export collection failed for {activated_sub_deployment_name}: {e}. Deferring dependency activation.")
+            # Don't activate dependencies yet - they will be checked again in the next processing cycle
+            return
     
     
     @classmethod
@@ -370,8 +384,14 @@ class ControlPlaneManager(object):
             if cmd.get_data('deployment_group_id') == deployment_group_id:
                 sub_name = cmd.get_sub_deployment_name()
                 if sub_name:
-                    # Collect exports (service_url, internal_dns_name, etc.)
-                    exports = ExportCollector.collect_deployment_exports(cmd)
+                    # Try to collect exports (service_url, internal_dns_name, etc.)
+                    # If export collection fails, skip this deployment's exports but include recipe properties
+                    exports = {}
+                    try:
+                        exports = ExportCollector.collect_deployment_exports(cmd)
+                    except ExportingVariableError as e:
+                        logger.debug(f"Could not collect exports for {sub_name}: {e}")
+                        # Continue with empty exports - the deployment may not be ready yet
                     
                     # Collect recipe properties for interpolation
                     recipe_properties = cls._collect_recipe_properties(cmd)
