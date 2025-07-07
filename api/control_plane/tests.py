@@ -94,6 +94,7 @@ class DigestTests(TestCase):
         self.assertEqual(archives[0]['baz'], {"this": "works"})
         self.assertIsNone(digest.get_data('baz'))
 
+
 @skip('skip / ExampleValidationTest')
 class ExampleValidationTest(TestCase):
     """

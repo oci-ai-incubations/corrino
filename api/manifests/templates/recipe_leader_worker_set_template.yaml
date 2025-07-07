@@ -19,6 +19,10 @@ spec:
           app: {{ recipe_service_name }}
           corrino/deployment-uuid: "{{ uuid }}"
       spec:
+        {% if recipe_container_secret_name %}
+        imagePullSecrets:
+        - name: {{ recipe_container_secret_name }}
+        {% endif %}
         containers:
           - name: {{ recipe_service_name }}
             image: {{ recipe_image_uri }}
@@ -77,6 +81,14 @@ spec:
             {% for env_pair in recipe_container_env %}
             - name: {{ env_pair.key }}
               value: '{{ env_pair.value|safe }}'
+            {% endfor %}
+
+            {% for secret in recipe_environment_secrets %}
+            - name: {{ secret.envvar_name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ secret.secret_name }}
+                  key: {{ secret.secret_key }}
             {% endfor %}
 
             {% if multinode_rdma_enabled_in_shared_pool %}
@@ -229,6 +241,10 @@ spec:
         labels:
           corrino/deployment-uuid: "{{ uuid }}"
       spec:
+        {% if recipe_container_secret_name %}
+        imagePullSecrets:
+        - name: {{ recipe_container_secret_name }}
+        {% endif %}
         containers:
           - name: {{ recipe_service_name }}-worker
             image: {{ recipe_image_uri }}
@@ -285,6 +301,14 @@ spec:
             {% for env_pair in recipe_container_env %}
             - name: {{ env_pair.key }}
               value: '{{ env_pair.value|safe }}'
+            {% endfor %}
+
+            {% for secret in recipe_environment_secrets %}
+            - name: {{ secret.envvar_name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ secret.secret_name }}
+                  key: {{ secret.secret_key }}
             {% endfor %}
 
             {% if multinode_rdma_enabled_in_shared_pool %}

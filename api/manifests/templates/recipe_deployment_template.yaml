@@ -15,6 +15,10 @@ spec:
         app: {{ recipe_service_name }}
         corrino/deployment-uuid: "{{ uuid }}"
     spec:
+      {% if recipe_container_secret_name %}
+      imagePullSecrets:
+      - name: {{ recipe_container_secret_name }}
+      {% endif %}
       {% if mig_resource_request %}
       tolerations:
       - key: "nvidia.com/gpu"
@@ -38,6 +42,14 @@ spec:
         {% for env_pair in recipe_container_env %}
           - name: {{ env_pair.key }}
             value: '{{ env_pair.value|safe }}'
+        {% endfor %}
+
+        {% for secret in recipe_environment_secrets %}
+          - name: {{ secret.envvar_name }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ secret.secret_name }}
+                key: {{ secret.secret_key }}
         {% endfor %}
 
         ports:

@@ -14,6 +14,7 @@ from .mig_validator import SharedPoolModeMigValidator, MigResourceValidator, Mig
 from .object_storage_validator import ObjectStorageValidator
 from .rdma_validator import RdmaValidator
 from .schema_validator import SchemaValidator
+from .secrets_validator import SecretsValidator
 from .service_mode_validator import ServiceModeValidator
 from .shape_validator import ShapeValidator
 from .shared_node_pool_validator import SharedNodePoolValidator
@@ -30,6 +31,7 @@ validators = [
     ContainerValidator,
     ObjectStorageValidator,
     FileSystemValidator,
+    SecretsValidator,
     SharedPoolModeMigValidator,
     MigResourceValidator,
     MigUpdateValidator,

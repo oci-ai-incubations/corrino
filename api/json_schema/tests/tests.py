@@ -98,6 +98,153 @@ class JsonSchemaTest(TestCase):
         with self.assertRaises(ValidationError):
             validate(instance=invalid_payload, schema=self.payload_schema)
 
+    def test_secrets_schema_validation(self):
+        """Test validation of the new secrets schema fields."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Test valid payload with container secret
+        valid_payload_with_container_secret = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_container_secret_name": "phx-ocir-secret"
+        }
+        
+        # Should pass validation
+        validate(instance=valid_payload_with_container_secret, schema=self.payload_schema)
+        
+        # Test valid payload with environment secrets
+        valid_payload_with_env_secrets = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "OCI_USERNAME",
+                    "secret_name": "oci-secrets",
+                    "secret_key": "username"
+                },
+                {
+                    "envvar_name": "HF_TOKEN",
+                    "secret_name": "hf-secrets",
+                    "secret_key": "token"
+                }
+            ]
+        }
+        
+        # Should pass validation
+        validate(instance=valid_payload_with_env_secrets, schema=self.payload_schema)
+        
+        # Test valid payload with both container and environment secrets
+        valid_payload_with_both_secrets = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_container_secret_name": "docker-secret",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "API_KEY",
+                    "secret_name": "api-secrets",
+                    "secret_key": "key"
+                }
+            ]
+        }
+        
+        # Should pass validation
+        validate(instance=valid_payload_with_both_secrets, schema=self.payload_schema)
+
+    def test_secrets_schema_validation_failures(self):
+        """Test validation failures for invalid secrets configurations."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Test invalid container secret (not a string)
+        invalid_container_secret = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_container_secret_name": 123
+        }
+        
+        with self.assertRaises(ValidationError):
+            validate(instance=invalid_container_secret, schema=self.payload_schema)
+        
+        # Test invalid environment secrets (not an array)
+        invalid_env_secrets_type = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_environment_secrets": "not-an-array"
+        }
+        
+        with self.assertRaises(ValidationError):
+            validate(instance=invalid_env_secrets_type, schema=self.payload_schema)
+        
+        # Test invalid environment secret object (missing required field)
+        invalid_env_secret_missing_field = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "OCI_USERNAME",
+                    "secret_name": "oci-secrets"
+                    # Missing required "secret_key" field
+                }
+            ]
+        }
+        
+        with self.assertRaises(ValidationError):
+            validate(instance=invalid_env_secret_missing_field, schema=self.payload_schema)
+        
+        # Test invalid environment secret with additional properties
+        invalid_env_secret_extra_field = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "OCI_USERNAME",
+                    "secret_name": "oci-secrets",
+                    "secret_key": "username",
+                    "extra_field": "not-allowed"
+                }
+            ]
+        }
+        
+        with self.assertRaises(ValidationError):
+            validate(instance=invalid_env_secret_extra_field, schema=self.payload_schema)
+        
+        # Test invalid environment secret with wrong data types
+        invalid_env_secret_wrong_types = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": 123,  # Should be string
+                    "secret_name": "oci-secrets",
+                    "secret_key": "username"
+                }
+            ]
+        }
+        
+        with self.assertRaises(ValidationError):
+            validate(instance=invalid_env_secret_wrong_types, schema=self.payload_schema)
+
+    def test_secrets_empty_environment_secrets_array(self):
+        """Test that empty environment secrets array is valid."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        valid_payload_empty_env_secrets = {
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_environment_secrets": []
+        }
+        
+        # Should pass validation
+        validate(instance=valid_payload_empty_env_secrets, schema=self.payload_schema)
+
     def test_validate_valid_deployment_group(self):
         """Test a valid deployment_groups payload against the combined schema."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')

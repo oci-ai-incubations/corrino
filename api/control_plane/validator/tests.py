@@ -1,11 +1,14 @@
 import logging
 from unittest import TestCase
+from unittest.mock import Mock, patch, MagicMock
 from jsonschema import validate, ValidationError
+from kubernetes.client.exceptions import ApiException
 
 from api.control_plane.digest import Digest
 from api.control_plane.validator.deployment_group_validator import DeploymentGroupValidator
 from api.control_plane.validator.team_validator import TeamValidator
 from api.control_plane.validator.rdma_validator import RdmaValidator
+from api.control_plane.validator.secrets_validator import SecretsValidator
 from api.control_plane.validator.api_contract_validator import ApiContractValidator
 from utils.utils_json import JsonUtil
 
@@ -1410,6 +1413,620 @@ class DeploymentGroupValidatorEdgeCaseTests(TestCase):
         finally:
             # Restore original method
             cmd.is_deployment_group = original_method
+
+class SecretsValidatorTests(TestCase):
+    """Unit tests for SecretsValidator functionality"""
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_valid_container_secret_default_namespace(self, mock_k8s_dao):
+        """Test validation passes when container secret exists in default namespace"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock successful secret retrieval
+        mock_secret = Mock()
+        mock_k8s_dao.get_secret.return_value = mock_secret
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_secret_name": "docker-secret",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+        # Should have called get_secret with correct parameters
+        mock_k8s_dao.get_secret.assert_called_once_with(name="docker-secret", namespace="default")
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_valid_environment_secrets_default_namespace(self, mock_k8s_dao):
+        """Test validation passes when environment secrets exist with required keys"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock successful secret retrieval with required keys
+        mock_secret = Mock()
+        mock_secret.data = {"username": "dXNlcg==", "password": "cGFzcw=="}  # base64 encoded
+        mock_secret.string_data = None
+        mock_k8s_dao.get_secret.return_value = mock_secret
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "OCI_USERNAME",
+                    "secret_name": "oci-secrets",
+                    "secret_key": "username"
+                },
+                {
+                    "envvar_name": "OCI_PASSWORD",
+                    "secret_name": "oci-secrets", 
+                    "secret_key": "password"
+                }
+            ],
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+        # Should have called get_secret twice (once per secret reference)
+        self.assertEqual(mock_k8s_dao.get_secret.call_count, 2)
+        mock_k8s_dao.get_secret.assert_any_call(name="oci-secrets", namespace="default")
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_valid_environment_secrets_string_data(self, mock_k8s_dao):
+        """Test validation passes when environment secrets exist in string_data"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock successful secret retrieval with string_data instead of data
+        mock_secret = Mock()
+        mock_secret.data = None
+        mock_secret.string_data = {"api_key": "secret123"}
+        mock_k8s_dao.get_secret.return_value = mock_secret
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "API_KEY",
+                    "secret_name": "api-secrets",
+                    "secret_key": "api_key"
+                }
+            ],
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_valid_team_namespace_detection(self, mock_k8s_dao):
+        """Test validation uses correct team namespace"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock successful secret retrieval
+        mock_secret = Mock()
+        mock_k8s_dao.get_secret.return_value = mock_secret
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "job",
+            "deployment_name": "test-job",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_secret_name": "team-secret",
+            "recipe_team_info": {
+                "team_name": "my-team"
+            }
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+        # Should have called get_secret with team namespace
+        mock_k8s_dao.get_secret.assert_called_once_with(name="team-secret", namespace="my-team-namespace")
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_missing_container_secret(self, mock_k8s_dao):
+        """Test validation fails when container secret doesn't exist"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock 404 error for missing secret
+        mock_k8s_dao.get_secret.side_effect = ApiException(status=404, reason="Not Found")
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_secret_name": "missing-secret",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should have validation error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("Container secret 'missing-secret' not found in namespace 'default'" in error for error in errors))
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_missing_environment_secret(self, mock_k8s_dao):
+        """Test validation fails when environment secret doesn't exist"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock 404 error for missing secret
+        mock_k8s_dao.get_secret.side_effect = ApiException(status=404, reason="Not Found")
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service", 
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "DATABASE_URL",
+                    "secret_name": "missing-db-secret",
+                    "secret_key": "url"
+                }
+            ],
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should have validation error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("Environment secret 'missing-db-secret' not found in namespace 'default'" in error for error in errors))
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_environment_secret_missing_key(self, mock_k8s_dao):
+        """Test validation fails when environment secret exists but missing required key"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock secret that exists but doesn't have the required key
+        mock_secret = Mock()
+        mock_secret.data = {"other_key": "value"}
+        mock_secret.string_data = None
+        mock_k8s_dao.get_secret.return_value = mock_secret
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service", 
+            "recipe_image_uri": "test:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "API_KEY",
+                    "secret_name": "api-secrets",
+                    "secret_key": "missing_key"
+                }
+            ],
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should have validation error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("does not contain key 'missing_key'" in error for error in errors))
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_kubernetes_api_error(self, mock_k8s_dao):
+        """Test validation handles Kubernetes API errors gracefully"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock API error (not 404)
+        mock_k8s_dao.get_secret.side_effect = ApiException(status=500, reason="Internal Server Error")
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest", 
+            "recipe_container_secret_name": "test-secret",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should have validation error with API error details
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("Error checking container secret 'test-secret'" in error and "Internal Server Error" in error for error in errors))
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_unexpected_exception(self, mock_k8s_dao):
+        """Test validation handles unexpected exceptions gracefully"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock unexpected exception
+        mock_k8s_dao.get_secret.side_effect = Exception("Unexpected error")
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_secret_name": "test-secret", 
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should have validation error with exception details
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("Unexpected error checking container secret 'test-secret'" in error and "Unexpected error" in error for error in errors))
+
+    def test_no_secrets_specified(self):
+        """Test validation passes when no secrets are specified"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service", 
+            "recipe_image_uri": "test:latest",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_empty_environment_secrets_list(self):
+        """Test validation passes when environment secrets list is empty"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_environment_secrets": [],  # Empty list
+            "recipe_container_port": "8000", 
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_skips_validation_for_shared_pool_mode(self):
+        """Test validation is skipped for shared pool mode"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "shared_node_pool",
+            "deployment_name": "test-pool",
+            "recipe_container_secret_name": "some-secret"  # Won't be validated
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors (validation skipped)
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_skips_validation_for_team_mode(self):
+        """Test validation is skipped for team mode"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "team",
+            "deployment_name": "test-team",
+            "recipe_container_secret_name": "some-secret"  # Won't be validated
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors (validation skipped)
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_skips_validation_for_update_mode(self):
+        """Test validation is skipped for update mode"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "update",
+            "deployment_name": "test-update",
+            "recipe_container_secret_name": "some-secret"  # Won't be validated
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors (validation skipped)
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_multiple_environment_secrets_same_secret_different_keys(self, mock_k8s_dao):
+        """Test validation with multiple environment variables from same secret"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock secret with multiple keys
+        mock_secret = Mock()
+        mock_secret.data = {"username": "dXNlcg==", "password": "cGFzcw==", "token": "dG9rZW4="}
+        mock_secret.string_data = None
+        mock_k8s_dao.get_secret.return_value = mock_secret
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "DB_USER",
+                    "secret_name": "db-creds",
+                    "secret_key": "username"
+                },
+                {
+                    "envvar_name": "DB_PASS", 
+                    "secret_name": "db-creds",
+                    "secret_key": "password"
+                },
+                {
+                    "envvar_name": "API_TOKEN",
+                    "secret_name": "db-creds", 
+                    "secret_key": "token"
+                }
+            ],
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+        # Should have called get_secret three times (once per environment secret reference)
+        self.assertEqual(mock_k8s_dao.get_secret.call_count, 3)
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao') 
+    def test_mixed_container_and_environment_secrets(self, mock_k8s_dao):
+        """Test validation with both container and environment secrets"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock successful secret retrieval for both types
+        mock_secret = Mock()
+        mock_secret.data = {"api_key": "YXBpa2V5"}
+        mock_secret.string_data = None
+        mock_k8s_dao.get_secret.return_value = mock_secret
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest", 
+            "recipe_container_secret_name": "docker-registry-secret",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "API_KEY",
+                    "secret_name": "app-secrets",
+                    "secret_key": "api_key"
+                }
+            ],
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+        # Should have called get_secret twice (once for container secret, once for environment secret)
+        self.assertEqual(mock_k8s_dao.get_secret.call_count, 2)
+        mock_k8s_dao.get_secret.assert_any_call(name="docker-registry-secret", namespace="default")
+        mock_k8s_dao.get_secret.assert_any_call(name="app-secrets", namespace="default")
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_partial_failure_continues_validation(self, mock_k8s_dao):
+        """Test that validation continues even if some secrets fail, reporting all errors"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock different responses for different secrets
+        def side_effect(name, namespace):
+            if name == "missing-container-secret":
+                raise ApiException(status=404, reason="Not Found")
+            elif name == "missing-env-secret":
+                raise ApiException(status=404, reason="Not Found") 
+            else:
+                mock_secret = Mock()
+                mock_secret.data = {"valid_key": "value"}
+                mock_secret.string_data = None
+                return mock_secret
+                
+        mock_k8s_dao.get_secret.side_effect = side_effect
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_secret_name": "missing-container-secret",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "MISSING_VAR",
+                    "secret_name": "missing-env-secret",
+                    "secret_key": "some_key"
+                },
+                {
+                    "envvar_name": "VALID_VAR",
+                    "secret_name": "valid-secret",
+                    "secret_key": "valid_key"
+                }
+            ],
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1
+        })
+        
+        SecretsValidator.validate(cmd)
+        
+        # Should have validation errors for missing secrets
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        
+        # Should have error for missing container secret
+        has_container_error = any("Container secret 'missing-container-secret' not found" in error for error in errors)
+        # Should have error for missing environment secret
+        has_env_error = any("Environment secret 'missing-env-secret' not found" in error for error in errors)
+        
+        self.assertTrue(has_container_error, "Should detect missing container secret")
+        self.assertTrue(has_env_error, "Should detect missing environment secret") 
+        
+        # Should have called get_secret for all secrets (validation doesn't stop on first failure)
+        self.assertEqual(mock_k8s_dao.get_secret.call_count, 3)
+
+    def test_get_target_namespace_default(self):
+        """Test _get_target_namespace returns default for non-team recipes"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "service",
+            "deployment_name": "test-service"
+        })
+        
+        namespace = SecretsValidator._get_target_namespace(cmd)
+        self.assertEqual(namespace, "default")
+
+    def test_get_target_namespace_team(self):
+        """Test _get_target_namespace returns team namespace for team recipes"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "job",
+            "deployment_name": "test-job",
+            "recipe_team_info": {
+                "team_name": "analytics-team"
+            }
+        })
+        
+        namespace = SecretsValidator._get_target_namespace(cmd)
+        self.assertEqual(namespace, "analytics-team-namespace")
+
+    def test_get_target_namespace_undefined_team_name(self):
+        """Test _get_target_namespace handles missing team name gracefully"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_mode": "job",
+            "deployment_name": "test-job",
+            "recipe_team_info": {
+                # Missing team_name
+            }
+        })
+        
+        namespace = SecretsValidator._get_target_namespace(cmd)
+        self.assertEqual(namespace, "undefined-team-name-namespace")
+
+
+class SecretsValidatorIntegrationTests(TestCase):
+    """Integration tests for SecretsValidator with ApiContractValidator"""
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_secrets_validator_integration_success(self, mock_k8s_dao):
+        """Test SecretsValidator integration with ApiContractValidator - success case"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock successful secret retrieval
+        mock_secret = Mock()
+        mock_secret.data = {"key": "value"}
+        mock_secret.string_data = None
+        mock_k8s_dao.get_secret.return_value = mock_secret
+        
+        recipe = {
+            "recipe_id": "integration-test",
+            "recipe_mode": "service",
+            "deployment_name": "Secrets Integration Test",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "recipe_container_secret_name": "docker-secret",
+            "recipe_environment_secrets": [
+                {
+                    "envvar_name": "API_KEY", 
+                    "secret_name": "app-secrets",
+                    "secret_key": "key"
+                }
+            ],
+            "skip_capacity_validation": True,
+            "skip_quota_validation": True
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        
+        # Should not have validation errors 
+        errors = cmd.get_validation_errors()
+        self.assertFalse(cmd.is_validation_errors_detected(), msg=f"Unexpected errors: {errors}")
+
+    @patch('api.control_plane.validator.secrets_validator.KubernetesDao')
+    def test_secrets_validator_integration_failure(self, mock_k8s_dao):
+        """Test SecretsValidator integration with ApiContractValidator - failure case"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock missing secret
+        mock_k8s_dao.get_secret.side_effect = ApiException(status=404, reason="Not Found")
+        
+        recipe = {
+            "recipe_id": "integration-test-fail",
+            "recipe_mode": "service", 
+            "deployment_name": "Secrets Integration Test Fail",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "recipe_container_secret_name": "missing-secret",
+            "skip_capacity_validation": True,
+            "skip_quota_validation": True
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        
+        # Should have validation errors from SecretsValidator
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        
+        # Look for the specific error message from SecretsValidator
+        secrets_validator_ran = any("Secrets Validator" in error and "missing-secret" in error for error in errors)
+        self.assertTrue(secrets_validator_ran, "SecretsValidator does not appear to have run during validation")
+
 
 class SecretsPayloadValidatorTests(TestCase):
     """Unit tests for secrets payload schema validation"""

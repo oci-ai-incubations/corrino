@@ -117,6 +117,11 @@ class Digest(Cmd):
     recipe_multinode_num_nodes_to_use_from_shared_pool = "multinode_num_nodes_to_use_from_shared_pool"
     recipe_multinode_rdma_enabled_in_pool = "multinode_rdma_enabled_in_shared_pool"
 
+    # Secrets keys
+    recipe_key_container_secret = "recipe_container_secret_name"
+    recipe_key_environment_secrets = "recipe_environment_secrets"
+
+
     # Validation Keys
     recipe_key_skip_capacity_validation = "skip_capacity_validation"
     recipe_key_skip_quota_validation = "skip_quota_validation"

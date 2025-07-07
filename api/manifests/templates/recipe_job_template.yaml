@@ -30,6 +30,10 @@ spec:
         operator: "Exists"
         effect: "NoSchedule"
       {% endif %}
+      {% if recipe_container_secret_name %}
+      imagePullSecrets:
+      - name: {{ recipe_container_secret_name }}
+      {% endif %}
       containers:
       - name: {{ recipe_job_name }}
         image: {{ recipe_image_uri }}
@@ -59,6 +63,13 @@ spec:
             value: '{{ env_pair.value|safe }}'
         {% endfor %}
         {% endif %}
+        {% for secret in recipe_environment_secrets %}
+          - name: {{ secret.envvar_name }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ secret.secret_name }}
+                key: {{ secret.secret_key }}
+        {% endfor %}
 
         volumeMounts:
 
@@ -196,11 +207,6 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: {{ recipe_shared_memory_volume_size_limit_in_mb_with_units }}
-          {% endif %}
-          {% if multinode_rdma_enabled_in_shared_pool %}
-        - name: devinf
-          hostPath:
-            path: /dev/infiniband
           {% endif %}
 
           {% if multinode_rdma_enabled_in_shared_pool %}
