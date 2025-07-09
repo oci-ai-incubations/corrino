@@ -14,8 +14,8 @@ logger = logging.getLogger("manifest")
 class ManifestTest(TestCase):
 
     def _is_deployment_groups_file(self, instance):
-        """Check if the instance uses deployment_groups format."""
-        return "deployment_groups" in instance
+        """Check if the instance uses deployment_group format."""
+        return "deployment_group" in instance
 
     def _get_single_recipe_files(self, directory):
         """Get all JSON files that are single recipes (not deployment groups)."""

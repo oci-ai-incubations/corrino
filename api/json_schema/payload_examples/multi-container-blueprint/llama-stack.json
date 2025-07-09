@@ -26,6 +26,7 @@
             { "key": "VDB_URL", "value": "${vector-db.service_url}" }
           ]
         },
+        "exports": ["service_url"],
         "depends_on": ["vector-db"]
       },
       {

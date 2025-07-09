@@ -385,6 +385,7 @@ class ExportCollectorTests(TestCase):
         
         self.mock_command = Mock()
         self.mock_command.get_sub_deployment_name.return_value = "test-service"
+        self.mock_command.get_key.return_value = "test-deployment-key"
 
     def tearDown(self):
         """Clean up after tests"""
@@ -412,9 +413,15 @@ class ExportCollectorTests(TestCase):
         self.assertIn("test_export", ExportCollector._handlers)
         self.assertEqual(ExportCollector._handlers["test_export"], TestExporter)
 
-    def test_collect_deployment_exports_success(self):
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_collect_deployment_exports_success(self, mock_get_deployment):
         """Test successful collection of deployment exports"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
         
         # Mock exporter
         class MockExporter(AbstractExporter):
@@ -456,20 +463,30 @@ class ExportCollectorTests(TestCase):
         
         self.assertEqual(result, {})
 
-    def test_collect_deployment_exports_missing_handler(self):
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_collect_deployment_exports_missing_handler(self, mock_get_deployment):
         """Test collection with missing export handler"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
         self.mock_command.get_sub_deployment_exports.return_value = ["nonexistent_export"]
         
-        result = ExportCollector.collect_deployment_exports(self.mock_command)
-        
-        # Should return empty dict and log warning
-        self.assertEqual(result, {})
+        with self.assertRaises(Exception):  # Should raise ExportHandlerNotFoundError
+            ExportCollector.collect_deployment_exports(self.mock_command)
 
-    def test_collect_deployment_exports_handler_exception(self):
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_collect_deployment_exports_handler_exception(self, mock_get_deployment):
         """Test collection when handler raises exception"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
         
         class FailingExporter(AbstractExporter):
             @classmethod
@@ -488,9 +505,15 @@ class ExportCollectorTests(TestCase):
         
         self.assertIn("Error extracting failing_export", str(context.exception))
 
-    def test_collect_deployment_exports_empty_value(self):
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_collect_deployment_exports_empty_value(self, mock_get_deployment):
         """Test collection when exporter returns empty value"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
         
         class EmptyExporter(AbstractExporter):
             @classmethod
@@ -509,9 +532,15 @@ class ExportCollectorTests(TestCase):
         # Empty value should not be included in results
         self.assertEqual(result, {})
 
-    def test_collect_deployment_exports_multiple_exports(self):
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_collect_deployment_exports_multiple_exports(self, mock_get_deployment):
         """Test collection with multiple exports"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
         
         class Exporter1(AbstractExporter):
             @classmethod
@@ -635,14 +664,20 @@ class ExporterIntegrationTests(TestCase):
         self.assertEqual(ExportCollector._handlers["internal_dns_name"], InternalDnsNameExporter)
         self.assertEqual(ExportCollector._handlers["service_url"], ServiceUrlExporter)
 
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
     @patch('api.control_plane.exporter.internal_dns_name.ExportCollector.get_deployed_resources')
     @patch('api.control_plane.exporter.internal_dns_name.KubernetesDao.get_service_status')
     @patch('api.control_plane.exporter.service_url.ExportCollector.get_deployed_resources')
     @patch('api.control_plane.exporter.service_url.KubernetesDao.get_ingress')
     def test_collect_multiple_export_types(self, mock_get_ingress, mock_get_svc_resources, 
-                                         mock_get_service, mock_get_dns_resources):
+                                         mock_get_service, mock_get_dns_resources, mock_get_deployment):
         """Test collecting multiple different export types"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
         
         # Setup for internal_dns_name
         mock_get_dns_resources.return_value = [

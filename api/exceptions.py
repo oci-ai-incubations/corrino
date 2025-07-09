@@ -144,8 +144,11 @@ class DataUploadingFailedError(RuntimeError):
     pass
 
 # ------------------------------------------------
-# Exporting Errors
+# Deployment Group Errors
 # ------------------------------------------------
 class ExportingVariableError(RuntimeError):
+    pass
+
+class ExportHandlerNotFoundError(RuntimeError):
     pass
 

@@ -8,7 +8,8 @@ extracting export values from completed deployments.
 import logging
 from typing import Dict
 
-from api.exceptions import ExportingVariableError
+from api.exceptions import ExportingVariableError, ExportHandlerNotFoundError
+from api.models import Deployment
 
 logger = logging.getLogger("control")
 
@@ -51,6 +52,16 @@ class ExportCollector:
             return exports
         
         logger.info(f"Collecting exports for {sub_deployment_name}: {declared_exports}")
+
+        # Check if the deployment is ready for dependents
+        try:
+            deployment = Deployment.objects.get(pk=completed_command.get_key())
+            if not deployment.is_ready_for_dependents():
+                logger.info(f"Deployment {sub_deployment_name} is not ready for dependents (state: {deployment.state}), skipping export collection")
+                return exports
+        except Deployment.DoesNotExist:
+            logger.warning(f"Deployment not found for {sub_deployment_name}, skipping export collection")
+            return exports
         
         for export_type in declared_exports:
             if export_type in cls._handlers:
@@ -66,7 +77,7 @@ class ExportCollector:
                 except Exception as e:
                     raise ExportingVariableError(f'Error extracting {export_type} from {sub_deployment_name}: {e}')
             else:
-                logger.warning(f"No handler registered for export type: {export_type}")
+                raise ExportHandlerNotFoundError(f"No handler registered for export type: {export_type}")
         
         return exports
     

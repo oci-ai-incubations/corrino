@@ -2318,21 +2318,24 @@ class ExportCollectionErrorHandlingTests(TestCase):
         from api.exceptions import ExportingVariableError
         from api.models import Deployment
 
-        # Create a mock deployment command
-        mock_cmd = Mock(spec=Digest)
-        mock_cmd.get_sub_deployment_name.return_value = "test-service"
-
-        # Create a mock deployment with command data
+        # Create a proper mock deployment with command data structure
         mock_deployment = Mock()
-        mock_deployment.command = {"data": {"deployment_group_id": "test-group-id"}}
+        mock_deployment.command = {
+            "data": {
+                "deployment_group_id": "test-group-id"
+            }
+        }
 
-        # Mock Digest constructor to return our mock command
-        with patch('api.control_plane.manager.Digest') as mock_digest_class:
-            mock_digest_class.return_value = mock_cmd
+        # Mock the database query to return our mock deployment
+        with patch('api.models.Deployment.get_all_current_entries') as mock_get_entries:
+            mock_get_entries.return_value = [mock_deployment]
             
-            # Mock the database query to return our mock deployment
-            with patch('api.models.Deployment.get_all_current_entries') as mock_get_entries:
-                mock_get_entries.return_value = [mock_deployment]
+            # Mock Digest constructor and its methods
+            with patch('api.control_plane.manager.Digest') as mock_digest_class:
+                mock_cmd = Mock(spec=Digest)
+                mock_cmd.get_data.return_value = "test-group-id"
+                mock_cmd.get_sub_deployment_name.return_value = "test-service"
+                mock_digest_class.return_value = mock_cmd
                 
                 # Mock ExportCollector to raise an ExportingVariableError
                 with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
