@@ -1,6 +1,6 @@
 {
   "deployment_group": {
-    "name": "group-4",
+    "name": "group",
     "deployments": [
       {
         "name": "postgres",
@@ -115,7 +115,7 @@
           "recipe_ephemeral_storage_size": 100,
           "recipe_shared_memory_volume_size_limit_in_mb": 200
         },
-        "exports": ["service_url"]
+        "exports": ["internal_dns_name"]
       },
       {
         "name": "jaeger",
@@ -146,7 +146,7 @@
         "name": "llamastack_app",
         "recipe": {
           "recipe_id": "llamastack_app",
-          "deployment_name": "llamastack_app7",
+          "deployment_name": "llamastack_app",
           "recipe_mode": "service",
           "recipe_node_pool_size": 1,
           "recipe_node_shape": "VM.Standard.E4.Flex",
@@ -154,7 +154,7 @@
           "recipe_flex_shape_memory_size_in_gbs": 16,
           "recipe_node_boot_volume_size_in_gbs": 200,
           "recipe_ephemeral_storage_size": 100,
-          "recipe_image_uri": "docker.io/llamastack/distribution-postgres-demo:0.2.12",
+          "recipe_image_uri": "docker.io/llamastack/distribution-postgres-demo:latest",
           "recipe_container_port": "8321",
           "recipe_container_env": [
             {
@@ -163,7 +163,7 @@
             },
             {
               "key": "VLLM_URL",
-              "value": "${vllm.service_url}/v1"
+              "value": "http://${vllm.internal_dns_name}/v1"
             },
             {
               "key": "ENABLE_CHROMADB",

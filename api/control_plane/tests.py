@@ -2213,4 +2213,143 @@ class ExportCollectorTests(TestCase):
         self.assertEqual(len(empty_resources), 0)
 
 
+class ExportCollectionErrorHandlingTests(TestCase):
+    """
+    Tests for export collection error handling in deployment groups.
+    """
+
+    def test_handle_deployment_group_activation_with_export_collection_failure(self):
+        """Test that deployment group activation handles export collection failures gracefully."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.manager import ControlPlaneManager
+        from api.control_plane.digest import Digest
+        from api.exceptions import ExportingVariableError
+
+        # Create a mock command that represents an activated deployment with exports
+        mock_cmd = Mock(spec=Digest)
+        mock_cmd.get_data.return_value = "test-group-id"
+        mock_cmd.get_sub_deployment_name.return_value = "test-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
+
+        # Mock ExportCollector to raise an ExportingVariableError
+        with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
+            mock_collect.side_effect = ExportingVariableError("No internal DNS name found")
+            
+            # Mock the _activate_dependent_deployments method to verify it's not called
+            with patch.object(ControlPlaneManager, '_activate_dependent_deployments') as mock_activate:
+                # Call the method under test
+                ControlPlaneManager._handle_deployment_group_activation(mock_cmd)
+                
+                # Verify that collect_deployment_exports was called
+                mock_collect.assert_called_once_with(mock_cmd)
+                
+                # Verify that _activate_dependent_deployments was NOT called due to the error
+                mock_activate.assert_not_called()
+
+    def test_handle_deployment_group_activation_with_successful_export_collection(self):
+        """Test that deployment group activation works normally when export collection succeeds."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.manager import ControlPlaneManager
+        from api.control_plane.digest import Digest
+
+        # Create a mock command that represents an activated deployment with exports
+        mock_cmd = Mock(spec=Digest)
+        mock_cmd.get_data.return_value = "test-group-id"
+        mock_cmd.get_sub_deployment_name.return_value = "test-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
+
+        # Mock ExportCollector to return successful exports
+        mock_exports = {"internal_dns_name": "test-service.default.svc.cluster.local"}
+        with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
+            mock_collect.return_value = mock_exports
+            
+            # Mock the _activate_dependent_deployments method to verify it's called
+            with patch.object(ControlPlaneManager, '_activate_dependent_deployments') as mock_activate:
+                # Call the method under test
+                ControlPlaneManager._handle_deployment_group_activation(mock_cmd)
+                
+                # Verify that collect_deployment_exports was called
+                mock_collect.assert_called_once_with(mock_cmd)
+                
+                # Verify that _activate_dependent_deployments was called with correct parameters
+                mock_activate.assert_called_once_with("test-group-id", "test-service", mock_exports)
+
+    def test_handle_deployment_group_activation_with_no_exports_declared(self):
+        """Test that deployment group activation works when no exports are declared."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.manager import ControlPlaneManager
+        from api.control_plane.digest import Digest
+
+        # Create a mock command that represents an activated deployment with no exports
+        mock_cmd = Mock(spec=Digest)
+        mock_cmd.get_data.return_value = "test-group-id"
+        mock_cmd.get_sub_deployment_name.return_value = "test-service"
+        mock_cmd.get_sub_deployment_exports.return_value = []  # No exports declared
+
+        # Mock ExportCollector to return empty exports
+        with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
+            mock_collect.return_value = {}
+            
+            # Mock the _activate_dependent_deployments method to verify it's called
+            with patch.object(ControlPlaneManager, '_activate_dependent_deployments') as mock_activate:
+                # Call the method under test
+                ControlPlaneManager._handle_deployment_group_activation(mock_cmd)
+                
+                # Verify that collect_deployment_exports was called
+                mock_collect.assert_called_once_with(mock_cmd)
+                
+                # Verify that _activate_dependent_deployments was called even with no exports
+                mock_activate.assert_called_once_with("test-group-id", "test-service", {})
+
+    def test_build_resolved_exports_for_deployment_with_export_collection_failure(self):
+        """Test that _build_resolved_exports_for_deployment handles export collection failures gracefully."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.manager import ControlPlaneManager
+        from api.control_plane.digest import Digest
+        from api.exceptions import ExportingVariableError
+        from api.models import Deployment
+
+        # Create a mock deployment command
+        mock_cmd = Mock(spec=Digest)
+        mock_cmd.get_sub_deployment_name.return_value = "test-service"
+
+        # Create a mock deployment with command data
+        mock_deployment = Mock()
+        mock_deployment.command = {"data": {"deployment_group_id": "test-group-id"}}
+
+        # Mock Digest constructor to return our mock command
+        with patch('api.control_plane.manager.Digest') as mock_digest_class:
+            mock_digest_class.return_value = mock_cmd
+            
+            # Mock the database query to return our mock deployment
+            with patch('api.models.Deployment.get_all_current_entries') as mock_get_entries:
+                mock_get_entries.return_value = [mock_deployment]
+                
+                # Mock ExportCollector to raise an ExportingVariableError
+                with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
+                    mock_collect.side_effect = ExportingVariableError("No internal DNS name found")
+                    
+                    # Mock _collect_recipe_properties to return some recipe properties
+                    with patch.object(ControlPlaneManager, '_collect_recipe_properties') as mock_recipe_props:
+                        mock_recipe_props.return_value = {"recipe_container_port": "8080"}
+                        
+                        # Call the method under test
+                        result = ControlPlaneManager._build_resolved_exports_for_deployment("test-group-id", mock_cmd)
+                        
+                        # Verify that the result contains recipe properties but no exports (due to the error)
+                        expected = {"test-service": {"recipe_container_port": "8080"}}
+                        self.assertEqual(result, expected)
+                        
+                        # Verify that collect_deployment_exports was called and failed
+                        mock_collect.assert_called_once_with(mock_cmd)
+
+
 
