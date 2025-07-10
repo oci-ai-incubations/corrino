@@ -1,6 +1,6 @@
 {
   "deployment_group": {
-    "name": "group",
+    "name": "group8",
     "deployments": [
       {
         "name": "postgres",
