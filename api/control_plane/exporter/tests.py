@@ -7,7 +7,7 @@ from api.control_plane.exporter.abstract_exporter import AbstractExporter
 from api.control_plane.exporter.internal_dns_name import InternalDnsNameExporter
 from api.control_plane.exporter.service_url import ServiceUrlExporter
 from api.control_plane.exporter.export_collector import ExportCollector
-from api.exceptions import ExportingVariableError
+from api.exceptions import ExportingVariableError, ExportHandlerNotFoundError
 
 logger = logging.getLogger("test")
 
@@ -475,8 +475,10 @@ class ExportCollectorTests(TestCase):
         
         self.mock_command.get_sub_deployment_exports.return_value = ["nonexistent_export"]
         
-        with self.assertRaises(Exception):  # Should raise ExportHandlerNotFoundError
+        with self.assertRaises(ExportHandlerNotFoundError) as context:
             ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        self.assertIn("No handler registered for export type: nonexistent_export", str(context.exception))
 
     @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
     def test_collect_deployment_exports_handler_exception(self, mock_get_deployment):
@@ -527,10 +529,10 @@ class ExportCollectorTests(TestCase):
         ExportCollector.register_exporter(EmptyExporter)
         self.mock_command.get_sub_deployment_exports.return_value = ["empty_export"]
         
-        result = ExportCollector.collect_deployment_exports(self.mock_command)
+        with self.assertRaises(ExportingVariableError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
         
-        # Empty value should not be included in results
-        self.assertEqual(result, {})
+        self.assertIn("Export empty_export declared but could not extract value", str(context.exception))
 
     @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
     def test_collect_deployment_exports_multiple_exports(self, mock_get_deployment):
@@ -641,6 +643,348 @@ class ExportCollectorTests(TestCase):
         
         # Should return empty list and log debug message
         self.assertEqual(result, [])
+
+
+class ExportErrorHandlingTests(TestCase):
+    """Comprehensive tests for error handling in the export system"""
+
+    def setUp(self):
+        """Set up test fixtures"""
+        # Clear any existing handlers
+        ExportCollector._handlers = {}
+        
+        self.mock_command = Mock()
+        self.mock_command.get_sub_deployment_name.return_value = "error-test-service"
+        self.mock_command.get_key.return_value = "error-test-key"
+
+    def tearDown(self):
+        """Clean up after tests"""
+        # Reset handlers to original state
+        ExportCollector._handlers = {}
+        from api.control_plane.exporter import ServiceUrlExporter, InternalDnsNameExporter
+        ExportCollector.register_exporter(ServiceUrlExporter)
+        ExportCollector.register_exporter(InternalDnsNameExporter)
+
+    # --- ExportHandlerNotFoundError Tests ---
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_multiple_missing_handlers(self, mock_get_deployment):
+        """Test collection with multiple missing export handlers"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        # First missing handler should raise error immediately
+        self.mock_command.get_sub_deployment_exports.return_value = ["missing_export1", "missing_export2"]
+        
+        with self.assertRaises(ExportHandlerNotFoundError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        self.assertIn("No handler registered for export type: missing_export1", str(context.exception))
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_mixed_valid_invalid_handlers(self, mock_get_deployment):
+        """Test collection with mix of valid and invalid export handlers"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        # Register one valid handler
+        class ValidExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "valid_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                return "valid_value"
+        
+        ExportCollector.register_exporter(ValidExporter)
+        
+        # Request valid export first, then invalid - should fail on invalid
+        self.mock_command.get_sub_deployment_exports.return_value = ["valid_export", "invalid_export"]
+        
+        with self.assertRaises(ExportHandlerNotFoundError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        self.assertIn("No handler registered for export type: invalid_export", str(context.exception))
+
+    def test_handler_registry_state_consistency(self):
+        """Test that handler registry maintains consistency across operations"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Start with empty registry
+        self.assertEqual(len(ExportCollector._handlers), 0)
+        
+        # Register a handler
+        class TestExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "test_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                return "test_value"
+        
+        ExportCollector.register_exporter(TestExporter)
+        self.assertEqual(len(ExportCollector._handlers), 1)
+        self.assertIn("test_export", ExportCollector._handlers)
+        
+        # Verify handler is callable
+        self.assertEqual(ExportCollector._handlers["test_export"], TestExporter)
+
+    # --- ExportingVariableError Tests ---
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_deployment_not_found_error(self, mock_get_deployment):
+        """Test collection when deployment is not found"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        from api.models import Deployment
+        mock_get_deployment.side_effect = Deployment.DoesNotExist("Deployment not found")
+        
+        self.mock_command.get_sub_deployment_exports.return_value = ["test_export"]
+        
+        result = ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        # Should return empty dict when deployment not found
+        self.assertEqual(result, {})
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_deployment_not_ready_for_dependents(self, mock_get_deployment):
+        """Test collection when deployment is not ready for dependents"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment that's not ready
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = False
+        mock_deployment.state = "ACTIVE"
+        mock_get_deployment.return_value = mock_deployment
+        
+        self.mock_command.get_sub_deployment_exports.return_value = ["test_export"]
+        
+        result = ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        # Should return empty dict when deployment not ready
+        self.assertEqual(result, {})
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_handler_extraction_generic_error(self, mock_get_deployment):
+        """Test collection when handler extraction fails with generic error"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        class GenericErrorExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "generic_error_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                raise RuntimeError("Generic extraction failure")
+        
+        ExportCollector.register_exporter(GenericErrorExporter)
+        self.mock_command.get_sub_deployment_exports.return_value = ["generic_error_export"]
+        
+        with self.assertRaises(ExportingVariableError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        self.assertIn("Error extracting generic_error_export", str(context.exception))
+        self.assertIn("Generic extraction failure", str(context.exception))
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_handler_extraction_kubernetes_error(self, mock_get_deployment):
+        """Test collection when handler extraction fails with Kubernetes error"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        class KubernetesErrorExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "k8s_error_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                from kubernetes.client.rest import ApiException
+                raise ApiException(status=404, reason="Not Found")
+        
+        ExportCollector.register_exporter(KubernetesErrorExporter)
+        self.mock_command.get_sub_deployment_exports.return_value = ["k8s_error_export"]
+        
+        with self.assertRaises(ExportingVariableError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        self.assertIn("Error extracting k8s_error_export", str(context.exception))
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_handler_extraction_none_value(self, mock_get_deployment):
+        """Test collection when handler extraction returns None"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        class NoneValueExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "none_value_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                return None
+        
+        ExportCollector.register_exporter(NoneValueExporter)
+        self.mock_command.get_sub_deployment_exports.return_value = ["none_value_export"]
+        
+        with self.assertRaises(ExportingVariableError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        self.assertIn("Export none_value_export declared but could not extract value", str(context.exception))
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_handler_extraction_empty_string(self, mock_get_deployment):
+        """Test collection when handler extraction returns empty string"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        class EmptyStringExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "empty_string_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                return ""
+        
+        ExportCollector.register_exporter(EmptyStringExporter)
+        self.mock_command.get_sub_deployment_exports.return_value = ["empty_string_export"]
+        
+        with self.assertRaises(ExportingVariableError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        self.assertIn("Export empty_string_export declared but could not extract value", str(context.exception))
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_handler_extraction_whitespace_only(self, mock_get_deployment):
+        """Test collection when handler extraction returns whitespace-only string"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        class WhitespaceExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "whitespace_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                return "   \n\t  "
+        
+        ExportCollector.register_exporter(WhitespaceExporter)
+        self.mock_command.get_sub_deployment_exports.return_value = ["whitespace_export"]
+        
+        # Whitespace-only should be treated as valid (truthy)
+        result = ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        expected = {"whitespace_export": "   \n\t  "}
+        self.assertEqual(result, expected)
+
+    # --- Mixed Error Scenarios ---
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_partial_success_with_errors(self, mock_get_deployment):
+        """Test collection with some successful and some failed exports"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        # Register one successful and one failing exporter
+        class SuccessfulExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "successful_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                return "success_value"
+        
+        class FailingExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "failing_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                raise RuntimeError("Extraction failed")
+        
+        ExportCollector.register_exporter(SuccessfulExporter)
+        ExportCollector.register_exporter(FailingExporter)
+        
+        # Request successful export first, then failing - should fail on failing
+        self.mock_command.get_sub_deployment_exports.return_value = ["successful_export", "failing_export"]
+        
+        with self.assertRaises(ExportingVariableError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        self.assertIn("Error extracting failing_export", str(context.exception))
+
+    @patch('api.control_plane.exporter.export_collector.Deployment.objects.get')
+    def test_chained_exception_preservation(self, mock_get_deployment):
+        """Test that original exception details are preserved in ExportingVariableError"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock deployment
+        mock_deployment = Mock()
+        mock_deployment.is_ready_for_dependents.return_value = True
+        mock_get_deployment.return_value = mock_deployment
+        
+        class ChainedExceptionExporter(AbstractExporter):
+            @classmethod
+            def get_export_type(cls) -> str:
+                return "chained_exception_export"
+            
+            @classmethod
+            def extract(cls, completed_command) -> str:
+                try:
+                    raise ValueError("Original specific error")
+                except ValueError as e:
+                    raise RuntimeError("Wrapped error") from e
+        
+        ExportCollector.register_exporter(ChainedExceptionExporter)
+        self.mock_command.get_sub_deployment_exports.return_value = ["chained_exception_export"]
+        
+        with self.assertRaises(ExportingVariableError) as context:
+            ExportCollector.collect_deployment_exports(self.mock_command)
+        
+        error_message = str(context.exception)
+        self.assertIn("Error extracting chained_exception_export", error_message)
+        self.assertIn("Wrapped error", error_message)
 
 
 class ExporterIntegrationTests(TestCase):

@@ -2220,7 +2220,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
     """
 
     def test_handle_deployment_group_activation_with_export_collection_failure(self):
-        """Test that deployment group activation handles export collection failures gracefully."""
+        """Test that deployment group activation propagates ExportingVariableError when exports fail."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         from unittest.mock import Mock, patch
@@ -2235,13 +2235,18 @@ class ExportCollectionErrorHandlingTests(TestCase):
         mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
 
         # Mock ExportCollector to raise an ExportingVariableError
+        # This simulates the case where deployment is ready but exports are empty/not found
         with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
-            mock_collect.side_effect = ExportingVariableError("No internal DNS name found")
+            mock_collect.side_effect = ExportingVariableError("Export internal_dns_name declared but could not extract value for test-service")
             
             # Mock the _activate_dependent_deployments method to verify it's not called
             with patch.object(ControlPlaneManager, '_activate_dependent_deployments') as mock_activate:
-                # Call the method under test
-                ControlPlaneManager._handle_deployment_group_activation(mock_cmd)
+                # The method should now raise ExportingVariableError instead of handling it gracefully
+                with self.assertRaises(ExportingVariableError) as context:
+                    ControlPlaneManager._handle_deployment_group_activation(mock_cmd)
+                
+                # Verify the error message
+                self.assertIn("Export internal_dns_name declared but could not extract value for test-service", str(context.exception))
                 
                 # Verify that collect_deployment_exports was called
                 mock_collect.assert_called_once_with(mock_cmd)
@@ -2308,8 +2313,364 @@ class ExportCollectionErrorHandlingTests(TestCase):
                 # Verify that _activate_dependent_deployments was called even with no exports
                 mock_activate.assert_called_once_with("test-group-id", "test-service", {})
 
+    def test_deployment_ready_but_exports_empty_monitoring_state(self):
+        """Test that ExportingVariableError is raised when deployment is MONITORING but exports are empty."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.exporter import ExportCollector
+        from api.exceptions import ExportingVariableError
+        from api.models import Deployment
+
+        # Create a mock command with declared exports
+        mock_cmd = Mock()
+        mock_cmd.get_sub_deployment_name.return_value = "test-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
+        mock_cmd.get_key.return_value = "test-key"
+
+        # Mock deployment in MONITORING state (ready for dependents)
+        mock_deployment = Mock()
+        mock_deployment.state = Deployment.States.MONITORING
+        mock_deployment.is_ready_for_dependents.return_value = True
+
+        # Mock export handler that returns empty string
+        mock_handler = Mock()
+        mock_handler.extract.return_value = ""  # Empty export value
+        ExportCollector._handlers = {"internal_dns_name": mock_handler}
+
+        with patch('api.control_plane.exporter.export_collector.Deployment.objects.get') as mock_get:
+            mock_get.return_value = mock_deployment
+            
+            # Should raise ExportingVariableError when export is empty
+            with self.assertRaises(ExportingVariableError) as context:
+                ExportCollector.collect_deployment_exports(mock_cmd)
+            
+            # Verify error message mentions that export was declared but could not extract value
+            self.assertIn("Export internal_dns_name declared but could not extract value", str(context.exception))
+            self.assertIn("test-service", str(context.exception))
+
+    def test_deployment_ready_but_exports_empty_completed_state(self):
+        """Test that ExportingVariableError is raised when deployment is COMPLETED but exports are empty."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.exporter import ExportCollector
+        from api.exceptions import ExportingVariableError
+        from api.models import Deployment
+
+        # Create a mock command with declared exports
+        mock_cmd = Mock()
+        mock_cmd.get_sub_deployment_name.return_value = "completed-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["service_url"]
+        mock_cmd.get_key.return_value = "completed-key"
+
+        # Mock deployment in COMPLETED state (ready for dependents)
+        mock_deployment = Mock()
+        mock_deployment.state = Deployment.States.COMPLETED
+        mock_deployment.is_ready_for_dependents.return_value = True
+
+        # Mock export handler that returns None
+        mock_handler = Mock()
+        mock_handler.extract.return_value = None  # None export value
+        ExportCollector._handlers = {"service_url": mock_handler}
+
+        with patch('api.control_plane.exporter.export_collector.Deployment.objects.get') as mock_get:
+            mock_get.return_value = mock_deployment
+            
+            # Should raise ExportingVariableError when export is None
+            with self.assertRaises(ExportingVariableError) as context:
+                ExportCollector.collect_deployment_exports(mock_cmd)
+            
+            # Verify error message mentions that export was declared but could not extract value
+            self.assertIn("Export service_url declared but could not extract value", str(context.exception))
+            self.assertIn("completed-service", str(context.exception))
+
+    def test_deployment_ready_but_export_handler_throws_exception(self):
+        """Test that ExportingVariableError is raised when deployment is ready but export handler throws exception."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.exporter import ExportCollector
+        from api.exceptions import ExportingVariableError
+        from api.models import Deployment
+        from kubernetes.client.rest import ApiException
+
+        # Create a mock command with declared exports
+        mock_cmd = Mock()
+        mock_cmd.get_sub_deployment_name.return_value = "error-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
+        mock_cmd.get_key.return_value = "error-key"
+
+        # Mock deployment in MONITORING state (ready for dependents)
+        mock_deployment = Mock()
+        mock_deployment.state = Deployment.States.MONITORING
+        mock_deployment.is_ready_for_dependents.return_value = True
+
+        # Mock export handler that throws an exception
+        mock_handler = Mock()
+        mock_handler.extract.side_effect = ApiException("Service not found")
+        ExportCollector._handlers = {"internal_dns_name": mock_handler}
+
+        with patch('api.control_plane.exporter.export_collector.Deployment.objects.get') as mock_get:
+            mock_get.return_value = mock_deployment
+            
+            # Should raise ExportingVariableError wrapping the original exception
+            with self.assertRaises(ExportingVariableError) as context:
+                ExportCollector.collect_deployment_exports(mock_cmd)
+            
+            # Verify error message mentions the extraction error
+            self.assertIn("Error extracting internal_dns_name from error-service", str(context.exception))
+            self.assertIn("Service not found", str(context.exception))
+
+    def test_deployment_ready_but_multiple_exports_some_fail(self):
+        """Test that ExportingVariableError is raised when some exports fail while others succeed."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.exporter import ExportCollector
+        from api.exceptions import ExportingVariableError
+        from api.models import Deployment
+
+        # Create a mock command with multiple declared exports
+        mock_cmd = Mock()
+        mock_cmd.get_sub_deployment_name.return_value = "mixed-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name", "service_url"]
+        mock_cmd.get_key.return_value = "mixed-key"
+
+        # Mock deployment in MONITORING state (ready for dependents)
+        mock_deployment = Mock()
+        mock_deployment.state = Deployment.States.MONITORING
+        mock_deployment.is_ready_for_dependents.return_value = True
+
+        # Mock export handlers - first succeeds, second fails
+        mock_handler_success = Mock()
+        mock_handler_success.extract.return_value = "service.default.svc.cluster.local"
+        
+        mock_handler_fail = Mock()
+        mock_handler_fail.extract.return_value = ""  # Empty value
+        
+        ExportCollector._handlers = {
+            "internal_dns_name": mock_handler_success,
+            "service_url": mock_handler_fail
+        }
+
+        with patch('api.control_plane.exporter.export_collector.Deployment.objects.get') as mock_get:
+            mock_get.return_value = mock_deployment
+            
+            # Should raise ExportingVariableError when one export fails
+            with self.assertRaises(ExportingVariableError) as context:
+                ExportCollector.collect_deployment_exports(mock_cmd)
+            
+            # Verify error message mentions the failed export
+            self.assertIn("Export service_url declared but could not extract value", str(context.exception))
+            self.assertIn("mixed-service", str(context.exception))
+
+    def test_deployment_ready_but_export_handler_returns_whitespace(self):
+        """Test that whitespace-only export values are considered valid (truthy)."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.exporter import ExportCollector
+        from api.models import Deployment
+
+        # Create a mock command with declared exports
+        mock_cmd = Mock()
+        mock_cmd.get_sub_deployment_name.return_value = "whitespace-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
+        mock_cmd.get_key.return_value = "whitespace-key"
+
+        # Mock deployment in MONITORING state (ready for dependents)
+        mock_deployment = Mock()
+        mock_deployment.state = Deployment.States.MONITORING
+        mock_deployment.is_ready_for_dependents.return_value = True
+
+        # Mock export handler that returns whitespace (should be considered valid)
+        mock_handler = Mock()
+        mock_handler.extract.return_value = "   \n\t  "  # Whitespace only
+        ExportCollector._handlers = {"internal_dns_name": mock_handler}
+
+        with patch('api.control_plane.exporter.export_collector.Deployment.objects.get') as mock_get:
+            mock_get.return_value = mock_deployment
+            
+            # Should NOT raise exception - whitespace is truthy
+            result = ExportCollector.collect_deployment_exports(mock_cmd)
+            
+            # Verify whitespace value is preserved
+            self.assertEqual(result, {"internal_dns_name": "   \n\t  "})
+
+    def test_deployment_ready_export_collection_integration_with_manager(self):
+        """Test that manager properly propagates export collection failures during dependency resolution."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.manager import ControlPlaneManager
+        from api.control_plane.digest import Digest
+        from api.exceptions import ExportingVariableError
+        from api.models import Deployment
+
+        # Create a mock deployment command
+        mock_cmd = Mock(spec=Digest)
+        mock_cmd.get_data.return_value = "integration-group-id"
+        mock_cmd.get_sub_deployment_name.return_value = "integration-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
+
+        # Mock a deployment that is ready but has failed exports
+        mock_deployment = Mock()
+        mock_deployment.command = {
+            "data": {
+                "deployment_group_id": "integration-group-id"
+            }
+        }
+
+        with patch('api.models.Deployment.get_all_current_entries') as mock_get_entries:
+            mock_get_entries.return_value = [mock_deployment]
+            
+            # Mock Digest constructor
+            with patch('api.control_plane.manager.Digest') as mock_digest_class:
+                mock_digest_class.return_value = mock_cmd
+                
+                # Mock ExportCollector to raise error (deployment ready but exports empty)
+                with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
+                    mock_collect.side_effect = ExportingVariableError("Export internal_dns_name declared but could not extract value for integration-service")
+                    
+                    # Mock recipe properties collection
+                    with patch.object(ControlPlaneManager, '_collect_recipe_properties') as mock_recipe_props:
+                        mock_recipe_props.return_value = {"recipe_container_port": "8080"}
+                        
+                        # Call should raise ExportingVariableError instead of handling it gracefully
+                        with self.assertRaises(ExportingVariableError) as context:
+                            ControlPlaneManager._build_resolved_exports_for_deployment("integration-group-id", mock_cmd)
+                        
+                        # Verify the error message
+                        self.assertIn("Export internal_dns_name declared but could not extract value for integration-service", str(context.exception))
+
+    def test_deployment_not_ready_skips_export_collection(self):
+        """Test that export collection is skipped when deployment is not ready for dependents."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.exporter import ExportCollector
+        from api.models import Deployment
+
+        # Create a mock command with declared exports
+        mock_cmd = Mock()
+        mock_cmd.get_sub_deployment_name.return_value = "not-ready-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
+        mock_cmd.get_key.return_value = "not-ready-key"
+
+        # Mock deployment in ACTIVE state (NOT ready for dependents)
+        mock_deployment = Mock()
+        mock_deployment.state = Deployment.States.ACTIVE
+        mock_deployment.is_ready_for_dependents.return_value = False
+
+        # Mock export handler (should not be called)
+        mock_handler = Mock()
+        ExportCollector._handlers = {"internal_dns_name": mock_handler}
+
+        with patch('api.control_plane.exporter.export_collector.Deployment.objects.get') as mock_get:
+            mock_get.return_value = mock_deployment
+            
+            # Should return empty dict without calling export handlers
+            result = ExportCollector.collect_deployment_exports(mock_cmd)
+            
+            # Verify no exports collected
+            self.assertEqual(result, {})
+            
+            # Verify export handler was not called
+            mock_handler.extract.assert_not_called()
+
+    def test_deployment_group_activation_raises_error_with_ready_but_empty_exports(self):
+        """Test that deployment group activation raises ExportingVariableError when deployment is ready but exports are empty."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.manager import ControlPlaneManager
+        from api.control_plane.digest import Digest
+        from api.exceptions import ExportingVariableError
+
+        # Create a mock command that represents an activated deployment with exports
+        mock_cmd = Mock(spec=Digest)
+        mock_cmd.get_data.return_value = "ready-but-empty-group-id"
+        mock_cmd.get_sub_deployment_name.return_value = "ready-but-empty-service"
+        mock_cmd.get_sub_deployment_exports.return_value = ["internal_dns_name"]
+
+        # Mock ExportCollector to raise ExportingVariableError (deployment ready but exports empty)
+        with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
+            mock_collect.side_effect = ExportingVariableError("Export internal_dns_name declared but could not extract value for ready-but-empty-service")
+            
+            # Mock the _activate_dependent_deployments method to verify it's not called
+            with patch.object(ControlPlaneManager, '_activate_dependent_deployments') as mock_activate:
+                # This should raise ExportingVariableError instead of handling it gracefully
+                with self.assertRaises(ExportingVariableError) as context:
+                    ControlPlaneManager._handle_deployment_group_activation(mock_cmd)
+                
+                # Verify the error message
+                self.assertIn("Export internal_dns_name declared but could not extract value for ready-but-empty-service", str(context.exception))
+                
+                # Verify that collect_deployment_exports was called
+                mock_collect.assert_called_once_with(mock_cmd)
+                
+                # Verify that _activate_dependent_deployments was NOT called due to the export failure
+                mock_activate.assert_not_called()
+
+    def test_export_collection_error_propagation_in_deployment_group_context(self):
+        """Test that ExportingVariableError propagates correctly in deployment group context when exports fail."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        from unittest.mock import Mock, patch
+        from api.control_plane.manager import ControlPlaneManager
+        from api.control_plane.digest import Digest
+        from api.exceptions import ExportingVariableError
+        from api.models import Deployment
+
+        # Create mock deployments representing a deployment group
+        mock_ready_deployment = Mock()
+        mock_ready_deployment.command = {
+            "data": {"deployment_group_id": "error-test-group"}
+        }
+        
+        mock_waiting_deployment = Mock()
+        mock_waiting_deployment.command = {
+            "data": {"deployment_group_id": "error-test-group"}
+        }
+        mock_waiting_deployment.get_cmd.return_value = Mock(spec=Digest)
+        mock_waiting_deployment.get_cmd.return_value.get_sub_deployment_dependencies.return_value = ["ready-service"]
+        mock_waiting_deployment.get_cmd.return_value.get_sub_deployment_name.return_value = "waiting-service"
+
+        # Mock the database queries
+        with patch('api.models.Deployment.get_all_current_entries') as mock_get_all:
+            mock_get_all.return_value = [mock_ready_deployment]
+            
+            with patch('api.models.Deployment.objects.filter') as mock_filter:
+                mock_filter.return_value = [mock_waiting_deployment]
+                
+                # Mock Digest constructor
+                with patch('api.control_plane.manager.Digest') as mock_digest_class:
+                    mock_ready_cmd = Mock(spec=Digest)
+                    mock_ready_cmd.get_data.return_value = "error-test-group"
+                    mock_ready_cmd.get_sub_deployment_name.return_value = "ready-service"
+                    mock_digest_class.return_value = mock_ready_cmd
+                    
+                    # Mock ExportCollector to raise error for ready deployment
+                    with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
+                        mock_collect.side_effect = ExportingVariableError("Export internal_dns_name declared but could not extract value for ready-service")
+                        
+                        # Mock recipe properties collection
+                        with patch.object(ControlPlaneManager, '_collect_recipe_properties') as mock_recipe_props:
+                            mock_recipe_props.return_value = {"recipe_container_port": "8080"}
+                            
+                            # Call should raise ExportingVariableError instead of handling it gracefully
+                            with self.assertRaises(ExportingVariableError) as context:
+                                ControlPlaneManager._build_resolved_exports_for_deployment("error-test-group", mock_ready_cmd)
+                            
+                            # Verify the error message
+                            self.assertIn("Export internal_dns_name declared but could not extract value for ready-service", str(context.exception))
+                            
+                            # Verify export collection was attempted
+                            mock_collect.assert_called_once_with(mock_ready_cmd)
+
     def test_build_resolved_exports_for_deployment_with_export_collection_failure(self):
-        """Test that _build_resolved_exports_for_deployment handles export collection failures gracefully."""
+        """Test that _build_resolved_exports_for_deployment propagates ExportingVariableError when exports fail."""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
 
         from unittest.mock import Mock, patch
@@ -2339,18 +2700,18 @@ class ExportCollectionErrorHandlingTests(TestCase):
                 
                 # Mock ExportCollector to raise an ExportingVariableError
                 with patch('api.control_plane.manager.ExportCollector.collect_deployment_exports') as mock_collect:
-                    mock_collect.side_effect = ExportingVariableError("No internal DNS name found")
+                    mock_collect.side_effect = ExportingVariableError("Export internal_dns_name declared but could not extract value for test-service")
                     
                     # Mock _collect_recipe_properties to return some recipe properties
                     with patch.object(ControlPlaneManager, '_collect_recipe_properties') as mock_recipe_props:
                         mock_recipe_props.return_value = {"recipe_container_port": "8080"}
                         
-                        # Call the method under test
-                        result = ControlPlaneManager._build_resolved_exports_for_deployment("test-group-id", mock_cmd)
+                        # The method should now raise ExportingVariableError instead of handling it gracefully
+                        with self.assertRaises(ExportingVariableError) as context:
+                            ControlPlaneManager._build_resolved_exports_for_deployment("test-group-id", mock_cmd)
                         
-                        # Verify that the result contains recipe properties but no exports (due to the error)
-                        expected = {"test-service": {"recipe_container_port": "8080"}}
-                        self.assertEqual(result, expected)
+                        # Verify the error message
+                        self.assertIn("Export internal_dns_name declared but could not extract value for test-service", str(context.exception))
                         
                         # Verify that collect_deployment_exports was called and failed
                         mock_collect.assert_called_once_with(mock_cmd)
