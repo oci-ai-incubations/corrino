@@ -79,6 +79,47 @@
         "recipe_image_uri": {
           "type": "string"
         },
+        "recipe_container_secret_name": {
+          "type": "string",
+          "description": "Name of the container registry secret to use for pulling the image",
+          "examples": [
+            "phx-ocir-secret",
+            "iad-ocir-secret",
+            "docker-secret"
+          ]
+        },
+        "recipe_environment_secrets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["envvar_name", "secret_name", "secret_key"],
+            "additionalProperties": false,
+            "properties": {
+              "envvar_name": {
+                "type": "string",
+                "description": "The exact name of the environment variable your code will read inside the container. For example, set this to “DB_PASSWORD” so your code can call `os.getenv('DB_PASSWORD')` (Python) or `process.env.DB_PASSWORD` (Node).",
+                "examples": [ "DB_PASSWORD" ]
+              },
+              "secret_name": {
+                "type": "string",
+                "description": "The name of the Kubernetes secret object (equal to the secret object's metadata.name) that already exists in the same namespace. Tells the kubelet which secret to look up. If the secret doesn't exist or the ServiceAccount can't read it, the Pod won't start.",
+               "examples": [ "db-credentials" ]
+              },
+              "secret_key": {
+                "type": "string",
+                "description": "The key inside the referenced Secret object's data: map (equal to one of the keys under the secret object's data field) that holds the specific value to inject. Tells the kubelet which base-64-encoded value to decode and pass into the environment variable. If the key is missing, the Pod won’t start.",
+                "examples": [ "password" ]
+              }
+            },
+            "examples": [
+              {
+                "envvar_name": "DB_PASSWORD",
+                "secret_name": "db-credentials",
+                "secret_key": "password"
+              }
+            ]
+          }
+        },
         "recipe_container_command": {
           "type": "array",
           "items": {
