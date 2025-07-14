@@ -317,24 +317,19 @@ class ControlPlaneManager(object):
         logger.info(f"Deployment group activation: {activated_sub_deployment_name} in group {deployment_group_id}")
         
         # Try to collect exports from the activated deployment
-        # If export collection fails, it means the resources aren't ready yet
-        # In this case, we'll defer dependency activation until the next cycle
-        try:
-            exports = ExportCollector.collect_deployment_exports(activated_command)
-            
-            # Only proceed with dependency activation if we successfully collected exports
-            # or if no exports were declared for this deployment
-            declared_exports = activated_command.get_sub_deployment_exports()
-            if not declared_exports or exports:
-                # Find and activate dependent deployments
-                cls._activate_dependent_deployments(deployment_group_id, activated_sub_deployment_name, exports)
-            else:
-                logger.info(f"Exports declared but not yet available for {activated_sub_deployment_name}. Deferring dependency activation.")
+        # If export collection fails (i.e. deployment is ready but exports are empty), this will raise ExportingVariableError
+        exports = ExportCollector.collect_deployment_exports(activated_command)
+        
+        # Only proceed with dependency activation if we successfully collected exports
+        # or if no exports were declared for this deployment
+        declared_exports = activated_command.get_sub_deployment_exports()
+        if not declared_exports or exports:
+            # Find and activate dependent deployments
+            cls._activate_dependent_deployments(deployment_group_id, activated_sub_deployment_name, exports)
+        else:
+            logger.info(f"Exports declared but not yet available for {activated_sub_deployment_name}. Deferring dependency activation.")
                 
-        except ExportingVariableError as e:
-            logger.info(f"Export collection failed for {activated_sub_deployment_name}: {e}. Deferring dependency activation.")
-            # Don't activate dependencies yet - they will be checked again in the next processing cycle
-            return
+
     
     
     @classmethod
@@ -385,13 +380,8 @@ class ControlPlaneManager(object):
                 sub_name = cmd.get_sub_deployment_name()
                 if sub_name:
                     # Try to collect exports (service_url, internal_dns_name, etc.)
-                    # If export collection fails, skip this deployment's exports but include recipe properties
-                    exports = {}
-                    try:
-                        exports = ExportCollector.collect_deployment_exports(cmd)
-                    except ExportingVariableError as e:
-                        logger.debug(f"Could not collect exports for {sub_name}: {e}")
-                        # Continue with empty exports - the deployment may not be ready yet
+                    # If export collection fails (i.e. deployment is ready but exports are empty), this will raise ExportingVariableError
+                    exports = ExportCollector.collect_deployment_exports(cmd)
                     
                     # Collect recipe properties for interpolation
                     recipe_properties = cls._collect_recipe_properties(cmd)
@@ -404,22 +394,22 @@ class ControlPlaneManager(object):
     @classmethod
     def _collect_recipe_properties(cls, deployment_cmd):
         """
-        Collect commonly used recipe properties that can be referenced by other deployments.
+        Collect recipe properties that can be referenced by other deployments.
+        Uses all recipe key constants defined in Digest class.
         """
         recipe = deployment_cmd.get_recipe()
+        accessible_properties = {}
         
-        # Define which recipe properties should be accessible via variable interpolation
-        accessible_properties = {
-            'recipe_host_port': recipe.get('recipe_host_port'),
-            'recipe_container_port': recipe.get('recipe_container_port'), 
-            'recipe_node_shape': recipe.get('recipe_node_shape'),
-            'recipe_replica_count': recipe.get('recipe_replica_count'),
-            'deployment_name': recipe.get('deployment_name'),
-            'recipe_id': recipe.get('recipe_id'),
-        }
+        # Get all recipe key constants from Digest class
+        for attr_name in dir(Digest):
+            if attr_name.startswith('recipe_key_'):
+                recipe_key = getattr(Digest, attr_name)
+                if isinstance(recipe_key, str):  # Ensure it's a string constant
+                    value = recipe.get(recipe_key)
+                    if value is not None:
+                        accessible_properties[recipe_key] = value
         
-        # Filter out None values
-        return {k: v for k, v in accessible_properties.items() if v is not None}
+        return accessible_properties
     
     @classmethod
     def _are_all_dependencies_satisfied(cls, deployment_cmd, resolved_exports):

@@ -670,15 +670,17 @@ class DeploymentLogsViewSet(ViewSet):
 
 class DeploymentGroupRecord:
 
-    def __init__(self, deployment_group_id, deployment_group_name, deployments):
+    def __init__(self, deployment_group_id, deployment_group_name, creation_date, deployments):
         self.deployment_group_id = deployment_group_id
         self.deployment_group_name = deployment_group_name
+        self.creation_date = creation_date
         self.deployments = deployments
 
 class DeploymentGroupSerializer(serializers.Serializer):
 
     deployment_group_id = serializers.CharField()
     deployment_group_name = serializers.CharField()
+    creation_date = serializers.CharField()
     deployments = serializers.ListField()
 
     def update(self, instance, validated_data):
@@ -710,7 +712,8 @@ class DeploymentGroupsViewSet(ViewSet):
                     if deployment_group_id not in deployment_groups:
                         deployment_groups[deployment_group_id] = {
                             'deployment_group_name': cmd.get_deployment_group_name(),
-                            'deployments': []
+                            'deployments': [],
+                            'creation_dates': []
                         }
                     
                     # Create detailed deployment info
@@ -726,6 +729,7 @@ class DeploymentGroupsViewSet(ViewSet):
                     }
                     
                     deployment_groups[deployment_group_id]['deployments'].append(deployment_info)
+                    deployment_groups[deployment_group_id]['creation_dates'].append(deployment.created_at)
 
             # Create response records
             responses = []
@@ -733,15 +737,21 @@ class DeploymentGroupsViewSet(ViewSet):
                 # Sort deployments by creation_date for consistency
                 deployments = sorted(group_data['deployments'], key=lambda x: x['creation_date'])
                 
+                # Find the earliest creation_date for the deployment group
+                earliest_date = min(group_data['creation_dates'])
+                group_creation_date = earliest_date.strftime(STANDARD_DATE_FORMAT)
+                
                 record = DeploymentGroupRecord(
                     deployment_group_id=group_id,
                     deployment_group_name=group_data['deployment_group_name'],
+                    creation_date=group_creation_date,
                     deployments=deployments
                 )
+                record._earliest_date = earliest_date  # Store for sorting
                 responses.append(record)
 
-            # Sort deployment groups by group_id for consistency
-            responses.sort(key=lambda x: x.deployment_group_id)
+            # Sort deployment groups by creation_date descending (youngest to oldest)
+            responses.sort(key=lambda x: x._earliest_date, reverse=True)
 
             serializer = DeploymentGroupSerializer(responses, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -760,6 +770,7 @@ class DeploymentGroupsViewSet(ViewSet):
             all_deployments = Deployment.get_all_current_entries()
             group_deployments = []
             deployment_group_name = None
+            creation_dates = []
 
             for deployment in all_deployments:
                 cmd = Digest(deployment.command)
@@ -782,6 +793,7 @@ class DeploymentGroupsViewSet(ViewSet):
                     }
                     
                     group_deployments.append(deployment_info)
+                    creation_dates.append(deployment.created_at)
 
             if not group_deployments:
                 return Response(status=status.HTTP_404_NOT_FOUND)
@@ -789,9 +801,14 @@ class DeploymentGroupsViewSet(ViewSet):
             # Sort deployments by creation_date for consistency
             group_deployments.sort(key=lambda x: x['creation_date'])
             
+            # Find the earliest creation_date for the deployment group
+            earliest_date = min(creation_dates)
+            group_creation_date = earliest_date.strftime(STANDARD_DATE_FORMAT)
+            
             record = DeploymentGroupRecord(
                 deployment_group_id=pk,
                 deployment_group_name=deployment_group_name,
+                creation_date=group_creation_date,
                 deployments=group_deployments
             )
             

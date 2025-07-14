@@ -2028,6 +2028,613 @@ class SecretsValidatorIntegrationTests(TestCase):
         self.assertTrue(secrets_validator_ran, "SecretsValidator does not appear to have run during validation")
 
 
+class DeploymentGroupValidatorExportsTests(TestCase):
+    """Tests for DeploymentGroupValidator.check_exports_declared method"""
+
+    def test_valid_exports_declared(self):
+        """Test that valid export references pass validation"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {"deployment_name": "db"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "api",
+                        "recipe": {
+                            "deployment_name": "api-service",
+                            "recipe_container_env": [
+                                {
+                                    "key": "DB_HOST",
+                                    "value": "${database.internal_dns_name}"
+                                }
+                            ]
+                        },
+                        "depends_on": ["database"]
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_missing_export_declaration(self):
+        """Test that missing export declarations cause validation errors"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {"deployment_name": "db"},
+                        # Missing exports declaration
+                    },
+                    {
+                        "name": "api",
+                        "recipe": {
+                            "deployment_name": "api-service",
+                            "recipe_container_env": [
+                                {
+                                    "key": "DB_HOST",
+                                    "value": "${database.internal_dns_name}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should have validation error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("but 'database' does not export 'internal_dns_name'" in error for error in errors))
+
+    def test_nonexistent_deployment_reference(self):
+        """Test that references to nonexistent deployments cause validation errors"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "api",
+                        "recipe": {
+                            "deployment_name": "api-service",
+                            "recipe_container_env": [
+                                {
+                                    "key": "DB_HOST",
+                                    "value": "${nonexistent.internal_dns_name}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should have validation error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("references unknown deployment 'nonexistent'" in error for error in errors))
+
+    def test_service_url_export_valid(self):
+        """Test that service_url exports are validated correctly"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "webservice",
+                        "recipe": {"deployment_name": "web"},
+                        "exports": ["service_url"]
+                    },
+                    {
+                        "name": "client",
+                        "recipe": {
+                            "deployment_name": "client-app",
+                            "recipe_container_env": [
+                                {
+                                    "key": "API_URL",
+                                    "value": "${webservice.service_url}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_service_url_export_missing(self):
+        """Test that missing service_url exports cause validation errors"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "webservice",
+                        "recipe": {"deployment_name": "web"},
+                        "exports": ["internal_dns_name"]  # Only exports internal_dns_name, not service_url
+                    },
+                    {
+                        "name": "client",
+                        "recipe": {
+                            "deployment_name": "client-app",
+                            "recipe_container_env": [
+                                {
+                                    "key": "API_URL",
+                                    "value": "${webservice.service_url}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should have validation error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("but 'webservice' does not export 'service_url'" in error for error in errors))
+
+    def test_multiple_variable_references_in_same_field(self):
+        """Test that multiple variable references in the same field are validated"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {"deployment_name": "db"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "cache",
+                        "recipe": {"deployment_name": "redis"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "api",
+                        "recipe": {
+                            "deployment_name": "api-service",
+                            "recipe_container_env": [
+                                {
+                                    "key": "CONNECTION_STRING",
+                                    "value": "db://${database.internal_dns_name};cache://${cache.internal_dns_name}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_variable_references_in_command_args(self):
+        """Test that variable references in command arguments are validated"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {"deployment_name": "db"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "migration",
+                        "recipe": {
+                            "deployment_name": "migration-job",
+                            "recipe_container_command_args": [
+                                "--db-host",
+                                "${database.internal_dns_name}",
+                                "--port",
+                                "5432"
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_self_reference_validation(self):
+        """Test that deployments can reference themselves if they export the variable"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "service",
+                        "recipe": {
+                            "deployment_name": "self-referencing",
+                            "recipe_container_env": [
+                                {
+                                    "key": "OWN_URL",
+                                    "value": "${service.service_url}"
+                                }
+                            ]
+                        },
+                        "exports": ["service_url"]
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_self_reference_missing_export(self):
+        """Test that self-references without proper exports cause validation errors"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "service",
+                        "recipe": {
+                            "deployment_name": "self-referencing",
+                            "recipe_container_env": [
+                                {
+                                    "key": "OWN_URL",
+                                    "value": "${service.service_url}"
+                                }
+                            ]
+                        }
+                        # Missing exports
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should have validation error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("but 'service' does not export 'service_url'" in error for error in errors))
+
+    def test_no_variable_references(self):
+        """Test that deployments with no variable references pass validation"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "standalone",
+                        "recipe": {
+                            "deployment_name": "standalone-service",
+                            "recipe_container_env": [
+                                {
+                                    "key": "STATIC_VALUE",
+                                    "value": "some-static-value"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_complex_real_world_scenario(self):
+        """Test a complex scenario based on the llama-stack-real.json example"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "postgres",
+                        "recipe": {"deployment_name": "postgres"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "chroma",
+                        "recipe": {"deployment_name": "chroma"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "vllm",
+                        "recipe": {"deployment_name": "vllm"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "jaeger",
+                        "recipe": {"deployment_name": "jaeger"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "llamastack_app",
+                        "recipe": {
+                            "deployment_name": "llamastack_app",
+                            "recipe_container_env": [
+                                {
+                                    "key": "VLLM_URL",
+                                    "value": "http://${vllm.internal_dns_name}/v1"
+                                },
+                                {
+                                    "key": "CHROMADB_URL",
+                                    "value": "http://${chroma.internal_dns_name}:8000"
+                                },
+                                {
+                                    "key": "POSTGRES_HOST",
+                                    "value": "${postgres.internal_dns_name}"
+                                },
+                                {
+                                    "key": "OTEL_TRACE_ENDPOINT",
+                                    "value": "http://${jaeger.internal_dns_name}/jaeger/v1/traces"
+                                }
+                            ]
+                        },
+                        "depends_on": ["postgres", "chroma", "vllm", "jaeger"]
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_complex_scenario_with_missing_export(self):
+        """Test complex scenario where one deployment is missing an export"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "postgres",
+                        "recipe": {"deployment_name": "postgres"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "chroma",
+                        "recipe": {"deployment_name": "chroma"},
+                        # Missing exports - this should cause validation error
+                    },
+                    {
+                        "name": "llamastack_app",
+                        "recipe": {
+                            "deployment_name": "llamastack_app",
+                            "recipe_container_env": [
+                                {
+                                    "key": "CHROMADB_URL",
+                                    "value": "http://${chroma.internal_dns_name}:8000"
+                                },
+                                {
+                                    "key": "POSTGRES_HOST",
+                                    "value": "${postgres.internal_dns_name}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should have validation error for missing chroma export
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("but 'chroma' does not export 'internal_dns_name'" in error for error in errors))
+
+    def test_empty_deployment_group(self):
+        """Test that empty deployment groups don't cause errors"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": []
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_nested_object_variable_references(self):
+        """Test that variable references in nested objects are found"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {"deployment_name": "db"},
+                        "exports": ["internal_dns_name"]
+                    },
+                    {
+                        "name": "api",
+                        "recipe": {
+                            "deployment_name": "api-service",
+                            "recipe_liveness_probe_params": {
+                                "endpoint_path": "/health?db=${database.internal_dns_name}"
+                            }
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should not have validation errors
+        self.assertFalse(cmd.is_validation_errors_detected())
+
+    def test_multiple_validation_errors(self):
+        """Test that multiple validation errors are captured"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "deployments": [
+                    {
+                        "name": "service1",
+                        "recipe": {
+                            "deployment_name": "svc1",
+                            "recipe_container_env": [
+                                {
+                                    "key": "VAR1",
+                                    "value": "${missing1.internal_dns_name}"
+                                },
+                                {
+                                    "key": "VAR2", 
+                                    "value": "${missing2.service_url}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should have multiple validation errors
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(len(errors) >= 2)
+        self.assertTrue(any("references unknown deployment 'missing1'" in error for error in errors))
+        self.assertTrue(any("references unknown deployment 'missing2'" in error for error in errors))
+
+    def test_bug_from_error_logs(self):
+        """Test to reproduce the bug from the error logs"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        cmd = Digest()
+        cmd.set_recipe({
+            "deployment_group": {
+                "name": "simple-rag-stack",
+                "deployments": [
+                    {
+                        "name": "vector-db",
+                        "recipe": {
+                            "deployment_name": "vector-db",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "my/vectordb:latest",
+                            "recipe_container_port": "8080"
+                        },
+                        "exports": ["service_url"]
+                    },
+                    {
+                        "name": "embedder",
+                        "recipe": {
+                            "deployment_name": "embedder",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "my/embedder:latest",
+                            "recipe_container_command_args": [
+                                "--vector-db-endpoint",
+                                "${vector-db.service_url}"
+                            ],
+                            "recipe_container_env": [
+                                {
+                                    "key": "VDB_URL",
+                                    "value": "${vector-db.service_url}"
+                                }
+                            ]
+                        },
+                        "depends_on": ["vector-db"]
+                    },
+                    {
+                        "name": "rag-orchestrator",
+                        "recipe": {
+                            "deployment_name": "rag-orchestrator",
+                            "recipe_mode": "service",
+                            "recipe_image_uri": "my/rag:latest",
+                            "recipe_container_command_args": [
+                                "--embedder-endpoint",
+                                "${embedder.service_url}",  # This should fail - embedder doesn't export service_url
+                                "--vector-db-endpoint",
+                                "${vector-db.service_url}"
+                            ],
+                            "recipe_container_env": [
+                                {
+                                    "key": "EMBED_URL",
+                                    "value": "${embedder.service_url}"  # This should fail
+                                },
+                                {
+                                    "key": "VDB_URL",
+                                    "value": "${vector-db.service_url}"
+                                }
+                            ]
+                        },
+                        "depends_on": ["vector-db", "embedder"]
+                    }
+                ]
+            }
+        })
+
+        DeploymentGroupValidator.check_exports_declared(cmd)
+        
+        # Should have validation errors because embedder doesn't export service_url
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        
+        # Check that we get the expected errors
+        embedder_service_url_errors = [e for e in errors if "but 'embedder' does not export 'service_url'" in e]
+        self.assertTrue(len(embedder_service_url_errors) >= 2)  # Should be at least 2 errors (command args + env)
+
 class SecretsPayloadValidatorTests(TestCase):
     """Unit tests for secrets payload schema validation"""
 
