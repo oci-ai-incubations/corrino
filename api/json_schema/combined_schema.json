@@ -5,7 +5,6 @@
   "description": "Schema for creating new blueprints or updating existing blueprints with detailed payload configuration",
   "type": "object",
   "$defs": {
-
     "recipe_payload": {
       "type": "object",
       "properties": {
@@ -82,11 +81,7 @@
         "recipe_container_secret_name": {
           "type": "string",
           "description": "Name of the container registry secret to use for pulling the image",
-          "examples": [
-            "phx-ocir-secret",
-            "iad-ocir-secret",
-            "docker-secret"
-          ]
+          "examples": ["phx-ocir-secret", "iad-ocir-secret", "docker-secret"]
         },
         "recipe_environment_secrets": {
           "type": "array",
@@ -98,17 +93,17 @@
               "envvar_name": {
                 "type": "string",
                 "description": "The exact name of the environment variable your code will read inside the container. For example, set this to “DB_PASSWORD” so your code can call `os.getenv('DB_PASSWORD')` (Python) or `process.env.DB_PASSWORD` (Node).",
-                "examples": [ "DB_PASSWORD" ]
+                "examples": ["DB_PASSWORD"]
               },
               "secret_name": {
                 "type": "string",
                 "description": "The name of the Kubernetes secret object (equal to the secret object's metadata.name) that already exists in the same namespace. Tells the kubelet which secret to look up. If the secret doesn't exist or the ServiceAccount can't read it, the Pod won't start.",
-               "examples": [ "db-credentials" ]
+                "examples": ["db-credentials"]
               },
               "secret_key": {
                 "type": "string",
                 "description": "The key inside the referenced Secret object's data: map (equal to one of the keys under the secret object's data field) that holds the specific value to inject. Tells the kubelet which base-64-encoded value to decode and pass into the environment variable. If the key is missing, the Pod won’t start.",
-                "examples": [ "password" ]
+                "examples": ["password"]
               }
             },
             "examples": [
@@ -600,6 +595,21 @@
     }
   },
   "properties": {
+    "blueprint_category": {
+      "description": "Classifies the blueprint by intent.",
+      "oneOf": [
+        {
+          "const": "workload_blueprint",
+          "title": "Workload blueprint",
+          "description": "End‑to‑end workloads such as inference, fine‑tuning, benchmarking, or health‑checking that deliver a runnable solution."
+        },
+        {
+          "const": "platform_feature_blueprint",
+          "title": "Platform‑feature blueprint",
+          "description": "Demonstrates how to use a specific OCI AI Blueprints capability (autoscaling, shared pools, MIG, etc.) that users can copy into other blueprints."
+        }
+      ]
+    },
     "deployment_group": {
       "type": "object",
       "description": "A group of dependent deployments to be deployed together.",
@@ -689,10 +699,11 @@
   },
   "oneOf": [
     {
-      "required": ["deployment_group"]
+      "required": ["deployment_group", "blueprint_category"]
     },
     {
       "required": [
+        "blueprint_category",
         "blueprint_type",
         "blueprint_title",
         "blueprint_short_description",
