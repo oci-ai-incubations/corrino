@@ -5,7 +5,7 @@ import json
 from rest_framework import serializers
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.viewsets import ViewSet
+from rest_framework.viewsets import GenericViewSet
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from kubernetes.client import V1Secret, V1ObjectMeta
@@ -16,7 +16,141 @@ from utils import performance
 from utils.utils_json import JsonUtil
 from api.exceptions import RecipeSchemaValidationError
 
+from drf_spectacular.utils import (
+    extend_schema,
+    extend_schema_serializer,
+    inline_serializer,
+    OpenApiParameter,
+    OpenApiTypes,
+    OpenApiExample,
+    OpenApiResponse,
+)
+
 logger = logging.getLogger("drf")
+
+# ----------------------------------------------------------------------------------------
+# Reusable Examples
+# ----------------------------------------------------------------------------------------
+
+CREATE_OPAQUE_EXAMPLE = OpenApiExample(
+    "Create opaque secret",
+    summary="Opaque secret (API keys/tokens)",
+    value={
+        "secrets_payload": [{
+            "name": "hf-secret",
+            "action": "create",
+            "type": "opaque",
+            "namespace": "default",
+            "data": {
+                "hf-token": "hf_abc123456789...",
+                "api-key": "sk_xyz789012345..."
+            }
+        }]
+    },
+    request_only=True
+)
+
+CREATE_REGISTRY_EXAMPLE = OpenApiExample(
+    "Create container registry secret",
+    summary="Create credentials for private container registry",
+    value={
+        "secrets_payload": [{
+            "name": "registry-creds",
+            "action": "create",
+            "type": "container_registry",
+            "namespace": "default",
+            "data": {
+                "registry_server": "my-registry.com",
+                "username": "myuser",
+                "password": "mypassword",
+                "email": "user@example.com"
+            }
+        }]
+    },
+    request_only=True
+)
+
+BATCH_OPS_EXAMPLE_REQUEST = OpenApiExample(
+    "Batch operations",
+    summary="Multiple operations in one request",
+    value={
+        "secrets_payload": [
+            {
+                "name": "old-secret",
+                "action": "delete",
+                "type": "opaque",
+                "namespace": "default"
+            },
+            {
+                "name": "new-secret",
+                "action": "create",
+                "type": "opaque",
+                "namespace": "default",
+                "data": {
+                    "api-token": "new_token_value"
+                }
+            }
+        ]
+    },
+    request_only=True
+)
+
+BATCH_OPS_SUCCESS_EXAMPLE_RESPONSE = OpenApiExample(
+    "Success response",
+    summary="Successful batch operation results",
+    value={
+        "operations_processed": 2,
+        "results": [
+            {
+                "action": "delete",
+                "name": "old-secret",
+                "namespace": "default",
+                "status": "success",
+                "message": "Secret 'old-secret' deleted successfully"
+            },
+            {
+                "action": "create",
+                "name": "new-secret",
+                "namespace": "default",
+                "status": "success",
+                "message": "Secret 'new-secret' created successfully"
+            }
+        ]
+    },
+    response_only=True,
+    status_codes=["200"]
+)
+
+VALIDATION_EXAMPLE = OpenApiExample(
+    "Validation error",
+    summary="Missing required fields",
+    value={
+        "detail": "Schema validation error: Invalid input",
+        "errors": {
+            "secrets_payload[0].name": ["This field is required."],
+            "secrets_payload[0].action": ["This field is required."]
+        }
+    }
+)
+
+REGISTRY_VALIDATION_EXAMPLE = OpenApiExample(
+    "Container registry validation error",
+    summary="Invalid container registry data",
+    value={
+        "detail": "Invalid container registry data",
+        "errors": {
+            "data.registry_server": ["This field is required."],
+            "data.email": ["Enter a valid email address."]
+        }
+    }
+) 
+
+
+# Tell drf-spectacular which serializer goes with each action
+def get_serializer_class(self):
+    if self.action == "create":
+        return SecretPayloadSerializer           # ↩ POST body
+    return SecretSerializer                      # ↩ list / retrieve
 
 # ----------------------------------------------------------------------------------------
 # Secret Records and Serializers
@@ -31,11 +165,14 @@ class SecretRecord:
         self.creation_timestamp = creation_timestamp.strftime("%Y-%m-%d %I:%M %p %Z") if creation_timestamp else None
 
 class SecretSerializer(serializers.Serializer):
-    name = serializers.CharField()
-    namespace = serializers.CharField()
-    type = serializers.CharField()
-    data_keys = serializers.ListField()
-    creation_timestamp = serializers.CharField()
+    """
+    Serializer for secret metadata. Secret values are never exposed for security reasons.
+    """
+    name = serializers.CharField(help_text="Secret name")
+    namespace = serializers.CharField(help_text="Kubernetes namespace")
+    type = serializers.CharField(help_text="Secret type (Opaque, kubernetes.io/dockerconfigjson, etc.)")
+    data_keys = serializers.ListField(help_text="List of data keys (values not exposed)")
+    creation_timestamp = serializers.CharField(help_text="Creation timestamp")
 
     def update(self, instance, validated_data):
         pass
@@ -44,9 +181,95 @@ class SecretSerializer(serializers.Serializer):
         pass
 
 # ----------------------------------------------------------------------------------------
+# Nested Serializers for Payload Structure
+# ----------------------------------------------------------------------------------------
 
+class OpaqueSecretDataSerializer(serializers.Serializer):
+    """Data structure for opaque secrets - flexible key/value pairs"""
+    class Meta:
+        # Allow any additional fields for flexibility
+        extra_kwargs = {'allow_null': True}
+    
+    def to_internal_value(self, data):
+        # Accept any dictionary structure for opaque secrets
+        if not isinstance(data, dict):
+            raise serializers.ValidationError("Data must be a dictionary of key-value pairs")
+        return data
+
+class ContainerRegistryDataSerializer(serializers.Serializer):
+    """Data structure for container registry secrets"""
+    registry_server = serializers.CharField(
+        help_text="Container registry server URL (e.g., 'my-registry.com')"
+    )
+    username = serializers.CharField(
+        help_text="Registry username"
+    )
+    password = serializers.CharField(
+        help_text="Registry password"
+    )
+    email = serializers.EmailField(
+        help_text="Email address for registry authentication"
+    )
+
+class SecretOperationSerializer(serializers.Serializer):
+    """Individual secret operation within the batch payload"""
+    name = serializers.CharField(
+        help_text="Name of the secret in Kubernetes"
+    )
+    action = serializers.ChoiceField(
+        choices=['create', 'update', 'delete'],
+        help_text="Operation to perform: create, update, or delete"
+    )
+    type = serializers.ChoiceField(
+        choices=['opaque', 'container_registry'],
+        help_text="Type of secret: opaque (general key/value) or container_registry"
+    )
+    namespace = serializers.CharField(
+        default='default',
+        help_text="Kubernetes namespace (defaults to 'default')"
+    )
+    data = serializers.JSONField(
+        required=False,
+        help_text="Secret data - structure depends on type. For opaque: any key/value pairs. For container_registry: registry_server, username, password, email"
+    )
+
+    def validate(self, attrs):
+        action = attrs.get('action')
+        data = attrs.get('data')
+        secret_type = attrs.get('type')
+        
+        # Data is required for create and update operations
+        if action in ['create', 'update'] and not data:
+            raise serializers.ValidationError("Data is required for create and update operations")
+        
+        # Validate container registry data structure
+        if action in ['create', 'update'] and secret_type == 'container_registry':
+            try:
+                ContainerRegistryDataSerializer(data=data).is_valid(raise_exception=True)
+            except serializers.ValidationError as e:
+                raise serializers.ValidationError(f"Invalid container registry data: {e}")
+        
+        return attrs
+
+# ----------------------------------------------------------------------------------------
+
+class SecretValidationErrorSerializer(serializers.Serializer):
+    """Serializer for validation error responses"""
+    detail = serializers.CharField()
+    errors = serializers.DictField()
+
+@extend_schema_serializer(
+    examples=[CREATE_OPAQUE_EXAMPLE, CREATE_REGISTRY_EXAMPLE, BATCH_OPS_EXAMPLE_REQUEST]
+)
 class SecretPayloadSerializer(serializers.Serializer):
-    secrets_payload = serializers.ListField()
+    """
+    Serializer for batch secret operations payload.
+    """
+    secrets_payload = serializers.ListField(
+        child=SecretOperationSerializer(),
+        help_text="Array of secret operations to perform in batch",
+        allow_empty=False
+    )
 
     def validate(self, attrs):
         # Validate each secret operation against the schema
@@ -74,14 +297,49 @@ class SecretPayloadSerializer(serializers.Serializer):
 # SecretsViewSet
 # ----------------------------------------------------------------------------------------
 
-class SecretsViewSet(ViewSet):
+class SecretsViewSet(GenericViewSet):
+    """
+    Secrets API for AI Blueprints - Store and manage confidential access credentials.
+    
+    Supports two types of secrets:
+    - `opaque`: General secrets (API keys, tokens, etc.) with custom key/value pairs
+    - `container_registry`: Structured secrets for private container registry access
+    
+    Features:
+    - List secrets (metadata only, values not exposed)
+    - Batch create/update/delete operations
+    - Integration with Blueprint recipes via environment variables
+    - Secure Kubernetes-native secret storage
+    """
     
     permission_classes = [IsAuthenticated]
 
+    def get_serializer_class(self):
+        """Tell drf-spectacular which serializer goes with each action"""
+        if self.action == "create":
+            return SecretPayloadSerializer           # ↩ POST body
+        return SecretSerializer                      # ↩ list / retrieve
+
+    @extend_schema(
+        operation_id="secrets_list",
+        summary="List secrets in a namespace",
+        description="List all secrets in a namespace with metadata only (secret values are not exposed). Use this endpoint to: See available secrets for Blueprint recipes, Check secret types (opaque vs container_registry), verify secret existence before referencing in deployments",
+        parameters=[
+            OpenApiParameter(
+                name="namespace",
+                description="Kubernetes namespace to list secrets from (defaults to `default`)",
+                required=False,
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+            )
+        ],
+        responses=SecretSerializer(many=True),
+    )
     @performance(label='SecretsViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
         """
-        List all secrets in the default namespace (or specified namespace via query param)
+        List all secrets in the specified namespace with metadata only.
+        Secret values are never exposed for security reasons.
         """
         try:
             namespace = request.query_params.get('namespace', 'default')
@@ -106,11 +364,27 @@ class SecretsViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @extend_schema(
+        operation_id="secrets_retrieve",
+        summary="Retrieve a single secret (metadata only)",
+        description="Retrieve metadata for a specific secret by name. Secret values are never exposed. Useful for verifying secret structure before referencing in Blueprint recipes.",
+        parameters=[
+            OpenApiParameter(
+                name="pk",
+                description='Secret identifier in format "namespace:name" or just "name" (defaults to default namespace)',
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+            )
+        ],
+        responses=SecretSerializer,
+    )
     @performance(label='SecretsViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
         """
-        Retrieve a specific secret by name. 
-        pk should be in format "namespace:name" or just "name" (defaults to default namespace)
+        Retrieve metadata for a specific secret. Values are never exposed for security.
+        
+        Args:
+            pk: Secret identifier in format "namespace:name" or just "name"
         """
         try:
             if ':' in pk:
@@ -145,11 +419,48 @@ class SecretsViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    # Define inline serializer for the response shape
+    ResultSerializer = inline_serializer(
+        name="SecretOperationResult",
+        fields={
+            "operations_processed": serializers.IntegerField(
+                help_text="Total number of operations processed in the batch"
+            ),
+            "results": serializers.ListField(
+                child=serializers.DictField(),
+                help_text="Array of operation results with status, action, name, namespace, and message for each secret"
+            ),
+        },
+    )
+
+    @extend_schema(
+        operation_id="secrets_mutate",
+        summary="Atomically create / update / delete multiple secrets",
+        description="Processes a list of secret operations and returns per-item results.",
+        request=SecretPayloadSerializer,
+        examples=[
+            BATCH_OPS_EXAMPLE_REQUEST
+        ],
+        responses={
+            200: OpenApiResponse(
+                response=ResultSerializer,
+                description="Per-item outcome",
+                examples=[BATCH_OPS_SUCCESS_EXAMPLE_RESPONSE]
+            ),
+            400: OpenApiResponse(
+                response=SecretValidationErrorSerializer,
+                description="Schema validation error",
+                examples=[VALIDATION_EXAMPLE, REGISTRY_VALIDATION_EXAMPLE]
+            )
+        },
+    )
     @performance(label='SecretsViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
         """
-        Process secret operations based on schema-validated payload.
-        Handles create, update, and delete actions for secrets.
+        Process batch secret operations with schema validation and detailed status reporting.
+        
+        Supports create/update/delete operations on both opaque and container_registry secrets.
+        Each operation in the batch is processed independently with individual status tracking.
         """
         try:
             serializer = SecretPayloadSerializer(data=request.data)
@@ -295,4 +606,5 @@ class SecretsViewSet(ViewSet):
             metadata=V1ObjectMeta(name=name),
             type="kubernetes.io/dockerconfigjson",
             data={".dockerconfigjson": base64.b64encode(json.dumps(docker_config).encode()).decode()}
-        ) 
+        )
+

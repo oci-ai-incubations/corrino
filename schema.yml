@@ -1,0 +1,913 @@
+openapi: 3.0.3
+info:
+  title: OCI AI Blueprints API
+  version: 1.0.0
+  description: API for managing OCI AI Blueprints
+paths:
+  /archive/:
+    get:
+      operationId: archive_retrieve
+      tags:
+      - archive
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: archive_create
+      tags:
+      - archive
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          description: No response body
+  /archive/{id}/:
+    get:
+      operationId: archive_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - archive
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: archive_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - archive
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: archive_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - archive
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /deploy/:
+    get:
+      operationId: deploy_retrieve
+      tags:
+      - deploy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: deploy_create
+      tags:
+      - deploy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          description: No response body
+  /deploy/{id}/:
+    put:
+      operationId: deploy_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - deploy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /deployment/:
+    get:
+      operationId: deployment_retrieve
+      tags:
+      - deployment
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: deployment_create
+      tags:
+      - deployment
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          description: No response body
+  /deployment/{id}/:
+    get:
+      operationId: deployment_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - deployment
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: deployment_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - deployment
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /deployment_digests/:
+    get:
+      operationId: deployment_digests_retrieve
+      tags:
+      - deployment_digests
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /deployment_digests/{id}/:
+    get:
+      operationId: deployment_digests_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - deployment_digests
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /deployment_groups/:
+    get:
+      operationId: deployment_groups_retrieve
+      tags:
+      - deployment_groups
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /deployment_groups/{id}/:
+    get:
+      operationId: deployment_groups_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - deployment_groups
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /deployment_logs/:
+    get:
+      operationId: deployment_logs_retrieve
+      tags:
+      - deployment_logs
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /deployment_logs/{id}/:
+    get:
+      operationId: deployment_logs_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - deployment_logs
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /describe_pod/{namespace}/{pod_name}/:
+    get:
+      operationId: describe_pod_retrieve
+      description: ViewSet for providing detailed information about a pod, similar
+        to kubectl describe pod.
+      parameters:
+      - in: path
+        name: namespace
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: pod_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - describe_pod
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /login/:
+    post:
+      operationId: login_create
+      tags:
+      - login
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '201':
+          description: No response body
+  /oci_compartments/:
+    get:
+      operationId: oci_compartments_retrieve
+      description: A simple ViewSet for listing or retrieving data.
+      tags:
+      - oci_compartments
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /oci_compute_limits/:
+    get:
+      operationId: oci_compute_limits_retrieve
+      description: A simple ViewSet for listing or retrieving data.
+      tags:
+      - oci_compute_limits
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /oci_gpu_capacity/:
+    get:
+      operationId: oci_gpu_capacity_retrieve
+      description: A simple ViewSet for listing or retrieving data.
+      tags:
+      - oci_gpu_capacity
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /oci_gpu_quota_capacity/:
+    get:
+      operationId: oci_gpu_quota_capacity_retrieve
+      description: |-
+        Returns raw ResourceAvailability data for each quota_name of each shape.
+        Essentially calls ComputeInterface.get_raw_resource_availabilities_for_shapes().
+      tags:
+      - oci_gpu_quota_capacity
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /oci_region_subscriptions/:
+    get:
+      operationId: oci_region_subscriptions_retrieve
+      description: A simple ViewSet for listing or retrieving data.
+      tags:
+      - oci_region_subscriptions
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /oci_regions/:
+    get:
+      operationId: oci_regions_retrieve
+      description: A simple ViewSet for listing or retrieving data.
+      tags:
+      - oci_regions
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /oci_shapes/:
+    get:
+      operationId: oci_shapes_retrieve
+      description: A simple ViewSet for listing or retrieving data.
+      tags:
+      - oci_shapes
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /oci_tenancy/:
+    get:
+      operationId: oci_tenancy_retrieve
+      description: A simple ViewSet for listing or retrieving data.
+      tags:
+      - oci_tenancy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /pod_events/{namespace}/{pod_name}/:
+    get:
+      operationId: pod_events_retrieve
+      description: ViewSet for retrieving events for a specific pod in a namespace.
+      parameters:
+      - in: path
+        name: namespace
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: pod_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - pod_events
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /pod_logs/{deployment_uuid}/:
+    get:
+      operationId: pod_logs_retrieve
+      description: A simple ViewSet for retrieving pod logs.
+      parameters:
+      - in: path
+        name: deployment_uuid
+        schema:
+          type: string
+        required: true
+      tags:
+      - pod_logs
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /pod_logs/{namespace}/{pod_name}/:
+    get:
+      operationId: pod_logs_retrieve_2
+      description: A simple ViewSet for retrieving pod logs.
+      parameters:
+      - in: path
+        name: namespace
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: pod_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - pod_logs
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /pods_by_namespace/:
+    get:
+      operationId: pods_by_namespace_retrieve
+      description: ViewSet for listing pods grouped by namespace across the cluster.
+      tags:
+      - pods_by_namespace
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /secrets/:
+    get:
+      operationId: secrets_list
+      description: 'List all secrets in a namespace with metadata only (secret values
+        are not exposed). Use this endpoint to: See available secrets for Blueprint
+        recipes, Check secret types (opaque vs container_registry), verify secret
+        existence before referencing in deployments'
+      summary: List secrets in a namespace
+      parameters:
+      - in: query
+        name: namespace
+        schema:
+          type: string
+        description: Kubernetes namespace to list secrets from (defaults to `default`)
+      tags:
+      - secrets
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Secret'
+          description: ''
+    post:
+      operationId: secrets_mutate
+      description: Processes a list of secret operations and returns per-item results.
+      summary: Atomically create / update / delete multiple secrets
+      tags:
+      - secrets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretPayload'
+            examples:
+              BatchOperations:
+                value:
+                  secrets_payload:
+                  - name: old-secret
+                    action: delete
+                    type: opaque
+                    namespace: default
+                  - name: new-secret
+                    action: create
+                    type: opaque
+                    namespace: default
+                    data:
+                      api-token: new_token_value
+                summary: Multiple operations in one request
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SecretPayload'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SecretPayload'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretOperationResult'
+              examples:
+                SuccessResponse:
+                  value:
+                    operations_processed: 2
+                    results:
+                    - action: delete
+                      name: old-secret
+                      namespace: default
+                      status: success
+                      message: Secret 'old-secret' deleted successfully
+                    - action: create
+                      name: new-secret
+                      namespace: default
+                      status: success
+                      message: Secret 'new-secret' created successfully
+                  summary: Successful batch operation results
+          description: Per-item outcome
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretValidationError'
+              examples:
+                ValidationError:
+                  value:
+                    detail: 'Schema validation error: Invalid input'
+                    errors:
+                      secrets_payload[0].name:
+                      - This field is required.
+                      secrets_payload[0].action:
+                      - This field is required.
+                  summary: Missing required fields
+                ContainerRegistryValidationError:
+                  value:
+                    detail: Invalid container registry data
+                    errors:
+                      data.registry_server:
+                      - This field is required.
+                      data.email:
+                      - Enter a valid email address.
+                  summary: Invalid container registry data
+          description: Schema validation error
+  /secrets/{id}/:
+    get:
+      operationId: secrets_retrieve
+      description: 'Retrieve metadata for a specific secret by name. Secret values
+        are never exposed. Returns: Secret name, namespace, and type, List of data
+        keys (without values), Creation timestamp. Useful for verifying secret structure
+        before referencing in Blueprint recipes.'
+      summary: Retrieve a single secret (metadata only)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: pk
+        schema:
+          type: string
+        description: Secret identifier in format "namespace:name" or just "name" (defaults
+          to default namespace)
+        required: true
+      tags:
+      - secrets
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Secret'
+          description: ''
+  /undeploy/:
+    get:
+      operationId: undeploy_retrieve
+      tags:
+      - undeploy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: undeploy_create
+      tags:
+      - undeploy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          description: No response body
+  /undeploy/{id}/:
+    get:
+      operationId: undeploy_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - undeploy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: undeploy_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - undeploy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: undeploy_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - undeploy
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /validate/:
+    get:
+      operationId: validate_retrieve
+      tags:
+      - validate
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: validate_create
+      tags:
+      - validate
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          description: No response body
+  /workspace/:
+    get:
+      operationId: workspace_retrieve
+      tags:
+      - workspace
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /workspace_manifests/:
+    get:
+      operationId: workspace_manifests_list
+      description: This viewset automatically provides `list` and `retrieve` actions.
+      tags:
+      - workspace_manifests
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManifestModel'
+          description: ''
+  /workspace_manifests/{id}/:
+    get:
+      operationId: workspace_manifests_retrieve
+      description: This viewset automatically provides `list` and `retrieve` actions.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this manifest.
+        required: true
+      tags:
+      - workspace_manifests
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManifestModel'
+          description: ''
+  /workspace_pods/:
+    get:
+      operationId: workspace_pods_retrieve
+      description: A simple ViewSet for listing or retrieving data.
+      tags:
+      - workspace_pods
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+components:
+  schemas:
+    ActionEnum:
+      enum:
+      - create
+      - update
+      - delete
+      type: string
+      description: |-
+        * `create` - create
+        * `update` - update
+        * `delete` - delete
+    ManifestModel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uuid:
+          type: string
+          maxLength: 250
+        yaml:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - uuid
+    Secret:
+      type: object
+      description: Serializer for secret metadata. Secret values are never exposed
+        for security reasons.
+      properties:
+        name:
+          type: string
+          description: Secret name
+        namespace:
+          type: string
+          description: Kubernetes namespace
+        type:
+          type: string
+          description: Secret type (Opaque, kubernetes.io/dockerconfigjson, etc.)
+        data_keys:
+          type: array
+          items: {}
+          description: List of data keys (values not exposed)
+        creation_timestamp:
+          type: string
+          description: Creation timestamp
+      required:
+      - creation_timestamp
+      - data_keys
+      - name
+      - namespace
+      - type
+    SecretOperation:
+      type: object
+      description: Individual secret operation within the batch payload
+      properties:
+        name:
+          type: string
+          description: Name of the secret in Kubernetes
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ActionEnum'
+          description: |-
+            Operation to perform: create, update, or delete
+
+            * `create` - create
+            * `update` - update
+            * `delete` - delete
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          description: |-
+            Type of secret: opaque (general key/value) or container_registry
+
+            * `opaque` - opaque
+            * `container_registry` - container_registry
+        namespace:
+          type: string
+          default: default
+          description: Kubernetes namespace (defaults to 'default')
+        data:
+          description: 'Secret data - structure depends on type. For opaque: any key/value
+            pairs. For container_registry: registry_server, username, password, email'
+      required:
+      - action
+      - name
+      - type
+    SecretOperationResult:
+      type: object
+      properties:
+        operations_processed:
+          type: integer
+          description: Total number of operations processed in the batch
+        results:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Array of operation results with status, action, name, namespace,
+            and message for each secret
+      required:
+      - operations_processed
+      - results
+    SecretPayload:
+      type: object
+      description: Serializer for batch secret operations payload.
+      properties:
+        secrets_payload:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecretOperation'
+          description: Array of secret operations to perform in batch
+      required:
+      - secrets_payload
+    SecretValidationError:
+      type: object
+      description: Serializer for validation error responses
+      properties:
+        detail:
+          type: string
+        errors:
+          type: object
+          additionalProperties: {}
+      required:
+      - detail
+      - errors
+    TypeEnum:
+      enum:
+      - opaque
+      - container_registry
+      type: string
+      description: |-
+        * `opaque` - opaque
+        * `container_registry` - container_registry
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"
