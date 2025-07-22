@@ -250,6 +250,7 @@ class JsonSchemaTest(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         valid_dg_payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -284,6 +285,7 @@ class JsonSchemaTest(TestCase):
         
         # Invalid: sub_deployment is missing required fields
         invalid_dg_payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -311,6 +313,7 @@ class JsonSchemaTest(TestCase):
             "blueprint_short_description": "This should fail",
             "blueprint_long_description": "This contains both structures and should be invalid.",
             "pre_filled_samples": [],
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": []
@@ -333,6 +336,7 @@ class DeploymentGroupSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "empty-group",
                 "deployments": []
@@ -346,6 +350,7 @@ class DeploymentGroupSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "single-group",
                 "deployments": [
@@ -368,6 +373,7 @@ class DeploymentGroupSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "complex-group",
                 "deployments": [
@@ -424,6 +430,7 @@ class DeploymentGroupSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "mixed-modes-group",
                 "deployments": [
@@ -473,6 +480,7 @@ class ExportSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "service-url-group",
                 "deployments": [
@@ -496,6 +504,7 @@ class ExportSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "dns-group",
                 "deployments": [
@@ -519,6 +528,7 @@ class ExportSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "multi-export-group",
                 "deployments": [
@@ -542,6 +552,7 @@ class ExportSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "invalid-export-group",
                 "deployments": [
@@ -566,6 +577,7 @@ class ExportSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "duplicate-export-group",
                 "deployments": [
@@ -591,6 +603,7 @@ class ExportSchemaTests(TestCase):
         
         # Test exports as object instead of array
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "invalid-exports-group",
                 "deployments": [
@@ -615,6 +628,7 @@ class ExportSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "invalid-export-item-group",
                 "deployments": [
@@ -639,6 +653,7 @@ class ExportSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "empty-exports-group",
                 "deployments": [
@@ -662,6 +677,7 @@ class ExportSchemaTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "mixed-exports-group",
                 "deployments": [
@@ -694,6 +710,7 @@ class DeploymentGroupRequiredFieldsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 # Missing name
                 "deployments": []
@@ -708,6 +725,7 @@ class DeploymentGroupRequiredFieldsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group"
                 # Missing deployments
@@ -722,6 +740,7 @@ class DeploymentGroupRequiredFieldsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -745,6 +764,7 @@ class DeploymentGroupRequiredFieldsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -764,6 +784,7 @@ class DeploymentGroupRequiredFieldsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -787,6 +808,7 @@ class DeploymentGroupRequiredFieldsTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -818,6 +840,7 @@ class DeploymentGroupAdditionalPropertiesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [],
@@ -833,6 +856,7 @@ class DeploymentGroupAdditionalPropertiesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -865,6 +889,7 @@ class DeploymentGroupEdgeCasesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -888,6 +913,7 @@ class DeploymentGroupEdgeCasesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -919,6 +945,7 @@ class DeploymentGroupEdgeCasesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -958,6 +985,7 @@ class DeploymentGroupEdgeCasesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -982,6 +1010,7 @@ class DeploymentGroupEdgeCasesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -1008,6 +1037,7 @@ class DeploymentGroupEdgeCasesTests(TestCase):
         long_name = "a" * 1000  # Very long name
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": long_name,
                 "deployments": []
@@ -1021,6 +1051,7 @@ class DeploymentGroupEdgeCasesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group-with-special-chars_123!@#$%^&*()",
                 "deployments": []
@@ -1034,6 +1065,7 @@ class DeploymentGroupEdgeCasesTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "test-group",
                 "deployments": [
@@ -1064,6 +1096,7 @@ class DeploymentGroupRealWorldScenariosTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "microservices-app",
                 "deployments": [
@@ -1148,6 +1181,7 @@ class DeploymentGroupRealWorldScenariosTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "model_fine_tuning",
             "deployment_group": {
                 "name": "ml-pipeline",
                 "deployments": [
@@ -1203,6 +1237,7 @@ class DeploymentGroupRealWorldScenariosTests(TestCase):
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
         payload = {
+            "blueprint_category": "platform_features",
             "deployment_group": {
                 "name": "monitoring-stack",
                 "deployments": [
