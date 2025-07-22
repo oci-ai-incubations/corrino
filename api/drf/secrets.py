@@ -5,7 +5,7 @@ import json
 from rest_framework import serializers
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.viewsets import GenericViewSet
+from rest_framework.viewsets import ViewSet
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from kubernetes.client import V1Secret, V1ObjectMeta
@@ -297,7 +297,7 @@ class SecretPayloadSerializer(serializers.Serializer):
 # SecretsViewSet
 # ----------------------------------------------------------------------------------------
 
-class SecretsViewSet(GenericViewSet):
+class SecretsViewSet(ViewSet):
     """
     Secrets API for AI Blueprints - Store and manage confidential access credentials.
     
