@@ -1,4 +1,5 @@
 {
+  "blueprint_category": "model_serving",
   "deployment_group": {
     "name": "group8",
     "deployments": [

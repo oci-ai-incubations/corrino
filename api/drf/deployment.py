@@ -1,4 +1,7 @@
 import logging
+import base64
+import json
+import pathlib
 
 from django import db
 from rest_framework import serializers
@@ -14,28 +17,204 @@ from api.exceptions import RecipeSchemaValidationError
 from api.models import Deployment
 from utils import performance, JsonUtil, CmdUtil
 
+# drf-spectacular imports
+from drf_spectacular.utils import (
+    extend_schema,
+    extend_schema_serializer,
+    inline_serializer,
+    OpenApiParameter,
+    OpenApiTypes,
+    OpenApiExample,
+    OpenApiResponse,
+    OpenApiRequest,
+)
+
 logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
+# Load JSON Schema directly
 # ----------------------------------------------------------------------------------------
 
-# class RecipeRecord:
-#
-#     def __init__(self, recipe):
-#         self.recipe = recipe
-#
-#     @classmethod
-#     def get_recipe(cls, validated_data: dict):
-#         return validated_data.get('recipe')
+def load_combined_schema():
+    """Load the combined JSON schema for deployment validation"""
+    schema_path = pathlib.Path(__file__).parent.parent / "json_schema" / "combined_schema.json"
+    with open(schema_path) as f:
+        return json.load(f)
 
+COMBINED_SCHEMA = load_combined_schema()
 
+# ----------------------------------------------------------------------------------------
+# Examples for drf-spectacular documentation
+# ----------------------------------------------------------------------------------------
+
+SERVICE_EXAMPLE = OpenApiExample(
+    "Simple service deployment",
+    summary="Deploy a simple web service",
+    value={
+        "recipe_id": "echo-service",
+        "recipe_mode": "service",
+        "deployment_name": "my-echo-service",
+        "recipe_image_uri": "hashicorp/http-echo",
+        "recipe_container_command_args": ["-text=hello world"],
+        "recipe_container_port": "5678",
+        "recipe_node_shape": "VM.Standard2.1",
+        "recipe_node_pool_size": 1
+    },
+    request_only=True
+)
+
+JOB_EXAMPLE = OpenApiExample(
+    "Machine Learning job",
+    summary="Deploy a GPU-based ML training job",
+    value={
+        "recipe_id": "ml-training",
+        "recipe_mode": "job",
+        "deployment_name": "model-training",
+        "recipe_image_uri": "tensorflow/tensorflow:latest-gpu",
+        "recipe_container_command": ["/bin/sh", "-c"],
+        "recipe_container_command_args": ["python train.py --epochs 10"],
+        "recipe_node_shape": "VM.GPU.A10.2",
+        "recipe_node_pool_size": 1,
+        "recipe_nvidia_gpu_count": 2,
+        "recipe_replica_count": 1,
+        "recipe_container_memory_size": 400,
+        "input_object_storage": [
+            {
+                "bucket_name": "training-data",
+                "mount_location": "/data",
+                "volume_size_in_gbs": 100
+            }
+        ],
+        "output_object_storage": [
+            {
+                "bucket_name": "model-outputs",
+                "mount_location": "/output",
+                "volume_size_in_gbs": 50
+            }
+        ]
+    },
+    request_only=True
+)
+
+SHARED_POOL_EXAMPLE = OpenApiExample(
+    "Shared node pool",
+    summary="Create a shared node pool for multiple deployments",
+    value={
+        "deployment_name": "shared-pool-gpu",
+        "recipe_mode": "shared_node_pool", 
+        "shared_node_pool_size": 3,
+        "shared_node_pool_shape": "VM.GPU.A10.1",
+        "shared_node_pool_selector": "gpu-pool"
+    },
+    request_only=True
+)
+
+DEPLOYMENT_GROUP_EXAMPLE = OpenApiExample(
+    "Multi-service deployment group",
+    summary="Deploy multiple interconnected services",
+    value={
+        "deployment_group": {
+            "name": "llama-stack",
+            "deployments": [
+                {
+                    "name": "database",
+                    "recipe": {
+                        "recipe_id": "postgres",
+                        "deployment_name": "postgres-db",
+                        "recipe_mode": "service",
+                        "recipe_image_uri": "postgres:latest",
+                        "recipe_container_port": "5432",
+                        "recipe_node_shape": "VM.Standard.E4.Flex",
+                        "recipe_flex_shape_ocpu_count": 2,
+                        "recipe_flex_shape_memory_size_in_gbs": 16,
+                        "recipe_container_env": [
+                            {"key": "POSTGRES_USER", "value": "admin"},
+                            {"key": "POSTGRES_PASSWORD", "value": "secretpass"},
+                            {"key": "POSTGRES_DB", "value": "appdb"}
+                        ]
+                    },
+                    "exports": ["internal_dns_name"]
+                },
+                {
+                    "name": "api-server",
+                    "recipe": {
+                        "recipe_id": "api-service",
+                        "deployment_name": "api-server",
+                        "recipe_mode": "service",
+                        "recipe_image_uri": "my-app:latest",
+                        "recipe_container_port": "8000",
+                        "recipe_node_shape": "VM.Standard.E4.Flex",
+                        "recipe_flex_shape_ocpu_count": 4,
+                        "recipe_flex_shape_memory_size_in_gbs": 32,
+                        "recipe_container_env": [
+                            {"key": "DATABASE_URL", "value": "postgresql://admin:secretpass@${database.internal_dns_name}:5432/appdb"}
+                        ]
+                    },
+                    "depends_on": ["database"],
+                    "exports": ["service_url"]
+                }
+            ]
+        }
+    },
+    request_only=True
+)
+
+VALIDATION_ERROR_EXAMPLE = OpenApiExample(
+    "Validation error",
+    summary="Schema validation failed",
+    value={
+        "errors": [
+            {
+                "field": "recipe_mode",
+                "message": "This field is required"
+            },
+            {
+                "field": "deployment_name", 
+                "message": "This field is required"
+            }
+        ]
+    },
+    response_only=True
+)
+
+SUCCESS_RESPONSE_EXAMPLE = OpenApiExample(
+    "Successful deployment creation",
+    summary="Deployment created successfully",
+    value=[
+        {
+            "mode": "service",
+            "recipe_id": "echo-service",
+            "deployment_uuid": "abc123-def456-ghi789",
+            "deployment_name": "my-echo-service",
+            "deployment_status": "creating",
+            "deployment_directive": "commission",
+            "creation_date": "2024-01-15 10:30 AM UTC"
+        }
+    ],
+    response_only=True
+)
+
+# ----------------------------------------------------------------------------------------
+# OpenApiRequest for deployment payload using the JSON schema directly
+# ----------------------------------------------------------------------------------------
+
+DEPLOYMENT_REQUEST = OpenApiRequest(
+    request=COMBINED_SCHEMA,  # Use the JSON schema directly
+    examples=[
+        SERVICE_EXAMPLE,
+        JOB_EXAMPLE,
+        SHARED_POOL_EXAMPLE,
+        DEPLOYMENT_GROUP_EXAMPLE
+    ]
+)
+
+# ----------------------------------------------------------------------------------------
+# Simple response serializers (keep these lean)  
+# ----------------------------------------------------------------------------------------
 class RecipeSerializer(serializers.Serializer):
-
-    # recipe = serializers.JSONField()
+    """Legacy recipe serializer - kept for backward compatibility"""
 
     def validate(self, attrs):
-        # schema = JsonUtil.get_payload_schema_from_combined_schema()
-        # JsonUtil.validate_json_schema(instance=self.initial_data, schema=schema)
         return self.initial_data
 
     def update(self, instance, validated_data):
@@ -44,9 +223,22 @@ class RecipeSerializer(serializers.Serializer):
     def create(self, validated_data):
         pass
 
+class DeploymentValidationErrorSerializer(serializers.Serializer):
+    """Serializer for deployment validation error responses"""
+    errors = serializers.ListField(
+        child=serializers.DictField(),
+        help_text="List of validation errors",
+        required=False
+    )
+    detail = serializers.CharField(help_text="Error detail message", required=False)
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
 
 # ----------------------------------------------------------------------------------------
-
 # ----------------------------------------------------------------------------------------
 
 STANDARD_DATE_FORMAT = "%Y-%m-%d %I:%M %p %Z"
@@ -493,9 +685,37 @@ class ArchiveViewSet(ViewSet):
 # ----------------------------------------------------------------------------------------
 
 class DeploymentViewSet(ViewSet):
+    """
+    API for managing AI Blueprint deployments.
+    
+    Supports deploying individual workloads (services, jobs, shared node pools) 
+    and complex multi-service deployment groups with dependencies.
+    
+    Features:
+    - Individual deployments: services, jobs, shared node pools, team configurations
+    - Deployment groups: multiple interconnected services deployed together
+    - Full lifecycle management: create, monitor, undeploy
+    - Integration with OCI infrastructure and Kubernetes
+    """
 
     permission_classes = [IsAuthenticated]
 
+    def get_serializer_class(self):
+        """Tell drf-spectacular which serializer goes with each action"""
+        if self.action == "list":
+            return StatusSerializer
+        return DeploymentSerializer
+
+    @extend_schema(
+        operation_id="deployment_list",
+        summary="List all deployments",
+        description="Retrieve a list of all current deployments with their status and metadata.",
+        responses={
+            200: StatusSerializer(many=True),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["Deployments"]
+    )
     @performance(label='DeploymentViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
@@ -527,6 +747,25 @@ class DeploymentViewSet(ViewSet):
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+    @extend_schema(
+        operation_id="deployment_retrieve",
+        summary="Get deployment details",
+        description="Retrieve detailed information about a specific deployment by its UUID.",
+        parameters=[
+            OpenApiParameter(
+                name="pk",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Deployment UUID"
+            )
+        ],
+        responses={
+            200: DeploymentSerializer,
+            404: OpenApiResponse(description="Deployment not found"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["Deployments"]
+    )
     @performance(label='DeploymentViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
@@ -556,13 +795,56 @@ class DeploymentViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @extend_schema(
+        operation_id="deployment_create",
+        summary="Create a new deployment",
+        description="""
+        Deploy AI workloads to OCI infrastructure using Kubernetes.
+        
+        This endpoint supports two types of deployments:
+        
+        **Individual Deployments:**
+        - **Service**: Long-running applications with optional public endpoints
+        - **Job**: Batch processing workloads that run to completion
+        - **Shared Node Pool**: Reusable compute resources for multiple deployments
+        - **Team**: Resource quota and access management configuration
+        
+        **Deployment Groups:**
+        - Multiple interconnected services deployed together
+        - Support for dependencies between services
+        - Service discovery via exported DNS names and URLs
+        - Coordinated deployment ordering
+        
+        All deployments are validated against the comprehensive JSON schema before creation.
+        The response returns the updated list of all deployments.
+        """,
+        request=DEPLOYMENT_REQUEST,
+        examples=[
+            SERVICE_EXAMPLE,
+            JOB_EXAMPLE, 
+            SHARED_POOL_EXAMPLE,
+            DEPLOYMENT_GROUP_EXAMPLE
+        ],
+        responses={
+            200: OpenApiResponse(
+                response=StatusSerializer(many=True),
+                description="Deployment created successfully - returns updated deployment list",
+                examples=[SUCCESS_RESPONSE_EXAMPLE]
+            ),
+            400: OpenApiResponse(
+                response=DeploymentValidationErrorSerializer,
+                description="Validation error - invalid deployment configuration",
+                examples=[VALIDATION_ERROR_EXAMPLE]
+            ),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["Deployments"]
+    )
     @performance(label='DeploymentViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
         try:
             serializer = RecipeSerializer(data=request.data)
-
-            # if recipe deployment created, show the list
 
             if serializer.is_valid():
 
@@ -598,6 +880,25 @@ class DeploymentViewSet(ViewSet):
     #
     #     return Response(status=status.HTTP_400_BAD_REQUEST)
 
+    @extend_schema(
+        operation_id="deployment_destroy",
+        summary="Delete a deployment",
+        description="Permanently delete a deployment and all its associated resources.",
+        parameters=[
+            OpenApiParameter(
+                name="pk",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Deployment UUID to delete"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description="Deployment deleted successfully"),
+            404: OpenApiResponse(description="Deployment not found"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["Deployments"]
+    )
     @performance(label='DeploymentViewSet.destroy', log_info=True, emit_metric=True)
     def destroy(self, request, pk=None):
 
@@ -824,21 +1125,69 @@ class DeploymentGroupsViewSet(ViewSet):
 # ----------------------------------------------------------------------------------------
 
 class ValidateRecipeViewSet(ViewSet):
+    """
+    API for validating deployment configurations before actual deployment.
+    
+    Use this endpoint to validate your deployment recipe against the schema
+    and business rules without actually creating the deployment. This helps
+    catch configuration errors early in the development process.
+    """
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        operation_id="validate_deployment_list",
+        summary="Validation endpoint does not support GET",
+        description="This endpoint only supports POST requests for validation.",
+        responses={400: OpenApiResponse(description="Method not allowed")},
+        tags=["Deployment Validation"]
+    )
     @performance(label='ValidateRecipeViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
-
         return Response(status=status.HTTP_400_BAD_REQUEST)
 
+    @extend_schema(
+        operation_id="validate_deployment",
+        summary="Validate deployment configuration",
+        description="""
+        Validate a deployment configuration against the schema and business rules
+        without actually creating the deployment.
+        
+        This endpoint performs the same validation as the deployment creation endpoint
+        but does not create any resources. Use this to:
+        - Validate configuration before deployment
+        - Check for warnings or errors in your recipe
+        - Test different configuration options
+        
+        Response status codes:
+        - 200: Configuration is valid with no warnings
+        - 202: Configuration is valid but has warnings
+        - 400: Configuration has validation errors
+        """,
+        request=DEPLOYMENT_REQUEST,
+        examples=[
+            SERVICE_EXAMPLE,
+            JOB_EXAMPLE,
+            SHARED_POOL_EXAMPLE,
+            DEPLOYMENT_GROUP_EXAMPLE
+        ],
+        responses={
+            200: OpenApiResponse(description="Validation successful - no warnings"),
+            202: OpenApiResponse(description="Validation successful - has warnings"),
+            400: OpenApiResponse(
+                response=DeploymentValidationErrorSerializer,
+                description="Validation failed - configuration errors found",
+                examples=[VALIDATION_ERROR_EXAMPLE]
+            ),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["Deployment Validation"]
+    )
     @performance(label='ValidateRecipeViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
         try:
             serializer = RecipeSerializer(data=request.data)
-
-            # if recipe deployment created, show the list
 
             if serializer.is_valid():
 
