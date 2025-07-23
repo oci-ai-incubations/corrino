@@ -13,7 +13,7 @@ class DeploymentNameValidator(AbstractValidator):
 
     @classmethod
     def validate(cls, cmd : Digest):
-        if not cmd.is_service_mode():
+        if not cmd.is_service_mode() and not cmd.is_job_mode():
             return
 
         cls.check_deployment_name_format(cmd=cmd)
