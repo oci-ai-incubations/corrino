@@ -13,7 +13,6 @@ from api.drf.limits import ComputeLimitViewSet
 from api.drf.metrics import MetricsViewSet
 from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet, PodEventsViewSet, DescribePodViewSet
 from api.drf.secrets import SecretsViewSet
-from api.drf.deployment import DeploymentLogsViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 
@@ -60,7 +59,6 @@ urlpatterns = [
     path('api/schema/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
    
     path("metrics/", MetricsViewSet.as_view()),
-    path("deployment_logs/", DeploymentLogsViewSet.as_view({'get': 'list'})),
     # Add custom URL pattern for pod_logs
     path("pod_logs/<str:namespace>/<str:pod_name>/", PodLogsViewSet.as_view({"get": "retrieve"})),
     # Add new URL pattern for pod_logs by deployment UUID
