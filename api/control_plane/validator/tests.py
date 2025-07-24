@@ -2635,6 +2635,303 @@ class DeploymentGroupValidatorExportsTests(TestCase):
         embedder_service_url_errors = [e for e in errors if "but 'embedder' does not export 'service_url'" in e]
         self.assertTrue(len(embedder_service_url_errors) >= 2)  # Should be at least 2 errors (command args + env)
 
+class DeploymentNameValidatorTests(TestCase):
+    """Unit tests for DeploymentNameValidator functionality"""
+
+    def test_service_mode_deployment_name_uniqueness_success(self):
+        """Test that service mode deployments pass validation when name is unique"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock that no deployment with this UUID exists
+        with patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid') as mock_get_entry, \
+             patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash') as mock_hash:
+            
+            mock_hash.return_value = "unique-uuid-123"
+            mock_get_entry.return_value = None  # No existing deployment
+            
+            cmd = Digest()
+            cmd.set_recipe({
+                "recipe_mode": "service",
+                "deployment_name": "unique-service",
+                "recipe_image_uri": "test:latest",
+                "recipe_container_port": "8000",
+                "recipe_replica_count": 1
+            })
+            
+            # Import here to avoid import issues
+            from api.control_plane.validator.deployment_name_validator import DeploymentNameValidator
+            DeploymentNameValidator.validate(cmd)
+            
+            # Should not have validation errors
+            self.assertFalse(cmd.is_validation_errors_detected())
+            
+            # Verify the methods were called correctly
+            mock_hash.assert_called_once_with("unique-service")
+            mock_get_entry.assert_called_once_with("unique-uuid-123")
+
+    def test_service_mode_deployment_name_uniqueness_failure(self):
+        """Test that service mode deployments fail validation when name already exists"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock that a deployment with this UUID already exists
+        with patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid') as mock_get_entry, \
+             patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash') as mock_hash:
+            
+            mock_hash.return_value = "existing-uuid-456"
+            mock_existing_deployment = Mock()
+            mock_get_entry.return_value = mock_existing_deployment  # Existing deployment found
+            
+            cmd = Digest()
+            cmd.set_recipe({
+                "recipe_mode": "service",
+                "deployment_name": "existing-service",
+                "recipe_image_uri": "test:latest",
+                "recipe_container_port": "8000",
+                "recipe_replica_count": 1
+            })
+            
+            from api.control_plane.validator.deployment_name_validator import DeploymentNameValidator
+            DeploymentNameValidator.validate(cmd)
+            
+            # Should have validation error
+            self.assertTrue(cmd.is_validation_errors_detected())
+            errors = cmd.get_validation_errors()
+            self.assertTrue(any("Deployment name 'existing-service' already exists" in error for error in errors))
+            
+            # Verify the methods were called correctly
+            mock_hash.assert_called_once_with("existing-service")
+            mock_get_entry.assert_called_once_with("existing-uuid-456")
+
+    def test_job_mode_deployment_name_uniqueness_success(self):
+        """Test that job mode deployments pass validation when name is unique"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock that no deployment with this UUID exists
+        with patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid') as mock_get_entry, \
+             patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash') as mock_hash:
+            
+            mock_hash.return_value = "unique-job-uuid-789"
+            mock_get_entry.return_value = None  # No existing deployment
+            
+            cmd = Digest()
+            cmd.set_recipe({
+                "recipe_mode": "job",
+                "deployment_name": "unique-job",
+                "recipe_image_uri": "test:latest",
+                "recipe_replica_count": 1
+            })
+            
+            from api.control_plane.validator.deployment_name_validator import DeploymentNameValidator
+            DeploymentNameValidator.validate(cmd)
+            
+            # Should not have validation errors
+            self.assertFalse(cmd.is_validation_errors_detected())
+            
+            # Verify the methods were called correctly
+            mock_hash.assert_called_once_with("unique-job")
+            mock_get_entry.assert_called_once_with("unique-job-uuid-789")
+
+    def test_job_mode_deployment_name_uniqueness_failure(self):
+        """Test that job mode deployments fail validation when name already exists"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock that a deployment with this UUID already exists
+        with patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid') as mock_get_entry, \
+             patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash') as mock_hash:
+            
+            mock_hash.return_value = "existing-job-uuid-101"
+            mock_existing_deployment = Mock()
+            mock_get_entry.return_value = mock_existing_deployment  # Existing deployment found
+            
+            cmd = Digest()
+            cmd.set_recipe({
+                "recipe_mode": "job",
+                "deployment_name": "existing-job",
+                "recipe_image_uri": "test:latest",
+                "recipe_replica_count": 1
+            })
+            
+            from api.control_plane.validator.deployment_name_validator import DeploymentNameValidator
+            DeploymentNameValidator.validate(cmd)
+            
+            # Should have validation error
+            self.assertTrue(cmd.is_validation_errors_detected())
+            errors = cmd.get_validation_errors()
+            self.assertTrue(any("Deployment name 'existing-job' already exists" in error for error in errors))
+            
+            # Verify the methods were called correctly
+            mock_hash.assert_called_once_with("existing-job")
+            mock_get_entry.assert_called_once_with("existing-job-uuid-101")
+
+    def test_shared_node_pool_mode_skipped(self):
+        """Test that shared_node_pool mode deployments skip deployment name validation"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        with patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid') as mock_get_entry, \
+             patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash') as mock_hash:
+            
+            cmd = Digest()
+            cmd.set_recipe({
+                "recipe_mode": "shared_node_pool",
+                "deployment_name": "shared-pool-deployment"
+            })
+            
+            from api.control_plane.validator.deployment_name_validator import DeploymentNameValidator
+            DeploymentNameValidator.validate(cmd)
+            
+            # Should not have validation errors (validation was skipped)
+            self.assertFalse(cmd.is_validation_errors_detected())
+            
+            # Verify the methods were NOT called (validation was skipped)
+            mock_hash.assert_not_called()
+            mock_get_entry.assert_not_called()
+
+    def test_team_mode_skipped(self):
+        """Test that team mode deployments skip deployment name validation"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        with patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid') as mock_get_entry, \
+             patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash') as mock_hash:
+            
+            cmd = Digest()
+            cmd.set_recipe({
+                "recipe_mode": "team",
+                "deployment_name": "team-deployment"
+            })
+            
+            from api.control_plane.validator.deployment_name_validator import DeploymentNameValidator
+            DeploymentNameValidator.validate(cmd)
+            
+            # Should not have validation errors (validation was skipped)
+            self.assertFalse(cmd.is_validation_errors_detected())
+            
+            # Verify the methods were NOT called (validation was skipped)
+            mock_hash.assert_not_called()
+            mock_get_entry.assert_not_called()
+
+    def test_update_mode_skipped(self):
+        """Test that update mode deployments skip deployment name validation"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        with patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid') as mock_get_entry, \
+             patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash') as mock_hash:
+            
+            cmd = Digest()
+            cmd.set_recipe({
+                "recipe_mode": "update",
+                "deployment_name": "update-deployment"
+            })
+            
+            from api.control_plane.validator.deployment_name_validator import DeploymentNameValidator
+            DeploymentNameValidator.validate(cmd)
+            
+            # Should not have validation errors (validation was skipped)
+            self.assertFalse(cmd.is_validation_errors_detected())
+            
+            # Verify the methods were NOT called (validation was skipped)
+            mock_hash.assert_not_called()
+            mock_get_entry.assert_not_called()
+
+    def test_check_deployment_name_uniqueness_method_directly(self):
+        """Test the check_deployment_name_uniqueness method directly"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        with patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid') as mock_get_entry, \
+             patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash') as mock_hash:
+            
+            mock_hash.return_value = "test-uuid-direct"
+            mock_existing_deployment = Mock()
+            mock_get_entry.return_value = mock_existing_deployment
+            
+            cmd = Digest()
+            cmd.set_recipe({
+                "deployment_name": "direct-test-deployment"
+            })
+            
+            from api.control_plane.validator.deployment_name_validator import DeploymentNameValidator
+            DeploymentNameValidator.check_deployment_name_uniqueness(cmd)
+            
+            # Should have validation error
+            self.assertTrue(cmd.is_validation_errors_detected())
+            errors = cmd.get_validation_errors()
+            self.assertTrue(any("Deployment name 'direct-test-deployment' already exists" in error for error in errors))
+
+
+class DeploymentNameValidatorIntegrationTests(TestCase):
+    """Integration tests for DeploymentNameValidator with ApiContractValidator"""
+
+    @patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid')
+    @patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash')
+    def test_deployment_name_validator_integration_with_service(self, mock_hash, mock_get_entry):
+        """Test DeploymentNameValidator integration with ApiContractValidator for service mode"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock existing deployment
+        mock_hash.return_value = "integration-service-uuid"
+        mock_existing_deployment = Mock()
+        mock_get_entry.return_value = mock_existing_deployment
+        
+        recipe = {
+            "recipe_id": "integration-test-service",
+            "recipe_mode": "service",
+            "deployment_name": "Integration Service Test",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "skip_capacity_validation": True,
+            "skip_quota_validation": True
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        
+        # Verify DeploymentNameValidator was invoked by checking for its specific error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        
+        # Look for the specific error message from DeploymentNameValidator
+        deployment_name_validator_ran = any("Deployment Name Validator" in error and "already exists" in error for error in errors)
+        self.assertTrue(deployment_name_validator_ran, 
+                         "DeploymentNameValidator does not appear to have run during validation")
+
+    @patch('api.control_plane.validator.deployment_name_validator.Deployment.get_entry_by_uuid')
+    @patch('api.control_plane.validator.deployment_name_validator.ControlPlaneManager.get_recipe_md5_hash')
+    def test_deployment_name_validator_integration_with_job(self, mock_hash, mock_get_entry):
+        """Test DeploymentNameValidator integration with ApiContractValidator for job mode"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Mock existing deployment
+        mock_hash.return_value = "integration-job-uuid"
+        mock_existing_deployment = Mock()
+        mock_get_entry.return_value = mock_existing_deployment
+        
+        recipe = {
+            "recipe_id": "integration-test-job",
+            "recipe_mode": "job",
+            "deployment_name": "Integration Job Test",
+            "recipe_image_uri": "test:latest",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "skip_capacity_validation": True,
+            "skip_quota_validation": True
+        }
+
+        validator = ApiContractValidator()
+        cmd = validator.validate_recipe(recipe=recipe)
+        
+        # Verify DeploymentNameValidator was invoked by checking for its specific error
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        
+        # Look for the specific error message from DeploymentNameValidator
+        deployment_name_validator_ran = any("Deployment Name Validator" in error and "already exists" in error for error in errors)
+        self.assertTrue(deployment_name_validator_ran, 
+                         "DeploymentNameValidator does not appear to have run during validation")
+
+
 class SecretsPayloadValidatorTests(TestCase):
     """Unit tests for secrets payload schema validation"""
 
