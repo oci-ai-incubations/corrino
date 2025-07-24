@@ -2369,8 +2369,8 @@ paths:
     get:
       operationId: deployment_logs_uuid_retrieve
       description: '**Retrieve a list of all the deployments logs for the specified
-        deployment uuid.**'
-      summary: List of deployments logs for a particular deployment uuid
+        deployment UUID.**'
+      summary: List of deployments logs for a particular deployment UUID
       parameters:
       - in: path
         name: id
@@ -2400,7 +2400,7 @@ paths:
                     - ts: '2025-07-24 21:33:39.963002'
                       msg: Directive / commission / accepted
                   summary: Successful log retrieval example
-          description: Deployment logs for retrieved successfully
+          description: Deployment logs for UUID retrieved successfully
         '500':
           description: Internal server error
   /describe_pod/{namespace}/{pod_name}/:

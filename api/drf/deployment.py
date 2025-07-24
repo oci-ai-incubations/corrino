@@ -981,8 +981,8 @@ class DeploymentLogsViewSet(ViewSet):
         
     @extend_schema(
         operation_id="deployment_logs_uuid_retrieve",
-        summary="List of deployments logs for a particular deployment uuid",
-        description="""**Retrieve a list of all the deployments logs for the specified deployment uuid.**""",
+        summary="List of deployments logs for a particular deployment UUID",
+        description="""**Retrieve a list of all the deployments logs for the specified deployment UUID.**""",
         parameters=[
             OpenApiParameter(
                 name="id",
@@ -992,7 +992,7 @@ class DeploymentLogsViewSet(ViewSet):
             )
         ],
         responses={
-            200: OpenApiResponse(response=LogSerializer, description="Deployment logs for retrieved successfully", examples=[SUCCESS_RETRIEVAL_EXAMPLE]),
+            200: OpenApiResponse(response=LogSerializer, description="Deployment logs for UUID retrieved successfully", examples=[SUCCESS_RETRIEVAL_EXAMPLE]),
             500: OpenApiResponse(description="Internal server error")
 
         },
