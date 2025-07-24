@@ -75,6 +75,11 @@ spec:
             mountPath: {{ file_system.mount_location }}
             {% endfor %}
 
+            {% for volume in host_path_volumes %}
+          - name: {{ volume.volume_name }}
+            mountPath: {{ volume.mount_location }}
+            {% endfor %}
+
             {% if shared_memory_volume_enabled %}
           - name: shared-memory-volume
             mountPath: /dev/shm
@@ -197,6 +202,13 @@ spec:
         - name: {{ file_system.volume_name }}
           persistentVolumeClaim:
             claimName: {{ file_system.volume_name }}
+          {% endfor %}
+
+          {% for volume in host_path_volumes %}
+        - name: {{ volume.volume_name }}
+          hostPath:
+            path: {{ volume.local_directory_path }}
+            type: Directory
           {% endfor %}
 
           {% if shared_memory_volume_enabled %}

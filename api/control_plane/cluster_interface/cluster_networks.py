@@ -90,7 +90,94 @@ class ClusterNetwork(object):
         user_data = f"""#!/bin/bash
 
 set -x
+shopt -s nullglob
 
+# Build and mount nvme
+level=0
+pattern="/dev/nvme*n1"
+mount_primary="/mnt/nvme"
+mount_extra=(/var/lib/{{containers,kubelet,logs/pods}})
+md_device="/dev/md/0"
+
+# Enumerate NVMe devices, exit if absent
+devices=($pattern)
+if [ ${{#devices[@]}} -eq 0 ]; then
+  echo "No NVMe devices" >&2
+  exit 0
+fi
+
+count=${{#devices[@]}}; bs=4; chunk=256
+stride=$((chunk/bs)) # chunk size / block size
+eff_count=$count # $level == 0
+
+# Adding this in case we want to allow users to specify the RAID level. Right now, hard-coded to 0.
+if [[ $level == 10 ]]; then eff_count=$((count/2)); fi
+if [[ $level == 5 ]]; then eff_count=$((count-1)); fi
+if [[ $level == 6 ]]; then eff_count=$((count-2)); fi
+stripe=$((eff_count*stride)) # number of data disks * stride
+
+echo -e "Creating RAID${{level}} filesystem mounted under ${{mount_primary}} with $count devices:\n  ${{devices[*]}}" >&2
+echo -e "Filesystem options:\n  eff_count=$eff_count; chunk=${{chunk}}K; bs=${{bs}}K; stride=$stride; stripe-width=${{stripe}}" >&2
+shopt -u nullglob; seen_arrays=(/dev/md/*); device=${{seen_arrays[0]}}
+
+if [ ! -e "$md_device" ]; then
+  echo "y" | mdadm --create "$md_device" --level="$level" --chunk=$chunk --force --raid-devices="$count" "${{devices[@]}}"
+  dd if=/dev/zero of="$md_device" bs=${{bs}}K count=128
+else
+  echo "$md_device already initialized" >&2
+fi
+
+if ! tune2fs -l "$md_device" &>/dev/null; then
+  echo "Formatting '$md_device'" >&2
+  mkfs.ext4 -I 512 -b $((bs*1024)) -E stride=${{stride}},stripe-width=${{stripe}} -O dir_index -m 1 -F "$md_device"
+else
+  echo "$md_device already formatted" >&2
+fi
+
+mkdir -m 0755 -p "$mount_primary" "${{mount_extra[@]}}"
+dev_uuid=$(blkid -s UUID -o value "${{md_device}}")
+mount_unit_name="$(systemd-escape --path --suffix=mount "${{mount_primary}}")"
+cat > "/etc/systemd/system/${{mount_unit_name}}" << EOF
+    [Unit]
+    Description=Mount local NVMe RAID for OKE
+    [Mount]
+    What=UUID=${{dev_uuid}}
+    Where=${{mount_primary}}
+    Type=ext4
+    Options=defaults,noatime
+    [Install]
+    WantedBy=multi-user.target
+EOF
+  systemd-analyze verify "${{mount_unit_name}}"
+  systemctl enable "${{mount_unit_name}}" --now
+
+for mount in "${{mount_extra[@]}}"; do
+  name=$(basename "$mount")
+  array_mount_point_name="$mount_primary/$name"
+  mkdir -m 0755 -p "$mount_primary/$name"
+  mount_unit_name="$(systemd-escape --path --suffix=mount "${{mount}}")"
+  cat > "/etc/systemd/system/${{mount_unit_name}}" << EOF
+      [Unit]
+      Description=Mount ${{name}} on OKE NVMe RAID
+      [Mount]
+      What=${{array_mount_point_name}}
+      Where=${{mount}}
+      Type=none
+      Options=bind
+      [Install]
+      WantedBy=multi-user.target
+EOF
+    systemd-analyze verify "${{mount_unit_name}}"
+    systemctl enable "${{mount_unit_name}}" --now  
+done
+
+mdadm --detail --scan --verbose >> /etc/mdadm/mdadm.conf
+
+update-initramfs -u
+
+####### END OF RAID LOGIC #######
+
+####### START OF k8s setup #######
 # write the CA cert in the correct place
 mkdir -p /etc/kubernetes/
 echo '{ca_pem}' > /etc/kubernetes/ca.crt
@@ -270,5 +357,7 @@ oke bootstrap {labels_string}
         if not instance_config_id:
             logger.warning(f"WARNING / {cmd.get_canonical_name()} / {cmd.get_uuid()} / instance_configuration not found / ignoring")
             return
-        OciComputeManagementDao.delete_instance_configuration(instance_configuration_id=instance_config_id)
+        response = OciComputeManagementDao.delete_instance_configuration(instance_configuration_id=instance_config_id)
+        logger.debug(f'{type(response)}')
+        logger.debug(f'instance_configuration_delete_request / {response}')
 
