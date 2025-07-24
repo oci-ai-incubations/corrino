@@ -921,10 +921,45 @@ class DeploymentViewSet(ViewSet):
 
 class DeploymentLogsViewSet(ViewSet):
     """
-
+    List of all the deployment logs
     """
+    
 
     permission_classes = [IsAuthenticated]
+    serializer_class = LogSerializer
+
+    SUCCESS_RETRIEVAL_EXAMPLE= OpenApiExample(
+            'Successful log retrieval example',
+            value={
+                    "uuid": "abcdefghijklmnopqrst",
+                    "logs": [
+                        {
+
+                            "ts": "2025-07-24 21:33:39.962866",
+                            "msg": "Node Pool / recipe is managing its own VM.GPU.A10.1 dedicated pool",
+                        },
+
+                        {
+                            "ts": "2025-07-24 21:33:39.963002",
+                            "msg": "Directive / commission / accepted"
+                        },
+                    ]
+                }
+        )
+
+
+    @extend_schema(
+        operation_id="deployment_logs_retrieve",
+        summary="List of all deployments logs",
+        description="""**Retrieve a list of all deployments logs with their description and timestamp.**""",
+        responses={
+            200: OpenApiResponse(response=LogSerializer, description="Deployment logs retrieved successfully", examples=[SUCCESS_RETRIEVAL_EXAMPLE]),
+            500: OpenApiResponse(description="Internal server error")
+
+        },
+        tags=["deployments_logs"]
+    )
+
 
     @performance(label='DeploymentLogsViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
@@ -943,6 +978,26 @@ class DeploymentLogsViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+    @extend_schema(
+        operation_id="deployment_logs_uuid_retrieve",
+        summary="List of deployments logs for a particular deployment uuid",
+        description="""**Retrieve a list of all the deployments logs for the specified deployment uuid.**""",
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Deployment UUID"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(response=LogSerializer, description="Deployment logs for retrieved successfully", examples=[SUCCESS_RETRIEVAL_EXAMPLE]),
+            500: OpenApiResponse(description="Internal server error")
+
+        },
+        tags=["deployments_logs"]
+    )
 
     @performance(label='DeploymentLogsViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):

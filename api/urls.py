@@ -13,6 +13,10 @@ from api.drf.limits import ComputeLimitViewSet
 from api.drf.metrics import MetricsViewSet
 from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet, PodEventsViewSet, DescribePodViewSet
 from api.drf.secrets import SecretsViewSet
+from api.drf.deployment import DeploymentLogsViewSet
+from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+
+
 router = routers.DefaultRouter()
 
 router.register(r'login', AuthenticationViewSet, basename='login')
@@ -51,7 +55,12 @@ router.register(r'pods_by_namespace', PodsByNamespaceViewSet, basename='pods_by_
 
 urlpatterns = [
     path('', include(router.urls)),
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/schema/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+   
     path("metrics/", MetricsViewSet.as_view()),
+    path("deployment_logs/", DeploymentLogsViewSet.as_view({'get': 'list'})),
     # Add custom URL pattern for pod_logs
     path("pod_logs/<str:namespace>/<str:pod_name>/", PodLogsViewSet.as_view({"get": "retrieve"})),
     # Add new URL pattern for pod_logs by deployment UUID
@@ -60,6 +69,7 @@ urlpatterns = [
     path("pod_events/<str:namespace>/<str:pod_name>/", PodEventsViewSet.as_view({"get": "retrieve"})),
     # Add new URL pattern for describe_pod
     path("describe_pod/<str:namespace>/<str:pod_name>/", DescribePodViewSet.as_view({"get": "retrieve"})),
+    
 ]
 
 urlpatterns += router.urls

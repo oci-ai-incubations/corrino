@@ -642,6 +642,9 @@ paths:
                     description: Demonstrations of specific OCI AI Blueprints platform
                       capabilities such as autoscaling, shared node pools, MIG configurations,
                       storage integrations, and networking features.
+                  - const: partner_blueprints
+                    title: Partner Blueprints
+                    description: Blueprints created alongside the help of our partners.
                   - const: other
                     title: Other
                     description: General-purpose blueprints and specialized use cases
@@ -1312,6 +1315,9 @@ paths:
                     description: Demonstrations of specific OCI AI Blueprints platform
                       capabilities such as autoscaling, shared node pools, MIG configurations,
                       storage integrations, and networking features.
+                  - const: partner_blueprints
+                    title: Partner Blueprints
+                    description: Blueprints created alongside the help of our partners.
                   - const: other
                     title: Other
                     description: General-purpose blueprints and specialized use cases
@@ -1982,6 +1988,9 @@ paths:
                     description: Demonstrations of specific OCI AI Blueprints platform
                       capabilities such as autoscaling, shared node pools, MIG configurations,
                       storage integrations, and networking features.
+                  - const: partner_blueprints
+                    title: Partner Blueprints
+                    description: Blueprints created alongside the help of our partners.
                   - const: other
                     title: Other
                     description: General-purpose blueprints and specialized use cases
@@ -2326,31 +2335,74 @@ paths:
   /deployment_logs/:
     get:
       operationId: deployment_logs_retrieve
+      description: '**Retrieve a list of all deployments logs with their description
+        and timestamp.**'
+      summary: List of all deployments logs
       tags:
-      - deployment_logs
+      - deployments_logs
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Log'
+              examples:
+                SuccessfulLogRetrievalExample:
+                  value:
+                  - uuid: abcdefghijklmnopqrst
+                    logs:
+                    - ts: '2025-07-24 21:33:39.962866'
+                      msg: Node Pool / recipe is managing its own VM.GPU.A10.1 dedicated
+                        pool
+                    - ts: '2025-07-24 21:33:39.963002'
+                      msg: Directive / commission / accepted
+                  summary: Successful log retrieval example
+          description: Deployment logs retrieved successfully
+        '500':
+          description: Internal server error
   /deployment_logs/{id}/:
     get:
-      operationId: deployment_logs_retrieve_2
+      operationId: deployment_logs_uuid_retrieve
+      description: '**Retrieve a list of all the deployments logs for the specified
+        deployment uuid.**'
+      summary: List of deployments logs for a particular deployment uuid
       parameters:
       - in: path
         name: id
         schema:
           type: string
+        description: Deployment UUID
         required: true
       tags:
-      - deployment_logs
+      - deployments_logs
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Log'
+              examples:
+                SuccessfulLogRetrievalExample:
+                  value:
+                    uuid: abcdefghijklmnopqrst
+                    logs:
+                    - ts: '2025-07-24 21:33:39.962866'
+                      msg: Node Pool / recipe is managing its own VM.GPU.A10.1 dedicated
+                        pool
+                    - ts: '2025-07-24 21:33:39.963002'
+                      msg: Directive / commission / accepted
+                  summary: Successful log retrieval example
+          description: Deployment logs for retrieved successfully
+        '500':
+          description: Internal server error
   /describe_pod/{namespace}/{pod_name}/:
     get:
       operationId: describe_pod_retrieve
@@ -3292,6 +3344,9 @@ paths:
                     description: Demonstrations of specific OCI AI Blueprints platform
                       capabilities such as autoscaling, shared node pools, MIG configurations,
                       storage integrations, and networking features.
+                  - const: partner_blueprints
+                    title: Partner Blueprints
+                    description: Blueprints created alongside the help of our partners.
                   - const: other
                     title: Other
                     description: General-purpose blueprints and specialized use cases
@@ -3962,6 +4017,9 @@ paths:
                     description: Demonstrations of specific OCI AI Blueprints platform
                       capabilities such as autoscaling, shared node pools, MIG configurations,
                       storage integrations, and networking features.
+                  - const: partner_blueprints
+                    title: Partner Blueprints
+                    description: Blueprints created alongside the help of our partners.
                   - const: other
                     title: Other
                     description: General-purpose blueprints and specialized use cases
@@ -4632,6 +4690,9 @@ paths:
                     description: Demonstrations of specific OCI AI Blueprints platform
                       capabilities such as autoscaling, shared node pools, MIG configurations,
                       storage integrations, and networking features.
+                  - const: partner_blueprints
+                    title: Partner Blueprints
+                    description: Blueprints created alongside the help of our partners.
                   - const: other
                     title: Other
                     description: General-purpose blueprints and specialized use cases
@@ -4955,6 +5016,17 @@ components:
         detail:
           type: string
           description: Error detail message
+    Log:
+      type: object
+      properties:
+        uuid:
+          type: string
+        logs:
+          type: array
+          items: {}
+      required:
+      - logs
+      - uuid
     ManifestModel:
       type: object
       properties:
