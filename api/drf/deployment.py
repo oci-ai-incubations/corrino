@@ -347,8 +347,8 @@ class LogRecord:
 
 class LogSerializer(serializers.Serializer):
 
-    uuid = serializers.CharField()
-    logs = serializers.ListField()
+    uuid = serializers.CharField(help_text="Universally Unique Identifier that is generated for each deployment.")
+    logs = serializers.ListField(help_text="List of deployment logs providing deployment status and timestamps.")
 
     def update(self, instance, validated_data):
         pass

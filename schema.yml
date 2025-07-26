@@ -5053,9 +5053,11 @@ components:
       properties:
         uuid:
           type: string
+          description: Universally Unique Identifier that is generated for each deployment.
         logs:
           type: array
           items: {}
+          description: List of deployment logs providing deployment status and timestamps.
       required:
       - logs
       - uuid
