@@ -54,11 +54,11 @@ router.register(r'pods_by_namespace', PodsByNamespaceViewSet, basename='pods_by_
 
 urlpatterns = [
     path('', include(router.urls)),
-    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('api/schema/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
-   
     path("metrics/", MetricsViewSet.as_view()),
+    # Schema URL that provides detailed API definitions for swagger UI rendering
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    # URL for accessing Swagger UI interface of the APIs
+    path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),   
     # Add custom URL pattern for pod_logs
     path("pod_logs/<str:namespace>/<str:pod_name>/", PodLogsViewSet.as_view({"get": "retrieve"})),
     # Add new URL pattern for pod_logs by deployment UUID
