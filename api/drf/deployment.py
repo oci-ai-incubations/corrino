@@ -921,7 +921,9 @@ class DeploymentViewSet(ViewSet):
 
 class DeploymentLogsViewSet(ViewSet):
     """
-    List of all the deployment logs
+    API for getting the AI Blueprint deployment logs.
+
+    Supports getting all the deployment logs and deployment UUID specific logs. 
     """
     
     permission_classes = [IsAuthenticated]
