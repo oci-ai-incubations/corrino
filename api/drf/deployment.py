@@ -924,7 +924,6 @@ class DeploymentLogsViewSet(ViewSet):
     List of all the deployment logs
     """
     
-
     permission_classes = [IsAuthenticated]
     serializer_class = LogSerializer
 
@@ -1001,7 +1000,6 @@ class DeploymentLogsViewSet(ViewSet):
                 ]
         )
 
-
     @extend_schema(
         operation_id="deployment_logs_retrieve",
         summary="List of all deployments logs",
@@ -1012,8 +1010,6 @@ class DeploymentLogsViewSet(ViewSet):
         },
         tags=["deployments_logs"]
     )
-
-
     @performance(label='DeploymentLogsViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
@@ -1075,7 +1071,6 @@ class DeploymentLogsViewSet(ViewSet):
         },
         tags=["deployments_logs"]
     )
-
     @performance(label='DeploymentLogsViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
