@@ -75,7 +75,7 @@ spec:
             mountPath: {{ file_system.mount_location }}
             {% endfor %}
 
-            {% for volume in host_path_volumes %}
+            {% for volume in node_path_volumes %}
           - name: {{ volume.volume_name }}
             mountPath: {{ volume.mount_location }}
             {% endfor %}
@@ -204,10 +204,10 @@ spec:
             claimName: {{ file_system.volume_name }}
           {% endfor %}
 
-          {% for volume in host_path_volumes %}
+          {% for volume in node_path_volumes %}
         - name: {{ volume.volume_name }}
           hostPath:
-            path: {{ volume.local_directory_path }}
+            path: {{ volume.node_directory_path }}
             type: Directory
           {% endfor %}
 

@@ -357,7 +357,4 @@ oke bootstrap {labels_string}
         if not instance_config_id:
             logger.warning(f"WARNING / {cmd.get_canonical_name()} / {cmd.get_uuid()} / instance_configuration not found / ignoring")
             return
-        response = OciComputeManagementDao.delete_instance_configuration(instance_configuration_id=instance_config_id)
-        logger.debug(f'{type(response)}')
-        logger.debug(f'instance_configuration_delete_request / {response}')
-
+        OciComputeManagementDao.delete_instance_configuration(instance_configuration_id=instance_config_id)

@@ -99,7 +99,7 @@ class Digest(Cmd):
 
     # Host path volume keys
     recipe_key_recipe_local_filesystem = "local_filesystem"
-    recipe_key_recipe_local_directory_path = "local_directory_path"
+    recipe_key_recipe_node_directory_path = "node_directory_path"
 
     recipe_key_file_storage = "input_file_system"
     recipe_key_filesystems_enabled = "file_storage_enabled"
@@ -1032,11 +1032,11 @@ class Digest(Cmd):
                     volume_number += 1
 
             elif key in [self.recipe_key_recipe_local_filesystem]:
-                host_path_volumes = []
-                internals['host_path_volumes'] = host_path_volumes
+                node_path_volumes = []
+                internals['node_path_volumes'] = node_path_volumes
                 for volume in value:
-                    host_path_volume = self.build_host_path_volume_desc(volume, volume_number)
-                    host_path_volumes.append(host_path_volume)
+                    node_path_volume = self.build_node_path_volume_desc(volume, volume_number)
+                    node_path_volumes.append(node_path_volume)
                     volume_number += 1
 
             elif key in [self.recipe_key_input_object_storage]:
@@ -1238,14 +1238,14 @@ class Digest(Cmd):
         }
         return descriptor
     
-    def build_host_path_volume_desc(self, volume, volume_number):
+    def build_node_path_volume_desc(self, volume, volume_number):
         volume_name = f'recipe-{self.get_canonical_name()}-vol-{volume_number}'
-        host_path = volume.get(self.recipe_key_recipe_local_directory_path)
+        node_path = volume.get(self.recipe_key_recipe_node_directory_path)
         mount_location = volume.get(self.recipe_key_object_storage_mount_location)
         descriptor = {
             self.recipe_key_object_storage_volume_name: volume_name,
             self.recipe_key_object_storage_mount_location: mount_location,
-            self.recipe_key_recipe_local_directory_path: host_path
+            self.recipe_key_recipe_node_directory_path: node_path
         }
         return descriptor
 

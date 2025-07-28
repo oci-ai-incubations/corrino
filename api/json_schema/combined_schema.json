@@ -439,18 +439,30 @@
           "items": {
             "additionalProperties": false,
             "required": [
-              "local_directory_path",
+              "node_directory_path",
               "mount_location"
             ],
             "properties": {
-              "local_directory_path": {
-                "type": "string"
+              "node_directory_path": {
+                "type": "string",
+                "description": "The actual directory path on the node to mount to the container.",
+                "examples": ["/mnt/nvme/models"]
               },
               "mount_location": {
-                "type": "string"
+                "type": "string",
+                "description": "The mount location in the container.",
+                "examples": ["/models"]
               }
             }
-          }
+          },
+          "examples": [
+            [
+              {
+                "node_directory_path": "/mnt/nvme/models",
+                "mount_location": "/models"
+              }
+            ]
+          ]
         },
         "output_object_storage": {
           "type": "array",
