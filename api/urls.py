@@ -55,7 +55,7 @@ router.register(r'pods_by_namespace', PodsByNamespaceViewSet, basename='pods_by_
 urlpatterns = [
     path('', include(router.urls)),
     path("metrics/", MetricsViewSet.as_view()),
-    # Schema URL that provides detailed API definitions for swagger UI rendering
+    # Schema URL that provides detailed API definitions for Swagger UI rendering
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     # URL for accessing Swagger UI interface of the APIs
     path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),   
