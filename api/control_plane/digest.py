@@ -97,6 +97,10 @@ class Digest(Cmd):
     recipe_key_object_storage_include_filter = "include"
     recipe_key_object_storage_exclude_filter = "exclude"
 
+    # Host path volume keys
+    recipe_key_recipe_local_filesystem = "local_filesystem"
+    recipe_key_recipe_node_directory_path = "node_directory_path"
+
     recipe_key_file_storage = "input_file_system"
     recipe_key_filesystems_enabled = "file_storage_enabled"
     recipe_key_file_system_ocid = "file_system_ocid"
@@ -1027,6 +1031,14 @@ class Digest(Cmd):
                     file_systems.append(file_system)
                     volume_number += 1
 
+            elif key in [self.recipe_key_recipe_local_filesystem]:
+                node_path_volumes = []
+                internals['node_path_volumes'] = node_path_volumes
+                for volume in value:
+                    node_path_volume = self.build_node_path_volume_desc(volume, volume_number)
+                    node_path_volumes.append(node_path_volume)
+                    volume_number += 1
+
             elif key in [self.recipe_key_input_object_storage]:
                 input_volumes = []
                 internals['input_volumes'] = input_volumes
@@ -1223,6 +1235,17 @@ class Digest(Cmd):
             self.recipe_key_persistent_volume_name: pv_name,
             self.recipe_key_persistent_volume_claim_name: pvc_name,
             self.recipe_key_volume_handle_name: None # populated by ClusterInterface
+        }
+        return descriptor
+    
+    def build_node_path_volume_desc(self, volume, volume_number):
+        volume_name = f'recipe-{self.get_canonical_name()}-vol-{volume_number}'
+        node_path = volume.get(self.recipe_key_recipe_node_directory_path)
+        mount_location = volume.get(self.recipe_key_object_storage_mount_location)
+        descriptor = {
+            self.recipe_key_object_storage_volume_name: volume_name,
+            self.recipe_key_object_storage_mount_location: mount_location,
+            self.recipe_key_recipe_node_directory_path: node_path
         }
         return descriptor
 

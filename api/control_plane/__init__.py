@@ -1,5 +1,6 @@
 NO_OKE_SUPPORT_SHAPES = [
     "BM.GPU.B200.8",
+    "BM.GPU.MI300X.8",
 ]
 
 # For MIG Profile information, visit https://docs.nvidia.com/datacenter/tesla/mig-user-guide/
