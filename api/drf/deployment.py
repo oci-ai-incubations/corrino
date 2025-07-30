@@ -954,29 +954,29 @@ class DeploymentLogsViewSet(ViewSet):
                         ]
                     },
                     {
-                            "uuid": "fd9b0714b5ba54ed7e09a07c31a8bd6b",
-                            "logs": [
-                            {
-                                "ts": "2025-07-25 19:21:58.929421",
-                                "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
-                            },
-                            {
-                                "ts": "2025-07-25 19:21:58.929572",
-                                "msg": "Directive / commission / accepted"
-                            },
-                            {
-                                "ts": "2025-07-25 19:21:58.929621",
-                                "msg": "Command / initializing"
-                            },
-                            {
-                                "ts": "2025-07-25 19:21:58.929635",
-                                "msg": "Canonical / name assignment / my-echo-service-1"
-                            },
-                            {
-                                "ts": "2025-07-25 19:22:23.268793",
-                                "msg": "Node Pool / availability domain nominee / TrcQ:EU-FRANKFURT-1-AD-1"
-                            }
-                            ]
+                        "uuid": "fd9b0714b5ba54ed7e09a07c31a8bd6b",
+                        "logs": [
+                        {
+                            "ts": "2025-07-25 19:21:58.929421",
+                            "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
+                        },
+                        {
+                            "ts": "2025-07-25 19:21:58.929572",
+                            "msg": "Directive / commission / accepted"
+                        },
+                        {
+                            "ts": "2025-07-25 19:21:58.929621",
+                            "msg": "Command / initializing"
+                        },
+                        {
+                            "ts": "2025-07-25 19:21:58.929635",
+                            "msg": "Canonical / name assignment / my-echo-service-1"
+                        },
+                        {
+                            "ts": "2025-07-25 19:22:23.268793",
+                            "msg": "Node Pool / availability domain nominee / TrcQ:EU-FRANKFURT-1-AD-1"
+                        }
+                        ]
                     },
                     {
                        "uuid": "0b8854ad38f0a6c65807928d28195609",
