@@ -979,7 +979,7 @@ class DeploymentLogsViewSet(ViewSet):
                         ]
                     },
                     {
-                       "uuid": "0b8854ad38f0a6c65807928d28195609",
+                        "uuid": "0b8854ad38f0a6c65807928d28195609",
                         "logs": [
                         {
                             "ts": "2025-07-24 21:33:39.962866",
@@ -1000,7 +1000,7 @@ class DeploymentLogsViewSet(ViewSet):
                         ]
                     }
                 ]
-        )
+            )
 
     @extend_schema(
         operation_id="deployment_logs_retrieve",
