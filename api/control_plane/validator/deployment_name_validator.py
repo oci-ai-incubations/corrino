@@ -3,7 +3,7 @@ import logging
 from .abstract_validator import AbstractValidator
 from api.control_plane.digest import Digest
 from api.control_plane.manager import ControlPlaneManager
-from api.models import Deployment
+from api.models.models import Deployment
 
 logger = logging.getLogger("control")
 

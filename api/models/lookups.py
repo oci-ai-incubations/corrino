@@ -7,11 +7,17 @@ class Precision(models.Model):
     """
     code = models.CharField(max_length=8, unique=True)
 
+    def __str__(self):
+        return self.code
+
 class CheckpointFormat(models.Model):
     """
     safetensors, gguf, trt_plan, etc.
     """
     code = models.CharField(max_length=16, unique=True)
+
+    def __str__(self):
+        return self.code
 
 class GPUArch(models.Model):
     """
@@ -20,8 +26,14 @@ class GPUArch(models.Model):
     code = models.CharField(max_length=16, unique=True)  # e.g. SM80, SM90, MI300X
     vendor = models.CharField(max_length=16)             # NVIDIA / AMD / Intel
 
+    def __str__(self):
+        return f"{self.code} ({self.vendor})"
+
 class LLMFamily(models.Model):
     """
     Broad architectural family (llama, mistral, falcon …)
     """
     name = models.CharField(max_length=32, unique=True)
+
+    def __str__(self):
+        return self.name

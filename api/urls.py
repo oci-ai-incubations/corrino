@@ -13,6 +13,8 @@ from api.drf.limits import ComputeLimitViewSet
 from api.drf.metrics import MetricsViewSet
 from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet, PodEventsViewSet, DescribePodViewSet
 from api.drf.secrets import SecretsViewSet
+from api.drf.database_apis import LLMModelDatabaseViewSet, InferenceEngineDatabaseViewSet, GPUShapeDatabaseViewSet
+
 router = routers.DefaultRouter()
 
 router.register(r'login', AuthenticationViewSet, basename='login')
@@ -45,6 +47,11 @@ router.register(r'secrets', SecretsViewSet, basename='secrets')
 # Remove the router registration for pod_logs
 # router.register(r'pod_logs', PodLogsViewSet, basename='pod_logs')
 router.register(r'pods_by_namespace', PodsByNamespaceViewSet, basename='pods_by_namespace')
+
+
+router.register(r'llm_models_database', LLMModelDatabaseViewSet, basename='llm_models_database')
+router.register(r'inference_engines_database', InferenceEngineDatabaseViewSet, basename='inference_engines_database')
+router.register(r'gpu_shapes_database', GPUShapeDatabaseViewSet, basename='gpu_shapes_database')
 
 # Wire up our API using automatic URL routing.
 # Additionally, we include login URLs for the browsable API.
