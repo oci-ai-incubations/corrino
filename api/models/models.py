@@ -5,6 +5,7 @@ from django.utils import timezone
 from api.control_plane.digest import Digest
 from utils import CmdUtil
 from utils.utils_json_encoder import CustomJSONEncoder
+from .lookups import Precision, CheckpointFormat, GPUArch, LLMFamily
 
 logger = logging.getLogger("corrino")
 
@@ -276,3 +277,50 @@ class Manifest(models.Model):
 
     def __str__(self):
         return 'Manifest {} / {}'.format(self.id, self.uuid)
+    
+
+
+class LLMModel(models.Model):
+    name             = models.CharField(max_length=128, unique=True)
+    family           = models.ForeignKey(LLMFamily, on_delete=models.PROTECT)
+    num_param_in_billions         = models.FloatField(help_text="Billions of parameters")
+    num_hidden_layers      = models.IntegerField()
+    num_attention_heads     = models.IntegerField()
+    num_key_value_heads     = models.IntegerField()
+    hidden_size      = models.IntegerField()
+    head_dim      = models.IntegerField()
+    max_position_embeddings      = models.IntegerField()
+    torch_dtype      = models.CharField(max_length=250, null=False)
+    checkpoint_format      = models.CharField(max_length=250, null=False)
+    checkpoint_formats = models.ManyToManyField(CheckpointFormat)
+    available_precisions = models.ManyToManyField(Precision)
+
+class InferenceEngine(models.Model):
+    name                   = models.CharField(max_length=64, unique=True)       # vLLM, TGI, TRT-LLM
+    version                = models.CharField(max_length=32)
+    supported_families     = models.ManyToManyField(LLMFamily)                  # Llama, Mistral, etc.
+    supported_precisions   = models.ManyToManyField(Precision)
+    supported_chk_formats  = models.ManyToManyField(CheckpointFormat)
+    supported_gpu_arches   = models.ManyToManyField(GPUArch)                    # SM80, SM90 …
+    tp_support             = models.BooleanField(default=True)
+    pp_support             = models.BooleanField(default=True)
+    multinode_tp_support   = models.BooleanField(default=False)
+    needs_nvlink_for_tp    = models.BooleanField(default=False)
+    needs_rdma_for_xnode   = models.BooleanField(default=False)
+    container_image        = models.CharField(max_length=256)
+    docs_url               = models.URLField()
+
+class GPUShape(models.Model):
+    """
+    One row per OCI compute shape.
+    """
+    name            = models.CharField(max_length=64, unique=True)            # BM.GPU.H100.8
+    gpu_arch        = models.ForeignKey(GPUArch, on_delete=models.PROTECT)
+    vram_gb         = models.IntegerField()
+    gpus_per_node   = models.IntegerField()
+    nvlink          = models.BooleanField()
+    rdma            = models.BooleanField()
+    region          = models.CharField(max_length=32)
+    local_nvme_gb   = models.IntegerField()
+
+
