@@ -134,8 +134,7 @@ class Command(BaseCommand):
         # Get lookup objects
         sm80_arch = GPUArch.objects.get(code='SM80')
         sm90_arch = GPUArch.objects.get(code='SM90')
-        llama_family = LLMFamily.objects.get(name='llama')
-        mistral_family = LLMFamily.objects.get(name='mistral')
+        llama_family = LLMFamily.objects.get(name='LlamaForCausalLM')
         
         engines = [
             {
@@ -148,7 +147,7 @@ class Command(BaseCommand):
                 'needs_rdma_for_xnode': True,
                 'container_image': 'docker.io/vllm/vllm-openai:v0.9.1',
                 'docs_url': 'https://docs.vllm.ai/',
-                'supported_families': [llama_family, mistral_family],
+                'supported_families': [llama_family],
                 'supported_precisions': list(Precision.objects.all()),
                 'supported_chk_formats': [CheckpointFormat.objects.get(code='safetensors')],
                 'supported_gpu_arches': [sm80_arch, sm90_arch]
@@ -182,7 +181,8 @@ class Command(BaseCommand):
             LLMModel.objects.all().delete()
             self.stdout.write("Cleared existing LLM models")
         
-        llama_family = LLMFamily.objects.get(name='llama')
+        llama_family = LLMFamily.objects.get(name='LlamaForCausalLM')
+        bfloat16_precision = Precision.objects.get(code='bfloat16')
         
         models = [
             {
@@ -192,13 +192,9 @@ class Command(BaseCommand):
                 'num_hidden_layers': 32,
                 'num_attention_heads': 32,
                 'num_key_value_heads': 8,
-                'hidden_size': 4096,
+                'intermediate_size': 14336,
                 'head_dim': 128,
-                'max_position_embeddings': 131072,
-                'torch_dtype': 'bfloat16',
-                'checkpoint_format': 'safetensors',
-                'checkpoint_formats': [CheckpointFormat.objects.get(code='safetensors')],
-                'available_precisions': list(Precision.objects.filter(code__in=['bf16', 'fp16', 'int8', 'int4']))
+                'precision': bfloat16_precision
             },
             {
                 'name': 'meta-llama/Llama-3.1-70B-Instruct', 
@@ -207,28 +203,17 @@ class Command(BaseCommand):
                 'num_hidden_layers': 80,
                 'num_attention_heads': 64,
                 'num_key_value_heads': 8,
-                'hidden_size': 8192,
+                'intermediate_size': 28672,
                 'head_dim': 128,
-                'max_position_embeddings': 131072,
-                'torch_dtype': 'bfloat16',
-                'checkpoint_format': 'safetensors',
-                'checkpoint_formats': [CheckpointFormat.objects.get(code='safetensors')],
-                'available_precisions': list(Precision.objects.filter(code__in=['bf16', 'fp16', 'int8', 'int4']))
+                'precision': bfloat16_precision
             }
         ]
         
         for model_data in models:
-            # Extract many-to-many field data
-            checkpoint_formats = model_data.pop('checkpoint_formats')
-            available_precisions = model_data.pop('available_precisions')
-            
             obj, created = LLMModel.objects.get_or_create(
                 name=model_data['name'],
                 defaults=model_data
             )
             
             if created:
-                # Set many-to-many relationships
-                obj.checkpoint_formats.set(checkpoint_formats)
-                obj.available_precisions.set(available_precisions)
                 self.stdout.write(f"Created LLM model: {model_data['name']}")

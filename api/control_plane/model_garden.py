@@ -1,5 +1,5 @@
 import logging
-from models.models import LLMModel
+from api.models.models import LLMModel
 
 logger = logging.getLogger('control')
 
@@ -74,10 +74,11 @@ class ModelGarden(object):
             int: memory requirements in GB
         """
         kv_cache_memory_requirements_in_bytes = cls.get_kv_cache_memory_requirements(model, sequence_length, batch_size)
-        base_model_memory_requirements_in_gb = model.num_param_in_billions * model.precision.bytes_per_parameter / (1024 * 1024 * 1024)
+        kv_cache_memory_requirements_in_gb = cls.bytes_to_gb(kv_cache_memory_requirements_in_bytes)
+        base_model_memory_requirements_in_gb = model.num_param_in_billions * 1_000_000_000 * model.precision.bytes_per_parameter / (1024 * 1024 * 1024)
         activation_memory_requirements_in_gb = cls.bytes_to_gb(cls.get_activation_memory_requirements(model, sequence_length, batch_size))
         framework_overhead_estimate_in_gb = cls.get_framework_overhead_estimate_in_gb()
-        memory_requirements = base_model_memory_requirements_in_gb + activation_memory_requirements_in_gb + framework_overhead_estimate_in_gb
+        memory_requirements = base_model_memory_requirements_in_gb + kv_cache_memory_requirements_in_gb + activation_memory_requirements_in_gb + framework_overhead_estimate_in_gb
         memory_requirements_with_safety_margin = memory_requirements * 1.2
         return memory_requirements_with_safety_margin
     

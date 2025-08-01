@@ -3,11 +3,13 @@ import logging
 
 from rest_framework import serializers
 
-from rest_framework import viewsets
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from api.control_plane.compute import ComputeInterface
+from api.control_plane.model_garden import ModelGarden
 from api.models.models import LLMModel, InferenceEngine, GPUShape
 from api.models.lookups import Precision, CheckpointFormat, GPUArch, LLMFamily
 from utils.utils_json import JsonUtil
@@ -190,13 +192,6 @@ class LLMModelDatabaseSerializer(serializers.ModelSerializer):
         write_only=True,
         help_text="ID of the LLM family"
     )
-    checkpoint_formats = CheckpointFormatSerializer(many=True, read_only=True)
-    checkpoint_format_ids = serializers.PrimaryKeyRelatedField(
-        queryset=CheckpointFormat.objects.all(),
-        many=True,
-        write_only=True,
-        help_text="Select checkpoint formats"
-    )
     precision = PrecisionSerializer(read_only=True)
     precision_id = serializers.PrimaryKeyRelatedField(
         queryset=Precision.objects.all(),
@@ -208,15 +203,13 @@ class LLMModelDatabaseSerializer(serializers.ModelSerializer):
         model = LLMModel
         fields = [
             'id', 'name', 'family', 'family_id', 'num_param_in_billions', 'num_hidden_layers',
-            'num_attention_heads', 'num_key_value_heads', 'hidden_size', 'head_dim',
-            'max_position_embeddings', 'torch_dtype', 'checkpoint_format',
-            'checkpoint_formats', 'checkpoint_format_ids', 'precision', 'precision_id'
+            'num_attention_heads', 'num_key_value_heads', 'intermediate_size', 'head_dim',
+            'precision', 'precision_id'
         ]
 
     def create(self, validated_data):
-        # Extract the many-to-many and foreign key data
+        # Extract the foreign key data
         family = validated_data.pop('family_id')
-        checkpoint_formats = validated_data.pop('checkpoint_format_ids', [])
         precision = validated_data.pop('precision_id')
         
         # Set the foreign keys
@@ -226,16 +219,11 @@ class LLMModelDatabaseSerializer(serializers.ModelSerializer):
         # Create the LLMModel instance
         llm_model = LLMModel.objects.create(**validated_data)
         
-        # Set the many-to-many relationships
-        if checkpoint_formats:
-            llm_model.checkpoint_formats.set(checkpoint_formats)
-        
         return llm_model
 
     def update(self, instance, validated_data):
-        # Extract the many-to-many and foreign key data
+        # Extract the foreign key data
         family = validated_data.pop('family_id', None)
-        checkpoint_formats = validated_data.pop('checkpoint_format_ids', None)
         precision = validated_data.pop('precision_id', None)
         
         # Update simple fields
@@ -250,12 +238,32 @@ class LLMModelDatabaseSerializer(serializers.ModelSerializer):
         
         instance.save()
         
-        # Update many-to-many relationships if provided
-        if checkpoint_formats is not None:
-            instance.checkpoint_formats.set(checkpoint_formats)
-        
         return instance
-        
+
+class ComputeModelSizeSerializer(serializers.Serializer):
+    """
+    Serializer for compute model size request
+    """
+    model_id = serializers.IntegerField(help_text="ID of the LLM model")
+    sequence_length = serializers.IntegerField(help_text="Number of tokens in a sequence at inference time")
+    batch_size = serializers.IntegerField(help_text="Number of tokens in a batch at inference time")
+
+    def validate_model_id(self, value):
+        try:
+            LLMModel.objects.get(id=value)
+        except LLMModel.DoesNotExist:
+            raise serializers.ValidationError(f"LLM model with ID {value} does not exist.")
+        return value
+
+    def validate_sequence_length(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Sequence length must be positive.")
+        return value
+
+    def validate_batch_size(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Batch size must be positive.")
+        return value
 
 
 # ----------------------------------------------------------------------------------------
@@ -357,4 +365,43 @@ class LLMModelDatabaseViewSet(viewsets.ModelViewSet):
     @performance(label='LLMModelDatabaseViewSet', log_info=True, emit_metric=True)
     def destroy(self, request, *args, **kwargs):
         return super().destroy(request, *args, **kwargs)
+
+    @action(detail=False, methods=['post'], url_path='compute-size')
+    def compute_model_size(self, request):
+        """
+        Compute the memory requirements for a LLM model given sequence length and batch size.
+        """
+        serializer = ComputeModelSizeSerializer(data=request.data)
+        
+        if serializer.is_valid():
+            try:
+                model_id = serializer.validated_data['model_id']
+                sequence_length = serializer.validated_data['sequence_length']
+                batch_size = serializer.validated_data['batch_size']
+                
+                # Get the model
+                model = LLMModel.objects.get(id=model_id)
+                
+                # Compute model size
+                model_size_gb = ModelGarden.compute_model_size(model, sequence_length, batch_size)
+                
+                return Response({
+                    'model_id': model_id,
+                    'model_name': model.name,
+                    'sequence_length': sequence_length,
+                    'batch_size': batch_size,
+                    'model_size_gb': round(model_size_gb, 2)
+                }, status=status.HTTP_200_OK)
+                
+            except LLMModel.DoesNotExist:
+                return Response({
+                    'error': f'LLM model with ID {model_id} does not exist.'
+                }, status=status.HTTP_404_NOT_FOUND)
+            except Exception as e:
+                logger.error(f"Error computing model size: {e}")
+                return Response({
+                    'error': f'Error computing model size: {str(e)}'
+                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
