@@ -287,13 +287,17 @@ class LLMModel(models.Model):
     num_hidden_layers      = models.IntegerField()
     num_attention_heads     = models.IntegerField()
     num_key_value_heads     = models.IntegerField()
-    hidden_size      = models.IntegerField()
+    intermediate_size       = models.IntegerField()
+    #hidden_size      = models.IntegerField()
     head_dim      = models.IntegerField()
-    max_position_embeddings      = models.IntegerField()
-    torch_dtype      = models.CharField(max_length=250, null=False)
-    checkpoint_format      = models.CharField(max_length=250, null=False)
-    checkpoint_formats = models.ManyToManyField(CheckpointFormat)
-    available_precisions = models.ManyToManyField(Precision)
+    #max_position_embeddings      = models.IntegerField()
+    #torch_dtype      = models.CharField(max_length=250, null=False)
+    #checkpoint_format      = models.CharField(max_length=250, null=False)
+    #checkpoint_formats = models.ManyToManyField(CheckpointFormat)
+    precision = models.ForeignKey(Precision, on_delete=models.PROTECT)
+
+    def __str__(self):
+        return f"{self.name} ({self.num_param_in_billions}B)"
 
 class InferenceEngine(models.Model):
     name                   = models.CharField(max_length=64, unique=True)       # vLLM, TGI, TRT-LLM
@@ -310,6 +314,9 @@ class InferenceEngine(models.Model):
     container_image        = models.CharField(max_length=256)
     docs_url               = models.URLField()
 
+    def __str__(self):
+        return f"{self.name} v{self.version}"
+
 class GPUShape(models.Model):
     """
     One row per OCI compute shape.
@@ -322,5 +329,8 @@ class GPUShape(models.Model):
     rdma            = models.BooleanField()
     region          = models.CharField(max_length=32)
     local_nvme_gb   = models.IntegerField()
+
+    def __str__(self):
+        return f"{self.name} ({self.vram_gb}GB x{self.gpus_per_node})"
 
 

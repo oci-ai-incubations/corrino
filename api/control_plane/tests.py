@@ -2320,7 +2320,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         from unittest.mock import Mock, patch
         from api.control_plane.exporter import ExportCollector
         from api.exceptions import ExportingVariableError
-        from api.models import Deployment
+        from api.models.models import Deployment
 
         # Create a mock command with declared exports
         mock_cmd = Mock()
@@ -2356,7 +2356,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         from unittest.mock import Mock, patch
         from api.control_plane.exporter import ExportCollector
         from api.exceptions import ExportingVariableError
-        from api.models import Deployment
+        from api.models.models import Deployment
 
         # Create a mock command with declared exports
         mock_cmd = Mock()
@@ -2392,7 +2392,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         from unittest.mock import Mock, patch
         from api.control_plane.exporter import ExportCollector
         from api.exceptions import ExportingVariableError
-        from api.models import Deployment
+        from api.models.models import Deployment
         from kubernetes.client.rest import ApiException
 
         # Create a mock command with declared exports
@@ -2429,7 +2429,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         from unittest.mock import Mock, patch
         from api.control_plane.exporter import ExportCollector
         from api.exceptions import ExportingVariableError
-        from api.models import Deployment
+        from api.models.models import Deployment
 
         # Create a mock command with multiple declared exports
         mock_cmd = Mock()
@@ -2471,7 +2471,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
 
         from unittest.mock import Mock, patch
         from api.control_plane.exporter import ExportCollector
-        from api.models import Deployment
+        from api.models.models import Deployment
 
         # Create a mock command with declared exports
         mock_cmd = Mock()
@@ -2506,7 +2506,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         from api.control_plane.manager import ControlPlaneManager
         from api.control_plane.digest import Digest
         from api.exceptions import ExportingVariableError
-        from api.models import Deployment
+        from api.models.models import Deployment
 
         # Create a mock deployment command
         mock_cmd = Mock(spec=Digest)
@@ -2550,7 +2550,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
 
         from unittest.mock import Mock, patch
         from api.control_plane.exporter import ExportCollector
-        from api.models import Deployment
+        from api.models.models import Deployment
 
         # Create a mock command with declared exports
         mock_cmd = Mock()
@@ -2621,7 +2621,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         from api.control_plane.manager import ControlPlaneManager
         from api.control_plane.digest import Digest
         from api.exceptions import ExportingVariableError
-        from api.models import Deployment
+        from api.models.models import Deployment
 
         # Create mock deployments representing a deployment group
         mock_ready_deployment = Mock()
@@ -2677,7 +2677,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         from api.control_plane.manager import ControlPlaneManager
         from api.control_plane.digest import Digest
         from api.exceptions import ExportingVariableError
-        from api.models import Deployment
+        from api.models.models import Deployment
 
         # Create a proper mock deployment with command data structure
         mock_deployment = Mock()

@@ -4,7 +4,7 @@ from api.control_plane.digest import Digest
 from api.control_plane.cluster import ClusterInterface
 from api.exceptions import ProvisioningNoHostCapacityError, OCINotFoundError
 from api.handlers.abstract_handler import AbstractHandler
-from api.models import Deployment
+from api.models.models import Deployment
 from api.control_plane import NO_OKE_SUPPORT_SHAPES
 
 logger = logging.getLogger("corrino")

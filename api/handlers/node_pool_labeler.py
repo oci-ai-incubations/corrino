@@ -3,7 +3,7 @@ import logging
 from api.control_plane.digest import Digest
 from api.control_plane.cluster import ClusterInterface
 from api.handlers.abstract_handler import AbstractHandler
-from api.models import Deployment
+from api.models.models import Deployment
 
 logger = logging.getLogger("corrino")
 

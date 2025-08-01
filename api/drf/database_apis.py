@@ -197,12 +197,11 @@ class LLMModelDatabaseSerializer(serializers.ModelSerializer):
         write_only=True,
         help_text="Select checkpoint formats"
     )
-    available_precisions = PrecisionSerializer(many=True, read_only=True)
-    available_precision_ids = serializers.PrimaryKeyRelatedField(
+    precision = PrecisionSerializer(read_only=True)
+    precision_id = serializers.PrimaryKeyRelatedField(
         queryset=Precision.objects.all(),
-        many=True,
         write_only=True,
-        help_text="Select available precisions"
+        help_text="Select precision"
     )
 
     class Meta:
@@ -211,17 +210,18 @@ class LLMModelDatabaseSerializer(serializers.ModelSerializer):
             'id', 'name', 'family', 'family_id', 'num_param_in_billions', 'num_hidden_layers',
             'num_attention_heads', 'num_key_value_heads', 'hidden_size', 'head_dim',
             'max_position_embeddings', 'torch_dtype', 'checkpoint_format',
-            'checkpoint_formats', 'checkpoint_format_ids', 'available_precisions', 'available_precision_ids'
+            'checkpoint_formats', 'checkpoint_format_ids', 'precision', 'precision_id'
         ]
 
     def create(self, validated_data):
         # Extract the many-to-many and foreign key data
         family = validated_data.pop('family_id')
         checkpoint_formats = validated_data.pop('checkpoint_format_ids', [])
-        available_precisions = validated_data.pop('available_precision_ids', [])
+        precision = validated_data.pop('precision_id')
         
-        # Set the family foreign key
+        # Set the foreign keys
         validated_data['family'] = family
+        validated_data['precision'] = precision
         
         # Create the LLMModel instance
         llm_model = LLMModel.objects.create(**validated_data)
@@ -229,8 +229,6 @@ class LLMModelDatabaseSerializer(serializers.ModelSerializer):
         # Set the many-to-many relationships
         if checkpoint_formats:
             llm_model.checkpoint_formats.set(checkpoint_formats)
-        if available_precisions:
-            llm_model.available_precisions.set(available_precisions)
         
         return llm_model
 
@@ -238,23 +236,23 @@ class LLMModelDatabaseSerializer(serializers.ModelSerializer):
         # Extract the many-to-many and foreign key data
         family = validated_data.pop('family_id', None)
         checkpoint_formats = validated_data.pop('checkpoint_format_ids', None)
-        available_precisions = validated_data.pop('available_precision_ids', None)
+        precision = validated_data.pop('precision_id', None)
         
         # Update simple fields
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         
-        # Update foreign key if provided
+        # Update foreign keys if provided
         if family is not None:
             instance.family = family
+        if precision is not None:
+            instance.precision = precision
         
         instance.save()
         
         # Update many-to-many relationships if provided
         if checkpoint_formats is not None:
             instance.checkpoint_formats.set(checkpoint_formats)
-        if available_precisions is not None:
-            instance.available_precisions.set(available_precisions)
         
         return instance
         

@@ -55,9 +55,10 @@ class Command(BaseCommand):
                 self.stdout.write(f"Created GPU architecture: {arch_data['code']}")
 
         # Precisions
-        precisions = ['bf16', 'fp16', 'fp8', 'int8', 'int4']
-        for precision in precisions:
-            obj, created = Precision.objects.get_or_create(code=precision)
+        precisions = ['bfloat16']
+        precision_bytes_per_parameter = [2]
+        for precision, bytes_per_parameter in zip(precisions, precision_bytes_per_parameter):
+            obj, created = Precision.objects.get_or_create(code=precision, bytes_per_parameter=bytes_per_parameter)
             if created:
                 self.stdout.write(f"Created precision: {precision}")
 
@@ -69,7 +70,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"Created checkpoint format: {fmt}")
 
         # LLM Families
-        families = ['llama', 'mistral', 'falcon', 'gemma', 'qwen']
+        families = ['LlamaForCausalLM']
         for family in families:
             obj, created = LLMFamily.objects.get_or_create(name=family)
             if created:
@@ -139,32 +140,17 @@ class Command(BaseCommand):
         engines = [
             {
                 'name': 'vLLM',
-                'version': '0.6.0',
+                'version': '0.9.1',
                 'tp_support': True,
                 'pp_support': True,
                 'multinode_tp_support': True,
                 'needs_nvlink_for_tp': True,
                 'needs_rdma_for_xnode': True,
-                'container_image': 'vllm/vllm-openai:v0.6.0',
+                'container_image': 'docker.io/vllm/vllm-openai:v0.9.1',
                 'docs_url': 'https://docs.vllm.ai/',
                 'supported_families': [llama_family, mistral_family],
                 'supported_precisions': list(Precision.objects.all()),
                 'supported_chk_formats': [CheckpointFormat.objects.get(code='safetensors')],
-                'supported_gpu_arches': [sm80_arch, sm90_arch]
-            },
-            {
-                'name': 'TensorRT-LLM',
-                'version': '0.12.0',
-                'tp_support': True,
-                'pp_support': True,
-                'multinode_tp_support': True,
-                'needs_nvlink_for_tp': True,
-                'needs_rdma_for_xnode': True,
-                'container_image': 'nvcr.io/nvidia/tritonserver:24.07-trtllm-python-py3',
-                'docs_url': 'https://nvidia.github.io/TensorRT-LLM/',
-                'supported_families': [llama_family, mistral_family],
-                'supported_precisions': list(Precision.objects.filter(code__in=['fp16', 'int8', 'int4'])),
-                'supported_chk_formats': [CheckpointFormat.objects.get(code='trt_plan')],
                 'supported_gpu_arches': [sm80_arch, sm90_arch]
             }
         ]

@@ -9,7 +9,7 @@ import logging
 from typing import Dict
 
 from api.exceptions import ExportingVariableError, ExportHandlerNotFoundError
-from api.models import Deployment
+from api.models.models import Deployment
 
 logger = logging.getLogger("control")
 
