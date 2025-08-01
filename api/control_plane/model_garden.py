@@ -81,8 +81,3 @@ class ModelGarden(object):
         memory_requirements = base_model_memory_requirements_in_gb + kv_cache_memory_requirements_in_gb + activation_memory_requirements_in_gb + framework_overhead_estimate_in_gb
         memory_requirements_with_safety_margin = memory_requirements * 1.2
         return memory_requirements_with_safety_margin
-    
-
-    @classmethod    
-    def get_model_garden_model_by_id(cls, model_id: int):
-        pass
