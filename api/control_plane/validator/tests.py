@@ -3,6 +3,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch, MagicMock
 from jsonschema import validate, ValidationError
 from kubernetes.client.exceptions import ApiException
+from django.conf import settings
 
 from api.control_plane.digest import Digest
 from api.control_plane.validator.deployment_group_validator import DeploymentGroupValidator
@@ -10,6 +11,7 @@ from api.control_plane.validator.team_validator import TeamValidator
 from api.control_plane.validator.rdma_validator import RdmaValidator
 from api.control_plane.validator.secrets_validator import SecretsValidator
 from api.control_plane.validator.api_contract_validator import ApiContractValidator
+from api.control_plane.validator.subnet_validator import SubnetValidator
 from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("control")
@@ -3160,3 +3162,76 @@ class SecretsPayloadValidatorTests(TestCase):
             validate(instance=valid_payload, schema=self.schema)
         except ValidationError as e:
             self.fail(f"Valid update payload failed validation: {e.message}")
+
+
+class SubnetTests(TestCase):
+    """Unit tests for SubnetValidator functionality"""
+
+    def test_missing_subnet_id(self):
+        """Test validation fails when subnet id is missing"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "ingress t1",
+            "recipe_image_uri": "hashicorp/http-echo",
+            "recipe_container_command_args": [
+                "-text=corrino"
+            ],
+            "recipe_container_port": "5678",
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1
+        })
+        
+        SubnetValidator.validate(cmd)
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("subnet ID('recipe_pod_subnet_ocid') is missing" in error for error in errors))
+
+    def test_invalid_subnet_id(self):
+        """Test validation fails when subnet id is invalid"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "ingress t1",
+            "recipe_image_uri": "hashicorp/http-echo",
+            "recipe_container_command_args": [
+                "-text=corrino"
+            ],
+            "recipe_container_port": "5678",
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "recipe_pod_subnet_ocid": "ocid1.subnet.oc1.eu-frankfurt-1.aaaaaaaauner5dg4pn3gmwwnqr3zabx4gup3oojo6s5ptguj"
+        })
+        
+        SubnetValidator.validate(cmd)
+        self.assertTrue(cmd.is_validation_errors_detected())
+        errors = cmd.get_validation_errors()
+        self.assertTrue(any("subnet ID('recipe_pod_subnet_ocid') is invalid" in error for error in errors))
+    
+    def test_valid_subnet_id(self):
+        """Test validation passes when subnet id is valid"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        cmd = Digest()
+        cmd.set_recipe({
+            "recipe_id": "example",
+            "recipe_mode": "service",
+            "deployment_name": "ingress t1",
+            "recipe_image_uri": "hashicorp/http-echo",
+            "recipe_container_command_args": [
+                "-text=corrino"
+            ],
+            "recipe_container_port": "5678",
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "recipe_pod_subnet_ocid": settings.OKE_NODE_SUBNET_ID
+        })
+        
+        SubnetValidator.validate(cmd)
+        self.assertFalse(cmd.is_validation_errors_detected())
