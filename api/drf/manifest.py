@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework.permissions import IsAuthenticated
 from api.control_plane.manager import ControlPlaneManager
-from api.models import Deployment, Manifest
+from api.models.models import Deployment, Manifest
 
 logger = logging.getLogger("drf")
 

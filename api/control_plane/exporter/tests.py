@@ -746,7 +746,7 @@ class ExportErrorHandlingTests(TestCase):
         """Test collection when deployment is not found"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
-        from api.models import Deployment
+        from api.models.models import Deployment
         mock_get_deployment.side_effect = Deployment.DoesNotExist("Deployment not found")
         
         self.mock_command.get_sub_deployment_exports.return_value = ["test_export"]

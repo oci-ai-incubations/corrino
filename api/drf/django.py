@@ -1,5 +1,5 @@
 
-# from api.serializers import UserSerializer, GroupSerializer
+# from api.models.serializers import UserSerializer, GroupSerializer
 # from django.contrib.auth.models import User, Group
 
 from rest_framework import viewsets

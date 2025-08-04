@@ -7,7 +7,7 @@ from django.conf import settings
 import logging
 
 from api.handlers.abstract_handler import AbstractHandler
-from api.models import Deployment
+from api.models.models import Deployment
 
 logger = logging.getLogger("corrino")
 

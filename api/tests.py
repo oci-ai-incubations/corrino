@@ -2,7 +2,7 @@ import logging
 from django.test import TestCase
 
 from api.control_plane.digest import Digest
-from api.models import Deployment
+from api.models.models import Deployment
 
 logger = logging.getLogger("test")
 
