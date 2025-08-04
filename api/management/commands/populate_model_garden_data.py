@@ -3,7 +3,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from api.models.models import LLMModel, InferenceEngine, GPUShape
-from api.models.lookups import Precision, CheckpointFormat, GPUArch, LLMFamily
+from api.models.lookups import Precision, CheckpointFormat, GPUArch, LLMFamily, InterconnectType, DeploymentStrategy
 
 logger = logging.getLogger("corrino")
 
@@ -41,7 +41,9 @@ class Command(BaseCommand):
         
         # GPU Architectures
         gpu_archs = [
-            {'code': 'SM80', 'vendor': 'NVIDIA'},  # A100
+            {'code': 'SM75', 'vendor': 'NVIDIA'},  # T4, RTX 20/30 series
+            {'code': 'SM80', 'vendor': 'NVIDIA'},  # A100, A10
+            {'code': 'SM89', 'vendor': 'NVIDIA'},  # L40S  
             {'code': 'SM90', 'vendor': 'NVIDIA'},  # H100, H200
             {'code': 'MI300X', 'vendor': 'AMD'},
         ]
@@ -54,13 +56,56 @@ class Command(BaseCommand):
             if created:
                 self.stdout.write(f"Created GPU architecture: {arch_data['code']}")
 
-        # Precisions
-        precisions = ['bfloat16']
-        precision_bytes_per_parameter = [2]
-        for precision, bytes_per_parameter in zip(precisions, precision_bytes_per_parameter):
-            obj, created = Precision.objects.get_or_create(code=precision, bytes_per_parameter=bytes_per_parameter)
+        # Interconnect Types
+        interconnect_types = [
+            {'code': 'none', 'bandwidth_gbps': None},
+            {'code': 'pcie', 'bandwidth_gbps': 64},  # PCIe Gen4 x16
+            {'code': 'nvlink', 'bandwidth_gbps': 600},  # NVLink 3.0
+            {'code': 'nvlink4', 'bandwidth_gbps': 1800},  # NVLink 4.0
+            {'code': 'infinity_fabric', 'bandwidth_gbps': 3200},  # AMD Infinity Fabric
+        ]
+        
+        for interconnect_data in interconnect_types:
+            obj, created = InterconnectType.objects.get_or_create(
+                code=interconnect_data['code'],
+                defaults=interconnect_data
+            )
             if created:
-                self.stdout.write(f"Created precision: {precision}")
+                self.stdout.write(f"Created interconnect type: {interconnect_data['code']}")
+
+        # Deployment Strategies
+        deployment_strategies = [
+            {'code': 'mig', 'description': 'Multi-Instance GPU deployment'},
+            {'code': 'single_gpu', 'description': 'Single GPU deployment'},
+            {'code': 'tensor_parallel', 'description': 'Tensor parallelism across multiple GPUs'},
+            {'code': 'pipeline_parallel', 'description': 'Pipeline parallelism across multiple GPUs'},
+            {'code': 'hybrid_parallel', 'description': 'Hybrid tensor and pipeline parallelism'},
+        ]
+        
+        for strategy_data in deployment_strategies:
+            obj, created = DeploymentStrategy.objects.get_or_create(
+                code=strategy_data['code'],
+                defaults=strategy_data
+            )
+            if created:
+                self.stdout.write(f"Created deployment strategy: {strategy_data['code']}")
+
+        # Precisions
+        precisions_data = [
+            {'code': 'bfloat16', 'bytes_per_parameter': 2},
+            {'code': 'float16', 'bytes_per_parameter': 2},
+            {'code': 'float32', 'bytes_per_parameter': 4},
+            {'code': 'int8', 'bytes_per_parameter': 1},
+            {'code': 'int4', 'bytes_per_parameter': 0.5},
+        ]
+        
+        for precision_data in precisions_data:
+            obj, created = Precision.objects.get_or_create(
+                code=precision_data['code'],
+                defaults=precision_data
+            )
+            if created:
+                self.stdout.write(f"Created precision: {precision_data['code']}")
 
         # Checkpoint Formats
         formats = ['safetensors', 'gguf', 'trt_plan', 'pytorch']
@@ -70,7 +115,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"Created checkpoint format: {fmt}")
 
         # LLM Families
-        families = ['LlamaForCausalLM']
+        families = ['LlamaForCausalLM', 'MistralForCausalLM', 'Qwen2ForCausalLM']
         for family in families:
             obj, created = LLMFamily.objects.get_or_create(name=family)
             if created:
@@ -83,34 +128,237 @@ class Command(BaseCommand):
             GPUShape.objects.all().delete()
             self.stdout.write("Cleared existing GPU shapes")
         
+        # Get interconnect types
+        none_interconnect = InterconnectType.objects.get(code='none')
+        pcie_interconnect = InterconnectType.objects.get(code='pcie')
+        nvlink_interconnect = InterconnectType.objects.get(code='nvlink')
+        nvlink4_interconnect = InterconnectType.objects.get(code='nvlink4')
+        infinity_fabric_interconnect = InterconnectType.objects.get(code='infinity_fabric')
+        
         shapes = [
+            # Single GPU VM shapes
+            {
+                'name': 'VM.GPU3.1',
+                'gpu_arch': GPUArch.objects.get(code='SM75'),
+                'vram_gb': 16,
+                'gpus_per_node': 1,
+                'system_memory_gb': 90,
+                'interconnect_type': none_interconnect,
+                'rdma_bandwidth_gbps': None,
+                'estimated_cost_per_hour': 1.5,
+                'has_nvlink': False,
+                'supports_mig': True,
+                'availability_tier': 'high',
+                'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
+                'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 480
+            },
+            {
+                'name': 'VM.GPU.A10.1',
+                'gpu_arch': GPUArch.objects.get(code='SM80'),
+                'vram_gb': 24,
+                'gpus_per_node': 1,
+                'system_memory_gb': 240,
+                'interconnect_type': none_interconnect,
+                'rdma_bandwidth_gbps': None,
+                'estimated_cost_per_hour': 2.0,
+                'has_nvlink': False,
+                'supports_mig': True,
+                'availability_tier': 'high',
+                'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
+                'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 480
+            },
+            
+            # Multi-GPU VM shapes
+            {
+                'name': 'VM.GPU3.2',
+                'gpu_arch': GPUArch.objects.get(code='SM75'),
+                'vram_gb': 16,
+                'gpus_per_node': 2,
+                'system_memory_gb': 180,
+                'interconnect_type': pcie_interconnect,
+                'rdma_bandwidth_gbps': None,
+                'estimated_cost_per_hour': 3.0,
+                'has_nvlink': False,
+                'supports_mig': False,
+                'availability_tier': 'high',
+                'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
+                'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 960
+            },
+            {
+                'name': 'VM.GPU.A10.2',
+                'gpu_arch': GPUArch.objects.get(code='SM80'),
+                'vram_gb': 24,
+                'gpus_per_node': 2,
+                'system_memory_gb': 480,
+                'interconnect_type': pcie_interconnect,
+                'rdma_bandwidth_gbps': None,
+                'estimated_cost_per_hour': 4.0,
+                'has_nvlink': False,
+                'supports_mig': False,
+                'availability_tier': 'high',
+                'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
+                'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 960
+            },
+            {
+                'name': 'VM.GPU3.4',
+                'gpu_arch': GPUArch.objects.get(code='SM75'),
+                'vram_gb': 16,
+                'gpus_per_node': 4,
+                'system_memory_gb': 360,
+                'interconnect_type': pcie_interconnect,
+                'rdma_bandwidth_gbps': None,
+                'estimated_cost_per_hour': 6.0,
+                'has_nvlink': False,
+                'supports_mig': False,
+                'availability_tier': 'medium',
+                'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
+                'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 1920
+            },
+            
+            # Bare metal shapes
             {
                 'name': 'BM.GPU.A10.4',
                 'gpu_arch': GPUArch.objects.get(code='SM80'),
-                'vram_gb': 96,  # 4 x 24GB
+                'vram_gb': 24,
                 'gpus_per_node': 4,
-                'nvlink': True,
-                'rdma': True,
+                'system_memory_gb': 1024,
+                'interconnect_type': pcie_interconnect,
+                'rdma_bandwidth_gbps': None,
+                'estimated_cost_per_hour': 8.0,
+                'has_nvlink': False,
+                'supports_mig': False,
+                'availability_tier': 'medium',
+                'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
+                'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 3800
             },
             {
+                'name': 'BM.GPU3.8',
+                'gpu_arch': GPUArch.objects.get(code='SM75'),
+                'vram_gb': 16,
+                'gpus_per_node': 8,
+                'system_memory_gb': 768,
+                'interconnect_type': pcie_interconnect,
+                'rdma_bandwidth_gbps': None,
+                'estimated_cost_per_hour': 12.0,
+                'has_nvlink': False,
+                'supports_mig': False,
+                'availability_tier': 'medium',
+                'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
+                'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 7600
+            },
+            {
+                'name': 'BM.GPU.L40S.4',
+                'gpu_arch': GPUArch.objects.get(code='SM89'),
+                'vram_gb': 48,
+                'gpus_per_node': 4,
+                'system_memory_gb': 1024,
+                'interconnect_type': pcie_interconnect,
+                'rdma_bandwidth_gbps': 800,
+                'estimated_cost_per_hour': 10.0,
+                'has_nvlink': False,
+                'supports_mig': False,
+                'availability_tier': 'medium',
+                'memory_bandwidth_gbps': 864,  # L40S: 864 GB/s
+                'compute_tflops': 183.0,  # L40S: ~183 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 3800
+            },
+            {
+                'name': 'BM.GPU4.8',
+                'gpu_arch': GPUArch.objects.get(code='SM80'),
+                'vram_gb': 40,
+                'gpus_per_node': 8,
+                'system_memory_gb': 2048,
+                'interconnect_type': nvlink_interconnect,
+                'rdma_bandwidth_gbps': 1600,
+                'estimated_cost_per_hour': 20.0,
+                'has_nvlink': True,
+                'supports_mig': False,
+                'availability_tier': 'low',
+                'memory_bandwidth_gbps': 1555,  # A100 40GB: 1555 GB/s
+                'compute_tflops': 312.0,  # A100: ~312 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 7600
+            },
+            {
+                'name': 'BM.GPU.A100-v2.8',
+                'gpu_arch': GPUArch.objects.get(code='SM80'),
+                'vram_gb': 80,
+                'gpus_per_node': 8,
+                'system_memory_gb': 2048,
+                'interconnect_type': nvlink_interconnect,
+                'rdma_bandwidth_gbps': 1600,
+                'estimated_cost_per_hour': 32.0,
+                'has_nvlink': True,
+                'supports_mig': False,
+                'availability_tier': 'medium',
+                'memory_bandwidth_gbps': 2039,  # A100 80GB: 2039 GB/s
+                'compute_tflops': 312.0,  # A100: ~312 TFLOPS (mixed precision)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 7600
+            },
+            {
                 'name': 'BM.GPU.H100.8',
                 'gpu_arch': GPUArch.objects.get(code='SM90'),
-                'vram_gb': 640,  # 8 x 80GB
+                'vram_gb': 80,
                 'gpus_per_node': 8,
-                'nvlink': True,
-                'rdma': True,
+                'system_memory_gb': 2048,
+                'interconnect_type': nvlink4_interconnect,
+                'rdma_bandwidth_gbps': 3200,
+                'estimated_cost_per_hour': 48.0,
+                'has_nvlink': True,
+                'supports_mig': False,
+                'availability_tier': 'low',
+                'memory_bandwidth_gbps': 3350,  # H100: 3350 GB/s
+                'compute_tflops': 989.0,  # H100: ~989 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 7600
             },
             {
                 'name': 'BM.GPU.H200.8',
                 'gpu_arch': GPUArch.objects.get(code='SM90'),
-                'vram_gb': 1152,  # 8 x 144GB
+                'vram_gb': 141,
                 'gpus_per_node': 8,
-                'nvlink': True,
-                'rdma': True,
+                'system_memory_gb': 3072,
+                'interconnect_type': nvlink4_interconnect,
+                'rdma_bandwidth_gbps': 3200,
+                'estimated_cost_per_hour': 64.0,
+                'has_nvlink': True,
+                'supports_mig': False,
+                'availability_tier': 'low',
+                'memory_bandwidth_gbps': 4800,  # H200: 4800 GB/s
+                'compute_tflops': 989.0,  # H200: ~989 TFLOPS (same compute as H100, more memory)
+                'region': 'us-ashburn-1',
+                'local_nvme_gb': 7600
+            },
+            {
+                'name': 'BM.GPU.MI300X.8',
+                'gpu_arch': GPUArch.objects.get(code='MI300X'),
+                'vram_gb': 192,
+                'gpus_per_node': 8,
+                'system_memory_gb': 2048,
+                'interconnect_type': infinity_fabric_interconnect,
+                'rdma_bandwidth_gbps': 3200,
+                'estimated_cost_per_hour': 56.0,
+                'has_nvlink': True,  # Infinity Fabric provides similar capabilities
+                'supports_mig': False,
+                'availability_tier': 'low',
+                'memory_bandwidth_gbps': 5200,  # MI300X: 5200 GB/s
+                'compute_tflops': 653.0,  # MI300X: ~653 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 7600
             }
@@ -193,6 +441,7 @@ class Command(BaseCommand):
                 'num_attention_heads': 32,
                 'num_key_value_heads': 8,
                 'intermediate_size': 14336,
+                'hidden_size': 4096,
                 'head_dim': 128,
                 'precision': bfloat16_precision
             },
@@ -204,6 +453,19 @@ class Command(BaseCommand):
                 'num_attention_heads': 64,
                 'num_key_value_heads': 8,
                 'intermediate_size': 28672,
+                'hidden_size': 8192,
+                'head_dim': 128,
+                'precision': bfloat16_precision
+            },
+            {
+                'name': 'meta-llama/Llama-3.1-405B-Instruct', 
+                'family': llama_family,
+                'num_param_in_billions': 405.0,
+                'num_hidden_layers': 126,
+                'num_attention_heads': 128,
+                'num_key_value_heads': 8,
+                'intermediate_size': 53248,
+                'hidden_size': 16384,
                 'head_dim': 128,
                 'precision': bfloat16_precision
             }

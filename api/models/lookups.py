@@ -38,3 +38,23 @@ class LLMFamily(models.Model):
 
     def __str__(self):
         return self.name
+
+class InterconnectType(models.Model):
+    """
+    GPU interconnect types (none, pcie, nvlink, infinity_fabric)
+    """
+    code = models.CharField(max_length=16, unique=True)
+    bandwidth_gbps = models.IntegerField(null=True, blank=True, help_text="Bandwidth in Gbps")
+    
+    def __str__(self):
+        return self.code
+
+class DeploymentStrategy(models.Model):
+    """
+    Available deployment strategies for LLM inference
+    """
+    code = models.CharField(max_length=32, unique=True)
+    description = models.TextField(blank=True)
+    
+    def __str__(self):
+        return self.code

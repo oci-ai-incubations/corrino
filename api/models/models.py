@@ -5,7 +5,7 @@ from django.utils import timezone
 from api.control_plane.digest import Digest
 from utils import CmdUtil
 from utils.utils_json_encoder import CustomJSONEncoder
-from .lookups import Precision, CheckpointFormat, GPUArch, LLMFamily
+from .lookups import Precision, CheckpointFormat, GPUArch, LLMFamily, InterconnectType, DeploymentStrategy
 
 logger = logging.getLogger("corrino")
 
@@ -288,8 +288,8 @@ class LLMModel(models.Model):
     num_attention_heads     = models.IntegerField()
     num_key_value_heads     = models.IntegerField()
     intermediate_size       = models.IntegerField()
-    #hidden_size      = models.IntegerField()
-    head_dim      = models.IntegerField()
+    hidden_size             = models.IntegerField()
+    head_dim                = models.IntegerField()
     #max_position_embeddings      = models.IntegerField()
     #torch_dtype      = models.CharField(max_length=250, null=False)
     #checkpoint_format      = models.CharField(max_length=250, null=False)
@@ -321,16 +321,115 @@ class GPUShape(models.Model):
     """
     One row per OCI compute shape.
     """
-    name            = models.CharField(max_length=64, unique=True)            # BM.GPU.H100.8
-    gpu_arch        = models.ForeignKey(GPUArch, on_delete=models.PROTECT)
-    vram_gb         = models.IntegerField()
-    gpus_per_node   = models.IntegerField()
-    nvlink          = models.BooleanField()
-    rdma            = models.BooleanField()
-    region          = models.CharField(max_length=32)
-    local_nvme_gb   = models.IntegerField()
+    name                      = models.CharField(max_length=64, unique=True)            # BM.GPU.H100.8
+    gpu_arch                  = models.ForeignKey(GPUArch, on_delete=models.PROTECT)
+    vram_gb                   = models.IntegerField(help_text="Memory per GPU in GB")
+    gpus_per_node             = models.IntegerField(help_text="Number of GPUs per node")
+    system_memory_gb          = models.IntegerField(help_text="System RAM in GB")
+    interconnect_type         = models.ForeignKey(InterconnectType, on_delete=models.PROTECT)
+    rdma_bandwidth_gbps       = models.IntegerField(null=True, blank=True, help_text="RDMA bandwidth in Gbps")
+    estimated_cost_per_hour   = models.FloatField(help_text="Estimated cost per hour in USD")
+    has_nvlink                = models.BooleanField(default=False)
+    supports_mig              = models.BooleanField(default=False)
+    availability_tier         = models.CharField(max_length=16, choices=[
+        ('high', 'High'),
+        ('medium', 'Medium'), 
+        ('low', 'Low')
+    ], default='medium')
+    # GPU specifications for performance calculation
+    memory_bandwidth_gbps     = models.IntegerField(null=True, blank=True, help_text="Memory bandwidth in GB/s")
+    compute_tflops            = models.FloatField(null=True, blank=True, help_text="Peak compute performance in TFLOPS")
+    region                    = models.CharField(max_length=32)
+    local_nvme_gb             = models.IntegerField()
+
+    @property
+    def total_gpu_memory_gb(self):
+        """Total GPU memory across all GPUs in the shape"""
+        return self.vram_gb * self.gpus_per_node
+    
+    @property
+    def memory_per_dollar_hour(self):
+        """Memory per dollar per hour efficiency metric"""
+        return self.total_gpu_memory_gb / self.estimated_cost_per_hour if self.estimated_cost_per_hour > 0 else 0
+    
+    @property
+    def performance_score(self):
+        """
+        Calculate performance score based on objective GPU specifications.
+        Higher score = better performance.
+        """
+        # Architecture generation scores (newer = better)
+        arch_scores = {
+            'SM75': 1.0,   # T4 generation
+            'SM80': 2.0,   # A100/A10 generation  
+            'SM89': 2.2,   # L40S generation
+            'SM90': 3.0,   # H100/H200 generation
+            'MI300X': 2.8, # AMD MI300X
+        }
+        
+        # Base score from architecture
+        arch_score = arch_scores.get(self.gpu_arch.code, 1.0)
+        
+        # Memory capacity contribution (normalized to 0-1 scale)
+        # 24GB = baseline, scales logarithmically to handle wide range
+        memory_score = min(2.0, (self.vram_gb / 24.0) ** 0.5)
+        
+        # Memory bandwidth contribution (if available)
+        bandwidth_score = 1.0
+        if self.memory_bandwidth_gbps:
+            # Normalize around 1TB/s baseline
+            bandwidth_score = min(2.0, (self.memory_bandwidth_gbps / 1000.0) ** 0.5)
+        
+        # Compute performance contribution (if available)  
+        compute_score = 1.0
+        if self.compute_tflops:
+            # Normalize around 100 TFLOPS baseline
+            compute_score = min(2.0, (self.compute_tflops / 100.0) ** 0.5)
+        
+        # Interconnect quality bonus
+        interconnect_bonus = {
+            'none': 0.0,
+            'pcie': 0.1,
+            'nvlink': 0.3,
+            'nvlink4': 0.5,
+            'infinity_fabric': 0.4
+        }.get(self.interconnect_type.code, 0.0)
+        
+        # Combined score: architecture is primary factor, others are multipliers/bonuses
+        performance_score = arch_score * memory_score * bandwidth_score * compute_score + interconnect_bonus
+        
+        return round(performance_score, 2)
 
     def __str__(self):
         return f"{self.name} ({self.vram_gb}GB x{self.gpus_per_node})"
 
+
+class DeploymentOption(models.Model):
+    """
+    Represents a deployment configuration option for an LLM model
+    """
+    shape                     = models.ForeignKey(GPUShape, on_delete=models.CASCADE)
+    strategy                  = models.ForeignKey(DeploymentStrategy, on_delete=models.PROTECT)
+    tensor_parallel_size      = models.IntegerField(default=1)
+    pipeline_parallel_size    = models.IntegerField(default=1)
+    memory_utilization        = models.FloatField(help_text="Memory utilization ratio (0-1)")
+    estimated_cost_per_hour   = models.FloatField(help_text="Total estimated cost per hour")
+    performance_tier          = models.CharField(max_length=16, choices=[
+        ('premium', 'Premium'),
+        ('high', 'High'),
+        ('good', 'Good'),
+        ('basic', 'Basic')
+    ])
+    reasoning                 = models.TextField(help_text="Explanation for this deployment option")
+    nodes_required            = models.IntegerField(default=1)
+    created_at                = models.DateTimeField(default=timezone.now)
+    
+    # Optional: link to specific model if we want to store per-model recommendations
+    model                     = models.ForeignKey(LLMModel, on_delete=models.CASCADE, null=True, blank=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"{self.shape.name} - {self.strategy.code} ({self.nodes_required} nodes)"
 
