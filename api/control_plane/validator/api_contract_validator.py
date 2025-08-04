@@ -20,6 +20,7 @@ from .shape_validator import ShapeValidator
 from .shared_node_pool_validator import SharedNodePoolValidator
 from .deployment_name_validator import DeploymentNameValidator
 from .team_validator import TeamValidator
+from .subnet_validator import SubnetValidator
 
 validators = [
     SchemaValidator,
@@ -38,6 +39,7 @@ validators = [
     RdmaValidator,
     DeploymentNameValidator,
     TeamValidator,
+    SubnetValidator,
 ]
 
 logger = logging.getLogger("control")

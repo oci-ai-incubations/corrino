@@ -212,6 +212,12 @@ class OciNetworkDao(object):
         return selection
     
     @classmethod
+    @control_plane_sentinel(label='get_subnet')
+    def get_subnet(cls, subnet_id):
+        response = get_network_client().get_subnet(subnet_id=subnet_id)
+        return response
+    
+    @classmethod
     @control_plane_sentinel(label="get_private_ip")
     def get_private_ip(cls, private_ip_ocid):
         response = get_network_client().get_private_ip(private_ip_ocid)
