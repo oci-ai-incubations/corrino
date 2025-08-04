@@ -9,9 +9,9 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from api.control_plane.compute import ComputeInterface
-from api.control_plane.model_garden import ModelGarden, LLMMemoryCalculator, LLMGPUSelector
+from api.control_plane.model_garden import LLMMemoryCalculator, LLMGPUSelector
 from api.models.models import LLMModel, InferenceEngine, GPUShape
-from api.models.lookups import Precision, CheckpointFormat, GPUArch, LLMFamily, InterconnectType, DeploymentStrategy
+from api.models.models import Precision, CheckpointFormat, GPUArch, LLMFamily, InterconnectType, DeploymentStrategy
 from utils.utils_json import JsonUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 from utils import performance
@@ -457,7 +457,7 @@ class LLMModelDatabaseViewSet(viewsets.ModelViewSet):
                 model = LLMModel.objects.get(id=model_id)
                 
                 # Compute model size
-                model_size_gb = ModelGarden.compute_model_size(model, sequence_length, batch_size)
+                model_size_gb = LLMMemoryCalculator.compute_model_size(model, sequence_length, batch_size)
                 
                 return Response({
                     'model_id': model_id,

@@ -3,7 +3,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from api.models.models import LLMModel, InferenceEngine, GPUShape
-from api.models.lookups import Precision, CheckpointFormat, GPUArch, LLMFamily, InterconnectType, DeploymentStrategy
+from api.models.models import Precision, CheckpointFormat, GPUArch, LLMFamily, InterconnectType, DeploymentStrategy
 
 logger = logging.getLogger("corrino")
 

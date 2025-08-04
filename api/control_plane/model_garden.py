@@ -1,74 +1,25 @@
 import logging
 import math
 from typing import List, Dict, Optional, Tuple
-from dataclasses import dataclass
 
-from api.models.models import LLMModel, GPUShape, DeploymentOption
-from api.models.lookups import InterconnectType, DeploymentStrategy
+from api.models.models import LLMModel, GPUShape, DeploymentOption, InterconnectType, DeploymentStrategy
 
 logger = logging.getLogger('control')
 
 
-class ModelGarden(object):
-
-    @classmethod
-    def bytes_to_gb(cls, bytes: int):
-        """"
-        Convert bytes to GB.
-        Args:
-            bytes: int (number of bytes)
-        Returns:
-            int: number of GB
-        """
-        return bytes / (1024 * 1024 * 1024)
-
-
-    @classmethod
-    def get_kv_cache_memory_requirements(cls, model: LLMModel, sequence_length_in_bytes: int, batch_size_in_bytes: int):
-        """"
-        Compute the memory requirements for the KV cache.
-        Args:
-            model: LLMModel (LLMModel object)
-            sequence_length_in_bytes: int (number of bytes in a sequence at inference time)
-            batch_size_in_bytes: int (number of bytes in a batch at inference time)
-        Returns:
-            int: memory requirements in bytes
-        """
-        #batch_size - runtime parameter
-        #sequence_length - runtime parameter
-        #number of transformer layers - num_hidden_layers
-        # number of key/value heads - num_key_value_heads
-        # dimension of each head - head_dim
-        # 2 - factor for both the key and the value tensor
-        # bytes per parameter (data-type width) 1 = int8, 2 = fp16
-        return batch_size_in_bytes * sequence_length_in_bytes * model.num_hidden_layers * model.num_key_value_heads * model.head_dim * 2 * model.precision.bytes_per_parameter 
-
-
-    @classmethod
-    def get_activation_memory_requirements(cls, model: LLMModel, sequence_length_in_bytes: int, batch_size_in_bytes: int):
-        """"
-        Compute the memory requirements for the activations.
-        Args:
-            model: LLMModel (LLMModel object)
-            sequence_length: int (number of tokens in a sequence at inference time)
-            batch_size: int (number of tokens in a batch at inference time)
-        Returns:
-            int: memory requirements in GB
-        """
-        attention_scores =  batch_size_in_bytes * model.num_attention_heads * sequence_length_in_bytes  * sequence_length_in_bytes * model.precision.bytes_per_parameter
-        feed_forward_intermediate = batch_size_in_bytes * sequence_length_in_bytes * model.intermediate_size * model.precision.bytes_per_parameter
-        return attention_scores + feed_forward_intermediate
+class LLMMemoryCalculator:
+    """Calculate memory requirements for LLM inference"""
     
-    @classmethod
-    def get_framework_overhead_estimate_in_gb(cls):
+    @staticmethod
+    def get_framework_overhead_estimate_in_gb():
         pytorch_cuda_runtime = 1
         model_metadata_computational_graph = 0.5
         memory_fragmentation_buffer = 1
         inference_engine_overhead = 0.8
         return pytorch_cuda_runtime + model_metadata_computational_graph + memory_fragmentation_buffer + inference_engine_overhead
 
-    @classmethod
-    def compute_model_size(cls, model: LLMModel, sequence_length: int, batch_size: int):
+    @staticmethod
+    def compute_model_size(model: LLMModel, sequence_length: int, batch_size: int):
         """"
         Compute the memory requirements for a model.
         Args:
@@ -78,19 +29,28 @@ class ModelGarden(object):
         Returns:
             int: memory requirements in GB
         """
-        kv_cache_memory_requirements_in_bytes = cls.get_kv_cache_memory_requirements(model, sequence_length, batch_size)
-        kv_cache_memory_requirements_in_gb = cls.bytes_to_gb(kv_cache_memory_requirements_in_bytes)
+        kv_cache_memory_requirements_in_gb = LLMMemoryCalculator.calculate_kv_cache_memory(
+            num_layers=model.num_hidden_layers,
+            num_kv_heads=model.num_key_value_heads,
+            head_dim=model.head_dim,
+            sequence_length=sequence_length,
+            batch_size=batch_size,
+            precision_bytes=model.precision.bytes_per_parameter
+        )
         base_model_memory_requirements_in_gb = model.num_param_in_billions * 1_000_000_000 * model.precision.bytes_per_parameter / (1024 * 1024 * 1024)
-        activation_memory_requirements_in_gb = cls.bytes_to_gb(cls.get_activation_memory_requirements(model, sequence_length, batch_size))
-        framework_overhead_estimate_in_gb = cls.get_framework_overhead_estimate_in_gb()
+        activation_memory_requirements_in_gb = LLMMemoryCalculator.calculate_activation_memory(
+            num_attention_heads=model.num_attention_heads,
+            sequence_length=sequence_length,
+            batch_size=batch_size,
+            hidden_size=model.hidden_size,
+            intermediate_size=model.intermediate_size,
+            precision_bytes=model.precision.bytes_per_parameter
+        )
+        framework_overhead_estimate_in_gb = LLMMemoryCalculator.get_framework_overhead_estimate_in_gb()
         memory_requirements = base_model_memory_requirements_in_gb + kv_cache_memory_requirements_in_gb + activation_memory_requirements_in_gb + framework_overhead_estimate_in_gb
         memory_requirements_with_safety_margin = memory_requirements * 1.2
         return memory_requirements_with_safety_margin
 
-
-class LLMMemoryCalculator:
-    """Calculate memory requirements for LLM inference"""
-    
     @staticmethod
     def calculate_kv_cache_memory(
         num_layers: int,
@@ -166,19 +126,6 @@ class LLMMemoryCalculator:
         }
 
 
-@dataclass
-class DeploymentOptionData:
-    """Data class to represent deployment option data before saving to DB"""
-    shape: GPUShape
-    strategy: str
-    tensor_parallel_size: int
-    pipeline_parallel_size: int
-    memory_utilization: float
-    estimated_cost_per_hour: float
-    performance_tier: str
-    reasoning: str
-    nodes_required: int = 1
-
 
 class LLMGPUSelector:
     """Main class for selecting optimal GPU configurations for LLM deployment"""
@@ -193,7 +140,7 @@ class LLMGPUSelector:
         max_nodes: int = 4,
         exclude_shapes: List[str] = None,
         availability_requirements: str = "medium"  # "high", "medium", "low"
-    ) -> List[Tuple[DeploymentOptionData, float]]:
+    ) -> List[Tuple[Dict, float]]:
         """
         Select optimal GPU configurations for LLM deployment
         
@@ -246,7 +193,7 @@ class LLMGPUSelector:
         tier_values = {"high": 3, "medium": 2, "low": 1}
         return tier_values[shape_tier] >= tier_values[required_tier]
     
-    def _get_mig_options(self, shapes: List[GPUShape], memory_gb: float) -> List[DeploymentOptionData]:
+    def _get_mig_options(self, shapes: List[GPUShape], memory_gb: float) -> List[Dict]:
         """Get MIG deployment options"""
         options = []
         for shape in shapes:
@@ -257,20 +204,20 @@ class LLMGPUSelector:
                 fraction_used = max(0.125, memory_gb / shape.vram_gb)  # Min 1/8 slice
                 fractional_cost = shape.estimated_cost_per_hour * fraction_used
                 
-                options.append(DeploymentOptionData(
-                    shape=shape,
-                    strategy="mig",
-                    tensor_parallel_size=1,
-                    pipeline_parallel_size=1,
-                    memory_utilization=utilization,
-                    estimated_cost_per_hour=fractional_cost,
-                    performance_tier="good",
-                    reasoning=f"MIG slice using {fraction_used:.2f} of GPU capacity",
-                    nodes_required=1
-                ))
+                options.append({
+                    'shape': shape,
+                    'strategy': "mig",
+                    'tensor_parallel_size': 1,
+                    'pipeline_parallel_size': 1,
+                    'memory_utilization': utilization,
+                    'estimated_cost_per_hour': fractional_cost,
+                    'performance_tier': "good",
+                    'reasoning': f"MIG slice using {fraction_used:.2f} of GPU capacity",
+                    'nodes_required': 1
+                })
         return options
     
-    def _get_single_gpu_options(self, shapes: List[GPUShape], memory_gb: float) -> List[DeploymentOptionData]:
+    def _get_single_gpu_options(self, shapes: List[GPUShape], memory_gb: float) -> List[Dict]:
         """Get single GPU deployment options"""
         options = []
         for shape in shapes:
@@ -281,20 +228,20 @@ class LLMGPUSelector:
                 if utilization < 0.3:
                     continue
                 
-                options.append(DeploymentOptionData(
-                    shape=shape,
-                    strategy="single_gpu",
-                    tensor_parallel_size=1,
-                    pipeline_parallel_size=1,
-                    memory_utilization=utilization,
-                    estimated_cost_per_hour=shape.estimated_cost_per_hour,
-                    performance_tier=self._get_performance_tier(shape),
-                    reasoning="Single GPU deployment - no parallelism needed",
-                    nodes_required=1
-                ))
+                options.append({
+                    'shape': shape,
+                    'strategy': "single_gpu",
+                    'tensor_parallel_size': 1,
+                    'pipeline_parallel_size': 1,
+                    'memory_utilization': utilization,
+                    'estimated_cost_per_hour': shape.estimated_cost_per_hour,
+                    'performance_tier': self._get_performance_tier(shape),
+                    'reasoning': "Single GPU deployment - no parallelism needed",
+                    'nodes_required': 1
+                })
         return options
     
-    def _get_single_node_options(self, shapes: List[GPUShape], memory_gb: float) -> List[DeploymentOptionData]:
+    def _get_single_node_options(self, shapes: List[GPUShape], memory_gb: float) -> List[Dict]:
         """Get single-node multi-GPU deployment options"""
         options = []
         for shape in shapes:
@@ -319,20 +266,20 @@ class LLMGPUSelector:
                     pipeline_parallel = shape.gpus_per_node
                     reasoning = f"Pipeline parallelism across {shape.gpus_per_node} GPUs (no NVLink)"
                 
-                options.append(DeploymentOptionData(
-                    shape=shape,
-                    strategy=strategy,
-                    tensor_parallel_size=tensor_parallel,
-                    pipeline_parallel_size=pipeline_parallel,
-                    memory_utilization=utilization,
-                    estimated_cost_per_hour=shape.estimated_cost_per_hour,
-                    performance_tier=self._get_performance_tier(shape),
-                    reasoning=reasoning,
-                    nodes_required=1
-                ))
+                options.append({
+                    'shape': shape,
+                    'strategy': strategy,
+                    'tensor_parallel_size': tensor_parallel,
+                    'pipeline_parallel_size': pipeline_parallel,
+                    'memory_utilization': utilization,
+                    'estimated_cost_per_hour': shape.estimated_cost_per_hour,
+                    'performance_tier': self._get_performance_tier(shape),
+                    'reasoning': reasoning,
+                    'nodes_required': 1
+                })
         return options
     
-    def _get_multi_node_options(self, shapes: List[GPUShape], memory_gb: float, max_nodes: int) -> List[DeploymentOptionData]:
+    def _get_multi_node_options(self, shapes: List[GPUShape], memory_gb: float, max_nodes: int) -> List[Dict]:
         """Get multi-node deployment options"""
         options = []
         
@@ -349,17 +296,17 @@ class LLMGPUSelector:
                     if utilization < 0.3:
                         continue
                     
-                    options.append(DeploymentOptionData(
-                        shape=shape,
-                        strategy="hybrid_parallel",
-                        tensor_parallel_size=shape.gpus_per_node,
-                        pipeline_parallel_size=num_nodes,
-                        memory_utilization=utilization,
-                        estimated_cost_per_hour=shape.estimated_cost_per_hour * num_nodes,
-                        performance_tier=self._get_performance_tier(shape),
-                        reasoning=f"Hybrid parallelism: {shape.gpus_per_node} tensor × {num_nodes} pipeline",
-                        nodes_required=num_nodes
-                    ))
+                    options.append({
+                        'shape': shape,
+                        'strategy': "hybrid_parallel",
+                        'tensor_parallel_size': shape.gpus_per_node,
+                        'pipeline_parallel_size': num_nodes,
+                        'memory_utilization': utilization,
+                        'estimated_cost_per_hour': shape.estimated_cost_per_hour * num_nodes,
+                        'performance_tier': self._get_performance_tier(shape),
+                        'reasoning': f"Hybrid parallelism: {shape.gpus_per_node} tensor × {num_nodes} pipeline",
+                        'nodes_required': num_nodes
+                    })
         return options
     
     def _get_performance_tier(self, shape: GPUShape) -> str:
@@ -375,31 +322,31 @@ class LLMGPUSelector:
         else:
             return "basic"
     
-    def _score_options(self, options: List[DeploymentOptionData], priority: str) -> List[Tuple[DeploymentOptionData, float]]:
+    def _score_options(self, options: List[Dict], priority: str) -> List[Tuple[Dict, float]]:
         """Score deployment options based on priority"""
         scored = []
         
         for option in options:
             # Memory efficiency score (0-1)
-            if option.memory_utilization > 0.9:
+            if option['memory_utilization'] > 0.9:
                 memory_score = 0.5  # Too tight
-            elif option.memory_utilization > 0.7:
+            elif option['memory_utilization'] > 0.7:
                 memory_score = 1.0  # Optimal
-            elif option.memory_utilization > 0.5:
+            elif option['memory_utilization'] > 0.5:
                 memory_score = 0.8  # Good
             else:
                 memory_score = 0.4  # Wasteful
             
             # Cost efficiency score (0-1)
-            cost_score = 1.0 / (1.0 + option.estimated_cost_per_hour / 10.0)
+            cost_score = 1.0 / (1.0 + option['estimated_cost_per_hour'] / 10.0)
             
             # Performance score (0-1)
             perf_mapping = {"premium": 1.0, "high": 0.8, "good": 0.6, "basic": 0.4}
-            perf_score = perf_mapping.get(option.performance_tier, 0.4)
+            perf_score = perf_mapping.get(option['performance_tier'], 0.4)
             
             # Availability bonus
             availability_mapping = {"high": 1.0, "medium": 0.8, "low": 0.6}
-            availability_score = availability_mapping.get(option.shape.availability_tier, 0.6)
+            availability_score = availability_mapping.get(option['shape'].availability_tier, 0.6)
             
             # Combine scores based on priority
             if priority == "cost":
