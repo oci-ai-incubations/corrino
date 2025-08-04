@@ -347,8 +347,8 @@ class LogRecord:
 
 class LogSerializer(serializers.Serializer):
 
-    uuid = serializers.CharField()
-    logs = serializers.ListField()
+    uuid = serializers.CharField(help_text="Universally Unique Identifier that is generated for each deployment.")
+    logs = serializers.ListField(help_text="List of deployment logs providing deployment status and timestamps.")
 
     def update(self, instance, validated_data):
         pass
@@ -921,11 +921,97 @@ class DeploymentViewSet(ViewSet):
 
 class DeploymentLogsViewSet(ViewSet):
     """
+    API for getting the AI Blueprint deployment logs.
 
+    Supports getting all the deployment logs and deployment UUID specific logs. 
     """
-
+    
     permission_classes = [IsAuthenticated]
+    serializer_class = LogSerializer
 
+    SUCCESS_RETRIEVAL_LOGS_EXAMPLE= OpenApiExample(
+            'Successful all logs retrieval example',
+            value= [
+                    {
+                        "uuid": "205839de475b9c59032c6d69db65f041",
+                        "logs": [
+                        {
+                            "ts": "2025-07-25 18:50:10.025262",
+                            "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
+                        },
+                        {
+                            "ts": "2025-07-25 18:50:10.025354",
+                            "msg": "Directive / commission / accepted"
+                        },
+                        {
+                            "ts": "2025-07-25 18:50:10.025377",
+                            "msg": "Command / initializing"
+                        },
+                        {
+                            "ts": "2025-07-25 18:50:10.025385",
+                            "msg": "Canonical / name assignment / my-echo-service"
+                        }
+                        ]
+                    },
+                    {
+                        "uuid": "fd9b0714b5ba54ed7e09a07c31a8bd6b",
+                        "logs": [
+                        {
+                            "ts": "2025-07-25 19:21:58.929421",
+                            "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
+                        },
+                        {
+                            "ts": "2025-07-25 19:21:58.929572",
+                            "msg": "Directive / commission / accepted"
+                        },
+                        {
+                            "ts": "2025-07-25 19:21:58.929621",
+                            "msg": "Command / initializing"
+                        },
+                        {
+                            "ts": "2025-07-25 19:21:58.929635",
+                            "msg": "Canonical / name assignment / my-echo-service-1"
+                        },
+                        {
+                            "ts": "2025-07-25 19:22:23.268793",
+                            "msg": "Node Pool / availability domain nominee / TrcQ:EU-FRANKFURT-1-AD-1"
+                        }
+                        ]
+                    },
+                    {
+                        "uuid": "0b8854ad38f0a6c65807928d28195609",
+                        "logs": [
+                        {
+                            "ts": "2025-07-24 21:33:39.962866",
+                            "msg": "Node Pool / recipe is managing its own VM.GPU.A10.1 dedicated pool"
+                        },
+                        {
+                            "ts": "2025-07-24 21:33:39.963002",
+                            "msg": "Directive / commission / accepted"
+                        },
+                        {
+                            "ts": "2025-07-24 21:33:39.963019",
+                            "msg": "Command / initializing"
+                        },
+                        {
+                            "ts": "2025-07-24 21:33:39.963026",
+                            "msg": "Canonical / name assignment / t3"
+                        }
+                        ]
+                    }
+                ]
+            )
+
+    @extend_schema(
+        operation_id="deployment_logs_retrieve",
+        summary="List of all deployments logs",
+        description="""**Retrieve a list of all deployments logs with their description and timestamp.**""",
+        responses={
+            200: OpenApiResponse(response=LogSerializer, description="Deployment logs retrieved successfully", examples=[SUCCESS_RETRIEVAL_LOGS_EXAMPLE]),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deployments_logs"]
+    )
     @performance(label='DeploymentLogsViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
@@ -943,7 +1029,50 @@ class DeploymentLogsViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
+    
+    SUCCESS_RETRIEVAL_UUID_LOG_EXAMPLE= OpenApiExample(
+            'Successful uuid log retrieval example',
+            value= {
+                        "uuid": "205839de475b9c59032c6d69db65f041",
+                        "logs": [
+                        {
+                            "ts": "2025-07-25 18:50:10.025262",
+                            "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
+                        },
+                        {
+                            "ts": "2025-07-25 18:50:10.025354",
+                            "msg": "Directive / commission / accepted"
+                        },
+                        {
+                            "ts": "2025-07-25 18:50:10.025377",
+                            "msg": "Command / initializing"
+                        },
+                        {
+                            "ts": "2025-07-25 18:50:10.025385",
+                            "msg": "Canonical / name assignment / my-echo-service"
+                        }
+                        ]
+                    }
+        )
+        
+    @extend_schema(
+        operation_id="deployment_logs_uuid_retrieve",
+        summary="List of deployments logs for a particular deployment UUID",
+        description="""**Retrieve a list of all the deployments logs for the specified deployment UUID.**""",
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Deployment UUID"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(response=LogSerializer, description="Deployment logs for UUID retrieved successfully", examples=[SUCCESS_RETRIEVAL_UUID_LOG_EXAMPLE]),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deployments_logs"]
+    )
     @performance(label='DeploymentLogsViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
