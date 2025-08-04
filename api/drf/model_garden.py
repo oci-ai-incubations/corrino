@@ -106,17 +106,23 @@ class GPUSelectionSerializer(serializers.Serializer):
 # DEDICATED API VIEWSETS
 # ----------------------------------------------------------------------------------------
 
-class ComputeModelSizeViewSet(viewsets.ViewSet):
+class ComputeModelSizeViewSet(viewsets.GenericViewSet):
     """
     ViewSet for computing LLM model memory requirements.
+    
+    This endpoint calculates memory requirements for LLM models based on:
+    - Model architecture parameters
+    - Sequence length for inference
+    - Batch size for processing
     """
+    serializer_class = ComputeModelSizeSerializer
     permission_classes = [IsAuthenticated]
     
     def create(self, request):
         """
         Compute the memory requirements for a LLM model given sequence length and batch size.
         """
-        serializer = ComputeModelSizeSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         
         if serializer.is_valid():
             try:
@@ -151,10 +157,17 @@ class ComputeModelSizeViewSet(viewsets.ViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-class GPUSelectionViewSet(viewsets.ViewSet):
+class GPUSelectionViewSet(viewsets.GenericViewSet):
     """
     ViewSet for GPU selection recommendations.
+    
+    This endpoint provides optimal GPU deployment configurations by:
+    - Analyzing model memory requirements
+    - Considering cost vs performance trade-offs
+    - Recommending deployment strategies (TP/PP)
+    - Factoring in hardware availability
     """
+    serializer_class = GPUSelectionSerializer
     permission_classes = [IsAuthenticated]
     
     def create(self, request):
@@ -162,7 +175,7 @@ class GPUSelectionViewSet(viewsets.ViewSet):
         Get optimal GPU deployment configurations for a LLM model.
         Returns ranked list of viable deployment options with performance tiers, costs, and reasoning.
         """
-        serializer = GPUSelectionSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         
         if serializer.is_valid():
             try:
