@@ -13,7 +13,10 @@ from api.drf.limits import ComputeLimitViewSet
 from api.drf.metrics import MetricsViewSet
 from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet, PodEventsViewSet, DescribePodViewSet
 from api.drf.secrets import SecretsViewSet
-from api.drf.database_apis import LLMModelDatabaseViewSet, InferenceEngineDatabaseViewSet, GPUShapeDatabaseViewSet
+from api.drf.model_garden import (
+    GenAIModelDatabaseViewSet, InferenceEngineDatabaseViewSet, GPUShapeDatabaseViewSet,
+    ComputeModelSizeViewSet, GPUSelectionViewSet
+)
 
 router = routers.DefaultRouter()
 
@@ -49,9 +52,13 @@ router.register(r'secrets', SecretsViewSet, basename='secrets')
 router.register(r'pods_by_namespace', PodsByNamespaceViewSet, basename='pods_by_namespace')
 
 
-router.register(r'llm_models_database', LLMModelDatabaseViewSet, basename='llm_models_database')
+router.register(r'genai_models_database', GenAIModelDatabaseViewSet, basename='genai_models_database')
 router.register(r'inference_engines_database', InferenceEngineDatabaseViewSet, basename='inference_engines_database')
 router.register(r'gpu_shapes_database', GPUShapeDatabaseViewSet, basename='gpu_shapes_database')
+
+# Model Garden dedicated endpoints
+router.register(r'compute_model_size', ComputeModelSizeViewSet, basename='compute_model_size')
+router.register(r'gpu_selection', GPUSelectionViewSet, basename='gpu_selection')
 
 # Wire up our API using automatic URL routing.
 # Additionally, we include login URLs for the browsable API.
