@@ -406,11 +406,6 @@ class GPUShape(models.Model):
     estimated_cost_per_hour   = models.FloatField(help_text="Estimated cost per hour in USD")
     has_nvlink                = models.BooleanField(default=False)
     supports_mig              = models.BooleanField(default=False)
-    availability_tier         = models.CharField(max_length=16, choices=[
-        ('high', 'High'),
-        ('medium', 'Medium'), 
-        ('low', 'Low')
-    ], default='medium')
     # GPU specifications for performance calculation
     memory_bandwidth_gbps     = models.IntegerField(null=True, blank=True, help_text="Memory bandwidth in GB/s")
     compute_tflops            = models.FloatField(null=True, blank=True, help_text="Peak compute performance in TFLOPS")

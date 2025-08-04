@@ -148,7 +148,6 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 1.5,
                 'has_nvlink': False,
                 'supports_mig': True,
-                'availability_tier': 'high',
                 'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
                 'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -165,7 +164,6 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 2.0,
                 'has_nvlink': False,
                 'supports_mig': True,
-                'availability_tier': 'high',
                 'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
                 'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -184,7 +182,6 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 3.0,
                 'has_nvlink': False,
                 'supports_mig': False,
-                'availability_tier': 'high',
                 'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
                 'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -201,7 +198,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 4.0,
                 'has_nvlink': False,
                 'supports_mig': False,
-                'availability_tier': 'high',
+
                 'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
                 'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -218,7 +215,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 6.0,
                 'has_nvlink': False,
                 'supports_mig': False,
-                'availability_tier': 'medium',
+
                 'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
                 'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -237,7 +234,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 8.0,
                 'has_nvlink': False,
                 'supports_mig': False,
-                'availability_tier': 'medium',
+
                 'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
                 'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -254,7 +251,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 12.0,
                 'has_nvlink': False,
                 'supports_mig': False,
-                'availability_tier': 'medium',
+
                 'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
                 'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -271,7 +268,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 10.0,
                 'has_nvlink': False,
                 'supports_mig': False,
-                'availability_tier': 'medium',
+
                 'memory_bandwidth_gbps': 864,  # L40S: 864 GB/s
                 'compute_tflops': 183.0,  # L40S: ~183 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -288,7 +285,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 20.0,
                 'has_nvlink': True,
                 'supports_mig': False,
-                'availability_tier': 'low',
+
                 'memory_bandwidth_gbps': 1555,  # A100 40GB: 1555 GB/s
                 'compute_tflops': 312.0,  # A100: ~312 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -305,7 +302,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 32.0,
                 'has_nvlink': True,
                 'supports_mig': False,
-                'availability_tier': 'medium',
+
                 'memory_bandwidth_gbps': 2039,  # A100 80GB: 2039 GB/s
                 'compute_tflops': 312.0,  # A100: ~312 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -322,7 +319,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 48.0,
                 'has_nvlink': True,
                 'supports_mig': False,
-                'availability_tier': 'low',
+
                 'memory_bandwidth_gbps': 3350,  # H100: 3350 GB/s
                 'compute_tflops': 989.0,  # H100: ~989 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
@@ -339,7 +336,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 64.0,
                 'has_nvlink': True,
                 'supports_mig': False,
-                'availability_tier': 'low',
+
                 'memory_bandwidth_gbps': 4800,  # H200: 4800 GB/s
                 'compute_tflops': 989.0,  # H200: ~989 TFLOPS (same compute as H100, more memory)
                 'region': 'us-ashburn-1',
@@ -356,7 +353,7 @@ class Command(BaseCommand):
                 'estimated_cost_per_hour': 56.0,
                 'has_nvlink': True,  # Infinity Fabric provides similar capabilities
                 'supports_mig': False,
-                'availability_tier': 'low',
+
                 'memory_bandwidth_gbps': 5200,  # MI300X: 5200 GB/s
                 'compute_tflops': 653.0,  # MI300X: ~653 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',

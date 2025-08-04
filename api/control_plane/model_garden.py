@@ -3,6 +3,7 @@ import math
 from typing import List, Dict, Optional, Tuple
 
 from api.models.models import LLMModel, GPUShape, DeploymentOption, InterconnectType, DeploymentStrategy
+from api.control_plane.compute import ComputeInterface
 
 logger = logging.getLogger('control')
 
@@ -126,6 +127,180 @@ class LLMMemoryCalculator:
         }
 
 
+class GPUAvailabilityAnalyzer:
+    """Analyzes real-time GPU quota and capacity data to determine availability"""
+    
+    @staticmethod
+    def analyze_shape_availability(quota_capacity_data: List[Dict], target_shape_name: str) -> Dict:
+        """
+        Analyze availability for a specific GPU shape based on real-time OCI data
+        
+        Args:
+            quota_capacity_data: Output from ComputeInterface.get_quota_and_capacity_for_gpu_shapes()
+            target_shape_name: Name of the GPU shape to analyze
+            
+        Returns:
+            Dict with availability analysis including scores and reasoning
+        """
+        # Find the shape data
+        shape_data = None
+        for entry in quota_capacity_data:
+            if entry['shape'] == target_shape_name:
+                shape_data = entry
+                break
+        
+        if not shape_data:
+            return {
+                'available': False,
+                'score': 0.0,
+                'reasoning': f"Shape {target_shape_name} not found in capacity data",
+                'capacity_status': 'unknown',
+                'quota_status': 'unknown',
+                'total_capacity': 0,
+                'usable_quota': 0
+            }
+        
+        # Analyze capacity
+        capacity_data = shape_data.get('capacity', {})
+        total_capacity = capacity_data.get('total', 0)
+        capacity_reasoning = []
+        
+        if total_capacity == 0:
+            capacity_status = 'none'
+            capacity_reasoning.append("No capacity available")
+        else:
+            # Check availability domains
+            available_ads = []
+            for ad_info in capacity_data.get('where', []):
+                if ad_info.get('availability_status') == 'AVAILABLE' and ad_info.get('count', 0) > 0:
+                    available_ads.append(ad_info)
+            
+            if not available_ads:
+                capacity_status = 'unavailable'
+                capacity_reasoning.append("No available capacity in any availability domain")
+            elif len(available_ads) == len(capacity_data.get('where', [])):
+                capacity_status = 'excellent'
+                capacity_reasoning.append(f"Available in all {len(available_ads)} availability domains")
+            else:
+                capacity_status = 'limited'
+                capacity_reasoning.append(f"Available in {len(available_ads)} of {len(capacity_data.get('where', []))} availability domains")
+        
+        # Analyze quota
+        quota_data = shape_data.get('quotas', [])
+        total_usable_quota = 0
+        quota_reasoning = []
+        
+        if not quota_data or (len(quota_data) == 1 and isinstance(quota_data[0], dict) and quota_data[0].get('error_message')):
+            quota_status = 'unknown'
+            quota_reasoning.append("Quota information not available")
+        else:
+            # Calculate total usable quota across all availability domains
+            for quota_group in quota_data:
+                if isinstance(quota_group, list):
+                    for quota_limit in quota_group:
+                        ad_availabilities = quota_limit.get('ad_availabilities', [])
+                        for ad_quota in ad_availabilities:
+                            remaining = ad_quota.get('remaining_quota', 0)
+                            total_usable_quota += remaining
+            
+            if total_usable_quota == 0:
+                quota_status = 'none'
+                quota_reasoning.append("No remaining quota available")
+            elif total_usable_quota < 4:  # Low threshold
+                quota_status = 'low'
+                quota_reasoning.append(f"Limited quota: {total_usable_quota} GPUs remaining")
+            elif total_usable_quota < 16:  # Medium threshold
+                quota_status = 'medium'
+                quota_reasoning.append(f"Moderate quota: {total_usable_quota} GPUs remaining")
+            else:
+                quota_status = 'high'
+                quota_reasoning.append(f"Ample quota: {total_usable_quota} GPUs remaining")
+        
+        # Calculate overall availability score (0.0 to 1.0)
+        capacity_scores = {
+            'none': 0.0,
+            'unavailable': 0.0,
+            'limited': 0.6,
+            'excellent': 1.0,
+            'unknown': 0.3
+        }
+        
+        quota_scores = {
+            'none': 0.0,
+            'low': 0.4,
+            'medium': 0.7,
+            'high': 1.0,
+            'unknown': 0.5
+        }
+        
+        capacity_score = capacity_scores.get(capacity_status, 0.0)
+        quota_score = quota_scores.get(quota_status, 0.0)
+        
+        # Overall score is the minimum of capacity and quota (bottleneck principle)
+        overall_score = min(capacity_score, quota_score)
+        
+        # Shape is considered available if both capacity and quota allow usage
+        available = capacity_score > 0 and quota_score > 0
+        
+        # Combine reasoning
+        reasoning_parts = []
+        if capacity_reasoning:
+            reasoning_parts.extend(capacity_reasoning)
+        if quota_reasoning:
+            reasoning_parts.extend(quota_reasoning)
+        
+        reasoning = "; ".join(reasoning_parts) if reasoning_parts else "No availability constraints"
+        
+        return {
+            'available': available,
+            'score': overall_score,
+            'reasoning': reasoning,
+            'capacity_status': capacity_status,
+            'quota_status': quota_status,
+            'total_capacity': total_capacity,
+            'usable_quota': total_usable_quota
+        }
+    
+    @staticmethod
+    def get_availability_data_for_shapes(shape_names: List[str]) -> Dict[str, Dict]:
+        """
+        Get availability analysis for multiple GPU shapes
+        
+        Args:
+            shape_names: List of GPU shape names to analyze
+            
+        Returns:
+            Dict mapping shape names to availability analysis
+        """
+        try:
+            # Get real-time quota and capacity data
+            quota_capacity_data = ComputeInterface.get_quota_and_capacity_for_gpu_shapes()
+            
+            # Analyze each requested shape
+            availability_data = {}
+            for shape_name in shape_names:
+                availability_data[shape_name] = GPUAvailabilityAnalyzer.analyze_shape_availability(
+                    quota_capacity_data, shape_name
+                )
+            
+            return availability_data
+            
+        except Exception as e:
+            logger.error(f"Error getting availability data: {e}")
+            # Return fallback data indicating unknown availability
+            return {
+                shape_name: {
+                    'available': True,  # Assume available to not block selections
+                    'score': 0.5,
+                    'reasoning': f"Could not determine availability: {str(e)}",
+                    'capacity_status': 'unknown',
+                    'quota_status': 'unknown',
+                    'total_capacity': 0,
+                    'usable_quota': 0
+                }
+                for shape_name in shape_names
+            }
+
 
 class LLMGPUSelector:
     """Main class for selecting optimal GPU configurations for LLM deployment"""
@@ -139,7 +314,7 @@ class LLMGPUSelector:
         cost_priority: str = "balanced",  # "cost", "performance", "balanced"
         max_nodes: int = 4,
         exclude_shapes: List[str] = None,
-        availability_requirements: str = "medium"  # "high", "medium", "low"
+        min_availability_score: float = 0.0  # Minimum availability score (0.0 to 1.0)
     ) -> List[Tuple[Dict, float]]:
         """
         Select optimal GPU configurations for LLM deployment
@@ -149,7 +324,7 @@ class LLMGPUSelector:
             cost_priority: Optimization priority
             max_nodes: Maximum number of nodes to consider
             exclude_shapes: Shape names to exclude
-            availability_requirements: Minimum availability tier required
+            min_availability_score: Minimum availability score (0.0 to 1.0)
         
         Returns:
             List of viable deployment options, sorted by suitability
@@ -157,12 +332,31 @@ class LLMGPUSelector:
         exclude_shapes = exclude_shapes or []
         viable_options = []
         
+        # Get real-time availability data for all shapes
+        shape_names = [shape.name for shape in self.shapes if shape.name not in exclude_shapes]
+        availability_data = GPUAvailabilityAnalyzer.get_availability_data_for_shapes(shape_names)
+        
         # Filter shapes by availability
-        available_shapes = [
-            shape for shape in self.shapes 
-            if shape.name not in exclude_shapes
-            and self._meets_availability_requirement(shape.availability_tier, availability_requirements)
-        ]
+        available_shapes = []
+        excluded_shapes = {}  # Track why shapes were excluded
+        
+        for shape in self.shapes:
+            if shape.name in exclude_shapes:
+                excluded_shapes[shape.name] = "Explicitly excluded"
+                continue
+                
+            availability = availability_data.get(shape.name, {})
+            availability_score = availability.get('score', 0.0)
+            
+            if availability_score < min_availability_score:
+                excluded_shapes[shape.name] = availability.get('reasoning', 'Low availability score')
+                continue
+                
+            available_shapes.append(shape)
+        
+        # Store availability data for scoring later
+        self.availability_data = availability_data
+        self.excluded_shapes = excluded_shapes
         
         # Strategy 1: MIG deployment (for very small models)
         if total_memory_gb <= 8:
@@ -186,12 +380,24 @@ class LLMGPUSelector:
         
         # Score and sort options
         scored_options = self._score_options(viable_options, cost_priority)
-        return sorted(scored_options, key=lambda x: x[1], reverse=True)
+        sorted_options = sorted(scored_options, key=lambda x: x[1], reverse=True)
+        
+        # Return both the options and excluded shapes information
+        return {
+            'options': sorted_options,
+            'excluded_shapes': self.excluded_shapes,
+            'availability_summary': {
+                shape_name: {
+                    'score': avail_data.get('score', 0.0),
+                    'reasoning': avail_data.get('reasoning', 'Unknown'),
+                    'capacity_status': avail_data.get('capacity_status', 'unknown'),
+                    'quota_status': avail_data.get('quota_status', 'unknown')
+                }
+                for shape_name, avail_data in self.availability_data.items()
+            }
+        }
     
-    def _meets_availability_requirement(self, shape_tier: str, required_tier: str) -> bool:
-        """Check if shape meets availability requirements"""
-        tier_values = {"high": 3, "medium": 2, "low": 1}
-        return tier_values[shape_tier] >= tier_values[required_tier]
+
     
     def _get_mig_options(self, shapes: List[GPUShape], memory_gb: float) -> List[Dict]:
         """Get MIG deployment options"""
@@ -344,9 +550,16 @@ class LLMGPUSelector:
             perf_mapping = {"premium": 1.0, "high": 0.8, "good": 0.6, "basic": 0.4}
             perf_score = perf_mapping.get(option['performance_tier'], 0.4)
             
-            # Availability bonus
-            availability_mapping = {"high": 1.0, "medium": 0.8, "low": 0.6}
-            availability_score = availability_mapping.get(option['shape'].availability_tier, 0.6)
+            # Real-time availability score
+            shape_availability = self.availability_data.get(option['shape'].name, {})
+            availability_score = shape_availability.get('score', 0.5)
+            
+            # Add availability reasoning to option
+            availability_reasoning = shape_availability.get('reasoning', 'Availability status unknown')
+            if 'availability_reasoning' not in option:
+                option['availability_reasoning'] = availability_reasoning
+                option['capacity_status'] = shape_availability.get('capacity_status', 'unknown')
+                option['quota_status'] = shape_availability.get('quota_status', 'unknown')
             
             # Combine scores based on priority
             if priority == "cost":

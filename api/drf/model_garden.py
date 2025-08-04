@@ -65,10 +65,11 @@ class GPUSelectionSerializer(serializers.Serializer):
         help_text="Optimization priority for GPU selection"
     )
     max_nodes = serializers.IntegerField(default=4, help_text="Maximum number of nodes to consider")
-    availability_requirements = serializers.ChoiceField(
-        choices=['high', 'medium', 'low'],
-        default='medium',
-        help_text="Minimum availability tier required"
+    min_availability_score = serializers.FloatField(
+        default=0.0,
+        min_value=0.0,
+        max_value=1.0,
+        help_text="Minimum availability score required (0.0 to 1.0)"
     )
 
     def validate_model_id(self, value):
@@ -185,7 +186,7 @@ class GPUSelectionViewSet(viewsets.GenericViewSet):
                 batch_size = serializer.validated_data['batch_size']
                 cost_priority = serializer.validated_data['cost_priority']
                 max_nodes = serializer.validated_data['max_nodes']
-                availability_requirements = serializer.validated_data['availability_requirements']
+                min_availability_score = serializer.validated_data['min_availability_score']
                 
                 # Get the model
                 model = LLMModel.objects.get(id=model_id)
@@ -220,43 +221,52 @@ class GPUSelectionViewSet(viewsets.GenericViewSet):
                 
                 # Select GPU configurations
                 selector = LLMGPUSelector(shapes=gpu_shapes)
-                options = selector.select_gpu_configurations(
+                selection_result = selector.select_gpu_configurations(
                     total_memory_gb=memory_breakdown["total"],
                     cost_priority=cost_priority,
                     max_nodes=max_nodes,
                     exclude_shapes=exclude_shapes,
-                    availability_requirements=availability_requirements
+                    min_availability_score=min_availability_score
                 )
+                
+                # Extract options and metadata from the result
+                options = selection_result['options']
+                excluded_shapes_info = selection_result['excluded_shapes']
+                availability_summary = selection_result['availability_summary']
                 
                 # Format response data
                 deployment_options = []
                 for option_data, score in options:
                     deployment_options.append({
                         'gpu_shape': {
-                            'id': option_data.shape.id,
-                            'name': option_data.shape.name,
-                            'vram_gb': option_data.shape.vram_gb,
-                            'gpus_per_node': option_data.shape.gpus_per_node,
-                            'total_gpu_memory_gb': option_data.shape.total_gpu_memory_gb,
-                            'memory_bandwidth_gbps': option_data.shape.memory_bandwidth_gbps,
-                            'compute_tflops': option_data.shape.compute_tflops,
-                            'interconnect_type': option_data.shape.interconnect_type.code,
-                            'has_nvlink': option_data.shape.has_nvlink,
-                            'supports_mig': option_data.shape.supports_mig,
-                            'availability_tier': option_data.shape.availability_tier,
-                            'performance_score': option_data.shape.performance_score,
-                            'estimated_cost_per_hour': option_data.shape.estimated_cost_per_hour,
-                            'memory_per_dollar_hour': option_data.shape.memory_per_dollar_hour
+                            'id': option_data['shape'].id,
+                            'name': option_data['shape'].name,
+                            'vram_gb': option_data['shape'].vram_gb,
+                            'gpus_per_node': option_data['shape'].gpus_per_node,
+                            'total_gpu_memory_gb': option_data['shape'].total_gpu_memory_gb,
+                            'memory_bandwidth_gbps': option_data['shape'].memory_bandwidth_gbps,
+                            'compute_tflops': option_data['shape'].compute_tflops,
+                            'interconnect_type': option_data['shape'].interconnect_type.code,
+                            'has_nvlink': option_data['shape'].has_nvlink,
+                            'supports_mig': option_data['shape'].supports_mig,
+                            'performance_score': option_data['shape'].performance_score,
+                            'estimated_cost_per_hour': option_data['shape'].estimated_cost_per_hour,
+                            'memory_per_dollar_hour': option_data['shape'].memory_per_dollar_hour
                         },
                         'deployment_config': {
-                            'strategy': option_data.strategy,
-                            'tensor_parallel_size': option_data.tensor_parallel_size,
-                            'pipeline_parallel_size': option_data.pipeline_parallel_size,
-                            'nodes_required': option_data.nodes_required,
-                            'memory_utilization': round(option_data.memory_utilization, 3),
-                            'estimated_cost_per_hour': round(option_data.estimated_cost_per_hour, 2),
-                            'performance_tier': option_data.performance_tier,
-                            'reasoning': option_data.reasoning
+                            'strategy': option_data['strategy'],
+                            'tensor_parallel_size': option_data['tensor_parallel_size'],
+                            'pipeline_parallel_size': option_data['pipeline_parallel_size'],
+                            'nodes_required': option_data['nodes_required'],
+                            'memory_utilization': round(option_data['memory_utilization'], 3),
+                            'estimated_cost_per_hour': round(option_data['estimated_cost_per_hour'], 2),
+                            'performance_tier': option_data['performance_tier'],
+                            'reasoning': option_data['reasoning']
+                        },
+                        'availability_info': {
+                            'reasoning': option_data.get('availability_reasoning', 'No availability info'),
+                            'capacity_status': option_data.get('capacity_status', 'unknown'),
+                            'quota_status': option_data.get('quota_status', 'unknown')
                         },
                         'selection_score': round(score, 3)
                     })
@@ -274,13 +284,15 @@ class GPUSelectionViewSet(viewsets.GenericViewSet):
                         'batch_size': batch_size,
                         'cost_priority': cost_priority,
                         'max_nodes': max_nodes,
-                        'availability_requirements': availability_requirements
+                        'min_availability_score': min_availability_score
                     },
                     'memory_requirements': {
                         key: round(value, 2) for key, value in memory_breakdown.items()
                     },
                     'deployment_options': deployment_options,
-                    'total_options_found': len(deployment_options)
+                    'total_options_found': len(deployment_options),
+                    'excluded_shapes': excluded_shapes_info,
+                    'availability_summary': availability_summary
                 }, status=status.HTTP_200_OK)
                 
             except LLMModel.DoesNotExist:

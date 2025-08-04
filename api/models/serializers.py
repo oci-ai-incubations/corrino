@@ -233,8 +233,8 @@ class GPUShapeDatabaseSerializer(serializers.ModelSerializer):
             'id', 'name', 'gpu_arch', 'gpu_arch_id', 'vram_gb', 'gpus_per_node',
             'system_memory_gb', 'interconnect_type', 'interconnect_type_id', 
             'rdma_bandwidth_gbps', 'estimated_cost_per_hour', 'has_nvlink', 
-            'supports_mig', 'availability_tier', 'memory_bandwidth_gbps', 
-            'compute_tflops', 'region', 'local_nvme_gb', 'total_gpu_memory_gb',
+            'supports_mig', 'memory_bandwidth_gbps', 'compute_tflops', 
+            'region', 'local_nvme_gb', 'total_gpu_memory_gb',
             'memory_per_dollar_hour', 'performance_score'
         ]
 
