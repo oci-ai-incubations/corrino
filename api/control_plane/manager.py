@@ -4,7 +4,7 @@ from api.exceptions import *
 from api.handlers import *
 from api.sdk.k8s_client import restart_k8s_client
 from api.sdk.oci_client import restart_oci_client
-from api.models import Deployment
+from api.models.deployment import Deployment
 from django.conf import settings
 import logging
 import threading

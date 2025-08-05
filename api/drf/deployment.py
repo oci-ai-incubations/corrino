@@ -14,7 +14,7 @@ from api.control_plane.digest import Digest
 from api.control_plane.manager import ControlPlaneManager
 from api.control_plane.validator import ApiContractValidator
 from api.exceptions import RecipeSchemaValidationError
-from api.models import Deployment
+from api.models.deployment import Deployment
 from utils import performance, JsonUtil, CmdUtil
 
 # drf-spectacular imports
