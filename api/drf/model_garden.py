@@ -134,15 +134,24 @@ class ComputeModelSizeViewSet(viewsets.GenericViewSet):
                 # Get the model
                 model = LLMModel.objects.get(id=model_id)
                 
-                # Compute model size
-                model_size_gb = LLMMemoryCalculator.compute_model_size(model, sequence_length, batch_size)
+                # Calculate memory requirements
+                memory_breakdown = LLMMemoryCalculator.calculate_memory_requirements(model, sequence_length, batch_size)
                 
                 return Response({
                     'model_id': model_id,
                     'model_name': model.name,
                     'sequence_length': sequence_length,
                     'batch_size': batch_size,
-                    'model_size_gb': round(model_size_gb, 2)
+                    'model_size_gb': round(memory_breakdown['total'], 2),
+                    'memory_breakdown': {
+                        'model_weights': round(memory_breakdown['model_weights'], 2),
+                        'kv_cache': round(memory_breakdown['kv_cache'], 2),
+                        'activations': round(memory_breakdown['activations'], 2),
+                        'framework_overhead': round(memory_breakdown['framework_overhead'], 2),
+                        'subtotal': round(memory_breakdown['subtotal'], 2),
+                        'safety_margin': round(memory_breakdown['safety_margin'], 2),
+                        'total': round(memory_breakdown['total'], 2)
+                    }
                 }, status=status.HTTP_200_OK)
                 
             except LLMModel.DoesNotExist:
@@ -192,19 +201,7 @@ class GPUSelectionViewSet(viewsets.GenericViewSet):
                 model = LLMModel.objects.get(id=model_id)
                 
                 # Calculate memory requirements using the enhanced memory calculator
-                model_size_gb = (model.num_param_in_billions * 1e9 * model.precision.bytes_per_parameter) / (1024**3)
-                
-                memory_breakdown = LLMMemoryCalculator.calculate_total_memory(
-                    model_size_gb=model_size_gb,
-                    num_layers=model.num_hidden_layers,
-                    num_kv_heads=model.num_key_value_heads,
-                    num_attention_heads=model.num_attention_heads,
-                    head_dim=model.head_dim,
-                    hidden_size=model.hidden_size,
-                    intermediate_size=model.intermediate_size,
-                    sequence_length=sequence_length,
-                    batch_size=batch_size
-                )
+                memory_breakdown = LLMMemoryCalculator.calculate_memory_requirements(model, sequence_length, batch_size)
                 
                 # Filter GPU shapes if specific shape requested
                 gpu_shapes = None

@@ -8,6 +8,8 @@ from api.control_plane.compute import ComputeInterface
 logger = logging.getLogger('control')
 
 
+MODEL_MEMORY_SAFETY_MARGIN = 1.2
+
 class LLMMemoryCalculator:
     """Calculate memory requirements for LLM inference"""
     
@@ -20,17 +22,24 @@ class LLMMemoryCalculator:
         return pytorch_cuda_runtime + model_metadata_computational_graph + memory_fragmentation_buffer + inference_engine_overhead
 
     @staticmethod
-    def compute_model_size(model: LLMModel, sequence_length: int, batch_size: int):
-        """"
-        Compute the memory requirements for a model.
+    def calculate_memory_requirements(model: LLMModel, sequence_length: int, batch_size: int) -> Dict[str, float]:
+        """
+        Calculate complete memory requirements and breakdown for a model.
+        
         Args:
-            model: LLMModel (LLMModel object)
+            model: LLMModel object
             sequence_length: int (number of tokens in a sequence at inference time)
             batch_size: int (number of tokens in a batch at inference time)
+            
         Returns:
-            int: memory requirements in GB
+            Dict with detailed memory breakdown including model_weights, kv_cache, 
+            activations, framework_overhead, subtotal, safety_margin, and total
         """
-        kv_cache_memory_requirements_in_gb = LLMMemoryCalculator.calculate_kv_cache_memory(
+        # Calculate base model memory from model parameters
+        model_weights_gb = model.num_param_in_billions * 1_000_000_000 * model.precision.bytes_per_parameter / (1024 * 1024 * 1024)
+        
+        # Calculate KV cache memory
+        kv_cache_gb = LLMMemoryCalculator.calculate_kv_cache_memory(
             num_layers=model.num_hidden_layers,
             num_kv_heads=model.num_key_value_heads,
             head_dim=model.head_dim,
@@ -38,8 +47,9 @@ class LLMMemoryCalculator:
             batch_size=batch_size,
             precision_bytes=model.precision.bytes_per_parameter
         )
-        base_model_memory_requirements_in_gb = model.num_param_in_billions * 1_000_000_000 * model.precision.bytes_per_parameter / (1024 * 1024 * 1024)
-        activation_memory_requirements_in_gb = LLMMemoryCalculator.calculate_activation_memory(
+        
+        # Calculate activation memory
+        activations_gb = LLMMemoryCalculator.calculate_activation_memory(
             num_attention_heads=model.num_attention_heads,
             sequence_length=sequence_length,
             batch_size=batch_size,
@@ -47,10 +57,23 @@ class LLMMemoryCalculator:
             intermediate_size=model.intermediate_size,
             precision_bytes=model.precision.bytes_per_parameter
         )
-        framework_overhead_estimate_in_gb = LLMMemoryCalculator.get_framework_overhead_estimate_in_gb()
-        memory_requirements = base_model_memory_requirements_in_gb + kv_cache_memory_requirements_in_gb + activation_memory_requirements_in_gb + framework_overhead_estimate_in_gb
-        memory_requirements_with_safety_margin = memory_requirements * 1.2
-        return memory_requirements_with_safety_margin
+        
+        # Calculate framework overhead
+        framework_overhead_gb = LLMMemoryCalculator.get_framework_overhead_estimate_in_gb()
+        
+        # Calculate totals
+        subtotal = model_weights_gb + kv_cache_gb + activations_gb + framework_overhead_gb
+        total = subtotal * MODEL_MEMORY_SAFETY_MARGIN
+        
+        return {
+            'model_weights': model_weights_gb,
+            'kv_cache': kv_cache_gb,
+            'activations': activations_gb,
+            'framework_overhead': framework_overhead_gb,
+            'subtotal': subtotal,
+            'safety_margin': total - subtotal,
+            'total': total
+        }
 
     @staticmethod
     def calculate_kv_cache_memory(
@@ -62,6 +85,7 @@ class LLMMemoryCalculator:
         precision_bytes: int = 2
     ) -> float:
         """Calculate KV cache memory in GB"""
+        # Multiplying by 2 because this calculation applies to both key and value vectors.
         bytes_per_token = num_kv_heads * head_dim * 2 * precision_bytes  # K + V
         total_bytes = bytes_per_token * num_layers * sequence_length * batch_size
         return total_bytes / (1024**3)
@@ -88,43 +112,7 @@ class LLMMemoryCalculator:
         peak_bytes = max(attention_bytes, ffn_bytes) + other_bytes
         return peak_bytes / (1024**3)
     
-    @staticmethod
-    def calculate_total_memory(
-        model_size_gb: float,
-        num_layers: int,
-        num_kv_heads: int,
-        num_attention_heads: int,
-        head_dim: int,
-        hidden_size: int,
-        intermediate_size: int,
-        sequence_length: int,
-        batch_size: int,
-        framework_overhead_gb: float = 2.0,
-        safety_margin: float = 0.2
-    ) -> Dict[str, float]:
-        """Calculate complete memory breakdown"""
-        
-        kv_cache = LLMMemoryCalculator.calculate_kv_cache_memory(
-            num_layers, num_kv_heads, head_dim, sequence_length, batch_size
-        )
-        
-        activations = LLMMemoryCalculator.calculate_activation_memory(
-            num_attention_heads, sequence_length, batch_size, 
-            hidden_size, intermediate_size
-        )
-        
-        subtotal = model_size_gb + kv_cache + activations + framework_overhead_gb
-        total = subtotal * (1 + safety_margin)
-        
-        return {
-            'model_weights': model_size_gb,
-            'kv_cache': kv_cache,
-            'activations': activations,
-            'framework_overhead': framework_overhead_gb,
-            'subtotal': subtotal,
-            'safety_margin': total - subtotal,
-            'total': total
-        }
+
 
 
 class GPUAvailabilityAnalyzer:
@@ -145,7 +133,7 @@ class GPUAvailabilityAnalyzer:
         # Find the shape data
         shape_data = None
         for entry in quota_capacity_data:
-            if entry['shape'] == target_shape_name:
+            if entry.get('shape', "") == target_shape_name:
                 shape_data = entry
                 break
         

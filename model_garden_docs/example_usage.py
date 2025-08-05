@@ -42,19 +42,7 @@ def main():
     print()
     
     # Calculate memory requirements using the new memory calculator
-    model_size_gb = (model.num_param_in_billions * 1e9 * model.precision.bytes_per_parameter) / (1024**3)
-    
-    memory_breakdown = LLMMemoryCalculator.calculate_total_memory(
-        model_size_gb=model_size_gb,
-        num_layers=model.num_hidden_layers,
-        num_kv_heads=model.num_key_value_heads,
-        num_attention_heads=model.num_attention_heads,
-        head_dim=model.head_dim,
-        hidden_size=model.hidden_size,
-        intermediate_size=model.intermediate_size,
-        sequence_length=sequence_length,
-        batch_size=batch_size
-    )
+    memory_breakdown = LLMMemoryCalculator.calculate_memory_requirements(model, sequence_length, batch_size)
     
     print("=== Memory Requirements Breakdown ===")
     for component, memory in memory_breakdown.items():
