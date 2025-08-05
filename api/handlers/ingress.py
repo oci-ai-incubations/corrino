@@ -34,6 +34,10 @@ class PublicAccessCommissionHandler(AbstractHandler):
             cmd.add_log("Ingress / public service access / disabled")
             return True
         
+        if cmd.is_using_inference_gateway() and not cmd.is_inference_gateway_external_endpoint_enabled():
+            cmd.add_log("Ingress / inference gateway / external endpoint disabled")
+            return True
+        
         cmd.add_log(f"Ingress / creating service endpoint / {cmd.get_service_endpoint()}")
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
@@ -57,6 +61,10 @@ class PublicAccessDecommissionHandler(AbstractHandler):
     def handle_step(cls, cmd: Digest):
 
         if cmd.is_service_endpoint_enabled() is False:
+            return True
+
+        if cmd.is_using_inference_gateway() and not cmd.is_inference_gateway_external_endpoint_enabled():
+            cmd.add_log("Ingress / inference gateway / external endpoint disabled")
             return True
 
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)

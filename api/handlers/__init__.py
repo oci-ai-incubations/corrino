@@ -25,3 +25,4 @@ from .team import TeamMonitoringHandler
 from .priorityclass import PriorityClassCommissionHandler, PriorityClassDecommissionHandler
 from .cluster_network import ClusterNetworkCommissionHandler, ClusterNetworkDecommissionHandler, ClusterNetworkMonitoringHandler
 from .prometheus import PrometheusCommissionHandler, PrometheusDecommissionHandler
+from .inference_gateway_handler import InferenceGatewayCommissionHandler, InferenceGatewayDecommissionHandler

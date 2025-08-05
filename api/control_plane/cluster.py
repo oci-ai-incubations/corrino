@@ -50,7 +50,9 @@ class ClusterInterface(object):
         "Cohort": 'cohorts',
         "ResourceFlavor": 'resourceflavors',
         "ClusterQueue": 'clusterqueues',
-        "LocalQueue": 'localqueues'
+        "LocalQueue": 'localqueues',
+        "KongPlugin": 'kongplugins',
+        "KongConsumer": 'kongconsumers'
     }
 
     # ---------------------------------
@@ -731,70 +733,6 @@ class ClusterInterface(object):
 
 
     # ---------------------------------
-    # Work Request Methods
-    # ---------------------------------
-
-    # @classmethod
-    # def is_node_pool_work_request_completed(cls, cmd: Digest) -> bool:
-    #     """
-    #     """
-    #
-    #     work_request_id = cmd.get_data('node_pool_create_request_id')
-    #     if work_request_id:
-    #
-    #         work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
-    #         status = work_request.status
-    #
-    #         if status == 'SUCCEEDED':
-    #             # this is too chatty
-    #             # cmd.add_log(f'Node Pool / node pool successfully created')
-    #             return True
-    #
-    #         elif status in ["ERROR", "FAILED"]:
-    #             cls.raise_control_plane_response(cmd=cmd, work_request_id=work_request_id)
-    #
-    #         else:
-    #             # the work request is still processing ... need to wait
-    #             cmd.add_log(f'Node Pool / provisioning state / {status}')
-    #
-    #     return False
-
-
-    # @classmethod
-    # def is_delete_node_pool_request_completed(cls, cmd: Digest) -> bool:
-    #
-    #     node_pool_id = cmd.get_data('node_pool_id')
-    #     work_request_id = cmd.get_data('node_pool_delete_request_id')
-    #
-    #     if node_pool_id is None:
-    #         msg = f'uuid / {cmd.get_uuid()} / node_pool_id is not defined / assuming ok to proceed'
-    #         logger.warning(msg)
-    #         return True
-    #
-    #     if work_request_id is None:
-    #         msg = f'uuid / {cmd.get_uuid()} / node_pool_delete_request_id is not defined / check for state issues'
-    #         logger.error(msg)
-    #         return False
-    #
-    #     work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
-    #     status = work_request.status
-    #
-    #     if status == 'SUCCEEDED':
-    #         cmd.add_data('node_pool_id_deleted', cmd.get_data('node_pool_id'))
-    #         cmd.del_data('node_pool_id')
-    #         cmd.add_log(f'Node Pool / successfully deleted')
-    #         return True
-    #
-    #     elif status == "ERROR":
-    #         raise DecommissioningError(f'Node Pool / unable to delete node pool')
-    #
-    #     else:
-    #         # the work request is still processing ... need to wait
-    #         cmd.add_log(f'Node Pool / delete state / {status}')
-    #         return False
-
-
-    # ---------------------------------
     # Availability Domain Methods
     # ---------------------------------
 
@@ -903,30 +841,53 @@ class ClusterInterface(object):
         return yaml_manifest
 
     @classmethod
-    def apply_manifest_if_needed(cls, cmd: Digest, context_key):
+    def apply_manifest_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str = "", is_cluster_scoped: bool = False):
         """
+        Unified method for deploying Kubernetes manifests.
+        
+        Args:
+            cmd: Digest object containing deployment context
+            context_key: Key to identify the manifest context
+            crd_plural_name: Plural name for custom resources (e.g., 'scaledobjects')
+            is_cluster_scoped: True for cluster-scoped CRDs, False for namespaced (ignored for standard resources)
         """
-
-        # if a deployment name exists, that signifies a prior deployment.
-        # if present, we have nothing to do here.
-
+        # Early validation - if already deployed, skip
         if cmd.is_manifest_deployed(context_key=context_key):
             logger.debug(f'{context_key} / already deployed / skipping')
             return True
 
-        # generate the manifest
+        # Generate the manifest
         yaml_manifest = cls.generate_manifest(cmd=cmd, context_key=context_key)
 
+        # Dry run check
         if cmd.is_dry_run():
             logger.debug(f'{context_key} / dry run / skipping')
             return True
 
-        # convert manifest to YAML objects.
-        # deploy manifest to kubernetes cluster.
+        # Initialize resources list to track created resources
+        resources = []
+        cmd.add_context_data(context_key=context_key, data_key='resources', value=resources)
 
+        # Determine deployment strategy based on resource type
+        if not crd_plural_name:
+            # Standard Kubernetes resources
+            cls._deploy_standard_resources(cmd, context_key, yaml_manifest, resources)
+        elif is_cluster_scoped:
+            # Cluster-scoped custom resources
+            cls._deploy_cluster_scoped_crd(cmd, context_key, yaml_manifest, crd_plural_name, resources)
+        else:
+            # Namespaced custom resources
+            cls._deploy_namespaced_crd(cmd, context_key, yaml_manifest, crd_plural_name, resources)
+
+        # Mark manifest as deployed after successful deployment
+        cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
+        return True
+
+    @classmethod
+    def _deploy_standard_resources(cls, cmd: Digest, context_key: str, yaml_manifest: str, resources: list):
+        """Deploy standard Kubernetes resources using the generic API."""
         yaml_objects = YamlUtil.load_all_yaml(yaml_manifest)
         result_list, error_list = KubernetesDao.create_from_yaml_objects(yaml_objects=yaml_objects)
-        # result_list, error_list = KubernetesDao.create_from_file(yaml_file=yaml_filepath)
 
         if error_list:
             logger.debug(error_list)
@@ -935,56 +896,26 @@ class ClusterInterface(object):
                 cmd.log_error(body)
             raise ProvisioningError('unable to deploy recipe')
 
-        # mark manifest within current context as 'deployed' upon success.
-
-        cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
-
-        resources = []
-
+        # Process results and track resources
         for result in result_list:
-
-            cmd.add_context_data(context_key=context_key, data_key='resources', value=resources)
-
             for k8s_object in result:
-                kind =  k8s_object.kind
+                kind = k8s_object.kind
                 metadata = k8s_object.metadata
                 name = metadata.name
                 namespace = metadata.namespace
-                # creation_timestamp = metadata.creation_timestamp
 
                 descriptor = {
                     "kind": kind,
                     "name": name,
                     "namespace": namespace,
-                    # "creation_timestamp": str(creation_timestamp)
                 }
                 resources.append(descriptor)
                 cmd.add_log(f'{kind} / {name} / deployed')
 
-        return True
-
-    # TODO: Merge this method with the apply_manifest_namespace_scoped_crd_if_needed and apply_manifest_if_needed method 
-    #  and handle any necessary data munging in a separate method. Create a common method that handles whether the k8s API
-    # should use the custom object create, or the standard object create. Make a jira and put ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
     @classmethod
-    def apply_manifest_cluster_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
-        """
-        Creates a cluster-scoped custom resource in Kubernetes.
-        Unlike namespaced custom resources, these exist outside of any namespace.
-        """
-
-        if cmd.is_manifest_deployed(context_key=context_key):
-            logger.debug(f'{context_key} / already deployed / skipping')
-            return True
-        
-        yaml_manifest = cls.generate_manifest(cmd=cmd, context_key=context_key)
-        
-        # Use load_all_yaml to support templates with multiple resources
+    def _deploy_cluster_scoped_crd(cls, cmd: Digest, context_key: str, yaml_manifest: str, crd_plural_name: str, resources: list):
+        """Deploy cluster-scoped custom resources."""
         yaml_documents = YamlUtil.load_all_yaml(yaml_manifest)
-        
-        # Initialize resources list to track created resources
-        resources = []
-        cmd.add_context_data(context_key=context_key, data_key='resources', value=resources)
         
         for yaml_data in yaml_documents:
             if not yaml_data:  # Skip empty documents
@@ -995,7 +926,7 @@ class ClusterInterface(object):
             metadata = yaml_data.get("metadata", {})
             name = metadata.get("name", "")
             
-            # For cluster-scoped resources, we don't include a namespace
+            # Deploy cluster-scoped custom resource
             result_dict, error_list = KubernetesDao.create_cluster_custom_object(
                 group=group, version=version, crd_plural_name=crd_plural_name, yaml_objects=yaml_data
             )
@@ -1007,44 +938,26 @@ class ClusterInterface(object):
                     cmd.log_error(body)
                 raise ProvisioningError(f'unable to deploy cluster-scoped custom resource: {name}')
 
-            # Add each successfully created resource to the resources list
-            api_version = result_dict.get("apiVersion")
-            group, version = api_version.split("/") if "/" in api_version else (api_version, None)
+            # Track the created resource
+            result_api_version = result_dict.get("apiVersion")
+            result_group, result_version = result_api_version.split("/") if "/" in result_api_version else (result_api_version, None)
             kind = result_dict.get("kind")
-            metadata = result_dict.get("metadata")
-            name = metadata.get("name")
+            result_metadata = result_dict.get("metadata")
+            result_name = result_metadata.get("name")
 
             descriptor = {
                 "kind": kind,
-                "name": name,
-                "group": group,
-                "version": version
+                "name": result_name,
+                "group": result_group,
+                "version": result_version
             }
 
             resources.append(descriptor)
-            cmd.add_log(f'{kind} / {name} / deployed')
-        
-        # Mark manifest as deployed after all resources are created
-        cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
-        return True
-    
-    # TODO: Merge this method with the apply_manifest_cluster_scoped_crd_if_needed and apply_manifest_if_needed method 
-    #  and handle any necessary data munging in a separate method. Create a common method that handles whether the k8s API
-    # should use the custom object create, or the standard object create. Make a jira and put ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
+            cmd.add_log(f'{kind} / {result_name} / deployed')
+
     @classmethod
-    def apply_manifest_namespace_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
-        """
-        """
-
-        # if a deployment name exists, that signifies a prior deployment.
-        # if present, we have nothing to do here.
-
-        if cmd.is_manifest_deployed(context_key=context_key):
-            logger.debug(f'{context_key} / already deployed / skipping')
-            return True
-
-        # generate the manifest
-        yaml_manifest = cls.generate_manifest(cmd=cmd, context_key=context_key)
+    def _deploy_namespaced_crd(cls, cmd: Digest, context_key: str, yaml_manifest: str, crd_plural_name: str, resources: list):
+        """Deploy namespaced custom resources."""
         yaml_data = YamlUtil.load_yaml(yaml_manifest)
         api_version = yaml_data.get("apiVersion", "")
         group, version = api_version.split("/") if "/" in api_version else (api_version, None)
@@ -1052,6 +965,7 @@ class ClusterInterface(object):
         name = metadata.get("name", "")
         namespace = metadata.get("namespace", "default")
     
+        # Deploy namespaced custom resource
         result_dict, error_list = KubernetesDao.create_namespaced_custom_object(
             group=group, version=version, namespace=namespace, crd_plural_name=crd_plural_name, yaml_objects=yaml_data
         )
@@ -1063,32 +977,40 @@ class ClusterInterface(object):
                 cmd.log_error(body)
             raise ProvisioningError('unable to deploy recipe')
 
-        # mark manifest within current context as 'deployed' upon success.
-
-        cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
-
-        resources = []
-
-        cmd.add_context_data(context_key=context_key, data_key='resources', value=resources)
-
-        api_version = result_dict.get("apiVersion")
-        group, version = api_version.split("/") if "/" in api_version else (api_version, None)
+        # Track the created resource
+        result_api_version = result_dict.get("apiVersion")
+        result_group, result_version = result_api_version.split("/") if "/" in result_api_version else (result_api_version, None)
         kind = result_dict.get("kind")
-        metadata = result_dict.get("metadata")
-        name = metadata.get("name")
-        namespace = metadata.get("namespace")
+        result_metadata = result_dict.get("metadata")
+        result_name = result_metadata.get("name")
+        result_namespace = result_metadata.get("namespace")
 
         descriptor = {
             "kind": kind,
-            "name": name,
-            "namespace": namespace,
-            "group": group,
-            "version": version
+            "name": result_name,
+            "namespace": result_namespace,
+            "group": result_group,
+            "version": result_version
         }
 
         resources.append(descriptor)
-        cmd.add_log(f'{kind} / {name} / deployed')
-        return True
+        cmd.add_log(f'{kind} / {result_name} / deployed')
+
+    @classmethod
+    def apply_manifest_cluster_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
+        """
+        Legacy method for cluster-scoped CRDs. Use apply_manifest_if_needed instead.
+        Creates a cluster-scoped custom resource in Kubernetes.
+        Unlike namespaced custom resources, these exist outside of any namespace.
+        """
+        return cls.apply_manifest_if_needed(cmd, context_key, crd_plural_name=crd_plural_name, is_cluster_scoped=True)
+    
+    @classmethod
+    def apply_manifest_namespace_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
+        """
+        Legacy method for namespaced CRDs. Use apply_manifest_if_needed instead.
+        """
+        return cls.apply_manifest_if_needed(cmd, context_key, crd_plural_name=crd_plural_name, is_cluster_scoped=False)
 
 
     @classmethod
@@ -1110,6 +1032,7 @@ class ClusterInterface(object):
             'PersistentVolume': lambda n, _: KubernetesDao.delete_pv(name=n),
             'Ingress': lambda n, ns: KubernetesDao.delete_ingress(name=n, namespace=ns),
             'Namespace': lambda n, _: KubernetesDao.delete_namespace(name=n),
+            'Secret': lambda n, ns: KubernetesDao.delete_secret(name=n, namespace=ns),
         }
 
         for resource in resources:

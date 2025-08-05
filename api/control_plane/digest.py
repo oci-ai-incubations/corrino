@@ -117,6 +117,17 @@ class Digest(Cmd):
     recipe_key_recipe_availability_domain = "recipe_availability_domain"
     recipe_key_recipe_public_ssh_key = "recipe_public_ssh_key"
 
+    # Inference gateway is an object to put many models behind a single endpoint
+    recipe_key_inference_gateway = "recipe_inference_gateway"
+    # internal helpers
+    inference_gateway = "inference_gateway" # outer dict key
+    # inner dict keys
+    inference_gateway_enabled = "inference_gateway_enabled"
+    inference_gateway_url_path = "url_path"
+    inference_gateway_api_key = "api_key"
+    inference_gateway_model_name = "model_name"
+    inference_gateway_external_endpoint_enabled = "external_ingress_endpoint_enabled"
+
     # Multi-node keys
     recipe_multinode_num_nodes_to_use_from_shared_pool = "multinode_num_nodes_to_use_from_shared_pool"
     recipe_multinode_rdma_enabled_in_pool = "multinode_rdma_enabled_in_shared_pool"
@@ -124,7 +135,8 @@ class Digest(Cmd):
     # Secrets keys
     recipe_key_container_secret = "recipe_container_secret_name"
     recipe_key_environment_secrets = "recipe_environment_secrets"
-
+    # Internals
+    generic_secrets_enabled = "generic_secrets_enabled"
 
     # Validation Keys
     recipe_key_skip_capacity_validation = "skip_capacity_validation"
@@ -585,6 +597,9 @@ class Digest(Cmd):
         key = raw_key.replace("\n", "")
         return key
 
+    def is_generic_secrets_enabled(self):
+        return self.get_internals().get(self.generic_secrets_enabled, False) is True
+
     # ----------------------------------------------
     #  arm64 architecture helper methods
     # ----------------------------------------------
@@ -993,6 +1008,11 @@ class Digest(Cmd):
                     node_labels['nvidia.com/mig.config'] = value
                     
                 internals[self.recipe_key_recipe_node_labels] = node_labels
+
+            elif key == self.recipe_key_inference_gateway:
+                params = recipe.get(key, dict())
+                internals[self.inference_gateway_enabled] = True
+                self.build_inference_gateway_internals(internals, params)
 
             elif key == self.recipe_key_mig_resource_request:
                 internals[self.recipe_key_internal_mig_resource] = f'nvidia.com/mig-{value}'
@@ -1408,6 +1428,27 @@ class Digest(Cmd):
             raise RecipeError(f"{self.get_recipe_shape()} not supported for RDMA.")
         rdma_env = node_rdma_details.get_rdma_environment()
         internals['recipe_rdma_environment'] = rdma_env
+
+    # -------------------------------------------------------
+    # Inference Gateway Helpers
+    # -------------------------------------------------------
+    def build_inference_gateway_internals(self, internals: dict, params: dict):
+        internals[self.inference_gateway] = dict()
+        api_key = params.get(self.inference_gateway_api_key, "")
+        if api_key:
+            internals[self.generic_secrets_enabled] = True
+        internals[self.inference_gateway][self.inference_gateway_url_path] = params.get(self.inference_gateway_url_path, "/models")
+        internals[self.inference_gateway][self.inference_gateway_api_key] = api_key
+        internals[self.inference_gateway][self.inference_gateway_model_name] = params.get(self.inference_gateway_model_name, "")
+        internals[self.inference_gateway][self.inference_gateway_external_endpoint_enabled] = params.get(self.inference_gateway_external_endpoint_enabled, False)
+
+    def is_using_inference_gateway(self):
+        return self.get_internals().get(self.inference_gateway_enabled, False) is True
+
+    def is_inference_gateway_external_endpoint_enabled(self):
+        internals = self.get_internals()
+        gateway_config = internals.get(self.inference_gateway, {})
+        return gateway_config.get(self.inference_gateway_external_endpoint_enabled, False) is True
 
     # -------------------------------------------------------
     # Autoscaling Helpers
