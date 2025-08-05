@@ -4,7 +4,7 @@ from api.control_plane.digest import Digest
 from api.control_plane.cluster_interface.cluster_networks import ClusterNetwork
 from api.exceptions import OCINotFoundError
 from api.handlers.abstract_handler import AbstractHandler
-from api.models import Deployment
+from api.models.deployment import Deployment
 from api.control_plane import NO_OKE_SUPPORT_SHAPES
 
 logger = logging.getLogger("corrino")

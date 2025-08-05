@@ -17,7 +17,7 @@ from api.control_plane import (MIG_PROFILE_RESOURCE_MAPPINGS,
 from api.control_plane.compute import ComputeInterface
 from project import settings
 from api.control_plane.digest import Digest
-from api.models import Manifest
+from api.models.manifest import Manifest
 from api.sdk.k8s_dao import KubernetesDao
 from api.sdk.oci_dao import (OciContainerEngineDao,
                              OciComputeDao,

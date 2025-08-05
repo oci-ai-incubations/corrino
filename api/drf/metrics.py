@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.views import View
 
 from api.drf.deployment import DigestRecord, Digest
-from api.models import Deployment
+from api.models.deployment import Deployment
 
 logger = logging.getLogger("drf")
 

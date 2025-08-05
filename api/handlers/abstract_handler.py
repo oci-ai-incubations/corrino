@@ -1,5 +1,5 @@
 from api.control_plane.digest import Digest
-from api.models import Deployment
+from api.models.deployment import Deployment
 
 
 class AbstractHandler(object):
