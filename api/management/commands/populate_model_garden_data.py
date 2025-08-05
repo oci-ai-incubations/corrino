@@ -140,7 +140,7 @@ class Command(BaseCommand):
             {
                 'name': 'VM.GPU3.1',
                 'gpu_arch': GPUArch.objects.get(code='SM75'),
-                'gpu_vram_gb': 16,
+                'gpu_vram_gb': 16, # GPU Memory (GB)
                 'gpus_per_node': 1,
                 'cpu_memory_gb': 90,
                 'interconnect_type': none_interconnect,
