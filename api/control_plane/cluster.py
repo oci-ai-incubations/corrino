@@ -50,7 +50,9 @@ class ClusterInterface(object):
         "Cohort": 'cohorts',
         "ResourceFlavor": 'resourceflavors',
         "ClusterQueue": 'clusterqueues',
-        "LocalQueue": 'localqueues'
+        "LocalQueue": 'localqueues',
+        "KongPlugin": 'kongplugins',
+        "KongConsumer": 'kongconsumers',
     }
 
     # ---------------------------------
@@ -731,70 +733,6 @@ class ClusterInterface(object):
 
 
     # ---------------------------------
-    # Work Request Methods
-    # ---------------------------------
-
-    # @classmethod
-    # def is_node_pool_work_request_completed(cls, cmd: Digest) -> bool:
-    #     """
-    #     """
-    #
-    #     work_request_id = cmd.get_data('node_pool_create_request_id')
-    #     if work_request_id:
-    #
-    #         work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
-    #         status = work_request.status
-    #
-    #         if status == 'SUCCEEDED':
-    #             # this is too chatty
-    #             # cmd.add_log(f'Node Pool / node pool successfully created')
-    #             return True
-    #
-    #         elif status in ["ERROR", "FAILED"]:
-    #             cls.raise_control_plane_response(cmd=cmd, work_request_id=work_request_id)
-    #
-    #         else:
-    #             # the work request is still processing ... need to wait
-    #             cmd.add_log(f'Node Pool / provisioning state / {status}')
-    #
-    #     return False
-
-
-    # @classmethod
-    # def is_delete_node_pool_request_completed(cls, cmd: Digest) -> bool:
-    #
-    #     node_pool_id = cmd.get_data('node_pool_id')
-    #     work_request_id = cmd.get_data('node_pool_delete_request_id')
-    #
-    #     if node_pool_id is None:
-    #         msg = f'uuid / {cmd.get_uuid()} / node_pool_id is not defined / assuming ok to proceed'
-    #         logger.warning(msg)
-    #         return True
-    #
-    #     if work_request_id is None:
-    #         msg = f'uuid / {cmd.get_uuid()} / node_pool_delete_request_id is not defined / check for state issues'
-    #         logger.error(msg)
-    #         return False
-    #
-    #     work_request = OciContainerEngineDao.get_oke_work_request(oke_work_request_id=work_request_id)
-    #     status = work_request.status
-    #
-    #     if status == 'SUCCEEDED':
-    #         cmd.add_data('node_pool_id_deleted', cmd.get_data('node_pool_id'))
-    #         cmd.del_data('node_pool_id')
-    #         cmd.add_log(f'Node Pool / successfully deleted')
-    #         return True
-    #
-    #     elif status == "ERROR":
-    #         raise DecommissioningError(f'Node Pool / unable to delete node pool')
-    #
-    #     else:
-    #         # the work request is still processing ... need to wait
-    #         cmd.add_log(f'Node Pool / delete state / {status}')
-    #         return False
-
-
-    # ---------------------------------
     # Availability Domain Methods
     # ---------------------------------
 
@@ -1110,6 +1048,7 @@ class ClusterInterface(object):
             'PersistentVolume': lambda n, _: KubernetesDao.delete_pv(name=n),
             'Ingress': lambda n, ns: KubernetesDao.delete_ingress(name=n, namespace=ns),
             'Namespace': lambda n, _: KubernetesDao.delete_namespace(name=n),
+            'Secret': lambda n, ns: KubernetesDao.delete_secret(name=n, namespace=ns),
         }
 
         for resource in resources:

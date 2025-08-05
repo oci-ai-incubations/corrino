@@ -1,5 +1,6 @@
 import logging
-from unittest import skip
+from unittest import skip, skipIf
+from unittest.mock import patch
 from django.test import TestCase
 
 from api.control_plane.compute import ComputeInterface
@@ -269,6 +270,7 @@ class ObjectStorageValidatorTests(TestCase):
         return cls.random_bucket_info
 
     # @skip('skip /')
+    @skipIf(settings.DEVELOPER_MODE, "Skipping test in developer mode")
     def test_valid_input_object_storage(self):
 
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
@@ -2522,7 +2524,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
             }
         }
 
-        with patch('api.models.Deployment.get_all_current_entries') as mock_get_entries:
+        with patch('api.models.deployment.Deployment.get_all_current_entries') as mock_get_entries:
             mock_get_entries.return_value = [mock_deployment]
             
             # Mock Digest constructor
@@ -2638,10 +2640,10 @@ class ExportCollectionErrorHandlingTests(TestCase):
         mock_waiting_deployment.get_cmd.return_value.get_sub_deployment_name.return_value = "waiting-service"
 
         # Mock the database queries
-        with patch('api.models.Deployment.get_all_current_entries') as mock_get_all:
+        with patch('api.models.deployment.Deployment.get_all_current_entries') as mock_get_all:
             mock_get_all.return_value = [mock_ready_deployment]
             
-            with patch('api.models.Deployment.objects.filter') as mock_filter:
+            with patch('api.models.deployment.Deployment.objects.filter') as mock_filter:
                 mock_filter.return_value = [mock_waiting_deployment]
                 
                 # Mock Digest constructor
@@ -2688,7 +2690,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         }
 
         # Mock the database query to return our mock deployment
-        with patch('api.models.Deployment.get_all_current_entries') as mock_get_entries:
+        with patch('api.models.deployment.Deployment.get_all_current_entries') as mock_get_entries:
             mock_get_entries.return_value = [mock_deployment]
             
             # Mock Digest constructor and its methods
@@ -2715,6 +2717,453 @@ class ExportCollectionErrorHandlingTests(TestCase):
                         
                         # Verify that collect_deployment_exports was called and failed
                         mock_collect.assert_called_once_with(mock_cmd)
+
+
+class DigestInferenceGatewayTests(TestCase):
+    """Test cases for inference gateway related methods in Digest class"""
+
+    def setUp(self):
+        """Set up test fixtures"""
+        self.digest = Digest()
+
+    def test_is_inference_gateway_api_key_enabled_true(self):
+        """Test is_inference_gateway_api_key_enabled returns True when enabled"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        digest = Digest()
+        recipe = {
+            "deployment_name": "test-service",
+            "recipe_mode": "service",
+            "recipe_image_uri": "test:latest",
+            "recipe_inference_gateway": {
+                "model_name": "llama",
+                "api_key": "test-api-key",
+            }
+        }
+        result = digest.accept_contract_recipe(recipe)
+        cmd = result[0]
+        self.assertTrue(cmd.is_inference_gateway_api_key_enabled())
+
+    def test_is_inference_gateway_api_key_enabled_not_present(self):
+        """Test is_inference_gateway_api_key_enabled returns False when key not present"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        digest = Digest()
+        recipe = {
+            "recipe_mode": "service",
+            "recipe_image_uri": "test:latest",
+            "deployment_name": "test-service",
+            "recipe_inference_gateway": {
+                "model_name": "llama",
+                "external_ingress_endpoint_enabled": True,
+            }
+        }
+        result = digest.accept_contract_recipe(recipe)
+        cmd = result[0]
+        self.assertFalse(cmd.is_inference_gateway_api_key_enabled())
+
+    def test_is_using_inference_gateway_true(self):
+        """Test is_using_inference_gateway returns True when enabled"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        digest = Digest()
+        recipe = {
+            "deployment_name": "test-service",
+            "recipe_mode": "service",
+            "recipe_image_uri": "test:latest",
+            "recipe_inference_gateway": {
+                "model_name": "llama",
+                "external_ingress_endpoint_enabled": True,
+            }
+        }
+        result = digest.accept_contract_recipe(recipe)
+        cmd = result[0]
+        self.assertTrue(cmd.is_using_inference_gateway())
+
+    def test_is_using_inference_gateway_false(self):
+        """Test is_using_inference_gateway returns False when disabled"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        digest = Digest()
+        recipe = {
+            "deployment_name": "test-service",
+            "recipe_mode": "service",
+            "recipe_image_uri": "test:latest",
+        }
+        result = digest.accept_contract_recipe(recipe)
+        cmd = result[0]
+        self.assertFalse(cmd.is_using_inference_gateway())
+
+
+    def test_is_inference_gateway_external_endpoint_enabled_true(self):
+        """Test is_inference_gateway_external_endpoint_enabled returns True when enabled"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Setup internals to indicate external endpoint is enabled
+        digest = Digest()
+        recipe = {
+            "deployment_name": "test-service",
+            "recipe_mode": "service",
+            "recipe_image_uri": "test:latest",
+            "recipe_inference_gateway": {
+                "model_name": "llama",
+                "external_ingress_endpoint_enabled": True,
+            }
+        }
+        result = digest.accept_contract_recipe(recipe)
+        cmd = result[0]
+        self.assertTrue(cmd.is_inference_gateway_external_endpoint_enabled())
+
+    def test_is_inference_gateway_external_endpoint_enabled_false(self):
+        """Test is_inference_gateway_external_endpoint_enabled returns False when disabled"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        digest = Digest()
+        recipe = {
+            "deployment_name": "test-service",
+            "recipe_mode": "service",
+            "recipe_image_uri": "test:latest",
+            "recipe_inference_gateway": {
+                "model_name": "llama"
+            }
+        }
+        result = digest.accept_contract_recipe(recipe)
+        cmd = result[0]
+        self.assertFalse(cmd.is_inference_gateway_external_endpoint_enabled())
+
+
+    def test_build_inference_gateway_internals_with_api_key(self):
+        """Test build_inference_gateway_internals with API key"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        internals = {}
+        params = {
+            self.digest.inference_gateway_api_key: "test-api-key",
+            self.digest.inference_gateway_url_path: "/custom/models",
+            self.digest.inference_gateway_model_name: "test-model",
+            self.digest.inference_gateway_external_endpoint_enabled: True
+        }
+        
+        self.digest.build_inference_gateway_internals(internals, params)
+        
+        # Verify internals are set correctly
+        self.assertTrue(internals[self.digest.inference_gateway_api_key_enabled])
+        self.assertIn(self.digest.inference_gateway, internals)
+        
+        gateway_config = internals[self.digest.inference_gateway]
+        self.assertEqual(gateway_config[self.digest.inference_gateway_url_path], "/custom/models")
+        self.assertEqual(gateway_config[self.digest.inference_gateway_api_key], "test-api-key")
+        self.assertEqual(gateway_config[self.digest.inference_gateway_model_name], "test-model")
+        self.assertTrue(gateway_config[self.digest.inference_gateway_external_endpoint_enabled])
+
+    def test_build_inference_gateway_internals_without_api_key(self):
+        """Test build_inference_gateway_internals without API key"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        internals = {}
+        params = {
+            self.digest.inference_gateway_url_path: "/models",
+            self.digest.inference_gateway_model_name: "test-model",
+            self.digest.inference_gateway_external_endpoint_enabled: False
+        }
+        
+        self.digest.build_inference_gateway_internals(internals, params)
+        
+        # Verify internals are set correctly (no secrets enabled without API key)
+        self.assertNotIn(self.digest.inference_gateway_api_key_enabled, internals)
+        self.assertIn(self.digest.inference_gateway, internals)
+        
+        gateway_config = internals[self.digest.inference_gateway]
+        self.assertEqual(gateway_config[self.digest.inference_gateway_url_path], "/models")
+        self.assertEqual(gateway_config[self.digest.inference_gateway_api_key], "")
+        self.assertEqual(gateway_config[self.digest.inference_gateway_model_name], "test-model")
+        self.assertFalse(gateway_config[self.digest.inference_gateway_external_endpoint_enabled])
+
+    def test_build_inference_gateway_internals_with_defaults(self):
+        """Test build_inference_gateway_internals with default values"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        internals = {}
+        params = {}  # Empty params to test defaults
+        
+        self.digest.build_inference_gateway_internals(internals, params)
+        
+        # Verify internals are set with defaults
+        self.assertNotIn(self.digest.inference_gateway_api_key_enabled, internals)
+        self.assertIn(self.digest.inference_gateway, internals)
+        
+        gateway_config = internals[self.digest.inference_gateway]
+        self.assertEqual(gateway_config[self.digest.inference_gateway_url_path], "/models")
+        self.assertEqual(gateway_config[self.digest.inference_gateway_api_key], "")
+        self.assertEqual(gateway_config[self.digest.inference_gateway_model_name], "")
+        self.assertFalse(gateway_config[self.digest.inference_gateway_external_endpoint_enabled])
+
+    def test_build_inference_gateway_internals_partial_params(self):
+        """Test build_inference_gateway_internals with partial parameters"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        internals = {}
+        params = {
+            self.digest.inference_gateway_model_name: "my-model"
+            # Other params missing to test defaults
+        }
+        
+        self.digest.build_inference_gateway_internals(internals, params)
+        
+        # Verify internals are set correctly
+        self.assertNotIn(self.digest.inference_gateway_api_key_enabled, internals)
+        self.assertIn(self.digest.inference_gateway, internals)
+        
+        gateway_config = internals[self.digest.inference_gateway]
+        self.assertEqual(gateway_config[self.digest.inference_gateway_url_path], "/models")  # default
+        self.assertEqual(gateway_config[self.digest.inference_gateway_api_key], "")  # default
+        self.assertEqual(gateway_config[self.digest.inference_gateway_model_name], "my-model")  # provided
+        self.assertFalse(gateway_config[self.digest.inference_gateway_external_endpoint_enabled])  # default
+
+    def test_constant_values(self):
+        """Test that the constant values are correctly defined"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        # Test inference gateway constants
+        self.assertEqual(self.digest.recipe_key_inference_gateway, "recipe_inference_gateway")
+        self.assertEqual(self.digest.inference_gateway, "inference_gateway")
+        self.assertEqual(self.digest.inference_gateway_enabled, "inference_gateway_enabled")
+        self.assertEqual(self.digest.inference_gateway_url_path, "url_path")
+        self.assertEqual(self.digest.inference_gateway_api_key, "api_key")
+        self.assertEqual(self.digest.inference_gateway_model_name, "model_name")
+        self.assertEqual(self.digest.inference_gateway_external_endpoint_enabled, "external_ingress_endpoint_enabled")
+        
+        # Test secrets constants
+        self.assertEqual(self.digest.inference_gateway_api_key_enabled, "inference_gateway_api_key_enabled")
+
+    def test_recipe_with_inference_gateway_full_config(self):
+        """Test recipe processing with full inference gateway configuration"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "inference-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "recipe_inference_gateway": {
+                "api_key": "test-api-key-123",
+                "url_path": "/custom/models",
+                "model_name": "my-test-model",
+                "external_ingress_endpoint_enabled": True
+            }
+        }
+        
+        digest = Digest()
+        result = digest.accept_contract_recipe(recipe)
+        
+        self.assertEqual(len(result), 1)
+        cmd = result[0]
+        
+        # Verify the recipe was set correctly
+        processed_recipe = cmd.get_recipe()
+        self.assertEqual(processed_recipe["recipe_inference_gateway"]["api_key"], "test-api-key-123")
+        self.assertEqual(processed_recipe["recipe_inference_gateway"]["url_path"], "/custom/models")
+        self.assertEqual(processed_recipe["recipe_inference_gateway"]["model_name"], "my-test-model")
+        self.assertTrue(processed_recipe["recipe_inference_gateway"]["external_ingress_endpoint_enabled"])
+        
+        # Verify internals were built correctly
+        internals = cmd.get_internals()
+        
+        # Check inference gateway is enabled
+        self.assertTrue(internals[cmd.inference_gateway_enabled])
+        
+        # Check secrets are enabled due to API key
+        self.assertTrue(internals[cmd.inference_gateway_api_key_enabled])
+        
+        # Check inference gateway internals
+        gateway_config = internals[cmd.inference_gateway]
+        self.assertEqual(gateway_config[cmd.inference_gateway_url_path], "/custom/models")
+        self.assertEqual(gateway_config[cmd.inference_gateway_api_key], "test-api-key-123")
+        self.assertEqual(gateway_config[cmd.inference_gateway_model_name], "my-test-model")
+        self.assertTrue(gateway_config[cmd.inference_gateway_external_endpoint_enabled])
+        
+        # Verify helper methods work correctly
+        self.assertTrue(cmd.is_using_inference_gateway())
+        self.assertTrue(cmd.is_inference_gateway_api_key_enabled())
+        self.assertTrue(cmd.is_inference_gateway_external_endpoint_enabled())
+
+    def test_recipe_with_inference_gateway_minimal_config(self):
+        """Test recipe processing with minimal valid inference gateway configuration"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "minimal-inference",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "recipe_inference_gateway": {
+                "model_name": "test-model"  # Required field per schema
+            }
+        }
+        
+        digest = Digest()
+        result = digest.accept_contract_recipe(recipe)
+        
+        self.assertEqual(len(result), 1)
+        cmd = result[0]
+        
+        # Verify internals were built with defaults
+        internals = cmd.get_internals()
+        
+        # Check inference gateway is enabled
+        self.assertTrue(internals[cmd.inference_gateway_enabled])
+        
+        # Check secrets are NOT enabled (no API key)
+        self.assertNotIn(cmd.inference_gateway_api_key_enabled, internals)
+        
+        # Check inference gateway internals use defaults
+        gateway_config = internals[cmd.inference_gateway]
+        self.assertEqual(gateway_config[cmd.inference_gateway_url_path], "/models")  # default
+        self.assertEqual(gateway_config[cmd.inference_gateway_api_key], "")  # default
+        self.assertEqual(gateway_config[cmd.inference_gateway_model_name], "test-model")  # set value
+        self.assertFalse(gateway_config[cmd.inference_gateway_external_endpoint_enabled])  # default
+        
+        # Verify helper methods work correctly
+        self.assertTrue(cmd.is_using_inference_gateway())
+        self.assertFalse(cmd.is_inference_gateway_api_key_enabled())
+        self.assertFalse(cmd.is_inference_gateway_external_endpoint_enabled())
+
+    def test_recipe_with_inference_gateway_missing_model_name_should_fail(self):
+        """Test that inference gateway config without required model_name field fails schema validation"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "invalid-inference",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1,
+            "recipe_inference_gateway": {}  # Empty config - missing required model_name
+        }
+        
+        # This should fail validation due to missing required model_name field
+        from api.control_plane.validator.api_contract_validator import ApiContractValidator
+        cmd = ApiContractValidator.validate_recipe(recipe)
+        
+        # Verify that validation errors were detected
+        self.assertTrue(cmd.is_validation_errors_detected())
+        
+        # Check that the error message mentions the missing model_name
+        validation_errors = cmd.get_validation_errors()
+        self.assertTrue(any("model_name" in error for error in validation_errors), 
+                       f"Expected model_name validation error, got: {validation_errors}")
+
+    def test_recipe_without_inference_gateway(self):
+        """Test recipe processing without inference gateway configuration"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "regular-service",
+            "recipe_image_uri": "test:latest",
+            "recipe_container_port": "8000",
+            "recipe_replica_count": 1,
+            "recipe_node_shape": "VM.Standard2.1",
+            "recipe_node_pool_size": 1
+        }
+        
+        digest = Digest()
+        result = digest.accept_contract_recipe(recipe)
+        
+        self.assertEqual(len(result), 1)
+        cmd = result[0]
+        
+        # Verify internals 
+        internals = cmd.get_internals()
+        
+        # Check inference gateway is NOT enabled
+        self.assertNotIn(cmd.inference_gateway_enabled, internals)
+        self.assertNotIn(cmd.inference_gateway, internals)
+        
+        # Check secrets are NOT enabled
+        self.assertNotIn(cmd.inference_gateway_api_key_enabled, internals)
+        
+        # Verify helper methods work correctly
+        self.assertFalse(cmd.is_using_inference_gateway())
+        self.assertFalse(cmd.is_inference_gateway_api_key_enabled())
+        self.assertFalse(cmd.is_inference_gateway_external_endpoint_enabled())
+
+    def test_deployment_group_with_inference_gateway(self):
+        """Test deployment group with inference gateway in one of the deployments"""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        
+        contract = {
+            "deployment_group": {
+                "name": "inference-group",
+                "deployments": [
+                    {
+                        "name": "database",
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "postgres-db",
+                            "recipe_image_uri": "postgres:13",
+                            "recipe_container_port": "5432",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.Standard2.1",
+                            "recipe_node_pool_size": 1
+                        }
+                    },
+                    {
+                        "name": "inference_api",
+                        "depends_on": ["database"],
+                        "recipe": {
+                            "recipe_mode": "service",
+                            "deployment_name": "inference-api",
+                            "recipe_image_uri": "inference:latest",
+                            "recipe_container_port": "8000",
+                            "recipe_replica_count": 1,
+                            "recipe_node_shape": "VM.GPU.A10.1",
+                            "recipe_node_pool_size": 1,
+                            "recipe_inference_gateway": {
+                                "api_key": "inference-key-789",
+                                "url_path": "/api/v1/models",
+                                "model_name": "llama-7b",
+                                "external_ingress_endpoint_enabled": True
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+        
+        digest = Digest()
+        result = digest.accept_contract_recipe(contract)
+        
+        self.assertEqual(len(result), 2)
+        
+        # First deployment (database) should not have inference gateway
+        db_cmd = result[0]
+        db_internals = db_cmd.get_internals()
+        self.assertNotIn(db_cmd.inference_gateway_enabled, db_internals)
+        self.assertFalse(db_cmd.is_using_inference_gateway())
+        self.assertFalse(db_cmd.is_inference_gateway_api_key_enabled())
+        
+        # Second deployment (inference_api) should have inference gateway
+        api_cmd = result[1]
+        api_internals = api_cmd.get_internals()
+        self.assertTrue(api_internals[api_cmd.inference_gateway_enabled])
+        self.assertTrue(api_cmd.is_using_inference_gateway())
+        self.assertTrue(api_cmd.is_inference_gateway_api_key_enabled())
+        
+        # Check inference gateway configuration
+        gateway_config = api_internals[api_cmd.inference_gateway]
+        self.assertEqual(gateway_config[api_cmd.inference_gateway_api_key], "inference-key-789")
+        self.assertEqual(gateway_config[api_cmd.inference_gateway_url_path], "/api/v1/models")
+        self.assertEqual(gateway_config[api_cmd.inference_gateway_model_name], "llama-7b")
+        self.assertTrue(gateway_config[api_cmd.inference_gateway_external_endpoint_enabled])
 
 
 
