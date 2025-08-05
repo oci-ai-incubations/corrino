@@ -14,6 +14,7 @@ from api.drf.metrics import MetricsViewSet
 from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet, PodEventsViewSet, DescribePodViewSet
 from api.drf.secrets import SecretsViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+from api.drf.compute_model_size import ComputeModelSizeViewSet
 
 
 router = routers.DefaultRouter()
@@ -44,6 +45,8 @@ router.register(r'oci_gpu_quota_capacity', GpuQuotaCapacityViewSet, basename='oc
 router.register(r'oci_compute_limits', ComputeLimitViewSet, basename='oci_compute_limits')
 
 router.register(r'secrets', SecretsViewSet, basename='secrets')
+
+router.register(r'compute_model_size', ComputeModelSizeViewSet, basename='compute_model_size')
 
 # Remove the router registration for pod_logs
 # router.register(r'pod_logs', PodLogsViewSet, basename='pod_logs')
