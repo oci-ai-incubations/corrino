@@ -398,24 +398,24 @@ class GPUShape(models.Model):
     """
     name                      = models.CharField(max_length=64, unique=True)            # BM.GPU.H100.8
     gpu_arch                  = models.ForeignKey(GPUArch, on_delete=models.PROTECT)
-    vram_gb                   = models.IntegerField(help_text="Memory per GPU in GB")
+    gpu_vram_gb                   = models.IntegerField(help_text="Memory per GPU in GB")
     gpus_per_node             = models.IntegerField(help_text="Number of GPUs per node")
-    system_memory_gb          = models.IntegerField(help_text="System RAM in GB")
+    cpu_memory_gb          = models.IntegerField(help_text="System RAM in GB")
     interconnect_type         = models.ForeignKey(InterconnectType, on_delete=models.PROTECT)
     rdma_bandwidth_gbps       = models.IntegerField(null=True, blank=True, help_text="RDMA bandwidth in Gbps")
     estimated_cost_per_hour   = models.FloatField(help_text="Estimated cost per hour in USD")
     has_nvlink                = models.BooleanField(default=False)
     supports_mig              = models.BooleanField(default=False)
     # GPU specifications for performance calculation
-    memory_bandwidth_gbps     = models.IntegerField(null=True, blank=True, help_text="Memory bandwidth in GB/s")
-    compute_tflops            = models.FloatField(null=True, blank=True, help_text="Peak compute performance in TFLOPS")
+    per_gpu_memory_bandwidth_gbps     = models.IntegerField(null=True, blank=True, help_text="Memory bandwidth in GB/s")
+    per_gpu_compute_tflops_bf16            = models.FloatField(null=True, blank=True, help_text="Peak compute performance in TFLOPS")
     region                    = models.CharField(max_length=32)
     local_nvme_gb             = models.IntegerField()
 
     @property
     def total_gpu_memory_gb(self):
         """Total GPU memory across all GPUs in the shape"""
-        return self.vram_gb * self.gpus_per_node
+        return self.gpu_vram_gb * self.gpus_per_node
     
     @property
     def memory_per_dollar_hour(self):
@@ -442,19 +442,19 @@ class GPUShape(models.Model):
         
         # Memory capacity contribution (normalized to 0-1 scale)
         # 24GB = baseline, scales logarithmically to handle wide range
-        memory_score = min(2.0, (self.vram_gb / 24.0) ** 0.5)
+        memory_score = min(2.0, (self.gpu_vram_gb / 24.0) ** 0.5)
         
         # Memory bandwidth contribution (if available)
         bandwidth_score = 1.0
-        if self.memory_bandwidth_gbps:
+        if self.per_gpu_memory_bandwidth_gbps:
             # Normalize around 1TB/s baseline
-            bandwidth_score = min(2.0, (self.memory_bandwidth_gbps / 1000.0) ** 0.5)
+            bandwidth_score = min(2.0, (self.per_gpu_memory_bandwidth_gbps / 1000.0) ** 0.5)
         
         # Compute performance contribution (if available)  
         compute_score = 1.0
-        if self.compute_tflops:
+        if self.per_gpu_compute_tflops_bf16:
             # Normalize around 100 TFLOPS baseline
-            compute_score = min(2.0, (self.compute_tflops / 100.0) ** 0.5)
+            compute_score = min(2.0, (self.per_gpu_compute_tflops_bf16 / 100.0) ** 0.5)
         
         # Interconnect quality bonus
         interconnect_bonus = {
@@ -471,7 +471,7 @@ class GPUShape(models.Model):
         return round(performance_score, 2)
 
     def __str__(self):
-        return f"{self.name} ({self.vram_gb}GB x{self.gpus_per_node})"
+        return f"{self.name} ({self.gpu_vram_gb}GB x{self.gpus_per_node})"
 
 
 class DeploymentOption(models.Model):

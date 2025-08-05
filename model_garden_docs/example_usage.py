@@ -78,7 +78,7 @@ def main():
             print(f"     Cost: ${option.estimated_cost_per_hour:.1f}/hour")
             print(f"     Performance tier: {option.performance_tier}")
             print(f"     Performance score: {option.shape.performance_score} (calculated)")
-            print(f"     GPU specs: {option.shape.vram_gb}GB, {option.shape.memory_bandwidth_gbps}GB/s, {option.shape.compute_tflops}TFLOPS")
+            print(f"     GPU specs: {option.shape.gpu_vram_gb}GB, {option.shape.per_gpu_memory_bandwidth_gbps}GB/s, {option.shape.per_gpu_compute_tflops_bf16}TFLOPS")
             print(f"     Availability: {option.shape.availability_tier}")
             print(f"     Score: {score:.2f}")
             print(f"     Reasoning: {option.reasoning}")

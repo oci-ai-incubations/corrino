@@ -40,7 +40,7 @@ performance_score = (
 
 **2. Memory Capacity Factor**
 
-- Normalized to 24GB baseline: `min(2.0, (vram_gb / 24.0) ** 0.5)`
+- Normalized to 24GB baseline: `min(2.0, (gpu_vram_gb / 24.0) ** 0.5)`
 - Logarithmic scaling to handle wide memory ranges
 
 **3. Memory Bandwidth Factor**
@@ -50,7 +50,7 @@ performance_score = (
 
 **4. Compute Performance Factor**
 
-- Normalized to 100 TFLOPS baseline: `min(2.0, (compute_tflops / 100.0) ** 0.5)`
+- Normalized to 100 TFLOPS baseline: `min(2.0, (per_gpu_compute_tflops_bf16 / 100.0) ** 0.5)`
 - Mixed precision TFLOPS for AI workloads
 
 **5. Interconnect Bonus**
@@ -125,9 +125,9 @@ When adding a new GPU shape to `populate_model_garden_data.py`, provide the **ob
 {
     'name': 'BM.GPU.B200.8',  # New GPU shape name
     'gpu_arch': GPUArch.objects.get(code='SM90'),  # Architecture
-    'vram_gb': 192,  # Memory capacity per GPU
-    'memory_bandwidth_gbps': 8000,  # Memory bandwidth
-    'compute_tflops': 1500.0,  # Peak mixed-precision TFLOPS
+    'gpu_vram_gb': 192,  # Memory capacity per GPU
+    'per_gpu_memory_bandwidth_gbps': 8000,  # Memory bandwidth
+    'per_gpu_compute_tflops_bf16': 1500.0,  # Peak mixed-precision TFLOPS
     'interconnect_type': nvlink5_interconnect,  # Interconnect type
     # ... other standard fields
 }
@@ -169,9 +169,9 @@ def performance_score(self):
     }
 
     arch_score = arch_scores.get(self.gpu_arch.code, 1.0)
-    memory_score = min(2.0, (self.vram_gb / 24.0) ** 0.5)
-    bandwidth_score = min(2.0, (self.memory_bandwidth_gbps / 1000.0) ** 0.5) if self.memory_bandwidth_gbps else 1.0
-    compute_score = min(2.0, (self.compute_tflops / 100.0) ** 0.5) if self.compute_tflops else 1.0
+    memory_score = min(2.0, (self.gpu_vram_gb / 24.0) ** 0.5)
+    bandwidth_score = min(2.0, (self.per_gpu_memory_bandwidth_gbps / 1000.0) ** 0.5) if self.per_gpu_memory_bandwidth_gbps else 1.0
+    compute_score = min(2.0, (self.per_gpu_compute_tflops_bf16 / 100.0) ** 0.5) if self.per_gpu_compute_tflops_bf16 else 1.0
 
     interconnect_bonus = {
         'none': 0.0, 'pcie': 0.1, 'nvlink': 0.3,
@@ -205,9 +205,9 @@ The `GPUShape` model includes **objective specification fields**:
 ```python
 class GPUShape(models.Model):
     # Existing fields...
-    vram_gb = models.IntegerField()  # Memory capacity
-    memory_bandwidth_gbps = models.IntegerField(null=True, blank=True)  # Memory bandwidth
-    compute_tflops = models.FloatField(null=True, blank=True)  # Compute performance
+    gpu_vram_gb = models.IntegerField()  # Memory capacity
+    per_gpu_memory_bandwidth_gbps = models.IntegerField(null=True, blank=True)  # Memory bandwidth
+    per_gpu_compute_tflops_bf16 = models.FloatField(null=True, blank=True)  # Compute performance
     interconnect_type = models.ForeignKey(InterconnectType, on_delete=models.PROTECT)
 
     @property

@@ -140,32 +140,32 @@ class Command(BaseCommand):
             {
                 'name': 'VM.GPU3.1',
                 'gpu_arch': GPUArch.objects.get(code='SM75'),
-                'vram_gb': 16,
+                'gpu_vram_gb': 16,
                 'gpus_per_node': 1,
-                'system_memory_gb': 90,
+                'cpu_memory_gb': 90,
                 'interconnect_type': none_interconnect,
                 'rdma_bandwidth_gbps': None,
                 'estimated_cost_per_hour': 1.5,
                 'has_nvlink': False,
                 'supports_mig': True,
-                'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
-                'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 320,  # T4: 320 GB/s
+                'per_gpu_compute_tflops_bf16': 65.0,  # T4: ~65 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 480
             },
             {
                 'name': 'VM.GPU.A10.1',
                 'gpu_arch': GPUArch.objects.get(code='SM80'),
-                'vram_gb': 24,
+                'gpu_vram_gb': 24,
                 'gpus_per_node': 1,
-                'system_memory_gb': 240,
+                'cpu_memory_gb': 240,
                 'interconnect_type': none_interconnect,
                 'rdma_bandwidth_gbps': None,
                 'estimated_cost_per_hour': 2.0,
                 'has_nvlink': False,
                 'supports_mig': True,
-                'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
-                'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 600,  # A10: 600 GB/s
+                'per_gpu_compute_tflops_bf16': 125.0,  # A10: ~125 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 480
             },
@@ -174,50 +174,50 @@ class Command(BaseCommand):
             {
                 'name': 'VM.GPU3.2',
                 'gpu_arch': GPUArch.objects.get(code='SM75'),
-                'vram_gb': 16,
+                'gpu_vram_gb': 16,
                 'gpus_per_node': 2,
-                'system_memory_gb': 180,
+                'cpu_memory_gb': 180,
                 'interconnect_type': pcie_interconnect,
                 'rdma_bandwidth_gbps': None,
                 'estimated_cost_per_hour': 3.0,
                 'has_nvlink': False,
                 'supports_mig': False,
-                'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
-                'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 320,  # T4: 320 GB/s
+                'per_gpu_compute_tflops_bf16': 65.0,  # T4: ~65 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 960
             },
             {
                 'name': 'VM.GPU.A10.2',
                 'gpu_arch': GPUArch.objects.get(code='SM80'),
-                'vram_gb': 24,
+                'gpu_vram_gb': 24,
                 'gpus_per_node': 2,
-                'system_memory_gb': 480,
+                'cpu_memory_gb': 480,
                 'interconnect_type': pcie_interconnect,
                 'rdma_bandwidth_gbps': None,
                 'estimated_cost_per_hour': 4.0,
                 'has_nvlink': False,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
-                'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 600,  # A10: 600 GB/s
+                'per_gpu_compute_tflops_bf16': 125.0,  # A10: ~125 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 960
             },
             {
                 'name': 'VM.GPU3.4',
                 'gpu_arch': GPUArch.objects.get(code='SM75'),
-                'vram_gb': 16,
+                'gpu_vram_gb': 16,
                 'gpus_per_node': 4,
-                'system_memory_gb': 360,
+                'cpu_memory_gb': 360,
                 'interconnect_type': pcie_interconnect,
                 'rdma_bandwidth_gbps': None,
                 'estimated_cost_per_hour': 6.0,
                 'has_nvlink': False,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
-                'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 320,  # T4: 320 GB/s
+                'per_gpu_compute_tflops_bf16': 65.0,  # T4: ~65 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 1920
             },
@@ -226,136 +226,136 @@ class Command(BaseCommand):
             {
                 'name': 'BM.GPU.A10.4',
                 'gpu_arch': GPUArch.objects.get(code='SM80'),
-                'vram_gb': 24,
+                'gpu_vram_gb': 24,
                 'gpus_per_node': 4,
-                'system_memory_gb': 1024,
+                'cpu_memory_gb': 1024,
                 'interconnect_type': pcie_interconnect,
                 'rdma_bandwidth_gbps': None,
                 'estimated_cost_per_hour': 8.0,
                 'has_nvlink': False,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 600,  # A10: 600 GB/s
-                'compute_tflops': 125.0,  # A10: ~125 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 600,  # A10: 600 GB/s
+                'per_gpu_compute_tflops_bf16': 125.0,  # A10: ~125 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 3800
             },
             {
                 'name': 'BM.GPU3.8',
                 'gpu_arch': GPUArch.objects.get(code='SM75'),
-                'vram_gb': 16,
+                'gpu_vram_gb': 16,
                 'gpus_per_node': 8,
-                'system_memory_gb': 768,
+                'cpu_memory_gb': 768,
                 'interconnect_type': pcie_interconnect,
                 'rdma_bandwidth_gbps': None,
                 'estimated_cost_per_hour': 12.0,
                 'has_nvlink': False,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 320,  # T4: 320 GB/s
-                'compute_tflops': 65.0,  # T4: ~65 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 320,  # T4: 320 GB/s
+                'per_gpu_compute_tflops_bf16': 65.0,  # T4: ~65 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 7600
             },
             {
                 'name': 'BM.GPU.L40S.4',
                 'gpu_arch': GPUArch.objects.get(code='SM89'),
-                'vram_gb': 48,
+                'gpu_vram_gb': 48,
                 'gpus_per_node': 4,
-                'system_memory_gb': 1024,
+                'cpu_memory_gb': 1024,
                 'interconnect_type': pcie_interconnect,
                 'rdma_bandwidth_gbps': 800,
                 'estimated_cost_per_hour': 10.0,
                 'has_nvlink': False,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 864,  # L40S: 864 GB/s
-                'compute_tflops': 183.0,  # L40S: ~183 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 864,  # L40S: 864 GB/s
+                'per_gpu_compute_tflops_bf16': 183.0,  # L40S: ~183 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 3800
             },
             {
                 'name': 'BM.GPU4.8',
                 'gpu_arch': GPUArch.objects.get(code='SM80'),
-                'vram_gb': 40,
+                'gpu_vram_gb': 40,
                 'gpus_per_node': 8,
-                'system_memory_gb': 2048,
+                'cpu_memory_gb': 2048,
                 'interconnect_type': nvlink_interconnect,
                 'rdma_bandwidth_gbps': 1600,
                 'estimated_cost_per_hour': 20.0,
                 'has_nvlink': True,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 1555,  # A100 40GB: 1555 GB/s
-                'compute_tflops': 312.0,  # A100: ~312 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 1555,  # A100 40GB: 1555 GB/s
+                'per_gpu_compute_tflops_bf16': 312.0,  # A100: ~312 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 7600
             },
             {
                 'name': 'BM.GPU.A100-v2.8',
                 'gpu_arch': GPUArch.objects.get(code='SM80'),
-                'vram_gb': 80,
+                'gpu_vram_gb': 80,
                 'gpus_per_node': 8,
-                'system_memory_gb': 2048,
+                'cpu_memory_gb': 2048,
                 'interconnect_type': nvlink_interconnect,
                 'rdma_bandwidth_gbps': 1600,
                 'estimated_cost_per_hour': 32.0,
                 'has_nvlink': True,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 2039,  # A100 80GB: 2039 GB/s
-                'compute_tflops': 312.0,  # A100: ~312 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 2039,  # A100 80GB: 2039 GB/s
+                'per_gpu_compute_tflops_bf16': 312.0,  # A100: ~312 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 7600
             },
             {
                 'name': 'BM.GPU.H100.8',
                 'gpu_arch': GPUArch.objects.get(code='SM90'),
-                'vram_gb': 80,
+                'gpu_vram_gb': 80,
                 'gpus_per_node': 8,
-                'system_memory_gb': 2048,
+                'cpu_memory_gb': 2048,
                 'interconnect_type': nvlink4_interconnect,
                 'rdma_bandwidth_gbps': 3200,
                 'estimated_cost_per_hour': 48.0,
                 'has_nvlink': True,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 3350,  # H100: 3350 GB/s
-                'compute_tflops': 989.0,  # H100: ~989 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 3350,  # H100: 3350 GB/s
+                'per_gpu_compute_tflops_bf16': 989.0,  # H100: ~989 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 7600
             },
             {
                 'name': 'BM.GPU.H200.8',
                 'gpu_arch': GPUArch.objects.get(code='SM90'),
-                'vram_gb': 141,
+                'gpu_vram_gb': 141,
                 'gpus_per_node': 8,
-                'system_memory_gb': 3072,
+                'cpu_memory_gb': 3072,
                 'interconnect_type': nvlink4_interconnect,
                 'rdma_bandwidth_gbps': 3200,
                 'estimated_cost_per_hour': 64.0,
                 'has_nvlink': True,
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 4800,  # H200: 4800 GB/s
-                'compute_tflops': 989.0,  # H200: ~989 TFLOPS (same compute as H100, more memory)
+                'per_gpu_memory_bandwidth_gbps': 4800,  # H200: 4800 GB/s
+                'per_gpu_compute_tflops_bf16': 989.0,  # H200: ~989 TFLOPS (same compute as H100, more memory)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 7600
             },
             {
                 'name': 'BM.GPU.MI300X.8',
                 'gpu_arch': GPUArch.objects.get(code='MI300X'),
-                'vram_gb': 192,
+                'gpu_vram_gb': 192,
                 'gpus_per_node': 8,
-                'system_memory_gb': 2048,
+                'cpu_memory_gb': 2048,
                 'interconnect_type': infinity_fabric_interconnect,
                 'rdma_bandwidth_gbps': 3200,
                 'estimated_cost_per_hour': 56.0,
                 'has_nvlink': True,  # Infinity Fabric provides similar capabilities
                 'supports_mig': False,
 
-                'memory_bandwidth_gbps': 5200,  # MI300X: 5200 GB/s
-                'compute_tflops': 653.0,  # MI300X: ~653 TFLOPS (mixed precision)
+                'per_gpu_memory_bandwidth_gbps': 5200,  # MI300X: 5200 GB/s
+                'per_gpu_compute_tflops_bf16': 653.0,  # MI300X: ~653 TFLOPS (mixed precision)
                 'region': 'us-ashburn-1',
                 'local_nvme_gb': 7600
             }

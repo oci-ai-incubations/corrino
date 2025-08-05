@@ -142,7 +142,7 @@ def example_performance_specific_gpu():
                 
                 print(f"\nRecommended configuration:")
                 print(f"  GPU: {gpu['name']}")
-                print(f"  Specs: {gpu['vram_gb']}GB, {gpu['memory_bandwidth_gbps']}GB/s, {gpu['compute_tflops']}TFLOPS")
+                print(f"  Specs: {gpu['gpu_vram_gb']}GB, {gpu['per_gpu_memory_bandwidth_gbps']}GB/s, {gpu['per_gpu_compute_tflops_bf16']}TFLOPS")
                 print(f"  Performance score: {gpu['performance_score']}")
                 print(f"  Strategy: {config['strategy']}")
                 print(f"  Parallelism: {config['tensor_parallel_size']}×{config['pipeline_parallel_size']}")

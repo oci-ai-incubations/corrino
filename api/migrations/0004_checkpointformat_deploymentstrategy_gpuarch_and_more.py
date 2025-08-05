@@ -124,12 +124,12 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("name", models.CharField(max_length=64, unique=True)),
-                ("vram_gb", models.IntegerField(help_text="Memory per GPU in GB")),
+                ("gpu_vram_gb", models.IntegerField(help_text="Memory per GPU in GB")),
                 (
                     "gpus_per_node",
                     models.IntegerField(help_text="Number of GPUs per node"),
                 ),
-                ("system_memory_gb", models.IntegerField(help_text="System RAM in GB")),
+                ("cpu_memory_gb", models.IntegerField(help_text="System RAM in GB")),
                 (
                     "rdma_bandwidth_gbps",
                     models.IntegerField(
@@ -143,13 +143,13 @@ class Migration(migrations.Migration):
                 ("has_nvlink", models.BooleanField(default=False)),
                 ("supports_mig", models.BooleanField(default=False)),
                 (
-                    "memory_bandwidth_gbps",
+                    "per_gpu_memory_bandwidth_gbps",
                     models.IntegerField(
                         blank=True, help_text="Memory bandwidth in GB/s", null=True
                     ),
                 ),
                 (
-                    "compute_tflops",
+                    "per_gpu_compute_tflops_bf16",
                     models.FloatField(
                         blank=True,
                         help_text="Peak compute performance in TFLOPS",

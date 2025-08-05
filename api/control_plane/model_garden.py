@@ -178,7 +178,15 @@ class GPUAvailabilityAnalyzer:
         total_usable_quota = 0
         quota_reasoning = []
         
-        if not quota_data or (len(quota_data) == 1 and isinstance(quota_data[0], dict) and quota_data[0].get('error_message')):
+        # Check if quota data is unavailable or contains an error
+        quota_data_empty = not quota_data
+        quota_data_has_error = (
+            len(quota_data) == 1 and 
+            isinstance(quota_data[0], dict) and 
+            quota_data[0].get('error_message')
+        )
+        
+        if quota_data_empty or quota_data_has_error:
             quota_status = 'unknown'
             quota_reasoning.append("Quota information not available")
         else:
@@ -391,11 +399,11 @@ class LLMGPUSelector:
         """Get MIG deployment options"""
         options = []
         for shape in shapes:
-            if shape.supports_mig and shape.vram_gb >= memory_gb:
-                utilization = memory_gb / shape.vram_gb
+            if shape.supports_mig and shape.gpu_vram_gb >= memory_gb:
+                utilization = memory_gb / shape.gpu_vram_gb
                 
                 # Calculate fractional cost (assuming MIG allows sharing)
-                fraction_used = max(0.125, memory_gb / shape.vram_gb)  # Min 1/8 slice
+                fraction_used = max(0.125, utilization)  # Min 1/8 slice
                 fractional_cost = shape.estimated_cost_per_hour * fraction_used
                 
                 options.append({
@@ -415,8 +423,8 @@ class LLMGPUSelector:
         """Get single GPU deployment options"""
         options = []
         for shape in shapes:
-            if shape.gpus_per_node == 1 and shape.vram_gb >= memory_gb:
-                utilization = memory_gb / shape.vram_gb
+            if shape.gpus_per_node == 1 and shape.gpu_vram_gb >= memory_gb:
+                utilization = memory_gb / shape.gpu_vram_gb
                 
                 # Skip if utilization is too low (wasteful) unless no other options
                 if utilization < 0.3:

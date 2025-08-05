@@ -230,10 +230,10 @@ class GPUShapeDatabaseSerializer(serializers.ModelSerializer):
     class Meta:
         model = GPUShape
         fields = [
-            'id', 'name', 'gpu_arch', 'gpu_arch_id', 'vram_gb', 'gpus_per_node',
-            'system_memory_gb', 'interconnect_type', 'interconnect_type_id', 
+            'id', 'name', 'gpu_arch', 'gpu_arch_id', 'gpu_vram_gb', 'gpus_per_node',
+            'cpu_memory_gb', 'interconnect_type', 'interconnect_type_id', 
             'rdma_bandwidth_gbps', 'estimated_cost_per_hour', 'has_nvlink', 
-            'supports_mig', 'memory_bandwidth_gbps', 'compute_tflops', 
+            'supports_mig', 'per_gpu_memory_bandwidth_gbps', 'per_gpu_compute_tflops_bf16', 
             'region', 'local_nvme_gb', 'total_gpu_memory_gb',
             'memory_per_dollar_hour', 'performance_score'
         ]

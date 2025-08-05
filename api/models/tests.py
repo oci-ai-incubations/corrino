@@ -698,22 +698,22 @@ class GPUShapeTest(TestCase):
         shape = GPUShape.objects.create(
             name="BM.GPU.A100.8",
             gpu_arch=self.sm80_arch,
-            vram_gb=80,
+            gpu_vram_gb=80,
             gpus_per_node=8,
-            system_memory_gb=1024,
+            cpu_memory_gb=1024,
             interconnect_type=self.nvlink_interconnect,
             rdma_bandwidth_gbps=200,
             estimated_cost_per_hour=24.50,
             has_nvlink=True,
             supports_mig=True,
-            memory_bandwidth_gbps=1935,
-            compute_tflops=312.0,
+            per_gpu_memory_bandwidth_gbps=1935,
+            per_gpu_compute_tflops_bf16=312.0,
             region="us-ashburn-1",
             local_nvme_gb=6400
         )
         
         self.assertEqual(shape.name, "BM.GPU.A100.8")
-        self.assertEqual(shape.vram_gb, 80)
+        self.assertEqual(shape.gpu_vram_gb, 80)
         self.assertEqual(shape.gpus_per_node, 8)
         self.assertTrue(shape.has_nvlink)
         self.assertTrue(shape.supports_mig)
@@ -723,9 +723,9 @@ class GPUShapeTest(TestCase):
         shape = GPUShape.objects.create(
             name="BM.GPU.H100.8",
             gpu_arch=self.sm90_arch,
-            vram_gb=80,
+            gpu_vram_gb=80,
             gpus_per_node=8,
-            system_memory_gb=2048,
+            cpu_memory_gb=2048,
             interconnect_type=self.nvlink_interconnect,
             estimated_cost_per_hour=32.00,
             region="us-ashburn-1",
@@ -738,9 +738,9 @@ class GPUShapeTest(TestCase):
         shape = GPUShape.objects.create(
             name="BM.GPU.A10.4",
             gpu_arch=self.sm80_arch,
-            vram_gb=24,
+            gpu_vram_gb=24,
             gpus_per_node=4,
-            system_memory_gb=240,
+            cpu_memory_gb=240,
             interconnect_type=self.pcie_interconnect,
             estimated_cost_per_hour=8.50,
             region="us-ashburn-1",
@@ -753,9 +753,9 @@ class GPUShapeTest(TestCase):
         shape = GPUShape.objects.create(
             name="VM.GPU.A10.1",
             gpu_arch=self.sm80_arch,
-            vram_gb=24,
+            gpu_vram_gb=24,
             gpus_per_node=1,
-            system_memory_gb=120,
+            cpu_memory_gb=120,
             interconnect_type=self.pcie_interconnect,
             estimated_cost_per_hour=2.50,
             region="us-ashburn-1",
@@ -767,9 +767,9 @@ class GPUShapeTest(TestCase):
         shape_free = GPUShape.objects.create(
             name="VM.GPU.Free",
             gpu_arch=self.sm80_arch,
-            vram_gb=24,
+            gpu_vram_gb=24,
             gpus_per_node=1,
-            system_memory_gb=120,
+            cpu_memory_gb=120,
             interconnect_type=self.pcie_interconnect,
             estimated_cost_per_hour=0.0,  # Free tier
             region="us-ashburn-1",
@@ -783,13 +783,13 @@ class GPUShapeTest(TestCase):
         h100_shape = GPUShape.objects.create(
             name="BM.GPU.H100.8",
             gpu_arch=self.sm90_arch,  # SM90 = 3.0 arch score
-            vram_gb=80,  # Above 24GB baseline
+            gpu_vram_gb=80,  # Above 24GB baseline
             gpus_per_node=8,
-            system_memory_gb=2048,
+            cpu_memory_gb=2048,
             interconnect_type=self.nvlink_interconnect,
             estimated_cost_per_hour=32.00,
-            memory_bandwidth_gbps=3350,  # High bandwidth
-            compute_tflops=500.0,  # High compute
+            per_gpu_memory_bandwidth_gbps=3350,  # High bandwidth
+            per_gpu_compute_tflops_bf16=500.0,  # High compute
             region="us-ashburn-1",
             local_nvme_gb=6400
         )
@@ -803,13 +803,13 @@ class GPUShapeTest(TestCase):
         a10_shape = GPUShape.objects.create(
             name="VM.GPU.A10.1",
             gpu_arch=self.sm80_arch,  # SM80 = 2.0 arch score
-            vram_gb=24,  # Baseline memory
+            gpu_vram_gb=24,  # Baseline memory
             gpus_per_node=1,
-            system_memory_gb=120,
+            cpu_memory_gb=120,
             interconnect_type=self.pcie_interconnect,
             estimated_cost_per_hour=2.50,
-            memory_bandwidth_gbps=600,  # Lower bandwidth
-            compute_tflops=31.2,  # Lower compute
+            per_gpu_memory_bandwidth_gbps=600,  # Lower bandwidth
+            per_gpu_compute_tflops_bf16=31.2,  # Lower compute
             region="us-ashburn-1",
             local_nvme_gb=400
         )
@@ -824,9 +824,9 @@ class GPUShapeTest(TestCase):
         GPUShape.objects.create(
             name="BM.GPU.Unique.8",
             gpu_arch=self.sm80_arch,
-            vram_gb=80,
+            gpu_vram_gb=80,
             gpus_per_node=8,
-            system_memory_gb=1024,
+            cpu_memory_gb=1024,
             interconnect_type=self.nvlink_interconnect,
             estimated_cost_per_hour=24.50,
             region="us-ashburn-1",
@@ -837,9 +837,9 @@ class GPUShapeTest(TestCase):
             GPUShape.objects.create(
                 name="BM.GPU.Unique.8",  # Duplicate name
                 gpu_arch=self.sm90_arch,
-                vram_gb=80,
+                gpu_vram_gb=80,
                 gpus_per_node=8,
-                system_memory_gb=2048,
+                cpu_memory_gb=2048,
                 interconnect_type=self.nvlink_interconnect,
                 estimated_cost_per_hour=32.00,
                 region="us-west-2",
@@ -864,9 +864,9 @@ class DeploymentOptionTest(TestCase):
         cls.h100_shape = GPUShape.objects.create(
             name="BM.GPU.H100.8",
             gpu_arch=cls.sm90_arch,
-            vram_gb=80,
+            gpu_vram_gb=80,
             gpus_per_node=8,
-            system_memory_gb=2048,
+            cpu_memory_gb=2048,
             interconnect_type=cls.nvlink_interconnect,
             estimated_cost_per_hour=32.00,
             region="us-ashburn-1",
