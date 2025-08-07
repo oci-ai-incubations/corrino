@@ -2,9 +2,9 @@ name: Spectacular Schema Check
 
 on:
   push:
-    branches: [ github_action_schema_generation_errors ]
+    branches: [ origin/github_action_schema_generation_errors ]
   pull_request:
-    branches: [ github_action_schema_generation_errors ]
+    branches: [ origin/github_action_schema_generation_errors ]
 
 jobs:
   check-schema:
