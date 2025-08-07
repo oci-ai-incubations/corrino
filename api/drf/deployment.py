@@ -194,6 +194,133 @@ SUCCESS_RESPONSE_EXAMPLE = OpenApiExample(
     response_only=True
 )
 
+DEPLOYMENT_GROUP_RETRIEVAL_EXAMPLE = OpenApiExample(
+    "Successful retrieval of deployment groups' details",
+    summary="Deployment groups' successful retrieval example",
+    value=[
+                {
+            "deployment_group_id": "5259889475aefc73be996b16cd65559e",
+            "deployment_group_name": "group8",
+            "creation_date": "2025-08-07 11:22 AM UTC",
+            "deployments": [
+            {
+                "mode": "service",
+                "recipe_id": "llamastack_app",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "112dd7fa68bd889544badbded97155fe",
+                "deployment_name": "llamastack_app-group8",
+                "sub_deployment_name": "llamastack_app",
+                "deployment_status": "scheduled",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "jaeger",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "18a168c9160bac65cb8bb6020e24f8b8",
+                "deployment_name": "jaeger-group8",
+                "sub_deployment_name": "jaeger",
+                "deployment_status": "active",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "llm_inference_nvidia",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "61f63aba53ebaa9dae058b7712e362d9",
+                "deployment_name": "vllm-group8",
+                "sub_deployment_name": "vllm",
+                "deployment_status": "active",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "chromadb",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "fe6c42387b46472dbf64579cd99b6b9f",
+                "deployment_name": "chroma-group8",
+                "sub_deployment_name": "chroma",
+                "deployment_status": "active",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "postgres",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "e56a8e8c109b4cff1c6a19eacb4521df",
+                "deployment_name": "postgres-group8",
+                "sub_deployment_name": "postgres",
+                "deployment_status": "active",
+                "deployment_directive": "commission"
+            }
+            ]
+        },
+        {
+            "deployment_group_id": "25e1be3b431e4fc9a82a0094cd35eb24",
+            "deployment_group_name": "llama-stack",
+            "creation_date": "2025-08-07 09:00 AM UTC",
+            "deployments": [
+            {
+                "mode": "service",
+                "recipe_id": "api-service",
+                "creation_date": "2025-08-07 09:00 AM UTC",
+                "deployment_uuid": "e3d7eeb8f4a486640d084590fa58f089",
+                "deployment_name": "api-server-llama-stack",
+                "sub_deployment_name": "api-server",
+                "deployment_status": "monitoring",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "postgres",
+                "creation_date": "2025-08-07 09:00 AM UTC",
+                "deployment_uuid": "bc36c4bf7a0c7d5deea97dfc0f029050",
+                "deployment_name": "postgres-db-llama-stack",
+                "sub_deployment_name": "database",
+                "deployment_status": "monitoring",
+                "deployment_directive": "commission"
+            }
+            ]
+        }
+    ],
+    response_only=True
+)
+
+DEPLOYMENT_GROUP_RETRIEVAL_UUID_EXAMPLE = OpenApiExample(
+    "Successful uuid deployment group retrieval",
+    summary="UUID Deployment group's successful retrieval example",
+    value=[
+        {
+            "deployment_group_id": "25e1be3b431e4fc9a82a0094cd35eb24",
+            "deployment_group_name": "llama-stack",
+            "creation_date": "2025-08-07 09:00 AM UTC",
+            "deployments": [
+            {
+                "mode": "service",
+                "recipe_id": "api-service",
+                "creation_date": "2025-08-07 09:00 AM UTC",
+                "deployment_uuid": "e3d7eeb8f4a486640d084590fa58f089",
+                "deployment_name": "api-server-llama-stack",
+                "sub_deployment_name": "api-server",
+                "deployment_status": "monitoring",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "postgres",
+                "creation_date": "2025-08-07 09:00 AM UTC",
+                "deployment_uuid": "bc36c4bf7a0c7d5deea97dfc0f029050",
+                "deployment_name": "postgres-db-llama-stack",
+                "sub_deployment_name": "database",
+                "deployment_status": "monitoring",
+                "deployment_directive": "commission"
+            }
+            ]
+        }
+    ],
+    response_only=True
+)
+
 # ----------------------------------------------------------------------------------------
 # OpenApiRequest for deployment payload using the JSON schema directly
 # ----------------------------------------------------------------------------------------
@@ -383,6 +510,77 @@ class DigestSerializer(serializers.Serializer):
 
 # ----------------------------------------------------------------------------------------
 
+class UndeploySerializer(serializers.Serializer):
+    """
+    Serializer for undeploy requests - accepts either deployment_uuid or deployment_group_id
+    """
+    deployment_uuid = serializers.CharField(required=False)
+    deployment_group_id = serializers.CharField(required=False)
+
+    def validate(self, attrs):
+        deployment_uuid = attrs.get('deployment_uuid')
+        deployment_group_id = attrs.get('deployment_group_id')
+        
+        # Exactly one of deployment_uuid or deployment_group_id must be provided
+        if not deployment_uuid and not deployment_group_id:
+            raise serializers.ValidationError("Either 'deployment_uuid' or 'deployment_group_id' must be provided")
+        
+        if deployment_uuid and deployment_group_id:
+            raise serializers.ValidationError("Cannot provide both 'deployment_uuid' and 'deployment_group_id'")
+        
+        return attrs
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
+
+class DeploymentGroupRecord:
+
+    def __init__(self, deployment_group_id, deployment_group_name, creation_date, deployments):
+        self.deployment_group_id = deployment_group_id
+        self.deployment_group_name = deployment_group_name
+        self.creation_date = creation_date
+        self.deployments = deployments
+
+class DeploymentGroupDetailsSerializer(serializers.Serializer):
+
+    mode = serializers.CharField()
+    recipe_id = serializers.CharField()
+    creation_date = serializers.CharField()
+    deployment_uuid = serializers.CharField()
+    deployment_name = serializers.CharField()
+    sub_deployment_name = serializers.CharField()
+    deployment_status = serializers.CharField()
+    deployment_directive = serializers.CharField()
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+class DeploymentGroupSerializer(serializers.Serializer):
+
+    deployment_group_id = serializers.CharField()
+    deployment_group_name = serializers.CharField()
+    creation_date = serializers.CharField()
+    deployments = serializers.ListField(child=DeploymentGroupDetailsSerializer())
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
 
 from rest_framework import viewsets
 
@@ -405,9 +603,25 @@ class DeploymentDBModelViewSet(viewsets.ReadOnlyModelViewSet):
 # ----------------------------------------------------------------------------------------
 
 class DeploymentDigestViewSet(ViewSet):
+    """
+    API for getting the AI Blueprint digest details.
+
+    Supports getting all the digests and deployment UUID specific digest. 
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = DigestSerializer
 
+    @extend_schema(
+        operation_id="digest_retrieve",
+        summary="List of all digests' details",
+        description="""**Retrieve the details of all digests including their deployment, recipe, log details etc.**""",
+        responses={
+            200: OpenApiResponse(description="Digests retrieved successfully"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deployment_digests"]
+    )
     @performance(label='DeploymentDigestViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
@@ -425,8 +639,26 @@ class DeploymentDigestViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
+    
+    @extend_schema(
+        operation_id="digest_uuid_retrieve",
+        summary="Digest details for a particular deployment UUID",
+        description="""**Retrieve all the digest logs for the specified deployment UUID.**""",
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Deployment UUID"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description="Digest details for UUID retrieved successfully"),
+            404: OpenApiResponse(description="Deployment not found"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deployment_digests"]
+    )
     @performance(label='DeploymentDigestViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
@@ -451,17 +683,33 @@ class DeploymentDigestViewSet(ViewSet):
 
 
 class DeployViewSet(ViewSet):
+    """
+    API for redeploying an AI Blueprint deployment after it is decommissioned.
+
+    Supports creating a redeployment and updating one. 
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = DeploymentSerializer
 
-    def list(self, request):
-        return Response(status=status.HTTP_400_BAD_REQUEST)
+    @extend_schema(
+        operation_id="deploy_create",
+        summary="Create a redeployment",
+        description="""**Create a redployment for a taken down deployment. All deployments are validated against the JSON schema before creation.**""",
 
+        responses={
+            200: OpenApiResponse(description="Deployment created succesfully"),
+            400: OpenApiResponse(description="Invalid request, please check the schema"),
+            404: OpenApiResponse(description="Invalid deployment, please check if the deployment exists"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deploy"]
+    )
     @performance(label='DeployViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
         try:
-            serializer = UuidSerializer(data=request.data)
+            serializer = DeploymentSerializer(data=request.data)
 
             # if recipe deployment created, show the list
 
@@ -480,7 +728,25 @@ class DeployViewSet(ViewSet):
 
     # def partial_update(self, request, pk=None):
     #     return self.update(request=request, pk=pk)
-
+    @extend_schema(
+        operation_id="deploy_update",
+        summary="Update a deployment",
+        description="""**Update any parameters of a particular deployment.**""",
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Deployment UUID"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description="Deployment updated succesfully"),
+            404: OpenApiResponse(description="Invalid deployment, please check if the deployment exists"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deploy"]
+    )
     @performance(label='DeployViewSet.update', log_info=True, emit_metric=True)
     def update(self, request, pk=None):
 
@@ -504,13 +770,24 @@ class DeployViewSet(ViewSet):
 # ----------------------------------------------------------------------------------------
 
 class UndeployViewSet(ViewSet):
+    """
+    API for undeploying a deployment.
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = UndeploySerializer
 
-    def list(self, request):
-
-        return Response(status=status.HTTP_400_BAD_REQUEST)
-
+    @extend_schema(
+        operation_id="undeploy_create",
+        summary="Create a undeployment",
+        description="Decommission a deployment and take down all its associated resources.",
+        responses={
+            200: OpenApiResponse(description="Deployment decommissioned successfully"),
+            404: OpenApiResponse(description="Deployment not found"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["undeploy"]
+    )
     @performance(label='UndeployViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
@@ -525,7 +802,7 @@ class UndeployViewSet(ViewSet):
                 
                 if deployment_uuid:
                     # Handle individual deployment (existing functionality)
-                    return self.update(request=request, pk=deployment_uuid)
+                    return self.create_helper(request=request, pk=deployment_uuid)
                 
                 elif deployment_group_id:
                     # Handle deployment group
@@ -535,7 +812,7 @@ class UndeployViewSet(ViewSet):
             uuid_serializer = UuidSerializer(data=request.data)
             if uuid_serializer.is_valid():
                 data = uuid_serializer.validated_data
-                return self.update(request=request, pk=UuidRecord.get_uuid(data))
+                return self.create_helper(request=request, pk=UuidRecord.get_uuid(data))
 
             # Return validation errors
             if undeploy_serializer.errors:
@@ -546,17 +823,8 @@ class UndeployViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @performance(label='UndeployViewSet.retrieve', log_info=True, emit_metric=True)
-    def retrieve(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='UndeployViewSet.partial_update', log_info=True, emit_metric=True)
-    def partial_update(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='UndeployViewSet.update', log_info=True, emit_metric=True)
-    def update(self, request, pk=None):
+        
+    def create_helper(self, request, pk=None):
 
         try:
             ControlPlaneManager.decommission_deployment(uuid=pk)
@@ -632,16 +900,26 @@ class UndeployViewSet(ViewSet):
 
 
 class ArchiveViewSet(ViewSet):
+    """
+    API for archiving an AI Blueprint deployment. 
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = UuidSerializer
 
-    def list(self, request):
-
-        return Response(status=status.HTTP_400_BAD_REQUEST)
-
+    @extend_schema(
+            operation_id="archive_create",
+            summary="Archive a deployment",
+            description="Archive a deployment and all of its associated resources.",
+            responses={
+                200: OpenApiResponse(description="Deployment archived successfully"),
+                404: OpenApiResponse(description="Deployment not found"),
+                500: OpenApiResponse(description="Internal server error")
+            },
+            tags=["archive"]
+        )
     @performance(label='ArchiveViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
-
         try:
             serializer = UuidSerializer(data=request.data)
 
@@ -649,32 +927,19 @@ class ArchiveViewSet(ViewSet):
 
             if serializer.is_valid():
                 data = serializer.data
-                return self.update(request=request, pk=UuidRecord.get_uuid(data))
+                try:
+                    ControlPlaneManager.archive_deployment(uuid=UuidRecord.get_uuid(data))
+                    return Response(status=status.HTTP_200_OK)
+
+                except Deployment.DoesNotExist as dne:
+                    logger.warning(dne)
+                    return Response(status=status.HTTP_404_NOT_FOUND)
+
+                except Exception as e:
+                    logger.exception(e)
+                    return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @performance(label='ArchiveViewSet.retrieve', log_info=True, emit_metric=True)
-    def retrieve(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='ArchiveViewSet.partial_update', log_info=True, emit_metric=True)
-    def partial_update(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='ArchiveViewSet.update', log_info=True, emit_metric=True)
-    def update(self, request, pk=None):
-
-        try:
-            ControlPlaneManager.archive_deployment(uuid=pk)
-            return Response(status=status.HTTP_200_OK)
-
-        except Deployment.DoesNotExist as dne:
-            logger.warning(dne)
-            return Response(status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
             logger.exception(e)
@@ -1069,6 +1334,7 @@ class DeploymentLogsViewSet(ViewSet):
         ],
         responses={
             200: OpenApiResponse(response=LogSerializer, description="Deployment logs for UUID retrieved successfully", examples=[SUCCESS_RETRIEVAL_UUID_LOG_EXAMPLE]),
+            404: OpenApiResponse(description="Deployment not found"),
             500: OpenApiResponse(description="Internal server error")
         },
         tags=["deployments_logs"]
@@ -1098,31 +1364,26 @@ class DeploymentLogsViewSet(ViewSet):
 
 # ----------------------------------------------------------------------------------------
 
-class DeploymentGroupRecord:
-
-    def __init__(self, deployment_group_id, deployment_group_name, creation_date, deployments):
-        self.deployment_group_id = deployment_group_id
-        self.deployment_group_name = deployment_group_name
-        self.creation_date = creation_date
-        self.deployments = deployments
-
-class DeploymentGroupSerializer(serializers.Serializer):
-
-    deployment_group_id = serializers.CharField()
-    deployment_group_name = serializers.CharField()
-    creation_date = serializers.CharField()
-    deployments = serializers.ListField()
-
-    def update(self, instance, validated_data):
-        pass
-
-    def create(self, validated_data):
-        pass
-
 class DeploymentGroupsViewSet(ViewSet):
+    """
+    API for getting the AI Blueprint deployment group details.
+
+    Supports getting the details of all the deployment groups and UUID specific details. 
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = DeploymentGroupSerializer
 
+    @extend_schema(
+        operation_id="deployment_groups_retrieve",
+        summary="List of all deployment groups' details",
+        description="""**Retrieve the details of all deployment groups including their deployments, id, name, creation date etc.**""",
+        responses={
+            200: OpenApiResponse(response=DeploymentGroupSerializer, description="Deployment groups' details retrieved successfully", examples=[DEPLOYMENT_GROUP_RETRIEVAL_EXAMPLE]),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deployment_groups"]
+    )
     @performance(label='DeploymentGroupsViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
         """
@@ -1190,6 +1451,25 @@ class DeploymentGroupsViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @extend_schema(
+            operation_id="deployment_group_uuid_retrieve",
+            summary="Deployment group details for a particular deployment group UUID",
+            description="""**Retrieve the details logs for the specified deployment group UUID.**""",
+            parameters=[
+                OpenApiParameter(
+                    name="id",
+                    type=OpenApiTypes.STR,
+                    location=OpenApiParameter.PATH,
+                    description="Deployment group UUID"
+                )
+            ],
+            responses={
+                200: OpenApiResponse(response=DeploymentGroupSerializer, description="Deployment group details for UUID retrieved successfully", examples=[DEPLOYMENT_GROUP_RETRIEVAL_UUID_EXAMPLE]),
+                404: OpenApiResponse(description="Deployment group not found"),
+                500: OpenApiResponse(description="Internal server error")
+            },
+            tags=["deployment_groups"]
+        )
     @performance(label='DeploymentGroupsViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
         """
@@ -1341,34 +1621,3 @@ class ValidateRecipeViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-# ----------------------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------------------
-
-class UndeploySerializer(serializers.Serializer):
-    """
-    Serializer for undeploy requests - accepts either deployment_uuid or deployment_group_id
-    """
-    deployment_uuid = serializers.CharField(required=False)
-    deployment_group_id = serializers.CharField(required=False)
-
-    def validate(self, attrs):
-        deployment_uuid = attrs.get('deployment_uuid')
-        deployment_group_id = attrs.get('deployment_group_id')
-        
-        # Exactly one of deployment_uuid or deployment_group_id must be provided
-        if not deployment_uuid and not deployment_group_id:
-            raise serializers.ValidationError("Either 'deployment_uuid' or 'deployment_group_id' must be provided")
-        
-        if deployment_uuid and deployment_group_id:
-            raise serializers.ValidationError("Cannot provide both 'deployment_uuid' and 'deployment_group_id'")
-        
-        return attrs
-
-    def update(self, instance, validated_data):
-        pass
-
-    def create(self, validated_data):
-        pass

@@ -5,113 +5,102 @@ info:
   description: API for managing OCI AI Blueprints
 paths:
   /archive/:
-    get:
-      operationId: archive_retrieve
-      tags:
-      - archive
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
     post:
       operationId: archive_create
+      description: Archive a deployment and all of its associated resources.
+      summary: Archive a deployment
       tags:
       - archive
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '201':
-          description: No response body
-  /archive/{id}/:
-    get:
-      operationId: archive_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Uuid'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Uuid'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Uuid'
         required: true
-      tags:
-      - archive
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
-    put:
-      operationId: archive_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - archive
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
-    patch:
-      operationId: archive_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - archive
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
+          description: Deployment archived successfully
+        '404':
+          description: Deployment not found
+        '500':
+          description: Internal server error
   /deploy/:
-    get:
-      operationId: deploy_retrieve
-      tags:
-      - deploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
     post:
       operationId: deploy_create
+      description: '**Create a redployment for a taken down deployment. All deployments
+        are validated against the JSON schema before creation.**'
+      summary: Create a redeployment
       tags:
       - deploy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+        required: true
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
-        '201':
-          description: No response body
+        '200':
+          description: Deployment created succesfully
+        '400':
+          description: Invalid request, please check the schema
+        '404':
+          description: Invalid deployment, please check if the deployment exists
+        '500':
+          description: Internal server error
   /deploy/{id}/:
     put:
       operationId: deploy_update
+      description: '**Update any parameters of a particular deployment.**'
+      summary: Update a deployment
       parameters:
       - in: path
         name: id
         schema:
           type: string
+        description: Deployment UUID
         required: true
       tags:
       - deploy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+        required: true
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Deployment updated succesfully
+        '404':
+          description: Invalid deployment, please check if the deployment exists
+        '500':
+          description: Internal server error
   /deployment/:
     get:
       operationId: deployment_list
@@ -497,6 +486,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -1170,6 +1185,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -1843,6 +1884,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -2278,7 +2345,10 @@ paths:
           description: Internal server error
   /deployment_digests/:
     get:
-      operationId: deployment_digests_retrieve
+      operationId: digest_retrieve
+      description: '**Retrieve the details of all digests including their deployment,
+        recipe, log details etc.**'
+      summary: List of all digests' details
       tags:
       - deployment_digests
       security:
@@ -2286,15 +2356,20 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Digests retrieved successfully
+        '500':
+          description: Internal server error
   /deployment_digests/{id}/:
     get:
-      operationId: deployment_digests_retrieve_2
+      operationId: digest_uuid_retrieve
+      description: '**Retrieve all the digest logs for the specified deployment UUID.**'
+      summary: Digest details for a particular deployment UUID
       parameters:
       - in: path
         name: id
         schema:
           type: string
+        description: Deployment UUID
         required: true
       tags:
       - deployment_digests
@@ -2303,10 +2378,17 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Digest details for UUID retrieved successfully
+        '404':
+          description: Deployment not found
+        '500':
+          description: Internal server error
   /deployment_groups/:
     get:
       operationId: deployment_groups_retrieve
+      description: '**Retrieve the details of all deployment groups including their
+        deployments, id, name, creation date etc.**'
+      summary: List of all deployment groups' details
       tags:
       - deployment_groups
       security:
@@ -2314,15 +2396,95 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeploymentGroup'
+              examples:
+                SuccessfulRetrievalOfDeploymentGroups'Details:
+                  value:
+                  - - deployment_group_id: 5259889475aefc73be996b16cd65559e
+                      deployment_group_name: group8
+                      creation_date: 2025-08-07 11:22 AM UTC
+                      deployments:
+                      - mode: service
+                        recipe_id: llamastack_app
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: 112dd7fa68bd889544badbded97155fe
+                        deployment_name: llamastack_app-group8
+                        sub_deployment_name: llamastack_app
+                        deployment_status: scheduled
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: jaeger
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: 18a168c9160bac65cb8bb6020e24f8b8
+                        deployment_name: jaeger-group8
+                        sub_deployment_name: jaeger
+                        deployment_status: active
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: llm_inference_nvidia
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: 61f63aba53ebaa9dae058b7712e362d9
+                        deployment_name: vllm-group8
+                        sub_deployment_name: vllm
+                        deployment_status: active
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: chromadb
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: fe6c42387b46472dbf64579cd99b6b9f
+                        deployment_name: chroma-group8
+                        sub_deployment_name: chroma
+                        deployment_status: active
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: postgres
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: e56a8e8c109b4cff1c6a19eacb4521df
+                        deployment_name: postgres-group8
+                        sub_deployment_name: postgres
+                        deployment_status: active
+                        deployment_directive: commission
+                    - deployment_group_id: 25e1be3b431e4fc9a82a0094cd35eb24
+                      deployment_group_name: llama-stack
+                      creation_date: 2025-08-07 09:00 AM UTC
+                      deployments:
+                      - mode: service
+                        recipe_id: api-service
+                        creation_date: 2025-08-07 09:00 AM UTC
+                        deployment_uuid: e3d7eeb8f4a486640d084590fa58f089
+                        deployment_name: api-server-llama-stack
+                        sub_deployment_name: api-server
+                        deployment_status: monitoring
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: postgres
+                        creation_date: 2025-08-07 09:00 AM UTC
+                        deployment_uuid: bc36c4bf7a0c7d5deea97dfc0f029050
+                        deployment_name: postgres-db-llama-stack
+                        sub_deployment_name: database
+                        deployment_status: monitoring
+                        deployment_directive: commission
+                  summary: Deployment groups' successful retrieval example
+          description: Deployment groups' details retrieved successfully
+        '500':
+          description: Internal server error
   /deployment_groups/{id}/:
     get:
-      operationId: deployment_groups_retrieve_2
+      operationId: deployment_group_uuid_retrieve
+      description: '**Retrieve the details logs for the specified deployment group
+        UUID.**'
+      summary: Deployment group details for a particular deployment group UUID
       parameters:
       - in: path
         name: id
         schema:
           type: string
+        description: Deployment group UUID
         required: true
       tags:
       - deployment_groups
@@ -2331,7 +2493,39 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentGroup'
+              examples:
+                SuccessfulUuidDeploymentGroupRetrieval:
+                  value:
+                  - deployment_group_id: 25e1be3b431e4fc9a82a0094cd35eb24
+                    deployment_group_name: llama-stack
+                    creation_date: 2025-08-07 09:00 AM UTC
+                    deployments:
+                    - mode: service
+                      recipe_id: api-service
+                      creation_date: 2025-08-07 09:00 AM UTC
+                      deployment_uuid: e3d7eeb8f4a486640d084590fa58f089
+                      deployment_name: api-server-llama-stack
+                      sub_deployment_name: api-server
+                      deployment_status: monitoring
+                      deployment_directive: commission
+                    - mode: service
+                      recipe_id: postgres
+                      creation_date: 2025-08-07 09:00 AM UTC
+                      deployment_uuid: bc36c4bf7a0c7d5deea97dfc0f029050
+                      deployment_name: postgres-db-llama-stack
+                      sub_deployment_name: database
+                      deployment_status: monitoring
+                      deployment_directive: commission
+                  summary: UUID Deployment group's successful retrieval example
+          description: Deployment group details for UUID retrieved successfully
+        '404':
+          description: Deployment group not found
+        '500':
+          description: Internal server error
   /deployment_logs/:
     get:
       operationId: deployment_logs_retrieve
@@ -2433,23 +2627,28 @@ paths:
                       msg: Canonical / name assignment / my-echo-service
                   summary: Successful uuid log retrieval example
           description: Deployment logs for UUID retrieved successfully
+        '404':
+          description: Deployment not found
         '500':
           description: Internal server error
   /describe_pod/{namespace}/{pod_name}/:
     get:
       operationId: describe_pod_retrieve
-      description: ViewSet for providing detailed information about a pod, similar
-        to kubectl describe pod.
+      description: '**Retrieve pod details including the containers, status, metadata
+        etc.**'
+      summary: Pod details, given the namespace and pod name
       parameters:
       - in: path
         name: namespace
         schema:
           type: string
+        description: Pod's namespace, e.g. default
         required: true
       - in: path
         name: pod_name
         schema:
           type: string
+        description: Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx
         required: true
       tags:
       - describe_pod
@@ -2458,23 +2657,50 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Pod details retrieved successfully
+        '404':
+          description: Pod not found, please check the pod name and the namespace
+        '500':
+          description: Internal server error
   /login/:
     post:
       operationId: login_create
+      description: '**Obtain the DRF token and log the user in the backend**'
+      summary: Login the user
       tags:
       - login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Authentication'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Authentication'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Authentication'
+        required: true
       security:
       - cookieAuth: []
       - tokenAuth: []
       - {}
       responses:
-        '201':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Authentication'
+          description: Login done succesfully
+        '401':
+          description: Not authorized
+        '500':
+          description: Internal server error
   /oci_compartments/:
     get:
       operationId: oci_compartments_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      description: '**Retrieve information about oci compartment**'
+      summary: List of oci compartment details
       tags:
       - oci_compartments
       security:
@@ -2482,11 +2708,20 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Compartment'
+          description: OCI compartment details retrieved successfully
+        '500':
+          description: Internal server error
   /oci_compute_limits/:
     get:
-      operationId: oci_compute_limits_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      operationId: oci_compute_limits_list
+      description: '**Retrieve information about OCI compute limit**'
+      summary: List of oci compute limits
       tags:
       - oci_compute_limits
       security:
@@ -2494,11 +2729,33 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Limits'
+              examples:
+                SuccessfulOciComputeLimitsRetrieval:
+                  value:
+                  - - availability_domain: TrcQ:EU-FRANKFURT-1-AD-1
+                      name: bigdata-e5t-core-count
+                      scope_type: AD
+                      value: 0
+                    - availability_domain: TrcQ:EU-FRANKFURT-1-AD-2
+                      name: bigdata-e5t-core-count
+                      scope_type: AD
+                      value: 0
+                  summary: Compute limits successful retrieval example
+          description: OCI compute limits retrieved successfully
+        '500':
+          description: Internal server error
   /oci_gpu_capacity/:
     get:
       operationId: oci_gpu_capacity_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      description: '**Retrieve all gpu capacities information and their availability
+        domain**'
+      summary: List of oci gpu capacities
       tags:
       - oci_gpu_capacity
       security:
@@ -2506,13 +2763,55 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GpuShapeAvailabilityOuter'
+              examples:
+                SuccessfulOciGpuCapacityDetailsRetrieval:
+                  value:
+                  - - shape: VM.GPU.A10.1
+                      total: 131
+                      where:
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-1
+                        availability_status: AVAILABLE
+                        count: 37
+                        error_message: None
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-2
+                        availability_status: AVAILABLE
+                        count: 59
+                        error_message: None
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-3
+                        availability_status: AVAILABLE
+                        count: 35
+                        error_message: None
+                    - shape: VM.GPU.A10.2
+                      total: 58
+                      where:
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-1
+                        availability_status: AVAILABLE
+                        count: 17
+                        error_message: None
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-2
+                        availability_status: AVAILABLE
+                        count: 26
+                        error_message: None
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-3
+                        availability_status: AVAILABLE
+                        count: 15
+                        error_message: None
+                  summary: GPU capacity list successful retrieval example
+          description: OCI gpu capacities retrieved successfully
+        '500':
+          description: Internal server error
   /oci_gpu_quota_capacity/:
     get:
       operationId: oci_gpu_quota_capacity_retrieve
-      description: |-
-        Returns raw ResourceAvailability data for each quota_name of each shape.
-        Essentially calls ComputeInterface.get_raw_resource_availabilities_for_shapes().
+      description: '**Retrieve all the gpu shapes information along with their quota
+        availability**'
+      summary: List of gpu quotas
       tags:
       - oci_gpu_quota_capacity
       security:
@@ -2520,11 +2819,38 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GpuQuotaCapacity'
+              examples:
+                SuccessfulOciGpuQuotaRetrieval:
+                  value:
+                  - - shape: VM.GPU.A10.1
+                      region: eu-frankfurt-1
+                      capacity:
+                        shape: VM.GPU.A10.1
+                        total: 130
+                        where:
+                        - availability_domain: TrcQ:EU-FRANKFURT-1-AD-1
+                          availability_status: AVAILABLE
+                          count: 37
+                          error_message: None
+                        - availability_domain: TrcQ:EU-FRANKFURT-1-AD-2
+                          availability_status: AVAILABLE
+                          count: 57
+                          error_message: None
+                  summary: GPU quota list successful retrieval example
+          description: OCI gpu quotas retrieved successfully
+        '500':
+          description: Internal server error
   /oci_region_subscriptions/:
     get:
-      operationId: oci_region_subscriptions_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      operationId: oci_region_subscriptions_list
+      description: '**Retrieve the details of all the oci region subscriptions**'
+      summary: List of oci region subscriptions
       tags:
       - oci_region_subscriptions
       security:
@@ -2532,11 +2858,32 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegionSubscription'
+              examples:
+                SuccessfulOciRegionSubscriptionDetailsRetrieval:
+                  value:
+                  - - is_home_region: false
+                      region_key: AMS
+                      region_name: eu-amsterdam-1
+                      status: READY
+                    - is_home_region: false
+                      region_key: BMC
+                      region_name: us-saltlake-1
+                      status: READY
+                  summary: Regions subscription list successful retrieval example
+          description: OCI region subscriptions retrieved successfully
+        '500':
+          description: Internal server error
   /oci_regions/:
     get:
-      operationId: oci_regions_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      operationId: oci_regions_list
+      description: '**Retrieve a list of all the oci regions**'
+      summary: List of oci regions
       tags:
       - oci_regions
       security:
@@ -2544,11 +2891,28 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Region'
+              examples:
+                SuccessfulOciRegionsDetailsRetrieval:
+                  value:
+                  - - key: ABL
+                      name: us-abilene-1
+                    - key: AGA
+                      name: us-saltlake-2
+                  summary: Regions list successful retrieval example
+          description: OCI regions retrieved successfully
+        '500':
+          description: Internal server error
   /oci_shapes/:
     get:
-      operationId: oci_shapes_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      operationId: oci_shapes_list
+      description: '**Retrieve details about OCI shapes**'
+      summary: List of oci shapes
       tags:
       - oci_shapes
       security:
@@ -2556,11 +2920,15 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: OCI shapes retrieved successfully
+        '500':
+          description: Internal server error
   /oci_tenancy/:
     get:
       operationId: oci_tenancy_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      description: '**Retrieve details about your OCI tenancy including the id, home
+        region key etc.**'
+      summary: OCI Tenany details
       tags:
       - oci_tenancy
       security:
@@ -2568,21 +2936,48 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tenancy'
+              examples:
+                SuccessfulOciTenancyDetailsRetrieval:
+                  value:
+                  - - defined_tags:
+                        OracleInternalReserved:
+                          CostCenter: '...'
+                          OwnerEmail: '...'
+                          ServiceType: IaaS
+                          UsageType: development-qa-test
+                      description: '...'
+                      freeform_tags: {}
+                      home_region_key: IAD
+                      id: '...'
+                      name: '...'
+                      upi_idcs_compatibility_layer_endpoint: null
+                  summary: Tenancy successful retrieval example
+          description: OCI tenancy details retrieved successfully
+        '500':
+          description: Internal server error
   /pod_events/{namespace}/{pod_name}/:
     get:
       operationId: pod_events_retrieve
-      description: ViewSet for retrieving events for a specific pod in a namespace.
+      description: '**List of all pod events for the given pod.**'
+      summary: Retrieve pod events
       parameters:
       - in: path
         name: namespace
         schema:
           type: string
+        description: Pod's namespace, e.g. default
         required: true
       - in: path
         name: pod_name
         schema:
           type: string
+        description: Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx
         required: true
       tags:
       - pod_events
@@ -2591,16 +2986,26 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PodEvents'
+          description: Event logs for pod retrieved successfully
+        '404':
+          description: Pod not found
+        '500':
+          description: Internal server error
   /pod_logs/{deployment_uuid}/:
     get:
-      operationId: pod_logs_retrieve
-      description: A simple ViewSet for retrieving pod logs.
+      operationId: pod_logs_UUID_retrieve
+      description: '**List of all pods that are associated with the deployment UUID.**'
+      summary: Retrieve the names of deployment specific pods
       parameters:
       - in: path
         name: deployment_uuid
         schema:
           type: string
+        description: Deployment UUID
         required: true
       tags:
       - pod_logs
@@ -2609,21 +3014,40 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PodLogsUUID'
+              examples:
+                SuccessfulPodLogsRetrieval:
+                  value:
+                  - pods:
+                    - namespace: ('default',)
+                      name: recipe-postgres-db-llama-stack-25e1be3b-5dcbdfb9db-chmcs
+                      status: Running
+                  summary: deployment UUID's pod logs successful retrieval example
+          description: Pod names retrieved successfully
+        '404':
+          description: ' Deployment not found'
+        '500':
+          description: Internal server error
   /pod_logs/{namespace}/{pod_name}/:
     get:
-      operationId: pod_logs_retrieve_2
-      description: A simple ViewSet for retrieving pod logs.
+      operationId: pod_logs_namesapce_retrieve
+      description: '**List of all pod logs for the given pod.**'
+      summary: Retrieve pod logs
       parameters:
       - in: path
         name: namespace
         schema:
           type: string
+        description: Pod's namespace, e.g. default
         required: true
       - in: path
         name: pod_name
         schema:
           type: string
+        description: Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx
         required: true
       tags:
       - pod_logs
@@ -2632,11 +3056,34 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PodLogsNamespace'
+              examples:
+                SuccessfulPodLogsRetrieval:
+                  value:
+                  - - container: recipe-my-echo-service-3
+                      logs:
+                      - 2025/08/05 22:25:05 [INFO] server is listening on :5678
+                      - 2025/08/07 05:23:27 my-echo-service-3 HTTP/1.1" 200 12 "cert-manager-challenges/v1.10.1
+                        (linux/amd64) cert-manager/a96bae172ddb1fcd4b57f1859ab9d1a9e94f7451"
+                        173.204µs
+                      - 2025/08/07 05:23:27 my-echo-service-3 HTTP/1.1" 200 12 "cert-manager-challenges/v1.10.1
+                        (linux/amd64) cert-manager/a96bae172ddb1fcd4b57f1859ab9d1a9e94f7451"
+                        28.045µs
+                  summary: Pod logs successful retrieval example, based on namespace
+                    and pod name
+          description: Pod logs retrieved successfully
+        '404':
+          description: Pod not found
+        '500':
+          description: Internal server error
   /pods_by_namespace/:
     get:
       operationId: pods_by_namespace_retrieve
-      description: ViewSet for listing pods grouped by namespace across the cluster.
+      description: '**List of all pods for all namespaces in the cluster.**'
+      summary: Retrieve the details of namespaces and pods associated with a cluster
       tags:
       - pods_by_namespace
       security:
@@ -2644,7 +3091,34 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PodsNameSpace'
+              examples:
+                SuccessfulPodDetailsRetrievalForAllNamespaces:
+                  value:
+                  - - namespace:
+                        cluster-tools:
+                        - name: cert-manager-5f58985b79-t4lcq
+                          status: Running
+                          created: ('2025-07-17T23:17:35+00:00',)
+                        - name: prometheus-server-b58d958b-hkvpm
+                          status: Running
+                          created: ('2025-07-17T23:17:33+00:00',)
+                        default:
+                        - name: corrino-cp-6bb56b5798-np55t
+                          status: Running
+                          created: ('2025-07-17T23:20:26+00:00',)
+                        - name: corrino-cp-background-5544d5c4f4-5h25g
+                          status: Running
+                          created: ('2025-07-17T23:20:26+00:00',)
+                  summary: Namespace and pod details successful retrieval example
+          description: Namespace and pod details retrieved successfully
+        '500':
+          description: Internal server error
   /secrets/:
     get:
       operationId: secrets_list
@@ -2769,6 +3243,7 @@ paths:
         name: id
         schema:
           type: string
+        description: id
         required: true
       - in: path
         name: pk
@@ -2790,75 +3265,33 @@ paths:
                 $ref: '#/components/schemas/Secret'
           description: ''
   /undeploy/:
-    get:
-      operationId: undeploy_retrieve
-      tags:
-      - undeploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
     post:
       operationId: undeploy_create
+      description: Decommission a deployment and take down all its associated resources.
+      summary: Create a undeployment
       tags:
       - undeploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '201':
-          description: No response body
-  /undeploy/{id}/:
-    get:
-      operationId: undeploy_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - undeploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
-    put:
-      operationId: undeploy_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - undeploy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Undeploy'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Undeploy'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Undeploy'
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
-    patch:
-      operationId: undeploy_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - undeploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
+          description: Deployment decommissioned successfully
+        '404':
+          description: Deployment not found
+        '500':
+          description: Internal server error
   /validate/:
     get:
       operationId: validate_deployment_list
@@ -3231,6 +3664,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -3904,6 +4363,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -4577,6 +5062,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -4934,7 +5445,9 @@ paths:
           description: Internal server error
   /workspace/:
     get:
-      operationId: workspace_retrieve
+      operationId: workspace_list
+      description: '**Retrieve the a list of your workspace details**'
+      summary: Workspace details
       tags:
       - workspace
       security:
@@ -4942,11 +5455,15 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Workspace details retrieved successfully
+        '500':
+          description: Internal server error
   /workspace_manifests/:
     get:
-      operationId: workspace_manifests_list
-      description: This viewset automatically provides `list` and `retrieve` actions.
+      operationId: workspace_manifests_retrieve
+      description: '**Retrieve the list of the manifests in the workspace and their
+        details**'
+      summary: Workspace manifests details
       tags:
       - workspace_manifests
       security:
@@ -4961,17 +5478,58 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ManifestModel'
-          description: ''
+              examples:
+                SuccessfulOciManifests'DetailsRetrieval:
+                  value:
+                  - - - id: 59
+                        uuid: 112dd7fa68bd889544badbded97155fe
+                        yaml: "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n\
+                          \  name:  recipe-llamastack-app-group8-52598894-ingress\n\
+                          \  annotations:\n    cert-manager.io/cluster-issuer: \"\
+                          letsencrypt-prod\"\n    kubernetes.io/ingress.class: nginx\n\
+                          \    #nginx.ingress.kubernetes.io/rewrite-target: /\n  labels:\n\
+                          \    corrino/deployment-uuid: \"112dd7fa68bd889544badbded97155fe\"\
+                          \n    corrino/canonical-name: \"llamastack-app-group8-52598894\"\
+                          \nspec:\n  tls:\n    - hosts:\n        -  llamastack-app-group8\n\
+                          \      secretName: recipe-llamastack-app-group8-52598894-tls\n\
+                          \  rules:\n    - host: \n      http:\n        paths:\n \
+                          \         - pathType: Prefix\n            path: \"/\"\n\
+                          \            backend:\n              service:\n        \
+                          \        name: recipe-llamastack-app-group8-52598894\n \
+                          \               port:\n                  number: 80"
+                        created_at: '2025-08-07T11:34:20.356018Z'
+                      - id: 58
+                        uuid: 112dd7fa68bd889544badbded97155fe
+                        yaml: |-
+                          apiVersion: v1
+                          kind: Service
+                          metadata:
+                            name: recipe-llamastack-app-group8-52598894
+                            labels:
+                              corrino/deployment-uuid: "112dd7fa68bd889544badbded97155fe"
+                          spec:
+                            ports:
+                            - name: default
+                              port: 80
+                              targetPort: 8321
+                            selector:
+                              app: recipe-llamastack-app-group8-52598894
+                        created_at: '2025-08-07T11:34:19.838979Z'
+                  summary: Workspace manifest details successful retrieval example
+          description: Workspace manifests' details retrieved successfully
+        '500':
+          description: Internal server error
   /workspace_manifests/{id}/:
     get:
-      operationId: workspace_manifests_retrieve
-      description: This viewset automatically provides `list` and `retrieve` actions.
+      operationId: workspace_manifests_id_retrieve
+      description: '**Retrieve the manifest details for the manifest id**'
+      summary: Workspace manifest details
       parameters:
       - in: path
         name: id
         schema:
-          type: integer
-        description: A unique integer value identifying this manifest.
+          type: string
+        description: Manifest ID
         required: true
       tags:
       - workspace_manifests
@@ -4985,11 +5543,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ManifestModel'
-          description: ''
+              examples:
+                SuccessfulOciManifestDetailsRetrieval:
+                  value:
+                  - id: 31
+                    uuid: e3d7eeb8f4a486640d084590fa58f089
+                    yaml: |-
+                      apiVersion: networking.k8s.io/v1
+                      kind: Ingress
+                      metadata:
+                        name:  recipe-api-server-llama-stack-25e1be3b-ingress
+                        annotations:
+                          cert-manager.io/cluster-issuer: "letsencrypt-prod"
+                          kubernetes.io/ingress.class: nginx
+                          #nginx.ingress.kubernetes.io/rewrite-target: /
+                        labels:
+                          corrino/deployment-uuid: "e3d7eeb8f4a486640d084590fa58f089"
+                          corrino/canonical-name: "api-server-llama-stack-25e1be3b"
+                      spec:
+                        tls:
+                          - hosts:
+                              -  api-server-llama-st
+                            secretName: recipe-api-server-llama-stack-25e1be3b-tls
+                        rules:
+                          - host: api-server-llama-st
+                            http:
+                              paths:
+                                - pathType: Prefix
+                                  path: "/"
+                                  backend:
+                                    service:
+                                      name: recipe-api-server-llama-stack-25e1be3b
+                                      port:
+                                        number: 80
+                    created_at: '2025-08-07T09:05:36.974267Z'
+                  summary: Workspace for specific manifest details successful retrieval
+                    example
+          description: Workspace manifest details retrieved successfully
+        '404':
+          description: Manifest id not found
+        '500':
+          description: Internal server error
   /workspace_pods/:
     get:
       operationId: workspace_pods_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      description: '**Retrieve the details of the pods in your workspace**'
+      summary: Workspace pods' details
       tags:
       - workspace_pods
       security:
@@ -4997,7 +5596,41 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkspacePods'
+              examples:
+                SuccessfulOciPods'DetailsRetrieval:
+                  value:
+                  - - - name: cert-manager-5f58985b79-t4lcq
+                        namespace: cluster-tools
+                        labels:
+                          app: cert-manager
+                          app.kubernetes.io/component: controller
+                          app.kubernetes.io/instance: cert-manager
+                          app.kubernetes.io/managed-by: Helm
+                          app.kubernetes.io/name: cert-manager
+                          app.kubernetes.io/version: v1.10.1
+                          helm.sh/chart: cert-manager-v1.10.1
+                          pod-template-hash: 5f58985b79
+                      - name: cert-manager-cainjector-5cdbcddbc8-vmxpb
+                        namespace: cluster-tools
+                        labels:
+                          app: cainjector
+                          app.kubernetes.io/component: cainjector
+                          app.kubernetes.io/instance: cert-manager
+                          app.kubernetes.io/managed-by: Helm
+                          app.kubernetes.io/name: cainjector
+                          app.kubernetes.io/version: v1.10.1
+                          helm.sh/chart: cert-manager-v1.10.1
+                          pod-template-hash: 5cdbcddbc8
+                  summary: Workspace pods' details successful retrieval example
+          description: Workspace pods' details retrieved successfully
+        '500':
+          description: Internal server error
 components:
   schemas:
     ActionEnum:
@@ -5010,6 +5643,25 @@ components:
         * `create` - create
         * `update` - update
         * `delete` - delete
+    Authentication:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        login_user:
+          type: boolean
+      required:
+      - password
+      - username
+    Compartment:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        data: {}
+      required:
+      - data
     Deployment:
       type: object
       properties:
@@ -5035,6 +5687,52 @@ components:
       - deployment_uuid
       - mode
       - recipe_id
+    DeploymentGroup:
+      type: object
+      properties:
+        deployment_group_id:
+          type: string
+        deployment_group_name:
+          type: string
+        creation_date:
+          type: string
+        deployments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeploymentGroupDetails'
+      required:
+      - creation_date
+      - deployment_group_id
+      - deployment_group_name
+      - deployments
+    DeploymentGroupDetails:
+      type: object
+      properties:
+        mode:
+          type: string
+        recipe_id:
+          type: string
+        creation_date:
+          type: string
+        deployment_uuid:
+          type: string
+        deployment_name:
+          type: string
+        sub_deployment_name:
+          type: string
+        deployment_status:
+          type: string
+        deployment_directive:
+          type: string
+      required:
+      - creation_date
+      - deployment_directive
+      - deployment_name
+      - deployment_status
+      - deployment_uuid
+      - mode
+      - recipe_id
+      - sub_deployment_name
     DeploymentValidationError:
       type: object
       description: Serializer for deployment validation error responses
@@ -5048,6 +5746,129 @@ components:
         detail:
           type: string
           description: Error detail message
+    GpuQuotaCapacity:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        shape:
+          type: string
+        region:
+          type: string
+        capacity:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpuQuotaCapacityLocation'
+        quota:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpuQuotaCapacityQuota'
+      required:
+      - capacity
+      - quota
+      - region
+      - shape
+    GpuQuotaCapacityLocation:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        availability_domain:
+          type: string
+        availability_status:
+          type: string
+        count:
+          type: integer
+        error_message:
+          type: string
+      required:
+      - availability_domain
+      - availability_status
+      - count
+      - error_message
+    GpuQuotaCapacityQuota:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        limit_name:
+          type: string
+        limit_scope:
+          type: string
+        ad_availabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpuQuotaCapacityQuotaAvailability'
+      required:
+      - ad_availabilities
+      - limit_name
+      - limit_scope
+    GpuQuotaCapacityQuotaAvailability:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        availability_domain:
+          type: string
+        quota_policy_in_effect:
+          type: string
+        remaining_quota:
+          type: integer
+        quota_used:
+          type: integer
+      required:
+      - availability_domain
+      - quota_policy_in_effect
+      - quota_used
+      - remaining_quota
+    GpuShapeAvailability:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        availability_domain:
+          type: string
+        availability_status:
+          type: string
+        count:
+          type: string
+        error_message:
+          type: string
+      required:
+      - availability_domain
+      - availability_status
+      - count
+      - error_message
+    GpuShapeAvailabilityOuter:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        shape:
+          type: string
+        total:
+          type: string
+        where:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/GpuShapeAvailability'
+      required:
+      - shape
+      - total
+      - where
+    Limits:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        availability_domain:
+          type: string
+        name:
+          type: string
+        scope_type:
+          type: string
+        value:
+          type: string
+      required:
+      - availability_domain
+      - name
+      - scope_type
+      - value
     Log:
       type: object
       properties:
@@ -5079,6 +5900,107 @@ components:
       required:
       - id
       - uuid
+    PodEvents:
+      type: object
+      properties:
+        type:
+          type: string
+        reason:
+          type: string
+        message:
+          type: string
+        count:
+          type: string
+        first_timestamp:
+          type: string
+        last_timestamp:
+          type: string
+        source:
+          type: string
+      required:
+      - count
+      - first_timestamp
+      - last_timestamp
+      - message
+      - reason
+      - source
+      - type
+    PodLogsNamespace:
+      type: object
+      properties:
+        container:
+          type: string
+        logs:
+          type: array
+          items: {}
+      required:
+      - container
+      - logs
+    PodLogsUUID:
+      type: object
+      properties:
+        namespace:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+      required:
+      - name
+      - namespace
+      - status
+    PodsName:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+        created:
+          type: string
+      required:
+      - created
+      - name
+      - status
+    PodsNameSpace:
+      type: object
+      properties:
+        namespace:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/PodsName'
+      required:
+      - namespace
+    Region:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+      required:
+      - key
+      - name
+    RegionSubscription:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        is_home_region:
+          type: boolean
+        region_key:
+          type: string
+        region_name:
+          type: string
+        status:
+          type: string
+      required:
+      - is_home_region
+      - region_key
+      - region_name
+      - status
     Secret:
       type: object
       description: Serializer for secret metadata. Secret values are never exposed
@@ -5205,6 +6127,50 @@ components:
       - deployment_uuid
       - mode
       - recipe_id
+    Tenancy:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        defined_tags:
+          $ref: '#/components/schemas/TenancyInternalReserved'
+        description:
+          type: string
+        freeform_tags:
+          type: object
+          additionalProperties: {}
+        home_region_key:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        upi_idcs_compatibility_layer_endpoint:
+          type: string
+      required:
+      - defined_tags
+      - description
+      - freeform_tags
+      - home_region_key
+      - id
+      - name
+      - upi_idcs_compatibility_layer_endpoint
+    TenancyInternalReserved:
+      type: object
+      description: https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
+      properties:
+        CostCenter:
+          type: string
+        OwnerEmail:
+          type: string
+        ServiceType:
+          type: string
+        UsageType:
+          type: string
+      required:
+      - CostCenter
+      - OwnerEmail
+      - ServiceType
+      - UsageType
     TypeEnum:
       enum:
       - opaque
@@ -5213,6 +6179,63 @@ components:
       description: |-
         * `opaque` - opaque
         * `container_registry` - container_registry
+    Undeploy:
+      type: object
+      description: Serializer for undeploy requests - accepts either deployment_uuid
+        or deployment_group_id
+      properties:
+        deployment_uuid:
+          type: string
+        deployment_group_id:
+          type: string
+    Uuid:
+      type: object
+      properties:
+        deployment_uuid:
+          type: string
+      required:
+      - deployment_uuid
+    WorkspacePods:
+      type: object
+      properties:
+        name:
+          type: string
+        namespace:
+          type: string
+        labels:
+          $ref: '#/components/schemas/WorkspacePodsLabels'
+      required:
+      - labels
+      - name
+      - namespace
+    WorkspacePodsLabels:
+      type: object
+      properties:
+        app:
+          type: string
+        io_component:
+          type: string
+        io_instance:
+          type: string
+        io_managed_by:
+          type: string
+        io_name:
+          type: string
+        io_version:
+          type: string
+        sh_chart:
+          type: string
+        pod_template_hash:
+          type: string
+      required:
+      - app
+      - io_component
+      - io_instance
+      - io_managed_by
+      - io_name
+      - io_version
+      - pod_template_hash
+      - sh_chart
   securitySchemes:
     cookieAuth:
       type: apiKey
