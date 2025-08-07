@@ -21,7 +21,7 @@ jobs:
       - name: Set up Python virtual environment
         run: |
           python3 -m venv venv
-          source util_setup_local_env.sh
+          source util_setup_local_env.sh secrets.env
           pip3 install -r requirements.txt
 
       - name: Run spectacular schema generation in dry mode
