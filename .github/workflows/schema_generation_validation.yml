@@ -26,7 +26,7 @@ jobs:
       - name: Run spectacular schema generation in dry mode
         run: |
           set -o pipefail
-          ./manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
+          ./manage.py spectacular --color --file schema.yml 2>&1 --settings=project.test_settings | tee spectacular_output.log
 
       - name: Fail if warnings or errors occur
         run: |
