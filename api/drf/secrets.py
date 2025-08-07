@@ -374,6 +374,12 @@ class SecretsViewSet(ViewSet):
                 description='Secret identifier in format "namespace:name" or just "name" (defaults to default namespace)',
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.PATH,
+            ),
+            OpenApiParameter(
+                name="id",
+                description='id',
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
             )
         ],
         responses=SecretSerializer,

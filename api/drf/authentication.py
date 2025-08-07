@@ -10,6 +10,17 @@ from rest_framework.authtoken.models import Token
 
 from utils import performance
 
+from drf_spectacular.utils import (
+    extend_schema,
+    extend_schema_serializer,
+    inline_serializer,
+    OpenApiParameter,
+    OpenApiTypes,
+    OpenApiExample,
+    OpenApiResponse,
+    OpenApiRequest,
+)
+
 logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
@@ -69,7 +80,19 @@ POST JSON in this form to get DRF Token returned AND have user logged in to the 
 class AuthenticationViewSet(ViewSet):
 
     permission_classes = [AllowAny]
+    serializer_class = AuthenticationSerializer
 
+    @extend_schema(
+        operation_id="login_create",
+        summary="Login the user",
+        description="""**Obtain the DRF token and log the user in the backend**""",
+        responses={
+            200: OpenApiResponse(response=AuthenticationSerializer, description="Login done succesfully"),
+            401: OpenApiResponse(description="Not authorized"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["login"]
+    )
     @performance(label='AuthenticationViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
