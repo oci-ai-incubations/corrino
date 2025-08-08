@@ -7,41 +7,22 @@ on:
     branches: [ github_action_schema_generation_errors ]
 
 jobs:
-  check-schema:
+  install-kubectl:
     runs-on: ubuntu-latest
+    name: Install Kubectl for OKE
     env:
-          KUBECTL_CONTEXT: ${{ secrets.KUBECTL_CONTEXT }}
-          DEVELOPER_MODE: "True"
-          HOST: ${{ secrets.HOST }}
-          ENGINE: ${{ secrets.ENGINE }}
-          PORT: ${{ secrets.PORT }}
-          NAME: ${{ secrets.NAME }}
-          USER: ${{ secrets.USER }}
-          PASSWORD: ${{ secrets.PASSWORD }}
-          OCI_CLI_PROFILE: ${{ secrets.OCI_CLI_PROFILE }}
-  
+      OCI_CLI_USER: ${{ secrets.OCI_CLI_USER }}
+      OCI_CLI_TENANCY: ${{ secrets.OCI_CLI_TENANCY }}
+      OCI_CLI_FINGERPRINT: ${{ secrets.OCI_CLI_FINGERPRINT }}
+      OCI_CLI_KEY_CONTENT: ${{ secrets.OCI_CLI_KEY_CONTENT }}
+      OCI_CLI_REGION: ${{ secrets.OCI_CLI_REGION }}
+
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - name: Configure Kubectl
+        uses: oracle-actions/configure-kubectl-oke@v1.5.0
+        id: test-configure-kubectl-oke-action
         with:
-          python-version: '3.11'
+          cluster: ${{ secrets.OKE_CLUSTER_OCID }}
 
-      - name: Set up Python virtual environment
-        run: |
-          python3 -m venv venv
-          pip3 install -r requirements.txt
-
-      - name: Run spectacular schema generation in dry mode
-        run: |
-          set -o pipefail
-          ./manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
-
-      - name: Fail if warnings or errors occur
-        run: |
-          if grep -E 'WARNING|ERROR' spectacular_output.log; then
-            echo "::error ::Schema generation produced warnings or errors."
-            exit 1
-          fi
+      - name: Run Kubectl
+        run: kubectl get nodes -A
