@@ -21,6 +21,8 @@ jobs:
       - name: Set up environment variables
         env:
           KUBECTL_CONTEXT: ${{ secrets.KUBECTL_CONTEXT }}
+        run: |
+          echo "Kubectl Context host is set to $KUBECTL_CONTEXT"
 
       - name: Set up Python virtual environment
         run: |
