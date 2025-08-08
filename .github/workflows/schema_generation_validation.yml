@@ -11,7 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
           KUBECTL_CONTEXT: ${{ secrets.KUBECTL_CONTEXT }}
-          DEVELOPER_MODE: "True"
+          DEVELOPER_MODE: True
+          POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+          DJANGO_ALLOWED_HOSTS: ${{ secrets.DJANGO_ALLOWED_HOSTS }}
+          OCI_CLI_PROFILE: ${{ secrets.OCI_CLI_PROFILE }}
   
     steps:
       - name: Checkout code
