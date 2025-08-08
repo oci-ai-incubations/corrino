@@ -9,6 +9,10 @@ on:
 jobs:
   check-schema:
     runs-on: ubuntu-latest
+    env:
+          KUBECTL_CONTEXT: ${{ secrets.KUBECTL_CONTEXT }}
+          DEVELOPER_MODE: "true"
+  
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -17,13 +21,6 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: '3.11'
-      
-      - name: Set up environment variables
-        env:
-          KUBECTL_CONTEXT: ${{ secrets.KUBECTL_CONTEXT }}
-          DEVELOPER_MODE: ${{ secrets.DEVELOPER_MODE }}
-        run: |
-          echo "Kubectl Context host is set to $KUBECTL_CONTEXT"
 
       - name: Set up Python virtual environment
         run: |
