@@ -12,8 +12,12 @@ jobs:
     env:
           KUBECTL_CONTEXT: ${{ secrets.KUBECTL_CONTEXT }}
           DEVELOPER_MODE: "True"
-          POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
-          DJANGO_ALLOWED_HOSTS: ${{ secrets.DJANGO_ALLOWED_HOSTS }}
+          HOST: ${{ secrets.HOST }}
+          ENGINE: ${{ secrets.ENGINE }}
+          PORT: ${{ secrets.PORT }}
+          NAME: ${{ secrets.NAME }}
+          USER: ${{ secrets.USER }}
+          PASSWORD: ${{ secrets.PASSWORD }}
           OCI_CLI_PROFILE: ${{ secrets.OCI_CLI_PROFILE }}
   
     steps:
