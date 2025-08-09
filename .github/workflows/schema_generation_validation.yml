@@ -41,6 +41,7 @@ jobs:
         run: |
           python3 -m venv venv
           pip3 install -r requirements.txt
+          pip3 install drf-spectacular
 
       - name: Run spectacular schema generation
         run: kubectl exec $POD_NAME -- python3 manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
