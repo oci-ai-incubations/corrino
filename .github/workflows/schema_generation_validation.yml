@@ -17,7 +17,7 @@ jobs:
       OCI_CLI_KEY_CONTENT: ${{ secrets.OCI_CLI_KEY_CONTENT }}
       OCI_CLI_REGION: ${{ secrets.OCI_CLI_REGION }}
       DEVELOPER_MODE: "True"
-      CSRF_TRUSTED_ORIGINS: ${{ secrets.CSRF_TRUSTED_ORIGINS }}
+      POD_NAME: ${{ secrets.POD_NAME }}
 
     steps:
       - name: Configure Kubectl
@@ -43,8 +43,7 @@ jobs:
           pip3 install -r requirements.txt
 
       - name: Run spectacular schema generation
-        run: |
-          ./manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
+        run: kubectl exec $POD_NAME -- ./manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
 
       - name: Fail if warnings or errors occur
         run: |
