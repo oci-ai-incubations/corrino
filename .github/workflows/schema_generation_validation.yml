@@ -26,3 +26,27 @@ jobs:
 
       - name: Run Kubectl
         run: kubectl get nodes -A
+      
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Set up Python virtual environment
+        run: |
+          python3 -m venv venv
+          pip3 install -r requirements.txt
+
+      - name: Run spectacular schema generation
+        run: |
+          set -o pipefail
+          ./manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
+
+      - name: Fail if warnings or errors occur
+        run: |
+          if grep -E 'WARNING|ERROR' spectacular_output.log; then
+            echo "::error ::Schema generation produced warnings or errors."
+          fi
