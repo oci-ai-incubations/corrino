@@ -9,6 +9,9 @@ on:
 jobs:
   install-kubectl:
     runs-on: ubuntu-latest
+    env:
+          DEVELOPER_MODE: "True"
+
     name: Install Kubectl for OKE
     env:
       OCI_CLI_USER: ${{ secrets.OCI_CLI_USER }}
@@ -44,6 +47,7 @@ jobs:
         run: |
           set -o pipefail
           ./manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
+        continue-on-error: true
 
       - name: Fail if warnings or errors occur
         run: |
