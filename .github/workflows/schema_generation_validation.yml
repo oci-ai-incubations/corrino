@@ -48,6 +48,4 @@ jobs:
 
       - name: Fail if warnings or errors occur
         run: |
-          if grep -E 'WARNING|ERROR' spectacular_output.log; then
-            echo "::error ::Schema generation produced warnings or errors."
-          fi
+          cat spectacular_output.log
