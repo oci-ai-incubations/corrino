@@ -9,9 +9,6 @@ on:
 jobs:
   install-kubectl:
     runs-on: ubuntu-latest
-    env:
-          DEVELOPER_MODE: "True"
-
     name: Install Kubectl for OKE
     env:
       OCI_CLI_USER: ${{ secrets.OCI_CLI_USER }}
@@ -19,6 +16,7 @@ jobs:
       OCI_CLI_FINGERPRINT: ${{ secrets.OCI_CLI_FINGERPRINT }}
       OCI_CLI_KEY_CONTENT: ${{ secrets.OCI_CLI_KEY_CONTENT }}
       OCI_CLI_REGION: ${{ secrets.OCI_CLI_REGION }}
+      DEVELOPER_MODE: "True"
 
     steps:
       - name: Configure Kubectl
