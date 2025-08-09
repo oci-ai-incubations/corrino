@@ -46,8 +46,7 @@ jobs:
         run: |
           set -o pipefail
           ./manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
-        continue-on-error: true
-
+          
       - name: Fail if warnings or errors occur
         run: |
           if grep -E 'WARNING|ERROR' spectacular_output.log; then
