@@ -15,6 +15,7 @@ from api.control_plane.manager import ControlPlaneManager
 from api.control_plane.validator import ApiContractValidator
 from api.exceptions import RecipeSchemaValidationError
 from api.models.deployment import Deployment
+from api.drf.deployment import UuidRecord, UuidSerializer
 from utils import performance, JsonUtil, CmdUtil
 
 # drf-spectacular imports
@@ -30,6 +31,10 @@ from drf_spectacular.utils import (
 )
 
 logger = logging.getLogger("drf")
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
 
 class UndeploySerializer(serializers.Serializer):
     """
@@ -61,39 +66,25 @@ class UndeploySerializer(serializers.Serializer):
 
 # ----------------------------------------------------------------------------------------
 
-class UuidRecord:
-
-    def __init__(self, deployment_uuid):
-        self.deployment_uuid = deployment_uuid
-
-    @classmethod
-    def get_uuid(cls, validated_data: dict):
-        return validated_data.get('deployment_uuid')
-
-
-class UuidSerializer(serializers.Serializer):
-
-    deployment_uuid = serializers.CharField()
-
-    def update(self, instance, validated_data):
-        pass
-
-    def create(self, validated_data):
-        pass
-
-
-# ----------------------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------------------
-
 class UndeployViewSet(ViewSet):
+    """
+    API for undeploying a deployment.
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = UndeploySerializer
 
-    def list(self, request):
-
-        return Response(status=status.HTTP_400_BAD_REQUEST)
-
+    @extend_schema(
+        operation_id="undeploy_create",
+        summary="Undeploy a deployment",
+        description="Decommission a deployment and take down all its associated resources.",
+        responses={
+            200: OpenApiResponse(description="Deployment decommissioned successfully"),
+            404: OpenApiResponse(description="Deployment not found"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["undeploy"]
+    )
     @performance(label='UndeployViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
@@ -108,7 +99,7 @@ class UndeployViewSet(ViewSet):
                 
                 if deployment_uuid:
                     # Handle individual deployment (existing functionality)
-                    return self.update(request=request, pk=deployment_uuid)
+                    return self.create_helper(request=request, pk=deployment_uuid)
                 
                 elif deployment_group_id:
                     # Handle deployment group
@@ -118,7 +109,7 @@ class UndeployViewSet(ViewSet):
             uuid_serializer = UuidSerializer(data=request.data)
             if uuid_serializer.is_valid():
                 data = uuid_serializer.validated_data
-                return self.update(request=request, pk=UuidRecord.get_uuid(data))
+                return self.create_helper(request=request, pk=UuidRecord.get_uuid(data))
 
             # Return validation errors
             if undeploy_serializer.errors:
@@ -129,17 +120,8 @@ class UndeployViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @performance(label='UndeployViewSet.retrieve', log_info=True, emit_metric=True)
-    def retrieve(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='UndeployViewSet.partial_update', log_info=True, emit_metric=True)
-    def partial_update(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='UndeployViewSet.update', log_info=True, emit_metric=True)
-    def update(self, request, pk=None):
+        
+    def create_helper(self, request, pk=None):
 
         try:
             ControlPlaneManager.decommission_deployment(uuid=pk)

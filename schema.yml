@@ -5,113 +5,102 @@ info:
   description: API for managing OCI AI Blueprints
 paths:
   /archive/:
-    get:
-      operationId: archive_retrieve
-      tags:
-      - archive
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
     post:
       operationId: archive_create
+      description: Archive a deployment and all of its associated resources.
+      summary: Archive a deployment
       tags:
       - archive
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '201':
-          description: No response body
-  /archive/{id}/:
-    get:
-      operationId: archive_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Uuid'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Uuid'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Uuid'
         required: true
-      tags:
-      - archive
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
-    put:
-      operationId: archive_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - archive
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
-    patch:
-      operationId: archive_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - archive
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
+          description: Deployment archived successfully
+        '404':
+          description: Deployment not found
+        '500':
+          description: Internal server error
   /deploy/:
-    get:
-      operationId: deploy_retrieve
-      tags:
-      - deploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
     post:
       operationId: deploy_create
+      description: '**Create a redployment for a taken down deployment. All deployments
+        are validated against the JSON schema before creation.**'
+      summary: Create a redeployment
       tags:
       - deploy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+        required: true
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
-        '201':
-          description: No response body
+        '200':
+          description: Deployment created succesfully
+        '400':
+          description: Invalid request, please check the schema
+        '404':
+          description: Invalid deployment, please check if the deployment exists
+        '500':
+          description: Internal server error
   /deploy/{id}/:
     put:
       operationId: deploy_update
+      description: '**Update any parameters of a particular deployment.**'
+      summary: Update a deployment
       parameters:
       - in: path
         name: id
         schema:
           type: string
+        description: Deployment UUID
         required: true
       tags:
       - deploy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Deployment'
+        required: true
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Deployment updated succesfully
+        '404':
+          description: Invalid deployment, please check if the deployment exists
+        '500':
+          description: Internal server error
   /deployment/:
     get:
       operationId: deployment_list
@@ -497,6 +486,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -1170,6 +1185,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -1843,6 +1884,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -2225,11 +2292,6 @@ paths:
         name: id
         schema:
           type: string
-        required: true
-      - in: path
-        name: pk
-        schema:
-          type: string
         description: Deployment UUID
         required: true
       tags:
@@ -2257,11 +2319,6 @@ paths:
         name: id
         schema:
           type: string
-        required: true
-      - in: path
-        name: pk
-        schema:
-          type: string
         description: Deployment UUID to delete
         required: true
       tags:
@@ -2278,7 +2335,10 @@ paths:
           description: Internal server error
   /deployment_digests/:
     get:
-      operationId: deployment_digests_retrieve
+      operationId: digest_retrieve
+      description: '**Retrieve the details of all digests including their deployment,
+        recipe, log details etc.**'
+      summary: List of all digests' details
       tags:
       - deployment_digests
       security:
@@ -2286,15 +2346,20 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Digests retrieved successfully
+        '500':
+          description: Internal server error
   /deployment_digests/{id}/:
     get:
-      operationId: deployment_digests_retrieve_2
+      operationId: digest_uuid_retrieve
+      description: '**Retrieve all the digest logs for the specified deployment UUID.**'
+      summary: Digest details for a particular deployment UUID
       parameters:
       - in: path
         name: id
         schema:
           type: string
+        description: Deployment UUID
         required: true
       tags:
       - deployment_digests
@@ -2303,10 +2368,17 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Digest details for UUID retrieved successfully
+        '404':
+          description: Deployment not found
+        '500':
+          description: Internal server error
   /deployment_groups/:
     get:
       operationId: deployment_groups_retrieve
+      description: '**Retrieve the details of all deployment groups including their
+        deployments, id, name, creation date etc.**'
+      summary: List of all deployment groups' details
       tags:
       - deployment_groups
       security:
@@ -2314,15 +2386,95 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeploymentGroup'
+              examples:
+                SuccessfulRetrievalOfDeploymentGroups'Details:
+                  value:
+                  - - deployment_group_id: 5259889475aefc73be996b16cd65559e
+                      deployment_group_name: group8
+                      creation_date: 2025-08-07 11:22 AM UTC
+                      deployments:
+                      - mode: service
+                        recipe_id: llamastack_app
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: 112dd7fa68bd889544badbded97155fe
+                        deployment_name: llamastack_app-group8
+                        sub_deployment_name: llamastack_app
+                        deployment_status: scheduled
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: jaeger
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: 18a168c9160bac65cb8bb6020e24f8b8
+                        deployment_name: jaeger-group8
+                        sub_deployment_name: jaeger
+                        deployment_status: active
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: llm_inference_nvidia
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: 61f63aba53ebaa9dae058b7712e362d9
+                        deployment_name: vllm-group8
+                        sub_deployment_name: vllm
+                        deployment_status: active
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: chromadb
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: fe6c42387b46472dbf64579cd99b6b9f
+                        deployment_name: chroma-group8
+                        sub_deployment_name: chroma
+                        deployment_status: active
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: postgres
+                        creation_date: 2025-08-07 11:22 AM UTC
+                        deployment_uuid: e56a8e8c109b4cff1c6a19eacb4521df
+                        deployment_name: postgres-group8
+                        sub_deployment_name: postgres
+                        deployment_status: active
+                        deployment_directive: commission
+                    - deployment_group_id: 25e1be3b431e4fc9a82a0094cd35eb24
+                      deployment_group_name: llama-stack
+                      creation_date: 2025-08-07 09:00 AM UTC
+                      deployments:
+                      - mode: service
+                        recipe_id: api-service
+                        creation_date: 2025-08-07 09:00 AM UTC
+                        deployment_uuid: e3d7eeb8f4a486640d084590fa58f089
+                        deployment_name: api-server-llama-stack
+                        sub_deployment_name: api-server
+                        deployment_status: monitoring
+                        deployment_directive: commission
+                      - mode: service
+                        recipe_id: postgres
+                        creation_date: 2025-08-07 09:00 AM UTC
+                        deployment_uuid: bc36c4bf7a0c7d5deea97dfc0f029050
+                        deployment_name: postgres-db-llama-stack
+                        sub_deployment_name: database
+                        deployment_status: monitoring
+                        deployment_directive: commission
+                  summary: Deployment groups' successful retrieval example
+          description: Deployment groups' details retrieved successfully
+        '500':
+          description: Internal server error
   /deployment_groups/{id}/:
     get:
-      operationId: deployment_groups_retrieve_2
+      operationId: deployment_group_uuid_retrieve
+      description: '**Retrieve the details logs for the specified deployment group
+        UUID.**'
+      summary: Deployment group details for a particular deployment group UUID
       parameters:
       - in: path
         name: id
         schema:
           type: string
+        description: Deployment group UUID
         required: true
       tags:
       - deployment_groups
@@ -2331,7 +2483,39 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentGroup'
+              examples:
+                SuccessfulUuidDeploymentGroupRetrieval:
+                  value:
+                  - deployment_group_id: 25e1be3b431e4fc9a82a0094cd35eb24
+                    deployment_group_name: llama-stack
+                    creation_date: 2025-08-07 09:00 AM UTC
+                    deployments:
+                    - mode: service
+                      recipe_id: api-service
+                      creation_date: 2025-08-07 09:00 AM UTC
+                      deployment_uuid: e3d7eeb8f4a486640d084590fa58f089
+                      deployment_name: api-server-llama-stack
+                      sub_deployment_name: api-server
+                      deployment_status: monitoring
+                      deployment_directive: commission
+                    - mode: service
+                      recipe_id: postgres
+                      creation_date: 2025-08-07 09:00 AM UTC
+                      deployment_uuid: bc36c4bf7a0c7d5deea97dfc0f029050
+                      deployment_name: postgres-db-llama-stack
+                      sub_deployment_name: database
+                      deployment_status: monitoring
+                      deployment_directive: commission
+                  summary: UUID Deployment group's successful retrieval example
+          description: Deployment group details for UUID retrieved successfully
+        '404':
+          description: Deployment group not found
+        '500':
+          description: Internal server error
   /deployment_logs/:
     get:
       operationId: deployment_logs_retrieve
@@ -2433,6 +2617,8 @@ paths:
                       msg: Canonical / name assignment / my-echo-service
                   summary: Successful uuid log retrieval example
           description: Deployment logs for UUID retrieved successfully
+        '404':
+          description: Deployment not found
         '500':
           description: Internal server error
   /describe_pod/{namespace}/{pod_name}/:
@@ -2790,75 +2976,33 @@ paths:
                 $ref: '#/components/schemas/Secret'
           description: ''
   /undeploy/:
-    get:
-      operationId: undeploy_retrieve
-      tags:
-      - undeploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
     post:
       operationId: undeploy_create
+      description: Decommission a deployment and take down all its associated resources.
+      summary: Undeploy a deployment
       tags:
       - undeploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '201':
-          description: No response body
-  /undeploy/{id}/:
-    get:
-      operationId: undeploy_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - undeploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
-    put:
-      operationId: undeploy_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - undeploy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Undeploy'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Undeploy'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Undeploy'
       security:
       - cookieAuth: []
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
-    patch:
-      operationId: undeploy_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - undeploy
-      security:
-      - cookieAuth: []
-      - tokenAuth: []
-      responses:
-        '200':
-          description: No response body
+          description: Deployment decommissioned successfully
+        '404':
+          description: Deployment not found
+        '500':
+          description: Internal server error
   /validate/:
     get:
       operationId: validate_deployment_list
@@ -3231,6 +3375,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -3904,6 +4074,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -4577,6 +4773,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -5035,6 +5257,52 @@ components:
       - deployment_uuid
       - mode
       - recipe_id
+    DeploymentGroup:
+      type: object
+      properties:
+        deployment_group_id:
+          type: string
+        deployment_group_name:
+          type: string
+        creation_date:
+          type: string
+        deployments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeploymentGroupDetails'
+      required:
+      - creation_date
+      - deployment_group_id
+      - deployment_group_name
+      - deployments
+    DeploymentGroupDetails:
+      type: object
+      properties:
+        mode:
+          type: string
+        recipe_id:
+          type: string
+        creation_date:
+          type: string
+        deployment_uuid:
+          type: string
+        deployment_name:
+          type: string
+        sub_deployment_name:
+          type: string
+        deployment_status:
+          type: string
+        deployment_directive:
+          type: string
+      required:
+      - creation_date
+      - deployment_directive
+      - deployment_name
+      - deployment_status
+      - deployment_uuid
+      - mode
+      - recipe_id
+      - sub_deployment_name
     DeploymentValidationError:
       type: object
       description: Serializer for deployment validation error responses
@@ -5213,6 +5481,22 @@ components:
       description: |-
         * `opaque` - opaque
         * `container_registry` - container_registry
+    Undeploy:
+      type: object
+      description: Serializer for undeploy requests - accepts either deployment_uuid
+        or deployment_group_id
+      properties:
+        deployment_uuid:
+          type: string
+        deployment_group_id:
+          type: string
+    Uuid:
+      type: object
+      properties:
+        deployment_uuid:
+          type: string
+      required:
+      - deployment_uuid
   securitySchemes:
     cookieAuth:
       type: apiKey

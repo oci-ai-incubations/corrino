@@ -15,7 +15,9 @@ from api.control_plane.manager import ControlPlaneManager
 from api.control_plane.validator import ApiContractValidator
 from api.exceptions import RecipeSchemaValidationError
 from api.models.deployment import Deployment
+from api.drf.deployment import UuidRecord, UuidSerializer
 from utils import performance, JsonUtil, CmdUtil
+from api.drf.deployment import DeploymentSerializer
 
 # drf-spectacular imports
 from drf_spectacular.utils import (
@@ -35,43 +37,34 @@ logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
 
-class UuidRecord:
-
-    def __init__(self, deployment_uuid):
-        self.deployment_uuid = deployment_uuid
-
-    @classmethod
-    def get_uuid(cls, validated_data: dict):
-        return validated_data.get('deployment_uuid')
-
-
-class UuidSerializer(serializers.Serializer):
-
-    deployment_uuid = serializers.CharField()
-
-    def update(self, instance, validated_data):
-        pass
-
-    def create(self, validated_data):
-        pass
-
-# ----------------------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------------------
-
-
 class DeployViewSet(ViewSet):
+    """
+    API for redeploying an AI Blueprint deployment after it is decommissioned.
+
+    Supports creating a redeployment and updating one. 
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = DeploymentSerializer
 
-    def list(self, request):
-        return Response(status=status.HTTP_400_BAD_REQUEST)
+    @extend_schema(
+        operation_id="deploy_create",
+        summary="Create a redeployment",
+        description="""**Create a redployment for a taken down deployment. All deployments are validated against the JSON schema before creation.**""",
 
+        responses={
+            200: OpenApiResponse(description="Deployment created succesfully"),
+            400: OpenApiResponse(description="Invalid request, please check the schema"),
+            404: OpenApiResponse(description="Invalid deployment, please check if the deployment exists"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deploy"]
+    )
     @performance(label='DeployViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
         try:
-            serializer = UuidSerializer(data=request.data)
+            serializer = DeploymentSerializer(data=request.data)
 
             # if recipe deployment created, show the list
 
@@ -90,7 +83,25 @@ class DeployViewSet(ViewSet):
 
     # def partial_update(self, request, pk=None):
     #     return self.update(request=request, pk=pk)
-
+    @extend_schema(
+        operation_id="deploy_update",
+        summary="Update a deployment",
+        description="""**Update any parameters of a particular deployment.**""",
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Deployment UUID"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description="Deployment updated succesfully"),
+            404: OpenApiResponse(description="Invalid deployment, please check if the deployment exists"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deploy"]
+    )
     @performance(label='DeployViewSet.update', log_info=True, emit_metric=True)
     def update(self, request, pk=None):
 
