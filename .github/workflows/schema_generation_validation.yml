@@ -51,10 +51,10 @@ jobs:
         run: |
           if grep -i "Error" output.log; then
             echo "ERRORS found"
-            grep -i output.log
+            grep -i output.log || true
           fi
 
           if grep -i "Warning" output.log; then
             echo "WARNINGS found"
-            grep -i output.log
+            grep -i output.log || true
           fi
