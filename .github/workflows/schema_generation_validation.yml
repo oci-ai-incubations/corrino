@@ -4,7 +4,7 @@ on:
   push:
     branches: [ github_action_schema_generation_errors ]
   pull_request:
-    branches: [ github_action_schema_generation_errors ]
+    branches: [ main ]
 
 jobs:
   install-kubectl:
@@ -41,14 +41,21 @@ jobs:
         run: |
           python3 -m venv venv
           pip3 install -r requirements.txt
-          pip3 install drf-spectacular
 
       - name: Run spectacular schema generation
         run: |
          set -o pipefail
-         kubectl exec $POD_NAME -- pip3 install drf-spectacular
-         kubectl exec $POD_NAME -- python3 manage.py spectacular --color --file schema.yml 2>&1 | tee spectacular_output.log
+         kubectl exec $POD_NAME -- python3 manage.py spectacular --color --file schema.yml 2>&1 | tee output.log
 
       - name: Fail if warnings or errors occur
         run: |
-          cat spectacular_output.log
+          if grep -i "Error" output.log; then
+            echo "ERROR: Errors found in output.log"
+            grep -i output.log
+            exit 1
+          fi
+
+          if grep -i "Warning" output.log; then
+            echo "WARNING: Warnings found in output.log"
+            grep -i output.log
+          fi
