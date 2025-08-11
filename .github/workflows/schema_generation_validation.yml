@@ -49,13 +49,13 @@ jobs:
 
       - name: Errors and Warnings
         run: |
-          if grep -i "Error" output.log; then
+          if grep -iq "Error" output.log; then
             echo "ERRORS found"
             cat output.log
             exit 1
           fi
 
-          if grep -i "Warning" output.log; then
+          if grep -iq "Warning" output.log; then
             echo "WARNINGS found"
             cat output.log
           fi
