@@ -559,8 +559,7 @@ class PodLogsViewSet(viewsets.ViewSet):
             # Check if it's a 404 not found error
             if api_exc.status == 404:
                 logger.warning(f"Pod {pod_name} not found in namespace {namespace}")
-                #exceptions["not_found"] = True
-                return Response(status=status.HTTP_404_NOT_FOUND)
+                exceptions["not_found"] = True
             else:
                 # Handle other API exceptions
                 logger.error(f"Kubernetes API error for pod {pod_name}: {str(api_exc)}")
@@ -583,14 +582,14 @@ class PodLogsViewSet(viewsets.ViewSet):
             "general_exceptions": "An unexpected error occurred while retrieving pod logs"
         }
         
-        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages)        
-        serializer = PodLogsNamespaceSerializer(instance=responses)
-
+        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages) 
+        
         # If no exceptions were found and we have successful data
         if response_data is None:
+            serializer = PodLogsNamespaceSerializer(instance=responses)
             data=serializer.data
         else:
-            data=None
+            data=response_data
         
         # Single return point
         return Response(data=data, status=http_status or status.HTTP_200_OK)
