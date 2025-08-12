@@ -97,14 +97,24 @@ class PodLogsRecord:
     def __init__(self, container=None, logs=None, namespace=None, name=None, status=None):
         self.container = container
         self.logs = logs
-        self.namespace = namespace,
+        self.namespace = namespace
         self.name = name
         self.status = status
         
-class PodLogsNamespaceSerializer(serializers.Serializer):
+class PodLogsContainerSerializer(serializers.Serializer):
 
     container = serializers.CharField()
     logs = serializers.ListField()
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+class PodLogsNamespaceSerializer(serializers.Serializer):
+
+    containers = PodLogsContainerSerializer(many=True)
 
     def update(self, instance, validated_data):
         pass
@@ -150,7 +160,23 @@ class PodsNameSerializer(serializers.Serializer):
 
 class PodsNameSpaceSerializer(serializers.Serializer):
 
-    namespace=serializers.DictField(child=serializers.ListField(child=PodsNameSerializer()))
+    #namespace=serializers.DictField(child=serializers.ListField(child=PodsNameSerializer()))
+    def to_internal_value(self, data):
+        result = {}
+        for key, value in data.items():
+            if not isinstance(value, list):
+                raise serializers.ValidationError({key: "Must be a list."})
+            # Validate each list of records for this namespace
+            inner = PodsNameSerializer(many=True, data=value)
+            inner.is_valid(raise_exception=True)
+            result[key] = inner.validated_data
+        return result
+
+    def to_representation(self, instance):
+        result = {}
+        for key, value in instance.items():
+            result[key] = PodsNameSerializer(value, many=True).data
+        return result
 
     def update(self, instance, validated_data):
         pass
@@ -333,7 +359,7 @@ POD_LOGS_UUID_EXAMPLE = OpenApiExample(
         {
         "pods": [
             {
-            "namespace": "('default',)",
+            "namespace": "default",
             "name": "recipe-postgres-db-llama-stack-25e1be3b-5dcbdfb9db-chmcs",
             "status": "Running"
             }
@@ -346,18 +372,19 @@ POD_LOGS_UUID_EXAMPLE = OpenApiExample(
 POD_LOGS_NAMESPACE_EXAMPLE = OpenApiExample(
     "Successful pod logs retrieval",
     summary="Pod logs successful retrieval example, based on namespace and pod name",
-    value=[
-        [
-        {
-            "container": "recipe-my-echo-service-3",
+    value={
+        "containers": [
+            {
+            "container": "corrino-cp",
             "logs": [
-            "2025/08/05 22:25:05 [INFO] server is listening on :5678",
-            "2025/08/07 05:23:27 my-echo-service-3 HTTP/1.1\" 200 12 \"cert-manager-challenges/v1.10.1 (linux/amd64) cert-manager/a96bae172ddb1fcd4b57f1859ab9d1a9e94f7451\" 173.204µs",
-            "2025/08/07 05:23:27 my-echo-service-3 HTTP/1.1\" 200 12 \"cert-manager-challenges/v1.10.1 (linux/amd64) cert-manager/a96bae172ddb1fcd4b57f1859ab9d1a9e94f7451\" 28.045µs",
+                "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Starting gunicorn 22.0.0",
+                "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Listening at: http://0.0.0.0:5000 (7)",
+                "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Using worker: sync",
+                "[[2025-08-11 17:26:41 +0000]] [8] INFO    gunicorn.error   glogging                  Booting worker with pid: 8",
             ]
-        }
+            }
         ]
-    ],
+    },
     response_only=True
 )
 
@@ -368,36 +395,32 @@ POD_LOGS_NAMESPACE_EXAMPLE = OpenApiExample(
 PODS_NAMESPACE_EXAMPLE = OpenApiExample(
     "Successful pod details retrieval for all namespaces",
     summary="Namespace and pod details successful retrieval example",
-    value=[
+    value={
+        "cluster-tools": [
         {
-        "namespace": {
-            "cluster-tools": [
-            {
-                "name": "cert-manager-5f58985b79-t4lcq",
-                "status": "Running",
-                "created": "('2025-07-17T23:17:35+00:00',)"
-            },
-            {
-                "name": "prometheus-server-b58d958b-hkvpm",
-                "status": "Running",
-                "created": "('2025-07-17T23:17:33+00:00',)"
-            }
-            ],
-            "default": [
-            {
-                "name": "corrino-cp-6bb56b5798-np55t",
-                "status": "Running",
-                "created": "('2025-07-17T23:20:26+00:00',)"
-            },
-            {
-                "name": "corrino-cp-background-5544d5c4f4-5h25g",
-                "status": "Running",
-                "created": "('2025-07-17T23:20:26+00:00',)"
-            }
-            ]
-            }
+            "name": "cert-manager-5f58985b79-t4lcq",
+            "status": "Running",
+            "created": "('2025-07-17T23:17:35+00:00',)"
+        },
+        {
+            "name": "prometheus-server-b58d958b-hkvpm",
+            "status": "Running",
+            "created": "('2025-07-17T23:17:33+00:00',)"
         }
-    ],
+        ],
+        "default": [
+        {
+            "name": "corrino-cp-6bb56b5798-np55t",
+            "status": "Running",
+            "created": "('2025-07-17T23:20:26+00:00',)"
+        },
+        {
+            "name": "corrino-cp-background-5544d5c4f4-5h25g",
+            "status": "Running",
+            "created": "('2025-07-17T23:20:26+00:00',)"
+        }
+        ]
+    },
     response_only=True      
 )
 
@@ -492,7 +515,7 @@ class PodLogsViewSet(viewsets.ViewSet):
                 container_names = [container_param]
             
             # Get logs for each container
-            responses = []
+            responses = {"containers": []}
             for container_name in container_names:
                 try:
                     log_text = KubernetesDao.get_pod_log(
@@ -512,7 +535,7 @@ class PodLogsViewSet(viewsets.ViewSet):
                     
                     record = PodLogsRecord(container=container_name,
                                            logs=cleaned_log_lines)
-                    responses.append(record)
+                    responses["containers"].append(record)
                 
                 except Exception as e:
                     # Log the actual exception details but don't expose them to the client
@@ -527,7 +550,7 @@ class PodLogsViewSet(viewsets.ViewSet):
                     # Still add an entry to the container logs, but without the raw error
                     record = PodLogsRecord(container=container_name,
                                            logs=[])
-                    responses.append(record)
+                    responses["containers"].append(record)
 
             
             logger.info(f"Retrieved logs for pod {pod_name} in namespace {namespace} with {len(container_names)} containers")
@@ -560,16 +583,15 @@ class PodLogsViewSet(viewsets.ViewSet):
             "general_exceptions": "An unexpected error occurred while retrieving pod logs"
         }
         
-        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages)
-        
-        serializer = PodLogsNamespaceSerializer(responses, many=True)
+        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages)        
+        serializer = PodLogsNamespaceSerializer(instance=responses)
 
         # If no exceptions were found and we have successful data
         if response_data is None:
             data=serializer.data
         else:
             data=None
-
+        
         # Single return point
         return Response(data=data, status=http_status or status.HTTP_200_OK)
 
@@ -614,7 +636,6 @@ class PodLogsViewSet(viewsets.ViewSet):
                     namespace=namespace_name,
                     label_selector=label_selector
                 )
-                
                 # Add pod names to the result
                 for pod in pods:
                     record = PodLogsRecord(namespace=namespace_name,
@@ -637,14 +658,14 @@ class PodsByNamespaceViewSet(viewsets.ViewSet):
     """
     
     permission_classes = [IsAuthenticated]
-    serializer_class = PodsNameSpaceSerializer
+    serializer_class = PodsNameSerializer
     
     @extend_schema(
         operation_id="pods_by_namespace_retrieve",
         summary="Retrieve the details of namespaces and pods associated with a cluster",
         description="""**List of all pods for all namespaces in the cluster.**""",
         responses={
-            200: OpenApiResponse(response=PodsNameSpaceSerializer, description="Namespace and pod details retrieved successfully", examples=[PODS_NAMESPACE_EXAMPLE]),
+            200: OpenApiResponse(response=PodsNameSerializer, description="Namespace and pod details retrieved successfully", examples=[PODS_NAMESPACE_EXAMPLE]),
             500: OpenApiResponse(description="Internal server error")
         },
         tags=["pods_by_namespace"]
@@ -674,7 +695,8 @@ class PodsByNamespaceViewSet(viewsets.ViewSet):
                 pod_list.append(record)
             
             responses[namespace_name] = pod_list
-            serializer = PodsNameSpaceSerializer(instance={"namespace":responses})
+
+        serializer = PodsNameSpaceSerializer(responses)
         return Response(data=serializer.data)
 
 
