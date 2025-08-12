@@ -7,7 +7,8 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework.permissions import IsAuthenticated
 from api.control_plane.manager import ControlPlaneManager
-from api.models import Deployment, Manifest
+from api.models.deployment import Deployment
+from api.models.manifest import Manifest
 from django.shortcuts import get_object_or_404
 from utils import performance
 

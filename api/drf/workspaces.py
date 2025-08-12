@@ -29,6 +29,7 @@ logger = logging.getLogger("drf")
 
 
 class WorkspaceSerializer(serializers.Serializer):
+    digest = serializers.JSONField()
 
     def create(self, validated_data):
         pass
@@ -127,7 +128,7 @@ WORKSPACE_RETRIEVAL_EXAMPLE = OpenApiExample(
             "canonical-name": "api-server-1-llama-stac-25e1be3b",
             "deployment-uuid": "0b6423cc40e00673a8c2ed9dddf75297"
             }
-        }
+        },
         }
     ],
     response_only=True
@@ -190,7 +191,7 @@ class WorkspaceViewSet(ViewSet):
         summary="Workspace details",
         description="""**Retrieve the a list of your workspace details**""",
         responses={
-            200: OpenApiResponse(response=WorkspaceSerializer, description="Workspace details retrieved successfully", examples=[WORKSPACE_RETRIEVAL_EXAMPLE]),
+            200: OpenApiResponse(response=serializer_class, description="Workspace details retrieved successfully", examples=[WORKSPACE_RETRIEVAL_EXAMPLE]),
             500: OpenApiResponse(description="Internal server error")
         },
         tags=["workspace"]
