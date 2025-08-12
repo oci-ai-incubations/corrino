@@ -99,7 +99,7 @@ class UndeployViewSet(ViewSet):
                 
                 if deployment_uuid:
                     # Handle individual deployment (existing functionality)
-                    return self.create_helper(request=request, pk=deployment_uuid)
+                    return self.undeploy_deployment(request=request, pk=deployment_uuid)
                 
                 elif deployment_group_id:
                     # Handle deployment group
@@ -109,7 +109,7 @@ class UndeployViewSet(ViewSet):
             uuid_serializer = UuidSerializer(data=request.data)
             if uuid_serializer.is_valid():
                 data = uuid_serializer.validated_data
-                return self.create_helper(request=request, pk=UuidRecord.get_uuid(data))
+                return self.undeploy_deployment(request=request, pk=UuidRecord.get_uuid(data))
 
             # Return validation errors
             if undeploy_serializer.errors:
@@ -121,7 +121,7 @@ class UndeployViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
-    def create_helper(self, request, pk=None):
+    def undeploy_deployment(self, request, pk=None):
 
         try:
             ControlPlaneManager.decommission_deployment(uuid=pk)
