@@ -102,7 +102,7 @@ class AuthenticationViewSet(ViewSet):
 
 
             if serializer.is_valid():
-                data = serializer.data
+                data = serializer.validated_data
                 username = AuthenticationRecord.get_username(data)
                 password = AuthenticationRecord.get_password(data)
                 login_user = AuthenticationRecord.login_user(data)
