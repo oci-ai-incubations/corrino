@@ -58,4 +58,5 @@ jobs:
           if grep -iq "Warning" output.log; then
             echo "WARNINGS found"
             cat output.log
+            exit 1
           fi
