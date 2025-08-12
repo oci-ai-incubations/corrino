@@ -457,7 +457,7 @@ class PodLogsViewSet(viewsets.ViewSet):
         return clean_line.strip()
     
     @extend_schema(
-        operation_id="pod_logs_namesapce_retrieve",
+        operation_id="pod_logs_namespace_retrieve",
         summary="Retrieve pod logs",
         description="""**List of all pod logs for the given pod.**""",
         parameters=[

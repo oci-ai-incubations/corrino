@@ -2722,7 +2722,7 @@ paths:
           description: Internal server error
   /pod_logs/{namespace}/{pod_name}/:
     get:
-      operationId: pod_logs_namesapce_retrieve
+      operationId: pod_logs_namespace_retrieve
       description: '**List of all pod logs for the given pod.**'
       summary: Retrieve pod logs
       parameters:
