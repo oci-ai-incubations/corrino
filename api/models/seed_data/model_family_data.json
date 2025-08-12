@@ -1,1 +1,1 @@
-["LlamaForCausalLM", "MistralForCausalLM", "Qwen2ForCausalLM"]
+["LlamaForCausalLM", "Qwen3MoeForCausalLM", "GptOssForCausalLM"]

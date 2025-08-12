@@ -3,5 +3,6 @@
   { "code": "float16", "bytes_per_parameter": 2 },
   { "code": "float32", "bytes_per_parameter": 4 },
   { "code": "int8", "bytes_per_parameter": 1 },
-  { "code": "int4", "bytes_per_parameter": 0.5 }
+  { "code": "int4", "bytes_per_parameter": 0.5 },
+  { "code": "mxfp4", "bytes_per_parameter": 0.5 }
 ]
