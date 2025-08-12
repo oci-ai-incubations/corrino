@@ -48,16 +48,17 @@ class AuthenticationRecord:
 
 class AuthenticationSerializer(serializers.Serializer):
 
-    username = serializers.CharField()
-    password = serializers.CharField()
-    login_user = serializers.BooleanField(required=False)
+    username = serializers.CharField(write_only=True)
+    password = serializers.CharField(write_only=True)
+    login_user = serializers.BooleanField(required=False, write_only=True)
+    token = serializers.CharField(read_only=True)
+    is_new= serializers.BooleanField(read_only=True)
 
     def update(self, instance, validated_data):
         pass
 
     def create(self, validated_data):
         pass
-
 
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------

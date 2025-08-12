@@ -497,6 +497,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -1170,6 +1196,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -1843,6 +1895,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -2462,15 +2540,37 @@ paths:
   /login/:
     post:
       operationId: login_create
+      description: '**Obtain the DRF token and log the user in the backend**'
+      summary: Login the user
       tags:
       - login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Authentication'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Authentication'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Authentication'
+        required: true
       security:
       - cookieAuth: []
       - tokenAuth: []
       - {}
       responses:
-        '201':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Authentication'
+          description: Login done succesfully
+        '401':
+          description: Not authorized
+        '500':
+          description: Internal server error
   /oci_compartments/:
     get:
       operationId: oci_compartments_retrieve
@@ -2769,6 +2869,7 @@ paths:
         name: id
         schema:
           type: string
+        description: id
         required: true
       - in: path
         name: pk
@@ -3231,6 +3332,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -3904,6 +4031,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -4577,6 +4730,32 @@ paths:
                             type: string
                           volume_size_in_gbs:
                             type: integer
+                    local_filesystem:
+                      type: array
+                      description: Local filesystem path to mount to container. This
+                        will be read / write path, and is local to the node the container
+                        runs on. Any written data will persist to node, and will be
+                        subject to available storage on node.
+                      items:
+                        additionalProperties: false
+                        required:
+                        - node_directory_path
+                        - mount_location
+                        properties:
+                          node_directory_path:
+                            type: string
+                            description: The actual directory path on the node to
+                              mount to the container.
+                            examples:
+                            - /mnt/nvme/models
+                          mount_location:
+                            type: string
+                            description: The mount location in the container.
+                            examples:
+                            - /models
+                      examples:
+                      - - node_directory_path: /mnt/nvme/models
+                          mount_location: /models
                     output_object_storage:
                       type: array
                       items:
@@ -5010,6 +5189,18 @@ components:
         * `create` - create
         * `update` - update
         * `delete` - delete
+    Authentication:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        login_user:
+          type: boolean
+      required:
+      - password
+      - username
     Deployment:
       type: object
       properties:
