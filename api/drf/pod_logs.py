@@ -144,7 +144,7 @@ class PodsNameSpaceRecord:
     def __init__(self, name:str, status:list, created):
         self.name = name
         self.status = status
-        self.created = created,
+        self.created = created
        
 class PodsNameSerializer(serializers.Serializer):
 
@@ -398,26 +398,26 @@ PODS_NAMESPACE_EXAMPLE = OpenApiExample(
     value={
         "cluster-tools": [
         {
-            "name": "cert-manager-5f58985b79-t4lcq",
-            "status": "Running",
-            "created": "('2025-07-17T23:17:35+00:00',)"
+        "name": "cert-manager-5f58985b79-t4lcq",
+        "status": "Running",
+        "created": "2025-07-17T23:17:35+00:00"
         },
         {
-            "name": "prometheus-server-b58d958b-hkvpm",
-            "status": "Running",
-            "created": "('2025-07-17T23:17:33+00:00',)"
+        "name": "cert-manager-cainjector-5cdbcddbc8-vmxpb",
+        "status": "Running",
+        "created": "2025-07-17T23:17:35+00:00"
         }
         ],
         "default": [
         {
-            "name": "corrino-cp-6bb56b5798-np55t",
-            "status": "Running",
-            "created": "('2025-07-17T23:20:26+00:00',)"
+        "name": "corrino-cp-75d74d7f75-7jlhp",
+        "status": "Running",
+        "created": "2025-08-11T17:26:39+00:00"
         },
         {
-            "name": "corrino-cp-background-5544d5c4f4-5h25g",
-            "status": "Running",
-            "created": "('2025-07-17T23:20:26+00:00',)"
+        "name": "corrino-cp-background-796955b85-tdmbq",
+        "status": "Running",
+        "created": "2025-08-11T17:26:08+00:00"
         }
         ]
     },
