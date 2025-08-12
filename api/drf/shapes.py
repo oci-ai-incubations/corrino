@@ -27,9 +27,6 @@ from drf_spectacular.utils import (
 logger = logging.getLogger("drf")
 
 class ShapeSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     data = serializers.JSONField()
 
@@ -44,9 +41,7 @@ class ShapeSerializer(serializers.Serializer):
 # ----------------------------------------------------------------------------------------
 
 class GpuShapeAvailabilitySerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
+
     availability_domain = serializers.CharField()
     availability_status = serializers.CharField()
     count = serializers.CharField()
@@ -59,9 +54,7 @@ class GpuShapeAvailabilitySerializer(serializers.Serializer):
         pass
 
 class GpuShapeAvailabilityOuterSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
+
     shape = serializers.CharField()
     total = serializers.CharField()
     where = serializers.ListField(child=serializers.ListField(child=GpuShapeAvailabilitySerializer()))
@@ -77,9 +70,6 @@ class GpuShapeAvailabilityOuterSerializer(serializers.Serializer):
 # ----------------------------------------------------------------------------------------
 
 class GpuQuotaCapacityLocationSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     availability_domain = serializers.CharField()
     availability_status = serializers.CharField()
@@ -93,9 +83,6 @@ class GpuQuotaCapacityLocationSerializer(serializers.Serializer):
         pass
 
 class GpuQuotaCapacityQuotaAvailabilitySerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     availability_domain = serializers.CharField()
     quota_policy_in_effect = serializers.CharField()
@@ -109,9 +96,6 @@ class GpuQuotaCapacityQuotaAvailabilitySerializer(serializers.Serializer):
         pass
 
 class GpuQuotaCapacityQuotaSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     limit_name = serializers.CharField()
     limit_scope = serializers.CharField()
@@ -124,9 +108,6 @@ class GpuQuotaCapacityQuotaSerializer(serializers.Serializer):
         pass
 
 class GpuQuotaCapacitySerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     shape = serializers.CharField()
     region = serializers.CharField()

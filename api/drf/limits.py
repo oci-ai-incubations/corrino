@@ -34,10 +34,7 @@ class LimitsRecord:
         self.value = value
 
 class LimitsSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
-
+    
     availability_domain = serializers.CharField()
     name = serializers.CharField()
     scope_type = serializers.CharField()

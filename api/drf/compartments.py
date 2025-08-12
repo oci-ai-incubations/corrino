@@ -28,9 +28,6 @@ from drf_spectacular.utils import (
 logger = logging.getLogger("drf")
 
 class CompartmentSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     data = serializers.JSONField()
 
@@ -42,9 +39,6 @@ class CompartmentSerializer(serializers.Serializer):
 
 
 class TenancyInternalReservedSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     CostCenter = serializers.CharField()
     OwnerEmail = serializers.CharField()
@@ -59,9 +53,6 @@ class TenancyInternalReservedSerializer(serializers.Serializer):
 
 
 class TenancySerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     defined_tags = TenancyInternalReservedSerializer()
     description = serializers.CharField()

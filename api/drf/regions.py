@@ -28,9 +28,6 @@ from drf_spectacular.utils import (
 logger = logging.getLogger("drf")
 
 class RegionSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     key = serializers.CharField()
     name = serializers.CharField()
@@ -42,9 +39,6 @@ class RegionSerializer(serializers.Serializer):
         pass
 
 class RegionSubscriptionSerializer(serializers.Serializer):
-    """
-    https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
-    """
 
     is_home_region = serializers.BooleanField()
     region_key = serializers.CharField()
