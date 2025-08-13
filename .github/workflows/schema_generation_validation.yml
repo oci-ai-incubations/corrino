@@ -18,6 +18,7 @@ jobs:
       OCI_CLI_REGION: ${{ secrets.OCI_CLI_REGION }}
       DEVELOPER_MODE: "True"
       POD_NAME: ${{ secrets.POD_NAME }}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${{ secrets.DJANGO_CSRF_TRUSTED_ORIGINS }}
 
     steps:
       - name: Configure Kubectl
