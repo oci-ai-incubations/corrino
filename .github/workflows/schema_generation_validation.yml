@@ -46,7 +46,7 @@ jobs:
       - name: Run schema generation
         run: |
          set -o pipefail
-         python3 manage.py spectacular --color --file schema.yml 2>&1 | tee output.log
+         python3 manage.py spectacular --color --file schema.yml > output.log 2>&1
 
       - name: Errors and Warnings
         run: |
