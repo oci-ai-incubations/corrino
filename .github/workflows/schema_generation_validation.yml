@@ -18,6 +18,7 @@ jobs:
       OCI_CLI_REGION: ${{ secrets.OCI_CLI_REGION }}
       DEVELOPER_MODE: "True"
       POD_NAME: ${{ secrets.POD_NAME }}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${{ secrets.DJANGO_CSRF_TRUSTED_ORIGINS }}
 
     steps:
       - name: Configure Kubectl
@@ -45,18 +46,20 @@ jobs:
       - name: Run schema generation
         run: |
          set -o pipefail
-         kubectl exec $POD_NAME -- python3 manage.py spectacular --color --file schema.yml 2>&1 | tee output.log
+         python3 manage.py spectacular --color --file schema.yml > output.log 2>&1
 
       - name: Errors and Warnings
         run: |
           if grep -iq "Error" output.log; then
-            echo "ERRORS found"
+            echo "::error::ERRORS found"
             cat output.log
             exit 1
           fi
 
           if grep -iq "Warning" output.log; then
-            echo "WARNINGS found"
+            echo "::warning::WARNINGS found"
             cat output.log
             exit 1
           fi
+
+          echo "::notice::Schema generated with no errors or warnings!"
