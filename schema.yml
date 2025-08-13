@@ -2516,18 +2516,21 @@ paths:
   /describe_pod/{namespace}/{pod_name}/:
     get:
       operationId: describe_pod_retrieve
-      description: ViewSet for providing detailed information about a pod, similar
-        to kubectl describe pod.
+      description: '**Retrieve pod details including the containers, status, metadata
+        etc.**'
+      summary: Pod details, given the namespace and pod name
       parameters:
       - in: path
         name: namespace
         schema:
           type: string
+        description: Pod's namespace, e.g. default
         required: true
       - in: path
         name: pod_name
         schema:
           type: string
+        description: Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx
         required: true
       tags:
       - describe_pod
@@ -2536,7 +2539,11 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Pod details retrieved successfully
+        '404':
+          description: Pod not found, please check the pod name and the namespace
+        '500':
+          description: Internal server error
   /login/:
     post:
       operationId: login_create
@@ -2839,17 +2846,20 @@ paths:
   /pod_events/{namespace}/{pod_name}/:
     get:
       operationId: pod_events_retrieve
-      description: ViewSet for retrieving events for a specific pod in a namespace.
+      description: '**List of all pod events for the given pod.**'
+      summary: Retrieve pod events
       parameters:
       - in: path
         name: namespace
         schema:
           type: string
+        description: Pod's namespace, e.g. default
         required: true
       - in: path
         name: pod_name
         schema:
           type: string
+        description: Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx
         required: true
       tags:
       - pod_events
@@ -2858,16 +2868,22 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: Event logs for pod retrieved successfully
+        '404':
+          description: Pod not found
+        '500':
+          description: Internal server error
   /pod_logs/{deployment_uuid}/:
     get:
-      operationId: pod_logs_retrieve
-      description: A simple ViewSet for retrieving pod logs.
+      operationId: pod_logs_UUID_retrieve
+      description: '**List of all pods that are associated with the deployment UUID.**'
+      summary: Retrieve the names of deployment specific pods
       parameters:
       - in: path
         name: deployment_uuid
         schema:
           type: string
+        description: Deployment UUID
         required: true
       tags:
       - pod_logs
@@ -2876,21 +2892,40 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PodLogsUUID'
+              examples:
+                SuccessfulPodLogsRetrieval:
+                  value:
+                  - pods:
+                    - namespace: default
+                      name: recipe-postgres-db-llama-stack-25e1be3b-5dcbdfb9db-chmcs
+                      status: Running
+                  summary: deployment UUID's pod logs successful retrieval example
+          description: Pod names retrieved successfully
+        '404':
+          description: ' Deployment not found'
+        '500':
+          description: Internal server error
   /pod_logs/{namespace}/{pod_name}/:
     get:
-      operationId: pod_logs_retrieve_2
-      description: A simple ViewSet for retrieving pod logs.
+      operationId: pod_logs_namespace_retrieve
+      description: '**List of all pod logs for the given pod.**'
+      summary: Retrieve pod logs
       parameters:
       - in: path
         name: namespace
         schema:
           type: string
+        description: Pod's namespace, e.g. default
         required: true
       - in: path
         name: pod_name
         schema:
           type: string
+        description: Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx
         required: true
       tags:
       - pod_logs
@@ -2899,11 +2934,36 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PodLogsNamespace'
+              examples:
+                SuccessfulPodLogsRetrieval:
+                  value:
+                    containers:
+                    - container: corrino-cp
+                      logs:
+                      - '[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Starting
+                        gunicorn 22.0.0'
+                      - '[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Listening
+                        at: http://0.0.0.0:5000 (7)'
+                      - '[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Using
+                        worker: sync'
+                      - '[[2025-08-11 17:26:41 +0000]] [8] INFO    gunicorn.error   glogging                  Booting
+                        worker with pid: 8'
+                  summary: Pod logs successful retrieval example, based on namespace
+                    and pod name
+          description: Pod logs retrieved successfully
+        '404':
+          description: Pod not found
+        '500':
+          description: Internal server error
   /pods_by_namespace/:
     get:
       operationId: pods_by_namespace_retrieve
-      description: ViewSet for listing pods grouped by namespace across the cluster.
+      description: '**List of all pods for all namespaces in the cluster.**'
+      summary: Retrieve the details of namespaces and pods associated with a cluster
       tags:
       - pods_by_namespace
       security:
@@ -2911,7 +2971,33 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PodsName'
+              examples:
+                SuccessfulPodDetailsRetrievalForAllNamespaces:
+                  value:
+                  - cluster-tools:
+                    - name: cert-manager-5f58985b79-t4lcq
+                      status: Running
+                      created: '2025-07-17T23:17:35+00:00'
+                    - name: cert-manager-cainjector-5cdbcddbc8-vmxpb
+                      status: Running
+                      created: '2025-07-17T23:17:35+00:00'
+                    default:
+                    - name: corrino-cp-75d74d7f75-7jlhp
+                      status: Running
+                      created: '2025-08-11T17:26:39+00:00'
+                    - name: corrino-cp-background-796955b85-tdmbq
+                      status: Running
+                      created: '2025-08-11T17:26:08+00:00'
+                  summary: Namespace and pod details successful retrieval example
+          description: Namespace and pod details retrieved successfully
+        '500':
+          description: Internal server error
   /secrets/:
     get:
       operationId: secrets_list
@@ -5731,6 +5817,51 @@ components:
       required:
       - id
       - uuid
+    PodLogsContainer:
+      type: object
+      properties:
+        container:
+          type: string
+        logs:
+          type: array
+          items: {}
+      required:
+      - container
+      - logs
+    PodLogsNamespace:
+      type: object
+      properties:
+        containers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PodLogsContainer'
+      required:
+      - containers
+    PodLogsUUID:
+      type: object
+      properties:
+        namespace:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+      required:
+      - name
+      - namespace
+      - status
+    PodsName:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+        created:
+          type: string
+      required:
+      - created
+      - name
     Region:
       type: object
       properties:
