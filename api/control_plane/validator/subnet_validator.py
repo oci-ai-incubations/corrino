@@ -19,10 +19,8 @@ class SubnetValidator(object):
     @classmethod
     def check_subnet(cls, cmd: Digest):
         subnet_id = cmd.get_recipe_pod_subnet_ocid()
-
         if subnet_id is None:
-            cmd.log_validation_error(f"{cls.prefix} / subnet ID('recipe_pod_subnet_ocid') is missing")
-            return
+            subnet_id = settings.OKE_NODE_SUBNET_ID
 
         try:
             OciNetworkDao.get_subnet(subnet_id=subnet_id)

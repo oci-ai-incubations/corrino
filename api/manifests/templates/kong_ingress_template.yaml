@@ -1,0 +1,48 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ recipe_service_name }}-kingress
+  namespace: default
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-staging"
+    konghq.com/strip-path: "true"
+    {% if inference_gateway.api_key %}
+    konghq.com/plugins: {{ recipe_service_name }}-key-auth
+    {% endif %}
+    # Kong native header matching
+    konghq.com/headers.x-model: {{ inference_gateway.model_name }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
+    corrino/canonical-name: "{{ canonical_name }}"
+spec:
+  tls:
+    - hosts:
+        - {{ inference_gateway_endpoint_domain }}
+      secretName: {{ recipe_service_name }}-ktls
+  ingressClassName: kong
+  rules:
+  - host: {{ inference_gateway_endpoint_domain }}
+    http:
+      paths:
+      - path: {{ inference_gateway.url_path }}
+        pathType: Prefix
+        backend:
+          service:
+            {% if is_multinode %}
+            name: {{ recipe_service_name }}-leader
+            port:
+              number: {{ recipe_container_port }}
+            {% else %}
+            name: {{ recipe_service_name }}
+            port:
+              number: 80
+            {% endif %}
+      {% for ingress_port in recipe_additional_ingress_ports %}
+      - pathType: Prefix
+        path: {{ ingress_port.path }}
+        backend:
+          service:
+            name: {{ recipe_service_name }}
+            port:
+              number: {{ ingress_port.port }}
+      {% endfor %}

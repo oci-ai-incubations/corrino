@@ -1,0 +1,8 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: {{ recipe_service_name }}-key-auth
+  namespace: default
+  annotations:
+    kubernetes.io/ingress.class: kong
+plugin: key-auth

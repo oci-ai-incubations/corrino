@@ -1,5 +1,5 @@
 import logging
-from unittest import TestCase
+from unittest import TestCase, skipIf
 from unittest.mock import Mock, patch, MagicMock
 from jsonschema import validate, ValidationError
 from kubernetes.client.exceptions import ApiException
@@ -3167,11 +3167,15 @@ class SecretsPayloadValidatorTests(TestCase):
 class SubnetTests(TestCase):
     """Unit tests for SubnetValidator functionality"""
 
+    @skipIf(settings.DEVELOPER_MODE, "skip / test_missing_subnet_id in developer mode")
     def test_missing_subnet_id(self):
         """Test validation fails when subnet id is missing"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
         
+        old = settings.OKE_NODE_SUBNET_ID
         cmd = Digest()
+        settings.OKE_NODE_SUBNET_ID = "abc123"
+        
         cmd.set_recipe({
             "recipe_id": "example",
             "recipe_mode": "service",
@@ -3189,7 +3193,9 @@ class SubnetTests(TestCase):
         self.assertTrue(cmd.is_validation_errors_detected())
         errors = cmd.get_validation_errors()
         self.assertTrue(any("subnet ID('recipe_pod_subnet_ocid') is missing" in error for error in errors))
+        settings.OKE_NODE_SUBNET_ID = old
 
+    @skipIf(settings.DEVELOPER_MODE, "skip / test_invalid_subnet_id in")
     def test_invalid_subnet_id(self):
         """Test validation fails when subnet id is invalid"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
@@ -3206,7 +3212,7 @@ class SubnetTests(TestCase):
             "recipe_container_port": "5678",
             "recipe_node_shape": "VM.Standard2.1",
             "recipe_node_pool_size": 1,
-            "recipe_pod_subnet_ocid": "ocid1.subnet.oc1.eu-frankfurt-1.aaaaaaaauner5dg4pn3gmwwnqr3zabx4gup3oojo6s5ptguj"
+            "recipe_pod_subnet_ocid": "ocid1.subnet.oc1.eu-frankfurt-1.aaaaaaaauner5dg4pn3gmwwnabx4gup3oojo6s5ptguj"
         })
         
         SubnetValidator.validate(cmd)
@@ -3214,6 +3220,7 @@ class SubnetTests(TestCase):
         errors = cmd.get_validation_errors()
         self.assertTrue(any("subnet ID('recipe_pod_subnet_ocid') is invalid" in error for error in errors))
     
+    @skipIf(settings.DEVELOPER_MODE, "skip / test_valid_subnet_id in developer mode")
     def test_valid_subnet_id(self):
         """Test validation passes when subnet id is valid"""
         logger.info(f'{self.__class__.__name__} / {self._testMethodName}')

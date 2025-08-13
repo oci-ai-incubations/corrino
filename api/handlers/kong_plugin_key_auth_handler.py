@@ -1,0 +1,63 @@
+from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
+import logging
+
+from api.handlers.abstract_handler import AbstractHandler
+from api.models.deployment import Deployment
+
+logger = logging.getLogger("corrino")
+
+context = 'kong_plugin_key_auth'
+manifest_type = 'deployment'
+template_name = 'kong_plugin_key_auth_template.yaml'
+
+class KongPluginKeyAuthCommissionHandler(AbstractHandler):
+    """
+    """
+
+    @classmethod
+    def get_display_name(cls):
+        return context
+
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.DEPLOYING
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
+        if not cmd.is_using_inference_gateway():
+            return True
+
+        # The plugin associates a secret with a kong ingress. If no secrets are defined, the plugin is not needed.
+        if not cmd.is_inference_gateway_api_key_enabled():
+            return True
+
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.apply_manifest_namespace_scoped_crd_if_needed(cmd=cmd, context_key=context, crd_plural_name='kongplugins')
+
+
+class KongPluginKeyAuthDecommissionHandler(AbstractHandler):
+    """
+    """
+
+
+    @classmethod
+    def get_display_name(cls):
+        return context
+
+    @classmethod
+    def get_nominal_deployment_state(cls, cmd: Digest) -> str:
+        return Deployment.States.UNDEPLOYING
+
+    @classmethod
+    def handle_step(cls, cmd: Digest):
+        if not cmd.is_using_inference_gateway():
+            return True
+
+        if not cmd.is_inference_gateway_api_key_enabled():
+            return True
+        
+        cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
+        cmd.set_template_name(context_key=context, name=template_name)
+        return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)

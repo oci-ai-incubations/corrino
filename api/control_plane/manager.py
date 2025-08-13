@@ -41,6 +41,10 @@ handlers = {
     "deploy_cluster_queue": ClusterQueueCommissionHandler,
     "deploy_resource_flavors": ResourceFlavorCommissionHandler,
     "deploy_prometheus": PrometheusCommissionHandler,
+    "deploy_kong_consumer": KongConsumerCommissionHandler,
+    "deploy_secrets": SecretsCommissionHandler,
+    "deploy_kong_plugin_key_auth": KongPluginKeyAuthCommissionHandler,
+    "deploy_kong_ingress": KongIngressCommissionHandler,
     "monitor_recipe_service": RecipeDeploymentMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
@@ -72,6 +76,10 @@ handlers = {
     "decommission_local_queue": LocalQueueDecommissionHandler,
     "decommission_resource_flavors": ResourceFlavorDecommissionHandler,
     "decommission_priority_class": PriorityClassDecommissionHandler,
+    "decommission_kong_consumer": KongConsumerDecommissionHandler,
+    "decommission_secrets": SecretsDecommissionHandler,
+    "decommission_kong_plugin_key_auth": KongPluginKeyAuthDecommissionHandler,
+    "decommission_kong_ingress": KongIngressDecommissionHandler,
 }
 
 service_commission_steps = [
@@ -86,12 +94,20 @@ service_commission_steps = [
     {"name": "deploy_prometheus", "state": "-"},
     {"name": "deploy_pod_autoscaling", "state": "-"},
     {"name": "deploy_public_access", "state": "-"},
+    {"name": "deploy_secrets", "state": "-"},
+    {"name": "deploy_kong_consumer", "state": "-"},
+    {"name": "deploy_kong_plugin_key_auth", "state": "-"},
+    {"name": "deploy_kong_ingress", "state": "-"},
     {"name": "deploy_data_collection", "state": "-"},
     {"name": "monitor_recipe_service", "state": "-"},
 ]
 
 service_decommission_steps = [
     {"name": "decommission_data_collection", "state": "-"},
+    {"name": "decommission_kong_ingress", "state": "-"},
+    {"name": "decommission_kong_plugin_key_auth", "state": "-"},
+    {"name": "decommission_kong_consumer", "state": "-"},
+    {"name": "decommission_secrets", "state": "-"},
     {"name": "decommission_public_access", "state": "-"},
     {"name": "decommission_leader_worker_set", "state": "-"},
     {"name": "decommission_recipe_service", "state": "-"},
