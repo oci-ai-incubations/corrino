@@ -6,6 +6,8 @@ logger = logging.getLogger('control')
 
 MODEL_MEMORY_SAFETY_MARGIN = 1.2
 
+INFERENCE_ACTIVATION_OVERHEAD_FACTOR = 6.0
+
 
 class GenAIModelMemoryCalculator:
     """Calculate memory requirements for LLM inference"""
@@ -25,8 +27,8 @@ class GenAIModelMemoryCalculator:
         
         Args:
             model: GenAIModel object
-            sequence_length: int (number of tokens in a sequence at inference time)
-            batch_size: int (number of tokens in a batch at inference time)
+            sequence_length: int (max number of tokens per sequence at inference time)
+            batch_size: int (max number of sequences processed concurrently)
             
         Returns:
             Dict with detailed memory breakdown including model_weights, kv_cache, 
@@ -34,7 +36,8 @@ class GenAIModelMemoryCalculator:
         """
         # Calculate base model memory from model parameters
         model_weights_gb = model.num_param_in_billions * 1_000_000_000 * model.precision.bytes_per_parameter / (1024 * 1024 * 1024)
-
+        logger.debug(f"Model weights: {model_weights_gb} GB")
+        logger.debug(f"Model Precision Bytes: {model.precision.bytes_per_parameter}")
         # Calculate KV cache memory
         kv_cache_gb = GenAIModelMemoryCalculator.calculate_kv_cache_memory(
             num_layers=model.num_hidden_layers,
@@ -47,11 +50,9 @@ class GenAIModelMemoryCalculator:
 
         # Calculate activation memory
         activations_gb = GenAIModelMemoryCalculator.calculate_activation_memory(
-            num_attention_heads=model.num_attention_heads,
             sequence_length=sequence_length,
             batch_size=batch_size,
             hidden_size=model.hidden_size,
-            intermediate_size=model.intermediate_size,
             precision_bytes=model.precision.bytes_per_parameter
         )
 
@@ -81,30 +82,36 @@ class GenAIModelMemoryCalculator:
         batch_size: int,
         precision_bytes: int = 2
     ) -> float:
-        """Calculate KV cache memory in GB"""
-        # Multiplying by 2 because this calculation applies to both key and value vectors.
-        bytes_per_token = num_kv_heads * head_dim * 2 * precision_bytes  # K + V
-        total_bytes = bytes_per_token * num_layers * sequence_length * batch_size
-        return total_bytes / (1024**3)
+        """Calculate cluster-total KV cache memory in GB.
+
+        batch_size = number of sequences (not tokens).
+        Returns **cluster total** across all tensor-parallel shards; do NOT
+        divide by tensor_parallel_size here.
+        """
+        # Per-token, per-layer bytes across all shards (K and V)
+        bytes_per_token_per_layer = num_kv_heads * head_dim * 2 * precision_bytes  # K+V
+        total_tokens = sequence_length * batch_size
+        total_bytes = bytes_per_token_per_layer * num_layers * total_tokens
+        return total_bytes / (1024 ** 3)
 
     @staticmethod
     def calculate_activation_memory(
-        num_attention_heads: int,
         sequence_length: int,
         batch_size: int,
         hidden_size: int,
-        intermediate_size: int,
         precision_bytes: int = 2
     ) -> float:
-        """Calculate activation memory in GB"""
-        # Attention scores: [batch, heads, seq, seq]
-        attention_bytes = batch_size * num_attention_heads * sequence_length * sequence_length * precision_bytes
+        """Estimate cluster-total peak activations for inference in GB.
 
-        # FFN intermediate: [batch, seq, intermediate_size]
-        ffn_bytes = batch_size * sequence_length * intermediate_size * precision_bytes
+        Uses a linear-in-tokens approximation suitable for modern inference
+        kernels (e.g., FlashAttention), instead of O(seq^2) attention matrices.
 
-        # Other activations: [batch, seq, hidden_size]
-        other_bytes = batch_size * sequence_length * hidden_size * precision_bytes
+        At inference, attention scores aren’t materialized as full seq×seq matrices;
+        kernels stream/tilize them, so peak memory scales roughly with total_tokens × hidden_size, not seq².
 
-        peak_bytes = max(attention_bytes, ffn_bytes) + other_bytes
-        return peak_bytes / (1024**3)
+        batch_size = number of sequences processed concurrently.
+        """
+        FACTOR = 6.0  # tune 4–8 if you profile different stacks/kernels
+        total_tokens = batch_size * sequence_length
+        bytes_ = FACTOR * total_tokens * hidden_size * precision_bytes
+        return bytes_ / (1024 ** 3)

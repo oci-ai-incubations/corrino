@@ -16,8 +16,8 @@ class ComputeModelSizeSerializer(serializers.Serializer):
     Serializer for compute model size request
     """
     model_id = serializers.IntegerField(help_text="ID of the LLM model")
-    sequence_length = serializers.IntegerField(help_text="Number of tokens in a sequence at inference time")
-    batch_size = serializers.IntegerField(help_text="Number of tokens in a batch at inference time")
+    sequence_length = serializers.IntegerField(help_text="Tokens per sequence at inference time (max tokens in any single sequence)")
+    batch_size = serializers.IntegerField(help_text="Number of sequences processed concurrently (effective batch size)")
 
     def validate_model_id(self, value):
         try:

@@ -11,7 +11,7 @@ class Precision(models.Model):
     bf16, fp16, fp8, int8, int4 … (weights dtype).
     """
     code = models.CharField(max_length=8, unique=True)
-    bytes_per_parameter = models.IntegerField()
+    bytes_per_parameter = models.FloatField()
 
     def __str__(self):
         return self.code
