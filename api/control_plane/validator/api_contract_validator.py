@@ -21,6 +21,7 @@ from .shared_node_pool_validator import SharedNodePoolValidator
 from .deployment_name_validator import DeploymentNameValidator
 from .team_validator import TeamValidator
 from .subnet_validator import SubnetValidator
+from .inference_gateway_validator import InferenceGatewayValidator
 
 validators = [
     SchemaValidator,
@@ -40,6 +41,7 @@ validators = [
     DeploymentNameValidator,
     TeamValidator,
     SubnetValidator,
+    InferenceGatewayValidator,
 ]
 
 logger = logging.getLogger("control")

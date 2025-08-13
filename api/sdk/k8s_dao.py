@@ -544,6 +544,21 @@ class KubernetesDao(object):
             return None, error
 
     @classmethod
+    @control_plane_sentinel(label='list_namespaced_custom_object')
+    def list_namespaced_custom_object(cls, group, version, namespace, crd_plural_name):
+        """
+        List all custom objects of a specific type in a namespace.
+        Returns list of custom objects.
+        """
+        ret = get_k8s_custom_object_api().list_namespaced_custom_object(
+            group=group,
+            version=version,
+            namespace=namespace,
+            plural=crd_plural_name
+        )
+        return ret.get('items', [])
+
+    @classmethod
     @control_plane_sentinel(label='get_namespaced_scoped_custom_object_status')
     def get_namespaced_scoped_custom_object_status(cls, name, namespace, group, version, crd_plural_name):
         ret = get_k8s_custom_object_api().get_namespaced_custom_object_status(
