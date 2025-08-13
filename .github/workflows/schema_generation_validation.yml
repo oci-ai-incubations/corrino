@@ -2,9 +2,9 @@ name: Schema Check
 
 on:
   push:
-    branches: [ main ]
+    branches: [ schema_generation_actions ]
   pull_request:
-    branches: [ main ]
+    branches: [ schema_generation_actions ]
 
 jobs:
   install-kubectl:
