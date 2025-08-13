@@ -15,6 +15,7 @@ from api.control_plane.manager import ControlPlaneManager
 from api.control_plane.validator import ApiContractValidator
 from api.exceptions import RecipeSchemaValidationError
 from api.models.deployment import Deployment
+from api.drf.deployment import UuidRecord, UuidSerializer
 from utils import performance, JsonUtil, CmdUtil
 
 # drf-spectacular imports
@@ -35,42 +36,27 @@ logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
 
-class UuidRecord:
-
-    def __init__(self, deployment_uuid):
-        self.deployment_uuid = deployment_uuid
-
-    @classmethod
-    def get_uuid(cls, validated_data: dict):
-        return validated_data.get('deployment_uuid')
-
-
-class UuidSerializer(serializers.Serializer):
-
-    deployment_uuid = serializers.CharField()
-
-    def update(self, instance, validated_data):
-        pass
-
-    def create(self, validated_data):
-        pass
-
-# ----------------------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------------------
-
-
 class ArchiveViewSet(ViewSet):
+    """
+    API for archiving an AI Blueprint deployment. 
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = UuidSerializer
 
-    def list(self, request):
-
-        return Response(status=status.HTTP_400_BAD_REQUEST)
-
+    @extend_schema(
+            operation_id="archive_create",
+            summary="Archive a deployment",
+            description="Archive a deployment and all of its associated resources.",
+            responses={
+                200: OpenApiResponse(description="Deployment archived successfully"),
+                404: OpenApiResponse(description="Deployment not found"),
+                500: OpenApiResponse(description="Internal server error")
+            },
+            tags=["archive"]
+        )
     @performance(label='ArchiveViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
-
         try:
             serializer = UuidSerializer(data=request.data)
 
@@ -78,32 +64,19 @@ class ArchiveViewSet(ViewSet):
 
             if serializer.is_valid():
                 data = serializer.data
-                return self.update(request=request, pk=UuidRecord.get_uuid(data))
+                try:
+                    ControlPlaneManager.archive_deployment(uuid=UuidRecord.get_uuid(data))
+                    return Response(status=status.HTTP_200_OK)
+
+                except Deployment.DoesNotExist as dne:
+                    logger.warning(dne)
+                    return Response(status=status.HTTP_404_NOT_FOUND)
+
+                except Exception as e:
+                    logger.exception(e)
+                    return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @performance(label='ArchiveViewSet.retrieve', log_info=True, emit_metric=True)
-    def retrieve(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='ArchiveViewSet.partial_update', log_info=True, emit_metric=True)
-    def partial_update(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='ArchiveViewSet.update', log_info=True, emit_metric=True)
-    def update(self, request, pk=None):
-
-        try:
-            ControlPlaneManager.archive_deployment(uuid=pk)
-            return Response(status=status.HTTP_200_OK)
-
-        except Deployment.DoesNotExist as dne:
-            logger.warning(dne)
-            return Response(status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
             logger.exception(e)

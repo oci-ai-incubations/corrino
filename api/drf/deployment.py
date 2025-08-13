@@ -194,6 +194,133 @@ SUCCESS_RESPONSE_EXAMPLE = OpenApiExample(
     response_only=True
 )
 
+DEPLOYMENT_GROUP_RETRIEVAL_EXAMPLE = OpenApiExample(
+    "Successful retrieval of deployment groups' details",
+    summary="Deployment groups' successful retrieval example",
+    value=[
+                {
+            "deployment_group_id": "5259889475aefc73be996b16cd65559e",
+            "deployment_group_name": "group8",
+            "creation_date": "2025-08-07 11:22 AM UTC",
+            "deployments": [
+            {
+                "mode": "service",
+                "recipe_id": "llamastack_app",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "112dd7fa68bd889544badbded97155fe",
+                "deployment_name": "llamastack_app-group8",
+                "sub_deployment_name": "llamastack_app",
+                "deployment_status": "scheduled",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "jaeger",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "18a168c9160bac65cb8bb6020e24f8b8",
+                "deployment_name": "jaeger-group8",
+                "sub_deployment_name": "jaeger",
+                "deployment_status": "active",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "llm_inference_nvidia",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "61f63aba53ebaa9dae058b7712e362d9",
+                "deployment_name": "vllm-group8",
+                "sub_deployment_name": "vllm",
+                "deployment_status": "active",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "chromadb",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "fe6c42387b46472dbf64579cd99b6b9f",
+                "deployment_name": "chroma-group8",
+                "sub_deployment_name": "chroma",
+                "deployment_status": "active",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "postgres",
+                "creation_date": "2025-08-07 11:22 AM UTC",
+                "deployment_uuid": "e56a8e8c109b4cff1c6a19eacb4521df",
+                "deployment_name": "postgres-group8",
+                "sub_deployment_name": "postgres",
+                "deployment_status": "active",
+                "deployment_directive": "commission"
+            }
+            ]
+        },
+        {
+            "deployment_group_id": "25e1be3b431e4fc9a82a0094cd35eb24",
+            "deployment_group_name": "llama-stack",
+            "creation_date": "2025-08-07 09:00 AM UTC",
+            "deployments": [
+            {
+                "mode": "service",
+                "recipe_id": "api-service",
+                "creation_date": "2025-08-07 09:00 AM UTC",
+                "deployment_uuid": "e3d7eeb8f4a486640d084590fa58f089",
+                "deployment_name": "api-server-llama-stack",
+                "sub_deployment_name": "api-server",
+                "deployment_status": "monitoring",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "postgres",
+                "creation_date": "2025-08-07 09:00 AM UTC",
+                "deployment_uuid": "bc36c4bf7a0c7d5deea97dfc0f029050",
+                "deployment_name": "postgres-db-llama-stack",
+                "sub_deployment_name": "database",
+                "deployment_status": "monitoring",
+                "deployment_directive": "commission"
+            }
+            ]
+        }
+    ],
+    response_only=True
+)
+
+DEPLOYMENT_GROUP_RETRIEVAL_UUID_EXAMPLE = OpenApiExample(
+    "Successful uuid deployment group retrieval",
+    summary="UUID Deployment group's successful retrieval example",
+    value=[
+        {
+            "deployment_group_id": "25e1be3b431e4fc9a82a0094cd35eb24",
+            "deployment_group_name": "llama-stack",
+            "creation_date": "2025-08-07 09:00 AM UTC",
+            "deployments": [
+            {
+                "mode": "service",
+                "recipe_id": "api-service",
+                "creation_date": "2025-08-07 09:00 AM UTC",
+                "deployment_uuid": "e3d7eeb8f4a486640d084590fa58f089",
+                "deployment_name": "api-server-llama-stack",
+                "sub_deployment_name": "api-server",
+                "deployment_status": "monitoring",
+                "deployment_directive": "commission"
+            },
+            {
+                "mode": "service",
+                "recipe_id": "postgres",
+                "creation_date": "2025-08-07 09:00 AM UTC",
+                "deployment_uuid": "bc36c4bf7a0c7d5deea97dfc0f029050",
+                "deployment_name": "postgres-db-llama-stack",
+                "sub_deployment_name": "database",
+                "deployment_status": "monitoring",
+                "deployment_directive": "commission"
+            }
+            ]
+        }
+    ],
+    response_only=True
+)
+
 SUCCESS_RETRIEVAL_LOGS_EXAMPLE= OpenApiExample(
     "Successful all logs retrieval example",
     value= [
@@ -293,7 +420,7 @@ SUCCESS_RETRIEVAL_UUID_LOG_EXAMPLE= OpenApiExample(
     },
     response_only=True
 )
-        
+
 # ----------------------------------------------------------------------------------------
 # OpenApiRequest for deployment payload using the JSON schema directly
 # ----------------------------------------------------------------------------------------
@@ -478,11 +605,51 @@ class DigestSerializer(serializers.Serializer):
     def create(self, validated_data):
         pass
 
-
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
 
+class DeploymentGroupRecord:
+
+    def __init__(self, deployment_group_id, deployment_group_name, creation_date, deployments):
+        self.deployment_group_id = deployment_group_id
+        self.deployment_group_name = deployment_group_name
+        self.creation_date = creation_date
+        self.deployments = deployments
+
+class DeploymentGroupDetailsSerializer(serializers.Serializer):
+
+    mode = serializers.CharField()
+    recipe_id = serializers.CharField()
+    creation_date = serializers.CharField()
+    deployment_uuid = serializers.CharField()
+    deployment_name = serializers.CharField()
+    sub_deployment_name = serializers.CharField()
+    deployment_status = serializers.CharField()
+    deployment_directive = serializers.CharField()
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+class DeploymentGroupSerializer(serializers.Serializer):
+
+    deployment_group_id = serializers.CharField()
+    deployment_group_name = serializers.CharField()
+    creation_date = serializers.CharField()
+    deployments = serializers.ListField(child=DeploymentGroupDetailsSerializer())
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
 
 from rest_framework import viewsets
 
@@ -505,9 +672,25 @@ class DeploymentDBModelViewSet(viewsets.ReadOnlyModelViewSet):
 # ----------------------------------------------------------------------------------------
 
 class DeploymentDigestViewSet(ViewSet):
+    """
+    API for getting the AI Blueprint digest details.
+
+    Supports getting all the digests and deployment UUID specific digest. 
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = DigestSerializer
 
+    @extend_schema(
+        operation_id="digest_retrieve",
+        summary="List of all digests' details",
+        description="""**Retrieve the details of all digests including their deployment, recipe, log details etc.**""",
+        responses={
+            200: OpenApiResponse(description="Digests retrieved successfully"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deployment_digests"]
+    )
     @performance(label='DeploymentDigestViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
 
@@ -525,8 +708,26 @@ class DeploymentDigestViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
+    
+    @extend_schema(
+        operation_id="digest_uuid_retrieve",
+        summary="Digest details for a particular deployment UUID",
+        description="""**Retrieve all the digest logs for the specified deployment UUID.**""",
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Deployment UUID"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description="Digest details for UUID retrieved successfully"),
+            404: OpenApiResponse(description="Deployment not found"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deployment_digests"]
+    )
     @performance(label='DeploymentDigestViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
 
@@ -544,7 +745,7 @@ class DeploymentDigestViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
@@ -618,7 +819,7 @@ class DeploymentViewSet(ViewSet):
         description="Retrieve detailed information about a specific deployment by its UUID.",
         parameters=[
             OpenApiParameter(
-                name="pk",
+                name="id",
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.PATH,
                 description="Deployment UUID"
@@ -751,7 +952,7 @@ class DeploymentViewSet(ViewSet):
         description="Permanently delete a deployment and all its associated resources.",
         parameters=[
             OpenApiParameter(
-                name="pk",
+                name="id",
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.PATH,
                 description="Deployment UUID to delete"
@@ -778,7 +979,6 @@ class DeploymentViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
 # ----------------------------------------------------------------------------------------
 
@@ -821,7 +1021,7 @@ class DeploymentLogsViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+        
     @extend_schema(
         operation_id="deployment_logs_uuid_retrieve",
         summary="List of deployments logs for a particular deployment UUID",
@@ -836,6 +1036,7 @@ class DeploymentLogsViewSet(ViewSet):
         ],
         responses={
             200: OpenApiResponse(response=LogSerializer, description="Deployment logs for UUID retrieved successfully", examples=[SUCCESS_RETRIEVAL_UUID_LOG_EXAMPLE]),
+            404: OpenApiResponse(description="Deployment not found"),
             500: OpenApiResponse(description="Internal server error")
         },
         tags=["deployments_logs"]
@@ -860,36 +1061,30 @@ class DeploymentLogsViewSet(ViewSet):
         logs = deployment.command.get('log')
         return LogRecord(uuid=deployment.uuid, logs=logs)
 
-
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
-
-class DeploymentGroupRecord:
-
-    def __init__(self, deployment_group_id, deployment_group_name, creation_date, deployments):
-        self.deployment_group_id = deployment_group_id
-        self.deployment_group_name = deployment_group_name
-        self.creation_date = creation_date
-        self.deployments = deployments
-
-class DeploymentGroupSerializer(serializers.Serializer):
-
-    deployment_group_id = serializers.CharField()
-    deployment_group_name = serializers.CharField()
-    creation_date = serializers.CharField()
-    deployments = serializers.ListField()
-
-    def update(self, instance, validated_data):
-        pass
-
-    def create(self, validated_data):
-        pass
 
 class DeploymentGroupsViewSet(ViewSet):
+    """
+    API for getting the AI Blueprint deployment group details.
+
+    Supports getting the details of all the deployment groups and UUID specific details. 
+    """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = DeploymentGroupSerializer
 
+    @extend_schema(
+        operation_id="deployment_groups_retrieve",
+        summary="List of all deployment groups' details",
+        description="""**Retrieve the details of all deployment groups including their deployments, id, name, creation date etc.**""",
+        responses={
+            200: OpenApiResponse(response=DeploymentGroupSerializer, description="Deployment groups' details retrieved successfully", examples=[DEPLOYMENT_GROUP_RETRIEVAL_EXAMPLE]),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["deployment_groups"]
+    )
     @performance(label='DeploymentGroupsViewSet.list', log_info=True, emit_metric=True)
     def list(self, request):
         """
@@ -957,6 +1152,25 @@ class DeploymentGroupsViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @extend_schema(
+            operation_id="deployment_group_uuid_retrieve",
+            summary="Deployment group details for a particular deployment group UUID",
+            description="""**Retrieve the details logs for the specified deployment group UUID.**""",
+            parameters=[
+                OpenApiParameter(
+                    name="id",
+                    type=OpenApiTypes.STR,
+                    location=OpenApiParameter.PATH,
+                    description="Deployment group UUID"
+                )
+            ],
+            responses={
+                200: OpenApiResponse(response=DeploymentGroupSerializer, description="Deployment group details for UUID retrieved successfully", examples=[DEPLOYMENT_GROUP_RETRIEVAL_UUID_EXAMPLE]),
+                404: OpenApiResponse(description="Deployment group not found"),
+                500: OpenApiResponse(description="Internal server error")
+            },
+            tags=["deployment_groups"]
+        )
     @performance(label='DeploymentGroupsViewSet.retrieve', log_info=True, emit_metric=True)
     def retrieve(self, request, pk=None):
         """
