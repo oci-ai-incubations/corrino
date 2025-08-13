@@ -488,7 +488,6 @@ class PodLogsViewSet(viewsets.ViewSet):
         """
         # Prepare result container
         result = {
-            "containers": [],
             "success": True
         }
         
@@ -590,6 +589,10 @@ class PodLogsViewSet(viewsets.ViewSet):
             data=serializer.data
         else:
             data=response_data
+            # If we have container exceptions, include the container structure from responses
+            if exceptions.get("container_exceptions"):
+                serializer = PodLogsNamespaceSerializer(instance=responses)
+                data["containers"] = serializer.data.get("containers", [])
         
         # Single return point
         return Response(data=data, status=http_status or status.HTTP_200_OK)
