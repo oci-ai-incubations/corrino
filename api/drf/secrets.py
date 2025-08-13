@@ -374,6 +374,12 @@ class SecretsViewSet(ViewSet):
                 description='Secret identifier in format "namespace:name" or just "name" (defaults to default namespace)',
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.PATH,
+            ),
+            OpenApiParameter(
+                name="id",
+                description='id',
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
             )
         ],
         responses=SecretSerializer,
@@ -607,4 +613,3 @@ class SecretsViewSet(ViewSet):
             type="kubernetes.io/dockerconfigjson",
             data={".dockerconfigjson": base64.b64encode(json.dumps(docker_config).encode()).decode()}
         )
-
