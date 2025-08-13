@@ -111,7 +111,6 @@ class GenAIModelMemoryCalculator:
 
         batch_size = number of sequences processed concurrently.
         """
-        FACTOR = 6.0  # tune 4–8 if you profile different stacks/kernels
         total_tokens = batch_size * sequence_length
-        bytes_ = FACTOR * total_tokens * hidden_size * precision_bytes
+        bytes_ = INFERENCE_ACTIVATION_OVERHEAD_FACTOR * total_tokens * hidden_size * precision_bytes
         return bytes_ / (1024 ** 3)
