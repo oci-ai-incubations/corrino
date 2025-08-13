@@ -17,6 +17,17 @@ from utils.utils_json_encoder import CustomJSONEncoder
 from utils import performance
 import kubernetes
 
+from drf_spectacular.utils import (
+    extend_schema,
+    extend_schema_serializer,
+    inline_serializer,
+    OpenApiParameter,
+    OpenApiTypes,
+    OpenApiExample,
+    OpenApiResponse,
+    OpenApiRequest,
+)
+
 logger = logging.getLogger("drf")
 
 
@@ -68,13 +79,363 @@ def process_k8s_exceptions(result, exceptions, custom_messages=None):
     # No exceptions case
     return None, None
 
+# ----------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------
+
+class PodEventsSerializer(serializers.Serializer):
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+# ----------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------
+class PodLogsRecord:
+  
+    def __init__(self, container=None, logs=None, namespace=None, name=None, status=None):
+        self.container = container
+        self.logs = logs
+        self.namespace = namespace
+        self.name = name
+        self.status = status
+        
+class PodLogsContainerSerializer(serializers.Serializer):
+
+    container = serializers.CharField()
+    logs = serializers.ListField()
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+class PodLogsNamespaceSerializer(serializers.Serializer):
+
+    containers = PodLogsContainerSerializer(many=True)
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+class PodLogsUUIDSerializer(serializers.Serializer):
+
+    namespace = serializers.CharField()
+    name = serializers.CharField()
+    status = serializers.CharField()
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+
+# ----------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------
+STANDARD_DATE_FORMAT = "%Y-%m-%d %I:%M %p %Z"
+
+class PodsNameSpaceRecord:
+  
+    def __init__(self, name:str, status:list, created):
+        self.name = name
+        self.status = status
+        self.created = created
+       
+class PodsNameSerializer(serializers.Serializer):
+
+    name = serializers.CharField()
+    status = serializers.CharField()
+    created = serializers.CharField()
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+class PodsNameSpaceSerializer(serializers.Serializer):
+
+    #namespace=serializers.DictField(child=serializers.ListField(child=PodsNameSerializer()))
+    def to_internal_value(self, data):
+        result = {}
+        for key, value in data.items():
+            if not isinstance(value, list):
+                raise serializers.ValidationError({key: "Must be a list."})
+            # Validate each list of records for this namespace
+            inner = PodsNameSerializer(many=True, data=value)
+            inner.is_valid(raise_exception=True)
+            result[key] = inner.validated_data
+        return result
+
+    def to_representation(self, instance):
+        result = {}
+        for key, value in instance.items():
+            result[key] = PodsNameSerializer(value, many=True).data
+        return result
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+# ----------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------
+
+class DescribePodSerializer(serializers.Serializer):
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+# ----------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------
+
+POD_DESCRIBE_EXAMPLE = OpenApiExample(
+    "Successful pod details retrieval",
+    summary="Pod details successful retrieval example",
+    value=[
+        {
+           
+        "metadata": {
+            "name": "recipe-my-echo-service-3-584dfdd5bf-8r2rx",
+            "namespace": "default",
+            "uid": "760e7070-c37e-49ac-9e7e-678cabd7baae",
+            "labels": {
+            "app": "recipe-my-echo-service-3",
+            "corrino/deployment-uuid": "4a3d4e2b612970f18c82db1c6e1c8edc",
+            "pod-template-hash": "584dfdd5bf"
+            },
+            "annotations": {},
+            "creation_timestamp": "2025-08-05T22:23:12+00:00"
+        },
+        "spec": {
+            "node_name": "10.0.79.122",
+            "priority": 0,
+            "service_account": "default",
+            "node_selector": {
+            "corrino/pool-dedicated": "my-echo-service-3"
+            },
+            "tolerations": [
+            {
+                "key": "node.kubernetes.io/not-ready",
+                "operator": "Exists",
+                "effect": "NoExecute",
+                "toleration_seconds": 300
+            },
+            {
+                "key": "node.kubernetes.io/unreachable",
+                "operator": "Exists",
+                "effect": "NoExecute",
+                "toleration_seconds": 300
+            }
+            ]
+        },
+        "status": {
+            "phase": "Running",
+            "pod_ip": "10.244.3.2",
+            "pod_ips": [
+            "10.244.3.2"
+            ],
+            "start_time": "2025-08-05T22:24:28+00:00",
+            "qos_class": "BestEffort",
+            "conditions": [
+            {
+                "type": "PodReadyToStartContainers",
+                "status": "True",
+                "last_transition_time": "2025-08-05T22:25:05+00:00",
+                "reason": None,
+                "message": None
+            },
+            {
+                "type": "Initialized",
+                "status": "True",
+                "last_transition_time": "2025-08-05T22:24:28+00:00",
+                "reason": None,
+                "message": None
+            },
+            {
+                "type": "Ready",
+                "status": "True",
+                "last_transition_time": "2025-08-05T22:25:05+00:00",
+                "reason": None,
+                "message": None
+            },
+            {
+                "type": "ContainersReady",
+                "status": "True",
+                "last_transition_time": "2025-08-05T22:25:05+00:00",
+                "reason": None,
+                "message": None
+            },
+            {
+                "type": "PodScheduled",
+                "status": "True",
+                "last_transition_time": "2025-08-05T22:24:28+00:00",
+                "reason": None,
+                "message": None
+            }
+            ]
+        },
+        "owner_references": [
+            {
+            "kind": "ReplicaSet",
+            "name": "recipe-my-echo-service-3-584dfdd5bf"
+            }
+        ],
+        "containers": [
+            {
+            "name": "recipe-my-echo-service-3",
+            "image": "hashicorp/http-echo",
+            "image_pull_policy": "Always",
+            "command": [],
+            "args": [
+                "-text=hello world"
+            ],
+            "ports": [
+                {
+                "container_port": 5678,
+                "protocol": "TCP",
+                "name": None
+                }
+            ],
+            "env": [],
+            "env_from": [],
+            "resources": {
+                "claims": None,
+                "limits": None,
+                "requests": None
+            },
+            "volume_mounts": [
+                {
+                "name": "kube-api-access-qpg7j",
+                "mount_path": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "read_only": True
+                }
+            ],
+            "liveness_probe": None,
+            "readiness_probe": None
+            }
+        ],
+        "volumes": [
+            {
+            "name": "kube-api-access-qpg7j",
+            "type": "aws_elastic_block_store"
+            }
+        ],
+        "events": [],
+        "container_statuses": [
+            {
+            "name": "recipe-my-echo-service-3",
+            "ready": True,
+            "restart_count": 0,
+            "state": {
+                "state": "running",
+                "started_at": "2025-08-05T22:25:05+00:00"
+            }
+            }
+        ]
+        
+        }
+    ],
+    response_only=True
+)
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
+
+POD_LOGS_UUID_EXAMPLE = OpenApiExample(
+    "Successful pod logs retrieval",
+    summary="deployment UUID's pod logs successful retrieval example",
+    value=[
+        {
+        "pods": [
+            {
+            "namespace": "default",
+            "name": "recipe-postgres-db-llama-stack-25e1be3b-5dcbdfb9db-chmcs",
+            "status": "Running"
+            }
+        ]
+        }
+    ],
+    response_only=True
+)
+
+POD_LOGS_NAMESPACE_EXAMPLE = OpenApiExample(
+    "Successful pod logs retrieval",
+    summary="Pod logs successful retrieval example, based on namespace and pod name",
+    value={
+        "containers": [
+            {
+            "container": "corrino-cp",
+            "logs": [
+                "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Starting gunicorn 22.0.0",
+                "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Listening at: http://0.0.0.0:5000 (7)",
+                "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Using worker: sync",
+                "[[2025-08-11 17:26:41 +0000]] [8] INFO    gunicorn.error   glogging                  Booting worker with pid: 8",
+            ]
+            }
+        ]
+    },
+    response_only=True
+)
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
+
+PODS_NAMESPACE_EXAMPLE = OpenApiExample(
+    "Successful pod details retrieval for all namespaces",
+    summary="Namespace and pod details successful retrieval example",
+    value={
+        "cluster-tools": [
+        {
+        "name": "cert-manager-5f58985b79-t4lcq",
+        "status": "Running",
+        "created": "2025-07-17T23:17:35+00:00"
+        },
+        {
+        "name": "cert-manager-cainjector-5cdbcddbc8-vmxpb",
+        "status": "Running",
+        "created": "2025-07-17T23:17:35+00:00"
+        }
+        ],
+        "default": [
+        {
+        "name": "corrino-cp-75d74d7f75-7jlhp",
+        "status": "Running",
+        "created": "2025-08-11T17:26:39+00:00"
+        },
+        {
+        "name": "corrino-cp-background-796955b85-tdmbq",
+        "status": "Running",
+        "created": "2025-08-11T17:26:08+00:00"
+        }
+        ]
+    },
+    response_only=True      
+)
+
+# ----------------------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------------------
+
 
 class PodLogsViewSet(viewsets.ViewSet):
     """
-    A simple ViewSet for retrieving pod logs.
+    API for retrieving pod logs.
     """
 
     permission_classes = [IsAuthenticated]
+
 
     def _clean_log_line(self, line):
         """
@@ -94,7 +455,32 @@ class PodLogsViewSet(viewsets.ViewSet):
         clean_line = clean_line.replace('\t', ' ')
         
         return clean_line.strip()
-
+    
+    @extend_schema(
+        operation_id="pod_logs_namespace_retrieve",
+        summary="Retrieve pod logs",
+        description="""**List of all pod logs for the given pod.**""",
+        parameters=[
+            OpenApiParameter(
+                name="namespace",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Pod's namespace, e.g. default"
+            ),
+            OpenApiParameter(
+                name="pod_name",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(response=PodLogsNamespaceSerializer, description="Pod logs retrieved successfully", examples=[POD_LOGS_NAMESPACE_EXAMPLE]),
+            404: OpenApiResponse(description="Pod not found"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["pod_logs"]
+    )
     @performance(label='PodLogsViewSet', log_info=True, emit_metric=True)
     def retrieve(self, request, namespace, pod_name):
         """
@@ -102,7 +488,6 @@ class PodLogsViewSet(viewsets.ViewSet):
         """
         # Prepare result container
         result = {
-            "containers": [],
             "success": True
         }
         
@@ -129,6 +514,7 @@ class PodLogsViewSet(viewsets.ViewSet):
                 container_names = [container_param]
             
             # Get logs for each container
+            responses = {"containers": []}
             for container_name in container_names:
                 try:
                     log_text = KubernetesDao.get_pod_log(
@@ -146,10 +532,10 @@ class PodLogsViewSet(viewsets.ViewSet):
                     # Filter out empty lines after cleaning
                     cleaned_log_lines = [line for line in cleaned_log_lines if line]
                     
-                    result["containers"].append({
-                        "container": container_name,
-                        "logs": cleaned_log_lines
-                    })
+                    record = PodLogsRecord(container=container_name,
+                                           logs=cleaned_log_lines)
+                    responses["containers"].append(record)
+                
                 except Exception as e:
                     # Log the actual exception details but don't expose them to the client
                     logger.warning(f"Error getting logs for container {container_name} in pod {pod_name}: {str(e)}")
@@ -161,10 +547,10 @@ class PodLogsViewSet(viewsets.ViewSet):
                     })
                     
                     # Still add an entry to the container logs, but without the raw error
-                    result["containers"].append({
-                        "container": container_name,
-                        "logs": []
-                    })
+                    record = PodLogsRecord(container=container_name,
+                                           logs=[])
+                    responses["containers"].append(record)
+
             
             logger.info(f"Retrieved logs for pod {pod_name} in namespace {namespace} with {len(container_names)} containers")
             
@@ -195,15 +581,41 @@ class PodLogsViewSet(viewsets.ViewSet):
             "general_exceptions": "An unexpected error occurred while retrieving pod logs"
         }
         
-        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages)
+        response_data, http_status = process_k8s_exceptions(result, exceptions, custom_messages) 
         
         # If no exceptions were found and we have successful data
         if response_data is None:
-            response_data = {"containers": result["containers"]}
+            serializer = PodLogsNamespaceSerializer(instance=responses)
+            data=serializer.data
+        else:
+            data=response_data
+            # If we have container exceptions, include the container structure from responses
+            if exceptions.get("container_exceptions"):
+                serializer = PodLogsNamespaceSerializer(instance=responses)
+                data["containers"] = serializer.data.get("containers", [])
         
         # Single return point
-        return Response(data=response_data, status=http_status or status.HTTP_200_OK)
+        return Response(data=data, status=http_status or status.HTTP_200_OK)
 
+    @extend_schema(
+            operation_id="pod_logs_UUID_retrieve",
+            summary="Retrieve the names of deployment specific pods",
+            description="""**List of all pods that are associated with the deployment UUID.**""",
+            parameters=[
+                OpenApiParameter(
+                    name="deployment_uuid",
+                    type=OpenApiTypes.STR,
+                    location=OpenApiParameter.PATH,
+                    description="Deployment UUID"
+                )
+            ],
+            responses={
+                200: OpenApiResponse(response=PodLogsUUIDSerializer, description="Pod names retrieved successfully", examples=[POD_LOGS_UUID_EXAMPLE]),
+                404: OpenApiResponse(description=" Deployment not found"),
+                500: OpenApiResponse(description="Internal server error")
+            },
+            tags=["pod_logs"]
+        )
     @performance(label='PodLogsViewSet.list_deployment_pods', log_info=True, emit_metric=True)
     def list_deployment_pods(self, request, deployment_uuid):
         """
@@ -217,6 +629,7 @@ class PodLogsViewSet(viewsets.ViewSet):
         label_selector = f"corrino/deployment-uuid={deployment_uuid}"
         
         # For each namespace, check for pods with the label
+        responses=[]
         for namespace in namespaces:
             namespace_name = namespace.metadata.name
             try:
@@ -225,29 +638,40 @@ class PodLogsViewSet(viewsets.ViewSet):
                     namespace=namespace_name,
                     label_selector=label_selector
                 )
-                
                 # Add pod names to the result
                 for pod in pods:
-                    result.append({
-                        "namespace": namespace_name,
-                        "name": pod.metadata.name,
-                        "status": pod.status.phase
-                    })
+                    record = PodLogsRecord(namespace=namespace_name,
+                                           name=pod.metadata.name,
+                                           status=pod.status.phase)
+                    responses.append(record)
+
             except Exception as e:
                 logger.warning(f"Error getting pods in namespace {namespace_name}: {str(e)}")
                 continue
+        serializer = PodLogsUUIDSerializer(responses, many=True)
         
-        logger.info(f"Found {len(result)} pods with deployment UUID {deployment_uuid}")
-        return Response(data={"pods": result})
+        logger.info(f"Found {len(responses)} pods with deployment UUID {deployment_uuid}")
+        return Response(data={"pods": serializer.data})
 
 
 class PodsByNamespaceViewSet(viewsets.ViewSet):
     """
-    ViewSet for listing pods grouped by namespace across the cluster.
+    API for retrieving all pod and namespace details.
     """
     
     permission_classes = [IsAuthenticated]
+    serializer_class = PodsNameSerializer
     
+    @extend_schema(
+        operation_id="pods_by_namespace_retrieve",
+        summary="Retrieve the details of namespaces and pods associated with a cluster",
+        description="""**List of all pods for all namespaces in the cluster.**""",
+        responses={
+            200: OpenApiResponse(response=PodsNameSerializer, description="Namespace and pod details retrieved successfully", examples=[PODS_NAMESPACE_EXAMPLE]),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["pods_by_namespace"]
+    )
     @performance(label='PodsByNamespaceViewSet', log_info=True, emit_metric=True)
     def list(self, request):
         """
@@ -257,8 +681,8 @@ class PodsByNamespaceViewSet(viewsets.ViewSet):
         # Get all namespaces
         namespaces = KubernetesDao.list_namespaces()
         
-        result = {}
-        
+        #result = {}
+        responses={}
         # For each namespace, get all pods
         for namespace in namespaces:
             namespace_name = namespace.metadata.name
@@ -267,16 +691,15 @@ class PodsByNamespaceViewSet(viewsets.ViewSet):
             # Extract pod information
             pod_list = []
             for pod in pods:
-                pod_info = {
-                    "name": pod.metadata.name,
-                    "status": pod.status.phase,
-                    "created": pod.metadata.creation_timestamp.isoformat() if pod.metadata.creation_timestamp else None,
-                }
-                pod_list.append(pod_info)
+                record = PodsNameSpaceRecord(name=pod.metadata.name,
+                                             status=pod.status.phase,
+                                             created=pod.metadata.creation_timestamp.isoformat() if pod.metadata.creation_timestamp else None)
+                pod_list.append(record)
             
-            result[namespace_name] = pod_list
-            
-        return Response(data=result)
+            responses[namespace_name] = pod_list
+
+        serializer = PodsNameSpaceSerializer(responses)
+        return Response(data=serializer.data)
 
 
 class PodEventsViewSet(viewsets.ViewSet):
@@ -285,7 +708,33 @@ class PodEventsViewSet(viewsets.ViewSet):
     """
     
     permission_classes = [IsAuthenticated]
-    
+    serializer_class = PodEventsSerializer
+
+    @extend_schema(
+        operation_id="pod_events_retrieve",
+        summary="Retrieve pod events",
+        description="""**List of all pod events for the given pod.**""",
+        parameters=[
+            OpenApiParameter(
+                name="namespace",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Pod's namespace, e.g. default"
+            ),
+            OpenApiParameter(
+                name="pod_name",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(description="Event logs for pod retrieved successfully"),
+            404: OpenApiResponse(description="Pod not found"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["pod_events"]
+    )
     @performance(label='PodEventsViewSet', log_info=True, emit_metric=True)
     def retrieve(self, request, namespace, pod_name):
         """
@@ -364,11 +813,37 @@ class PodEventsViewSet(viewsets.ViewSet):
 
 class DescribePodViewSet(viewsets.ViewSet):
     """
-    ViewSet for providing detailed information about a pod, similar to kubectl describe pod.
+    API for getting the pod details.
     """
     
     permission_classes = [IsAuthenticated]
-    
+    serializer_class = DescribePodSerializer
+
+    @extend_schema(
+        operation_id="describe_pod_retrieve",
+        summary="Pod details, given the namespace and pod name",
+        description="""**Retrieve pod details including the containers, status, metadata etc.**""",
+        parameters=[
+            OpenApiParameter(
+                name="namespace",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Pod's namespace, e.g. default"
+            ),
+            OpenApiParameter(
+                name="pod_name",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Pod's name, e.g. recipe-my-echo-service-3-584dfdd5bf-8r2rx"
+            )
+        ],
+        responses={
+            200: OpenApiResponse(response=DescribePodSerializer, description="Pod details retrieved successfully", examples=[POD_DESCRIBE_EXAMPLE]),
+            404: OpenApiResponse(description="Pod not found, please check the pod name and the namespace"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["describe_pod"]
+    )
     @performance(label='DescribePodViewSet', log_info=True, emit_metric=True)
     def retrieve(self, request, namespace, pod_name):
         """
