@@ -2574,7 +2574,8 @@ paths:
   /oci_compartments/:
     get:
       operationId: oci_compartments_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      description: '**Retrieve information about oci compartment**'
+      summary: List of oci compartment details
       tags:
       - oci_compartments
       security:
@@ -2582,11 +2583,20 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Compartment'
+          description: OCI compartment details retrieved successfully
+        '500':
+          description: Internal server error
   /oci_compute_limits/:
     get:
-      operationId: oci_compute_limits_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      operationId: oci_compute_limits_list
+      description: '**Retrieve information about OCI compute limit**'
+      summary: List of oci compute limits
       tags:
       - oci_compute_limits
       security:
@@ -2594,11 +2604,33 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Limits'
+              examples:
+                SuccessfulOciComputeLimitsRetrieval:
+                  value:
+                  - - availability_domain: TrcQ:EU-FRANKFURT-1-AD-1
+                      name: bigdata-e5t-core-count
+                      scope_type: AD
+                      value: 0
+                    - availability_domain: TrcQ:EU-FRANKFURT-1-AD-2
+                      name: bigdata-e5t-core-count
+                      scope_type: AD
+                      value: 0
+                  summary: Compute limits successful retrieval example
+          description: OCI compute limits retrieved successfully
+        '500':
+          description: Internal server error
   /oci_gpu_capacity/:
     get:
       operationId: oci_gpu_capacity_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      description: '**Retrieve all gpu capacities information and their availability
+        domain**'
+      summary: List of oci gpu capacities
       tags:
       - oci_gpu_capacity
       security:
@@ -2606,13 +2638,55 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GpuShapeAvailabilityOuter'
+              examples:
+                SuccessfulOciGpuCapacityDetailsRetrieval:
+                  value:
+                  - - shape: VM.GPU.A10.1
+                      total: 131
+                      where:
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-1
+                        availability_status: AVAILABLE
+                        count: 37
+                        error_message: None
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-2
+                        availability_status: AVAILABLE
+                        count: 59
+                        error_message: None
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-3
+                        availability_status: AVAILABLE
+                        count: 35
+                        error_message: None
+                    - shape: VM.GPU.A10.2
+                      total: 58
+                      where:
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-1
+                        availability_status: AVAILABLE
+                        count: 17
+                        error_message: None
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-2
+                        availability_status: AVAILABLE
+                        count: 26
+                        error_message: None
+                      - availability_domain: TrcQ:EU-FRANKFURT-1-AD-3
+                        availability_status: AVAILABLE
+                        count: 15
+                        error_message: None
+                  summary: GPU capacity list successful retrieval example
+          description: OCI gpu capacities retrieved successfully
+        '500':
+          description: Internal server error
   /oci_gpu_quota_capacity/:
     get:
       operationId: oci_gpu_quota_capacity_retrieve
-      description: |-
-        Returns raw ResourceAvailability data for each quota_name of each shape.
-        Essentially calls ComputeInterface.get_raw_resource_availabilities_for_shapes().
+      description: '**Retrieve all the gpu shapes information along with their quota
+        availability**'
+      summary: List of gpu quotas
       tags:
       - oci_gpu_quota_capacity
       security:
@@ -2620,11 +2694,38 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GpuQuotaCapacity'
+              examples:
+                SuccessfulOciGpuQuotaRetrieval:
+                  value:
+                  - - shape: VM.GPU.A10.1
+                      region: eu-frankfurt-1
+                      capacity:
+                        shape: VM.GPU.A10.1
+                        total: 130
+                        where:
+                        - availability_domain: TrcQ:EU-FRANKFURT-1-AD-1
+                          availability_status: AVAILABLE
+                          count: 37
+                          error_message: None
+                        - availability_domain: TrcQ:EU-FRANKFURT-1-AD-2
+                          availability_status: AVAILABLE
+                          count: 57
+                          error_message: None
+                  summary: GPU quota list successful retrieval example
+          description: OCI gpu quotas retrieved successfully
+        '500':
+          description: Internal server error
   /oci_region_subscriptions/:
     get:
-      operationId: oci_region_subscriptions_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      operationId: oci_region_subscriptions_list
+      description: '**Retrieve the details of all the oci region subscriptions**'
+      summary: List of oci region subscriptions
       tags:
       - oci_region_subscriptions
       security:
@@ -2632,11 +2733,32 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegionSubscription'
+              examples:
+                SuccessfulOciRegionSubscriptionDetailsRetrieval:
+                  value:
+                  - - is_home_region: false
+                      region_key: AMS
+                      region_name: eu-amsterdam-1
+                      status: READY
+                    - is_home_region: false
+                      region_key: BMC
+                      region_name: us-saltlake-1
+                      status: READY
+                  summary: Regions subscription list successful retrieval example
+          description: OCI region subscriptions retrieved successfully
+        '500':
+          description: Internal server error
   /oci_regions/:
     get:
-      operationId: oci_regions_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      operationId: oci_regions_list
+      description: '**Retrieve a list of all the oci regions**'
+      summary: List of oci regions
       tags:
       - oci_regions
       security:
@@ -2644,11 +2766,28 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Region'
+              examples:
+                SuccessfulOciRegionsDetailsRetrieval:
+                  value:
+                  - - key: ABL
+                      name: us-abilene-1
+                    - key: AGA
+                      name: us-saltlake-2
+                  summary: Regions list successful retrieval example
+          description: OCI regions retrieved successfully
+        '500':
+          description: Internal server error
   /oci_shapes/:
     get:
-      operationId: oci_shapes_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      operationId: oci_shapes_list
+      description: '**Retrieve details about OCI shapes**'
+      summary: List of oci shapes
       tags:
       - oci_shapes
       security:
@@ -2656,11 +2795,15 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          description: OCI shapes retrieved successfully
+        '500':
+          description: Internal server error
   /oci_tenancy/:
     get:
       operationId: oci_tenancy_retrieve
-      description: A simple ViewSet for listing or retrieving data.
+      description: '**Retrieve details about your OCI tenancy including the id, home
+        region key etc.**'
+      summary: OCI Tenany details
       tags:
       - oci_tenancy
       security:
@@ -2668,7 +2811,31 @@ paths:
       - tokenAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tenancy'
+              examples:
+                SuccessfulOciTenancyDetailsRetrieval:
+                  value:
+                  - - defined_tags:
+                        OracleInternalReserved:
+                          CostCenter: '...'
+                          OwnerEmail: '...'
+                          ServiceType: IaaS
+                          UsageType: development-qa-test
+                      description: '...'
+                      freeform_tags: {}
+                      home_region_key: IAD
+                      id: '...'
+                      name: '...'
+                      upi_idcs_compatibility_layer_endpoint: null
+                  summary: Tenancy successful retrieval example
+          description: OCI tenancy details retrieved successfully
+        '500':
+          description: Internal server error
   /pod_events/{namespace}/{pod_name}/:
     get:
       operationId: pod_events_retrieve
@@ -5361,6 +5528,12 @@ components:
         * `create` - create
         * `update` - update
         * `delete` - delete
+    Compartment:
+      type: object
+      properties:
+        data: {}
+      required:
+      - data
     Authentication:
       type: object
       properties:
@@ -5411,6 +5584,122 @@ components:
         detail:
           type: string
           description: Error detail message
+    GpuQuotaCapacity:
+      type: object
+      properties:
+        shape:
+          type: string
+        region:
+          type: string
+        capacity:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpuQuotaCapacityLocation'
+        quota:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpuQuotaCapacityQuota'
+      required:
+      - capacity
+      - quota
+      - region
+      - shape
+    GpuQuotaCapacityLocation:
+      type: object
+      properties:
+        availability_domain:
+          type: string
+        availability_status:
+          type: string
+        count:
+          type: integer
+        error_message:
+          type: string
+      required:
+      - availability_domain
+      - availability_status
+      - count
+      - error_message
+    GpuQuotaCapacityQuota:
+      type: object
+      properties:
+        limit_name:
+          type: string
+        limit_scope:
+          type: string
+        ad_availabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpuQuotaCapacityQuotaAvailability'
+      required:
+      - ad_availabilities
+      - limit_name
+      - limit_scope
+    GpuQuotaCapacityQuotaAvailability:
+      type: object
+      properties:
+        availability_domain:
+          type: string
+        quota_policy_in_effect:
+          type: string
+        remaining_quota:
+          type: integer
+        quota_used:
+          type: integer
+      required:
+      - availability_domain
+      - quota_policy_in_effect
+      - quota_used
+      - remaining_quota
+    GpuShapeAvailability:
+      type: object
+      properties:
+        availability_domain:
+          type: string
+        availability_status:
+          type: string
+        count:
+          type: string
+        error_message:
+          type: string
+      required:
+      - availability_domain
+      - availability_status
+      - count
+      - error_message
+    GpuShapeAvailabilityOuter:
+      type: object
+      properties:
+        shape:
+          type: string
+        total:
+          type: string
+        where:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/GpuShapeAvailability'
+      required:
+      - shape
+      - total
+      - where
+    Limits:
+      type: object
+      properties:
+        availability_domain:
+          type: string
+        name:
+          type: string
+        scope_type:
+          type: string
+        value:
+          type: string
+      required:
+      - availability_domain
+      - name
+      - scope_type
+      - value
     Log:
       type: object
       properties:
@@ -5442,6 +5731,32 @@ components:
       required:
       - id
       - uuid
+    Region:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+      required:
+      - key
+      - name
+    RegionSubscription:
+      type: object
+      properties:
+        is_home_region:
+          type: boolean
+        region_key:
+          type: string
+        region_name:
+          type: string
+        status:
+          type: string
+      required:
+      - is_home_region
+      - region_key
+      - region_name
+      - status
     Secret:
       type: object
       description: Serializer for secret metadata. Secret values are never exposed
@@ -5568,6 +5883,32 @@ components:
       - deployment_uuid
       - mode
       - recipe_id
+    Tenancy:
+      type: object
+      properties:
+        defined_tags:
+          nullable: true
+        description:
+          type: string
+        freeform_tags:
+          type: object
+          additionalProperties: {}
+        home_region_key:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        upi_idcs_compatibility_layer_endpoint:
+          type: string
+      required:
+      - defined_tags
+      - description
+      - freeform_tags
+      - home_region_key
+      - id
+      - name
+      - upi_idcs_compatibility_layer_endpoint
     TypeEnum:
       enum:
       - opaque
