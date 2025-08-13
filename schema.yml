@@ -5680,7 +5680,7 @@ components:
       type: object
       properties:
         defined_tags:
-          $ref: '#/components/schemas/TenancyInternalReserved'
+          nullable: true
         description:
           type: string
         freeform_tags:
@@ -5702,22 +5702,6 @@ components:
       - id
       - name
       - upi_idcs_compatibility_layer_endpoint
-    TenancyInternalReserved:
-      type: object
-      properties:
-        CostCenter:
-          type: string
-        OwnerEmail:
-          type: string
-        ServiceType:
-          type: string
-        UsageType:
-          type: string
-      required:
-      - CostCenter
-      - OwnerEmail
-      - ServiceType
-      - UsageType
     TypeEnum:
       enum:
       - opaque
