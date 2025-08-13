@@ -62,5 +62,4 @@ jobs:
             exit 1
           fi
 
-          echo "Schema generated with no errors or warnings!"
-          cat output.log
+          echo "**Schema generated with no errors or warnings!**"
