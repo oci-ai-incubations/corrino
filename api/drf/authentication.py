@@ -10,6 +10,17 @@ from rest_framework.authtoken.models import Token
 
 from utils import performance
 
+from drf_spectacular.utils import (
+    extend_schema,
+    extend_schema_serializer,
+    inline_serializer,
+    OpenApiParameter,
+    OpenApiTypes,
+    OpenApiExample,
+    OpenApiResponse,
+    OpenApiRequest,
+)
+
 logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
@@ -37,16 +48,17 @@ class AuthenticationRecord:
 
 class AuthenticationSerializer(serializers.Serializer):
 
-    username = serializers.CharField()
-    password = serializers.CharField()
-    login_user = serializers.BooleanField(required=False)
+    username = serializers.CharField(write_only=True)
+    password = serializers.CharField(write_only=True)
+    login_user = serializers.BooleanField(required=False, write_only=True)
+    token = serializers.CharField(read_only=True)
+    is_new= serializers.BooleanField(read_only=True)
 
     def update(self, instance, validated_data):
         pass
 
     def create(self, validated_data):
         pass
-
 
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------
@@ -69,7 +81,19 @@ POST JSON in this form to get DRF Token returned AND have user logged in to the 
 class AuthenticationViewSet(ViewSet):
 
     permission_classes = [AllowAny]
+    serializer_class = AuthenticationSerializer
 
+    @extend_schema(
+        operation_id="login_create",
+        summary="Login the user",
+        description="""**Obtain the DRF token and log the user in the backend**""",
+        responses={
+            200: OpenApiResponse(response=AuthenticationSerializer, description="Login done succesfully"),
+            401: OpenApiResponse(description="Not authorized"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["login"]
+    )
     @performance(label='AuthenticationViewSet.create', log_info=True, emit_metric=True)
     def create(self, request):
 
@@ -78,7 +102,7 @@ class AuthenticationViewSet(ViewSet):
 
 
             if serializer.is_valid():
-                data = serializer.data
+                data = serializer.validated_data
                 username = AuthenticationRecord.get_username(data)
                 password = AuthenticationRecord.get_password(data)
                 login_user = AuthenticationRecord.login_user(data)
