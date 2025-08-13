@@ -37,24 +37,9 @@ class CompartmentSerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
-
-class TenancyInternalReservedSerializer(serializers.Serializer):
-
-    CostCenter = serializers.CharField()
-    OwnerEmail = serializers.CharField()
-    ServiceType = serializers.CharField()
-    UsageType = serializers.CharField()
-
-    def create(self, validated_data):
-        pass
-
-    def update(self, instance, validated_data):
-        pass
-
-
 class TenancySerializer(serializers.Serializer):
 
-    defined_tags = TenancyInternalReservedSerializer()
+    defined_tags = serializers.JSONField(allow_null=True)
     description = serializers.CharField()
     freeform_tags = serializers.DictField()
     home_region_key = serializers.CharField()
