@@ -194,6 +194,106 @@ SUCCESS_RESPONSE_EXAMPLE = OpenApiExample(
     response_only=True
 )
 
+SUCCESS_RETRIEVAL_LOGS_EXAMPLE= OpenApiExample(
+    "Successful all logs retrieval example",
+    value= [
+        {
+                "uuid": "205839de475b9c59032c6d69db65f041",
+                "logs": [
+                {
+                    "ts": "2025-07-25 18:50:10.025262",
+                    "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
+                },
+                {
+                    "ts": "2025-07-25 18:50:10.025354",
+                    "msg": "Directive / commission / accepted"
+                },
+                {
+                    "ts": "2025-07-25 18:50:10.025377",
+                    "msg": "Command / initializing"
+                },
+                {
+                    "ts": "2025-07-25 18:50:10.025385",
+                    "msg": "Canonical / name assignment / my-echo-service"
+                }
+                ]
+        },
+        {
+                "uuid": "fd9b0714b5ba54ed7e09a07c31a8bd6b",
+                "logs": [
+                {
+                    "ts": "2025-07-25 19:21:58.929421",
+                    "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
+                },
+                {
+                    "ts": "2025-07-25 19:21:58.929572",
+                    "msg": "Directive / commission / accepted"
+                },
+                {
+                    "ts": "2025-07-25 19:21:58.929621",
+                    "msg": "Command / initializing"
+                },
+                {
+                    "ts": "2025-07-25 19:21:58.929635",
+                    "msg": "Canonical / name assignment / my-echo-service-1"
+                },
+                {
+                    "ts": "2025-07-25 19:22:23.268793",
+                    "msg": "Node Pool / availability domain nominee / TrcQ:EU-FRANKFURT-1-AD-1"
+                }
+                ]
+        },
+        {
+                "uuid": "0b8854ad38f0a6c65807928d28195609",
+                "logs": [
+                {
+                    "ts": "2025-07-24 21:33:39.962866",
+                    "msg": "Node Pool / recipe is managing its own VM.GPU.A10.1 dedicated pool"
+                },
+                {
+                    "ts": "2025-07-24 21:33:39.963002",
+                    "msg": "Directive / commission / accepted"
+                },
+                {
+                    "ts": "2025-07-24 21:33:39.963019",
+                    "msg": "Command / initializing"
+                },
+                {
+                    "ts": "2025-07-24 21:33:39.963026",
+                    "msg": "Canonical / name assignment / t3"
+                }
+                ]
+        }
+    ],
+    response_only=True
+)
+
+SUCCESS_RETRIEVAL_UUID_LOG_EXAMPLE= OpenApiExample(
+    'Successful uuid log retrieval example',
+    value= {
+        "uuid": "205839de475b9c59032c6d69db65f041",
+        "logs": [
+        {
+            "ts": "2025-07-25 18:50:10.025262",
+            "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
+        },
+        {
+            "ts": "2025-07-25 18:50:10.025354",
+            "msg": "Directive / commission / accepted"
+        },
+        {
+            "ts": "2025-07-25 18:50:10.025377",
+            "msg": "Command / initializing"
+        },
+        {
+            "ts": "2025-07-25 18:50:10.025385",
+            "msg": "Canonical / name assignment / my-echo-service"
+        }
+        ]
+    },
+    response_only=True
+)
+        
 # ----------------------------------------------------------------------------------------
 # OpenApiRequest for deployment payload using the JSON schema directly
 # ----------------------------------------------------------------------------------------
@@ -444,242 +544,7 @@ class DeploymentDigestViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-# ----------------------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------------------
-
-
-class DeployViewSet(ViewSet):
-
-    permission_classes = [IsAuthenticated]
-
-    def list(self, request):
-        return Response(status=status.HTTP_400_BAD_REQUEST)
-
-    @performance(label='DeployViewSet.create', log_info=True, emit_metric=True)
-    def create(self, request):
-
-        try:
-            serializer = UuidSerializer(data=request.data)
-
-            # if recipe deployment created, show the list
-
-            if serializer.is_valid():
-                data = serializer.data
-                return self.update(request=request, pk=UuidRecord.get_uuid(data))
-
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    # def retrieve(self, request, pk=None):
-    #     return self.update(request=request, pk=pk)
-
-    # def partial_update(self, request, pk=None):
-    #     return self.update(request=request, pk=pk)
-
-    @performance(label='DeployViewSet.update', log_info=True, emit_metric=True)
-    def update(self, request, pk=None):
-
-        try:
-            ControlPlaneManager.commission_deployment(uuid=pk)
-            return Response(status=status.HTTP_200_OK)
-
-        except Deployment.DoesNotExist as dne:
-            logger.warning(dne)
-            return Response(status=status.HTTP_404_NOT_FOUND)
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    # def destroy(self, request, pk=None):
-    #     pass
-
-# ----------------------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------------------
-
-class UndeployViewSet(ViewSet):
-
-    permission_classes = [IsAuthenticated]
-
-    def list(self, request):
-
-        return Response(status=status.HTTP_400_BAD_REQUEST)
-
-    @performance(label='UndeployViewSet.create', log_info=True, emit_metric=True)
-    def create(self, request):
-
-        try:
-            # Try new serializer first (supports both deployment_uuid and deployment_group_id)
-            undeploy_serializer = UndeploySerializer(data=request.data)
-            
-            if undeploy_serializer.is_valid():
-                data = undeploy_serializer.validated_data
-                deployment_uuid = data.get('deployment_uuid')
-                deployment_group_id = data.get('deployment_group_id')
-                
-                if deployment_uuid:
-                    # Handle individual deployment (existing functionality)
-                    return self.update(request=request, pk=deployment_uuid)
-                
-                elif deployment_group_id:
-                    # Handle deployment group
-                    return self._undeploy_deployment_group(deployment_group_id)
-                    
-            # Fallback to old serializer for backward compatibility
-            uuid_serializer = UuidSerializer(data=request.data)
-            if uuid_serializer.is_valid():
-                data = uuid_serializer.validated_data
-                return self.update(request=request, pk=UuidRecord.get_uuid(data))
-
-            # Return validation errors
-            if undeploy_serializer.errors:
-                return Response(undeploy_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-            else:
-                return Response(uuid_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @performance(label='UndeployViewSet.retrieve', log_info=True, emit_metric=True)
-    def retrieve(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='UndeployViewSet.partial_update', log_info=True, emit_metric=True)
-    def partial_update(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='UndeployViewSet.update', log_info=True, emit_metric=True)
-    def update(self, request, pk=None):
-
-        try:
-            ControlPlaneManager.decommission_deployment(uuid=pk)
-            return Response(status=status.HTTP_200_OK)
-
-        except Deployment.DoesNotExist as dne:
-            logger.warning(dne)
-            return Response(status=status.HTTP_404_NOT_FOUND)
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    def _undeploy_deployment_group(self, deployment_group_id):
-        """
-        Undeploy all deployments in a deployment group in reverse order (dependents first).
-        """
-        try:
-            # Find all deployments in the deployment group
-            all_deployments = Deployment.get_all_current_entries()
-            group_deployments = []
-            
-            for deployment in all_deployments:
-                cmd = Digest(deployment.command)
-                if cmd.get_data('deployment_group_id') == deployment_group_id:
-                    group_deployments.append(deployment)
-            
-            if not group_deployments:
-                return Response(
-                    {"error": f"No deployments found for deployment_group_id: {deployment_group_id}"}, 
-                    status=status.HTTP_404_NOT_FOUND
-                )
-            
-            # Sort deployments in reverse creation order (newest first)
-            # This ensures dependents are undeployed before their dependencies
-            group_deployments.sort(key=lambda d: d.created_at, reverse=True)
-            
-            undeployed_count = 0
-            failed_deployments = []
-            
-            # Undeploy each deployment in the group
-            for deployment in group_deployments:
-                try:
-                    ControlPlaneManager.decommission_deployment(uuid=deployment.uuid)
-                    undeployed_count += 1
-                    logger.info(f"Initiated undeploy for deployment: {deployment.uuid} in group: {deployment_group_id}")
-                except Exception as e:
-                    logger.error(f"Failed to undeploy deployment {deployment.uuid}: {e}")
-                    failed_deployments.append({
-                        'deployment_uuid': deployment.uuid,
-                        'error': str(e)
-                    })
-            
-            response_data = {
-                'deployment_group_id': deployment_group_id,
-                'total_deployments': len(group_deployments),
-                'undeployed_count': undeployed_count,
-                'failed_count': len(failed_deployments)
-            }
-            
-            if failed_deployments:
-                response_data['failed_deployments'] = failed_deployments
-                return Response(response_data, status=status.HTTP_207_MULTI_STATUS)
-            
-            return Response(response_data, status=status.HTTP_200_OK)
-            
-        except Exception as e:
-            logger.exception(f"Error undeploying deployment group {deployment_group_id}")
-            return Response(
-                {"error": f"Failed to undeploy deployment group: {str(e)}"}, 
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-
-
-class ArchiveViewSet(ViewSet):
-
-    permission_classes = [IsAuthenticated]
-
-    def list(self, request):
-
-        return Response(status=status.HTTP_400_BAD_REQUEST)
-
-    @performance(label='ArchiveViewSet.create', log_info=True, emit_metric=True)
-    def create(self, request):
-
-        try:
-            serializer = UuidSerializer(data=request.data)
-
-            # if recipe deployment created, show the list
-
-            if serializer.is_valid():
-                data = serializer.data
-                return self.update(request=request, pk=UuidRecord.get_uuid(data))
-
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @performance(label='ArchiveViewSet.retrieve', log_info=True, emit_metric=True)
-    def retrieve(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='ArchiveViewSet.partial_update', log_info=True, emit_metric=True)
-    def partial_update(self, request, pk=None):
-        return self.update(request=request, pk=pk)
-
-    @performance(label='ArchiveViewSet.update', log_info=True, emit_metric=True)
-    def update(self, request, pk=None):
-
-        try:
-            ControlPlaneManager.archive_deployment(uuid=pk)
-            return Response(status=status.HTTP_200_OK)
-
-        except Deployment.DoesNotExist as dne:
-            logger.warning(dne)
-            return Response(status=status.HTTP_404_NOT_FOUND)
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
+        
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
@@ -929,79 +794,6 @@ class DeploymentLogsViewSet(ViewSet):
     permission_classes = [IsAuthenticated]
     serializer_class = LogSerializer
 
-    SUCCESS_RETRIEVAL_LOGS_EXAMPLE= OpenApiExample(
-            'Successful all logs retrieval example',
-            value= [
-                    {
-                        "uuid": "205839de475b9c59032c6d69db65f041",
-                        "logs": [
-                        {
-                            "ts": "2025-07-25 18:50:10.025262",
-                            "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
-                        },
-                        {
-                            "ts": "2025-07-25 18:50:10.025354",
-                            "msg": "Directive / commission / accepted"
-                        },
-                        {
-                            "ts": "2025-07-25 18:50:10.025377",
-                            "msg": "Command / initializing"
-                        },
-                        {
-                            "ts": "2025-07-25 18:50:10.025385",
-                            "msg": "Canonical / name assignment / my-echo-service"
-                        }
-                        ]
-                    },
-                    {
-                        "uuid": "fd9b0714b5ba54ed7e09a07c31a8bd6b",
-                        "logs": [
-                        {
-                            "ts": "2025-07-25 19:21:58.929421",
-                            "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
-                        },
-                        {
-                            "ts": "2025-07-25 19:21:58.929572",
-                            "msg": "Directive / commission / accepted"
-                        },
-                        {
-                            "ts": "2025-07-25 19:21:58.929621",
-                            "msg": "Command / initializing"
-                        },
-                        {
-                            "ts": "2025-07-25 19:21:58.929635",
-                            "msg": "Canonical / name assignment / my-echo-service-1"
-                        },
-                        {
-                            "ts": "2025-07-25 19:22:23.268793",
-                            "msg": "Node Pool / availability domain nominee / TrcQ:EU-FRANKFURT-1-AD-1"
-                        }
-                        ]
-                    },
-                    {
-                        "uuid": "0b8854ad38f0a6c65807928d28195609",
-                        "logs": [
-                        {
-                            "ts": "2025-07-24 21:33:39.962866",
-                            "msg": "Node Pool / recipe is managing its own VM.GPU.A10.1 dedicated pool"
-                        },
-                        {
-                            "ts": "2025-07-24 21:33:39.963002",
-                            "msg": "Directive / commission / accepted"
-                        },
-                        {
-                            "ts": "2025-07-24 21:33:39.963019",
-                            "msg": "Command / initializing"
-                        },
-                        {
-                            "ts": "2025-07-24 21:33:39.963026",
-                            "msg": "Canonical / name assignment / t3"
-                        }
-                        ]
-                    }
-                ]
-            )
-
     @extend_schema(
         operation_id="deployment_logs_retrieve",
         summary="List of all deployments logs",
@@ -1030,31 +822,6 @@ class DeploymentLogsViewSet(ViewSet):
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
-    SUCCESS_RETRIEVAL_UUID_LOG_EXAMPLE= OpenApiExample(
-            'Successful uuid log retrieval example',
-            value= {
-                        "uuid": "205839de475b9c59032c6d69db65f041",
-                        "logs": [
-                        {
-                            "ts": "2025-07-25 18:50:10.025262",
-                            "msg": "Node Pool / recipe is managing its own VM.Standard2.1 dedicated pool"
-                        },
-                        {
-                            "ts": "2025-07-25 18:50:10.025354",
-                            "msg": "Directive / commission / accepted"
-                        },
-                        {
-                            "ts": "2025-07-25 18:50:10.025377",
-                            "msg": "Command / initializing"
-                        },
-                        {
-                            "ts": "2025-07-25 18:50:10.025385",
-                            "msg": "Canonical / name assignment / my-echo-service"
-                        }
-                        ]
-                    }
-        )
-        
     @extend_schema(
         operation_id="deployment_logs_uuid_retrieve",
         summary="List of deployments logs for a particular deployment UUID",
@@ -1248,127 +1015,3 @@ class DeploymentGroupsViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-# ----------------------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------------------
-
-class ValidateRecipeViewSet(ViewSet):
-    """
-    API for validating deployment configurations before actual deployment.
-    
-    Use this endpoint to validate your deployment recipe against the schema
-    and business rules without actually creating the deployment. This helps
-    catch configuration errors early in the development process.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    @extend_schema(
-        operation_id="validate_deployment_list",
-        summary="Validation endpoint does not support GET",
-        description="This endpoint only supports POST requests for validation.",
-        responses={400: OpenApiResponse(description="Method not allowed")},
-        tags=["Deployment Validation"]
-    )
-    @performance(label='ValidateRecipeViewSet.list', log_info=True, emit_metric=True)
-    def list(self, request):
-        return Response(status=status.HTTP_400_BAD_REQUEST)
-
-    @extend_schema(
-        operation_id="validate_deployment",
-        summary="Validate deployment configuration",
-        description="""
-        Validate a deployment configuration against the schema and business rules
-        without actually creating the deployment.
-        
-        This endpoint performs the same validation as the deployment creation endpoint
-        but does not create any resources. Use this to:
-        - Validate configuration before deployment
-        - Check for warnings or errors in your recipe
-        - Test different configuration options
-        
-        Response status codes:
-        - 200: Configuration is valid with no warnings
-        - 202: Configuration is valid but has warnings
-        - 400: Configuration has validation errors
-        """,
-        request=DEPLOYMENT_REQUEST,
-        examples=[
-            SERVICE_EXAMPLE,
-            JOB_EXAMPLE,
-            SHARED_POOL_EXAMPLE,
-            DEPLOYMENT_GROUP_EXAMPLE
-        ],
-        responses={
-            200: OpenApiResponse(description="Validation successful - no warnings"),
-            202: OpenApiResponse(description="Validation successful - has warnings"),
-            400: OpenApiResponse(
-                response=DeploymentValidationErrorSerializer,
-                description="Validation failed - configuration errors found",
-                examples=[VALIDATION_ERROR_EXAMPLE]
-            ),
-            500: OpenApiResponse(description="Internal server error")
-        },
-        tags=["Deployment Validation"]
-    )
-    @performance(label='ValidateRecipeViewSet.create', log_info=True, emit_metric=True)
-    def create(self, request):
-
-        try:
-            serializer = RecipeSerializer(data=request.data)
-
-            if serializer.is_valid():
-
-                v = ApiContractValidator()
-                cmd = v.validate_recipe(serializer.validated_data)
-                results = cmd.get_validation_data()
-
-                if cmd.is_validation_errors_detected():
-                    return Response(status=status.HTTP_400_BAD_REQUEST, data=results)
-
-                elif cmd.is_validation_warnings_detected():
-                    return Response(status=status.HTTP_202_ACCEPTED, data=results)
-
-                return Response(status=status.HTTP_200_OK, data=results)
-
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        # except RecipeSchemaValidationError as schema_error:
-        #     logger.warning(schema_error)
-        #     return Response(status=status.HTTP_400_BAD_REQUEST, data=str(schema_error))
-
-        except Exception as e:
-            logger.exception(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-# ----------------------------------------------------------------------------------------
-
-# ----------------------------------------------------------------------------------------
-
-class UndeploySerializer(serializers.Serializer):
-    """
-    Serializer for undeploy requests - accepts either deployment_uuid or deployment_group_id
-    """
-    deployment_uuid = serializers.CharField(required=False)
-    deployment_group_id = serializers.CharField(required=False)
-
-    def validate(self, attrs):
-        deployment_uuid = attrs.get('deployment_uuid')
-        deployment_group_id = attrs.get('deployment_group_id')
-        
-        # Exactly one of deployment_uuid or deployment_group_id must be provided
-        if not deployment_uuid and not deployment_group_id:
-            raise serializers.ValidationError("Either 'deployment_uuid' or 'deployment_group_id' must be provided")
-        
-        if deployment_uuid and deployment_group_id:
-            raise serializers.ValidationError("Cannot provide both 'deployment_uuid' and 'deployment_group_id'")
-        
-        return attrs
-
-    def update(self, instance, validated_data):
-        pass
-
-    def create(self, validated_data):
-        pass

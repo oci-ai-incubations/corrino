@@ -3,8 +3,11 @@ from rest_framework import routers
 
 from api.drf.authentication import AuthenticationViewSet
 from api.drf.compartments import CompartmentViewSet, TenancyViewSet
-from api.drf.deployment import DeploymentViewSet, DeployViewSet, UndeployViewSet, DeploymentLogsViewSet, \
-    ValidateRecipeViewSet, DeploymentDigestViewSet, ArchiveViewSet, DeploymentGroupsViewSet
+from api.drf.deployment import DeploymentViewSet, DeploymentLogsViewSet, DeploymentDigestViewSet, DeploymentGroupsViewSet
+from api.drf.undeploy import UndeployViewSet
+from api.drf.archive import ArchiveViewSet
+from api.drf.validate_recipe import ValidateRecipeViewSet
+from api.drf.deploy import DeployViewSet
 from api.drf.manifest import WorkspaceManifestViewSet
 from api.drf.regions import RegionViewSet, RegionSubscriptionViewSet
 from api.drf.shapes import ShapeViewSet, GpuShapeAvailabilityViewSet, GpuQuotaCapacityViewSet
