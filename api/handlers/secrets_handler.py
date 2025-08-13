@@ -26,7 +26,12 @@ class SecretsCommissionHandler(AbstractHandler):
     
     @classmethod
     def handle_step(cls, cmd: Digest):
+        if not cmd.is_using_inference_gateway():
+            cmd.add_log("Secrets / disabled / no inference gateway defined")
+            return True
+
         if not cmd.is_inference_gateway_api_key_enabled():
+            cmd.add_log("Secrets / disabled / no inference gateway API key defined")
             return True
         
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
@@ -46,8 +51,13 @@ class SecretsDecommissionHandler(AbstractHandler):
         return Deployment.States.UNDEPLOYING
 
     @classmethod
-    def handle_step(cls, cmd: Digest):   
+    def handle_step(cls, cmd: Digest):
+        if not cmd.is_using_inference_gateway():
+            cmd.add_log("Secrets / disabled / no inference gateway defined")
+            return True
+        
         if not cmd.is_inference_gateway_api_key_enabled():
+            cmd.add_log("Secrets / disabled / no inference gateway API key defined")
             return True
         
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
