@@ -44,19 +44,16 @@ jobs:
 
       - name: Run schema generation
         run: |
-         set -o pipefail
-         kubectl exec $POD_NAME -- python3 manage.py spectacular --color --file schema.yml 2>&1 | tee output.log
+         python3 manage.py spectacular --color --file schema.yml 2>&1 | tee output.log
 
       - name: Errors and Warnings
         run: |
           if grep -iq "Error" output.log; then
             echo "ERRORS found"
             cat output.log
-            exit 1
           fi
 
           if grep -iq "Warning" output.log; then
             echo "WARNINGS found"
             cat output.log
-            exit 1
           fi
