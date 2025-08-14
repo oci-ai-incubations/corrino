@@ -34,7 +34,7 @@ class PublicAccessCommissionHandler(AbstractHandler):
             cmd.add_log("Ingress / public service access / disabled")
             return True
         
-        if cmd.is_using_inference_gateway() and not cmd.is_inference_gateway_external_endpoint_enabled():
+        if cmd.is_using_inference_gateway():
             # This should not say public access is disabled. It is enabled, just via the inference gateway.
             return True
         
@@ -63,8 +63,7 @@ class PublicAccessDecommissionHandler(AbstractHandler):
         if cmd.is_service_endpoint_enabled() is False:
             return True
 
-        if cmd.is_using_inference_gateway() and not cmd.is_inference_gateway_external_endpoint_enabled():
-            cmd.add_log("Ingress / inference gateway / external endpoint disabled")
+        if cmd.is_using_inference_gateway():
             return True
 
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)

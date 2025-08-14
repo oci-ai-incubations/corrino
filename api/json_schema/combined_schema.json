@@ -134,11 +134,6 @@
               "type": "string",
               "description": "API key to use for this model in the inference gateway",
               "examples": ["1234567890"]
-            },
-            "external_ingress_endpoint_enabled": {
-              "type": "boolean",
-              "description": "Whether to enable external ingress endpoint for the inference gateway, ultimately creating two ingresses for the model",
-              "examples": [true]
             }
           },
           "examples": [
@@ -147,13 +142,12 @@
             },
             {
               "model_name": "Llama-4-Maverick",
-              "external_ingress_endpoint_enabled": true
+              "url_path": "/models"
             },
             {
               "model_name": "Llama-4-Maverick",
               "url_path": "/ai/models",
-              "api_key": "1234567890",
-              "external_ingress_endpoint_enabled": true
+              "api_key": "1234567890"
             }
           ]
         },
