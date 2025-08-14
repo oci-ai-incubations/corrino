@@ -1130,8 +1130,6 @@ class Digest(Cmd):
         if not self.is_shared_pool_mode() and not self.is_team_mode():
             if self.is_service_endpoint_enabled():
                 internals['service_endpoint_domain'] = self.get_service_endpoint()
-            if self.is_inference_gateway_endpoint_enabled():
-                internals['inference_gateway_endpoint_domain'] = settings.INFERENCE_GATEWAY_BASE
             elif self.is_service_entrypoint_type_load_balancer():
                 internals['service_endpoint_type_load_balancer'] = True
 
