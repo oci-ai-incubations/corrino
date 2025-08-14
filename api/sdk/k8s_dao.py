@@ -359,7 +359,7 @@ class KubernetesDao(object):
     @classmethod
     @control_plane_sentinel(label='delete_job')
     def delete_job(cls, name, namespace):
-        result = get_k8s_batch_api().delete_namespaced_job(name=name, namespace=namespace)
+        result = get_k8s_batch_api().delete_namespaced_job(name=name, namespace=namespace, propagation_policy='Foreground')
         return result
 
     @classmethod
