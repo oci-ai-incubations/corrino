@@ -17,11 +17,11 @@ metadata:
 spec:
   tls:
     - hosts:
-        - {{ inference_gateway_endpoint_domain }}
+        - {{ service_endpoint_domain }}
       secretName: {{ recipe_service_name }}-ktls
   ingressClassName: kong
   rules:
-  - host: {{ inference_gateway_endpoint_domain }}
+  - host: {{ service_endpoint_domain }}
     http:
       paths:
       - path: {{ inference_gateway.url_path }}
