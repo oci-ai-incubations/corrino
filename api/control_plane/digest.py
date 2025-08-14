@@ -127,7 +127,6 @@ class Digest(Cmd):
     inference_gateway_url_path = "url_path"
     inference_gateway_api_key = "api_key"
     inference_gateway_model_name = "model_name"
-    inference_gateway_external_endpoint_enabled = "external_ingress_endpoint_enabled"
 
     # Multi-node keys
     recipe_multinode_num_nodes_to_use_from_shared_pool = "multinode_num_nodes_to_use_from_shared_pool"
@@ -838,6 +837,11 @@ class Digest(Cmd):
             logger.debug(f'{self.get_canonical_name()} / declared endpoint / {ep}')
             return ep
 
+        # inference gateway
+        if self.is_inference_gateway_endpoint_enabled():
+            return settings.INFERENCE_GATEWAY_BASE
+
+        # classic way
         endpoint_base = settings.PUBLIC_ENDPOINT_BASE
         if endpoint_base is not None:
             domain = endpoint_base.removeprefix('*')
@@ -1126,8 +1130,6 @@ class Digest(Cmd):
         if not self.is_shared_pool_mode() and not self.is_team_mode():
             if self.is_service_endpoint_enabled():
                 internals['service_endpoint_domain'] = self.get_service_endpoint()
-            if self.is_inference_gateway_endpoint_enabled():
-                internals['inference_gateway_endpoint_domain'] = settings.INFERENCE_GATEWAY_BASE
             elif self.is_service_entrypoint_type_load_balancer():
                 internals['service_endpoint_type_load_balancer'] = True
 
@@ -1441,17 +1443,12 @@ class Digest(Cmd):
         internals[self.inference_gateway][self.inference_gateway_url_path] = params.get(self.inference_gateway_url_path, "/models")
         internals[self.inference_gateway][self.inference_gateway_api_key] = api_key
         internals[self.inference_gateway][self.inference_gateway_model_name] = params.get(self.inference_gateway_model_name, "")
-        internals[self.inference_gateway][self.inference_gateway_external_endpoint_enabled] = params.get(self.inference_gateway_external_endpoint_enabled, False)
 
     def get_inference_gateway(self):
         return self.get_recipe().get(self.recipe_key_inference_gateway, {})
     
     def is_using_inference_gateway(self):
         return self.get_recipe().get(self.recipe_key_inference_gateway) is not None
-
-    def is_inference_gateway_external_endpoint_enabled(self):
-        inference_gateway = self.get_inference_gateway()
-        return inference_gateway.get(self.inference_gateway_external_endpoint_enabled, False) is True
     
     def is_inference_gateway_api_key_enabled(self):
         inference_gateway = self.get_inference_gateway()
