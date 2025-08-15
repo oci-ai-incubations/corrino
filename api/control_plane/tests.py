@@ -2853,7 +2853,7 @@ class DigestInferenceGatewayTests(TestCase):
         self.assertIn(self.digest.inference_gateway, internals)
         
         gateway_config = internals[self.digest.inference_gateway]
-        self.assertEqual(gateway_config[self.digest.inference_gateway_url_path], "/models")
+        self.assertEqual(gateway_config[self.digest.inference_gateway_url_path], "/")
         self.assertEqual(gateway_config[self.digest.inference_gateway_api_key], "")
         self.assertEqual(gateway_config[self.digest.inference_gateway_model_name], "")
 
@@ -2874,7 +2874,7 @@ class DigestInferenceGatewayTests(TestCase):
         self.assertIn(self.digest.inference_gateway, internals)
         
         gateway_config = internals[self.digest.inference_gateway]
-        self.assertEqual(gateway_config[self.digest.inference_gateway_url_path], "/models")  # default
+        self.assertEqual(gateway_config[self.digest.inference_gateway_url_path], "/")  # default
         self.assertEqual(gateway_config[self.digest.inference_gateway_api_key], "")  # default
         self.assertEqual(gateway_config[self.digest.inference_gateway_model_name], "my-model")  # provided
 
@@ -2977,7 +2977,7 @@ class DigestInferenceGatewayTests(TestCase):
         
         # Check inference gateway internals use defaults
         gateway_config = internals[cmd.inference_gateway]
-        self.assertEqual(gateway_config[cmd.inference_gateway_url_path], "/models")  # default
+        self.assertEqual(gateway_config[cmd.inference_gateway_url_path], "/")  # default
         self.assertEqual(gateway_config[cmd.inference_gateway_api_key], "")  # default
         self.assertEqual(gateway_config[cmd.inference_gateway_model_name], "test-model")  # set value
         
