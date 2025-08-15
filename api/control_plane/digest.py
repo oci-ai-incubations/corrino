@@ -1440,7 +1440,7 @@ class Digest(Cmd):
         api_key = params.get(self.inference_gateway_api_key, "")
         if api_key:
             internals[self.inference_gateway_api_key_enabled] = True
-        internals[self.inference_gateway][self.inference_gateway_url_path] = params.get(self.inference_gateway_url_path, "/models")
+        internals[self.inference_gateway][self.inference_gateway_url_path] = params.get(self.inference_gateway_url_path, "/")
         internals[self.inference_gateway][self.inference_gateway_api_key] = api_key
         internals[self.inference_gateway][self.inference_gateway_model_name] = params.get(self.inference_gateway_model_name, "")
 
