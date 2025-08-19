@@ -838,8 +838,9 @@ class Digest(Cmd):
             return ep
 
         # inference gateway
-        if self.is_inference_gateway_endpoint_enabled():
+        if self.is_using_inference_gateway():
             return settings.INFERENCE_GATEWAY_BASE
+
 
         # classic way
         endpoint_base = settings.PUBLIC_ENDPOINT_BASE
