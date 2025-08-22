@@ -1774,11 +1774,11 @@ class ClusterInterface(object):
             # are less stringent.
 
             if mig_config_state.lower() == MIG_UPDATE_PENDING:
-                return False
+                return False, False
             elif mig_config_state.lower() == MIG_UPDATE_SUCCESS:
                 continue
             elif mig_config_state.lower() == MIG_UPDATE_FAILED:
                 raise ControlPlaneError("MIG failed in shared pool mode.")
             else:
                 raise ControlPlaneError("MIG Failed due to unknown update state.")
-        return True
+        return True, False
