@@ -45,6 +45,8 @@ handlers = {
     "deploy_secrets": SecretsCommissionHandler,
     "deploy_kong_plugin_key_auth": KongPluginKeyAuthCommissionHandler,
     "deploy_kong_ingress": KongIngressCommissionHandler,
+    "monitor_recipe_deployment": RecipeDeploymentMonitoringHandler,
+    "monitor_deployment_pod_creation": RecipeDeploymentDeployingHandler,
     "monitor_recipe_service": RecipeDeploymentMonitoringHandler,
     "monitor_recipe_job": RecipeJobMonitoringHandler,
     "monitor_storage_job": StorageCollectionMonitoringHandler,
@@ -89,6 +91,7 @@ service_commission_steps = [
     {"name": "deploy_addons", "state": "-"},
     {"name": "deploy_recipe_storage", "state": "-"},
     {"name": "deploy_recipe_deployment", "state": "-"},
+    {"name": "monitor_deployment_pod_creation", "state": "-"},
     {"name": "deploy_recipe_service", "state": "-"},
     {"name": "deploy_leader_worker_set", "state": "-"},
     {"name": "deploy_prometheus", "state": "-"},
@@ -99,7 +102,7 @@ service_commission_steps = [
     {"name": "deploy_kong_plugin_key_auth", "state": "-"},
     {"name": "deploy_kong_ingress", "state": "-"},
     {"name": "deploy_data_collection", "state": "-"},
-    {"name": "monitor_recipe_service", "state": "-"},
+    {"name": "monitor_recipe_deployment", "state": "-"},
 ]
 
 service_decommission_steps = [

@@ -1234,6 +1234,57 @@ class ClusterInterface(object):
 
         return is_healthy
 
+    @classmethod
+    def monitor_kubernetes_deployment(cls, cmd: Digest, context_key):
+        if cmd.is_manifest_deployed(context_key=context_key) is False:
+            logger.debug(f'{context_key} / not deployed / skipping')
+            return True
+
+        if cmd.is_dry_run():
+            logger.debug(f'{context_key} / dry run / skipping')
+            return True
+
+        resources = cmd.get_context_data(context_key=context_key, data_key='resources')
+
+        if resources is None:
+            logger.warning(f'no resources found / context key {context_key} / {cmd.get_uuid()}')
+            return True
+
+        for resource in resources:
+            kind = resource.get('kind')
+            name = resource.get('name')
+            namespace = resource.get('namespace')
+
+            try:
+                if kind == 'Deployment':
+                    is_ready = cls.check_kubernetes_deployment_pods(cmd=cmd, name=name, namespace=namespace)
+                    return is_ready
+            except ApiException as ae:
+                logger.warning(str(ae))
+                resource['healthy'] = False
+                resource['status'] = f'{ae.status} / {ae.reason} '
+        return False
+
+    @classmethod
+    def check_kubernetes_deployment_pods(cls, cmd: Digest, name, namespace):
+        """ For a deployment, we also need to check the pods.
+        """
+        pods = KubernetesDao.get_pod_list_by_label_selector(namespace=namespace, label_selector=f"corrino/deployment-uuid={cmd.get_uuid()}")
+        for pod in pods:
+            pod_status = pod.status
+            container_statuses = pod_status.container_statuses
+            all_ready = True
+            if container_statuses is None:
+                logger.debug(f"No container statuses found for pod {pod.metadata.name}")
+                return False
+            for container_status in container_statuses:
+                container_ready = container_status.ready
+                logger.debug(f"Container started: {container_status.started}")
+                logger.debug(f"Container ready: {container_status.ready}")
+                all_ready &= container_ready
+
+        return all_ready
+        
 
     @classmethod
     def is_resource_healthy(cls, summary, resource, status, errors):

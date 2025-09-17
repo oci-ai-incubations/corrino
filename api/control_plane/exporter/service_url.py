@@ -19,6 +19,8 @@ class ServiceUrlExporter(AbstractExporter):
     Exporter for extracting service URLs from deployed Kubernetes resources.
     """
 
+    _service_cache = {}
+
     @classmethod
     def get_export_type(cls) -> str:
         return "service_url"
@@ -96,8 +98,8 @@ class ServiceUrlExporter(AbstractExporter):
                 namespace = resource.get('namespace', 'default')
                 
                 try:
-                    # Read the actual Service from Kubernetes
-                    service = KubernetesDao.get_service_status(name=name, namespace=namespace)
+                    # Use cached service status if it exists, otherwise fetch from Kubernetes
+                    service = cls._get_cached_service_status(name=name, namespace=namespace)
                     
                     # Check if it's a LoadBalancer with external IP
                     if (service.spec and service.spec.type == 'LoadBalancer' and 
@@ -113,3 +115,22 @@ class ServiceUrlExporter(AbstractExporter):
                     logger.error(f'Error extracting from service {name} in {namespace}: {e}')
         
         return None
+
+    @classmethod
+    def _get_cached_service_status(cls, name: str, namespace: str):
+        """
+        Get service status with caching to avoid repeated k8s API calls.
+        
+        Args:
+          name: The name of the service
+          namespace: The namespace of the service
+        
+        Returns:
+          Kubernetes service object
+        """
+        cache_key = (name, namespace)
+
+        if cache_key not in cls._service_cache:
+            logger.debug(f"Fetching service status for {name} in {namespace}")
+            cls._service_cache[cache_key] = KubernetesDao.get_service_status(name=name, namespace=namespace)
+        return cls._service_cache[cache_key]
