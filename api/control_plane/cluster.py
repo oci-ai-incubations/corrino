@@ -1270,10 +1270,10 @@ class ClusterInterface(object):
         """ For a deployment, we also need to check the pods.
         """
         pods = KubernetesDao.get_pod_list_by_label_selector(namespace=namespace, label_selector=f"corrino/deployment-uuid={cmd.get_uuid()}")
+        all_ready = True
         for pod in pods:
             pod_status = pod.status
             container_statuses = pod_status.container_statuses
-            all_ready = True
             if container_statuses is None:
                 logger.debug(f"No container statuses found for pod {pod.metadata.name}")
                 return False
