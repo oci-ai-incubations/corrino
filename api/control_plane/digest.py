@@ -354,7 +354,6 @@ class Digest(Cmd):
         super().__init__(iterable, **kwargs)
         self.context = self.get_data('context', default='default')
         self.dry_run = self.get_bool_data('dry_run', default=False)
-        logger.debug(f"{self.dry_run=}")
 
 
     def assert_version_support(self, version):

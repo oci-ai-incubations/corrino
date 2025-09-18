@@ -110,6 +110,12 @@ spec:
             add:
             - IPC_LOCK
             - CAP_SYS_ADMIN
+        {% else %}
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+          runAsNonRoot: false
+          allowPrivilegeEscalation: false
         {% endif %}
         {% if resources_enabled %}
         resources:

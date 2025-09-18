@@ -50,9 +50,16 @@ class Deployment(models.Model):
     def is_ready_for_dependents(self):
         """
         Returns True if this deployment is in a state that satisfies dependencies.
-        A deployment is considered ready when it's monitoring (running) or completed.
+        A deployment is considered ready when it's monitoring (running) or completed (jobs).
         """
-        return self.state in [Deployment.States.MONITORING, Deployment.States.COMPLETED]
+        cmd = self.get_cmd()
+        mode = cmd.get_recipe_mode()
+        if mode == 'job':
+            return self.state == Deployment.States.COMPLETED
+        else:
+            # Intermediate steps occur before monitoring for pod checks. Monitoring happens when the pod is created, ready, and running.
+            # Akin to readiness probes and liveness probes.
+            return self.state == Deployment.States.MONITORING
     
     def is_transitioning_to_ready(self):
         """
