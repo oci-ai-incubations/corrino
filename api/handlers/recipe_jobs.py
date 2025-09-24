@@ -55,7 +55,7 @@ class RecipeJobMonitoringHandler(AbstractHandler):
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.MONITORING
+       return Deployment.States.ACTIVE
 
     @classmethod
     def handle_step(cls, cmd: Digest):
