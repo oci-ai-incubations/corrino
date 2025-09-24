@@ -145,6 +145,7 @@ job_decommission_steps = [
     {"name": "decommission_data_collection", "state": "-"},
     {"name": "decommission_recipe_job", "state":"-"},
     {"name": "decommission_storage_job", "state": "-"},
+    {"name": "decommission_recipe_storage", "state": "-"},
     {"name": "decommission_prometheus", "state": "-"},
     {"name": "decommission_addons", "state": "-"},
     {"name": "decommission_node_resources", "state": "-"},
