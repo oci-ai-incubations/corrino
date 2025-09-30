@@ -16,8 +16,17 @@ class ComputeModelSizeSerializer(serializers.Serializer):
     Serializer for compute model size request
     """
     model_id = serializers.IntegerField(help_text="ID of the LLM model")
-    sequence_length = serializers.IntegerField(help_text="Tokens per sequence at inference time (max tokens in any single sequence)")
-    batch_size = serializers.IntegerField(help_text="Number of sequences processed concurrently (effective batch size)")
+    sequence_length = serializers.IntegerField(
+        help_text="Tokens per sequence at inference time (max tokens in any single sequence)"
+    )
+    batch_size = serializers.IntegerField(
+        help_text="Number of sequences processed concurrently (effective batch size)"
+    )
+    kv_bytes_per_element = serializers.IntegerField(
+        required=False,
+        default=1,
+        help_text="Bytes per element for KV cache runtime dtype (e.g., 2 for fp16/bf16, 1 for int8, 4 for fp32). Defaults to 1."
+    )
 
     def validate_model_id(self, value):
         try:
@@ -34,6 +43,11 @@ class ComputeModelSizeSerializer(serializers.Serializer):
     def validate_batch_size(self, value):
         if value <= 0:
             raise serializers.ValidationError("Batch size must be positive.")
+        return value
+
+    def validate_kv_bytes_per_element(self, value):
+        if value is not None and value <= 0:
+            raise serializers.ValidationError("kv_bytes_per_element must be positive.")
         return value
 
 class ComputeModelSizeViewSet(viewsets.GenericViewSet):
@@ -59,18 +73,25 @@ class ComputeModelSizeViewSet(viewsets.GenericViewSet):
                 model_id = serializer.validated_data['model_id']
                 sequence_length = serializer.validated_data['sequence_length']
                 batch_size = serializer.validated_data['batch_size']
+                kv_bytes_per_element = serializer.validated_data['kv_bytes_per_element']
 
                 # Get the model
                 model = GenAIModel.objects.get(id=model_id)
 
                 # Calculate memory requirements
-                memory_breakdown = GenAIModelMemoryCalculator.calculate_memory_requirements(model, sequence_length, batch_size)
+                memory_breakdown = GenAIModelMemoryCalculator.calculate_memory_requirements(
+                    model=model,
+                    sequence_length=sequence_length,
+                    batch_size=batch_size,
+                    kv_bytes_per_element=kv_bytes_per_element,
+                )
 
                 return Response({
                     'model_id': model_id,
                     'model_name': model.name,
                     'sequence_length': sequence_length,
                     'batch_size': batch_size,
+                    'kv_bytes_per_element': kv_bytes_per_element,
                     'model_size_gb': round(memory_breakdown['total'], 2),
                     'memory_breakdown': {
                         'model_weights': round(memory_breakdown['model_weights'], 2),

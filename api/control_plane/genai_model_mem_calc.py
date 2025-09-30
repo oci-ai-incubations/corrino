@@ -21,7 +21,12 @@ class GenAIModelMemoryCalculator:
         return pytorch_cuda_runtime + model_metadata_computational_graph + memory_fragmentation_buffer + inference_engine_overhead
 
     @staticmethod
-    def calculate_memory_requirements(model: GenAIModel, sequence_length: int, batch_size: int) -> Dict[str, float]:
+    def calculate_memory_requirements(
+        model: GenAIModel,
+        sequence_length: int,
+        batch_size: int,
+        kv_bytes_per_element: int = 2,
+    ) -> Dict[str, float]:
         """
         Calculate complete memory requirements and breakdown for a model.
         
@@ -42,10 +47,10 @@ class GenAIModelMemoryCalculator:
         kv_cache_gb = GenAIModelMemoryCalculator.calculate_kv_cache_memory(
             num_layers=model.num_hidden_layers,
             num_kv_heads=model.num_key_value_heads,
-            head_dim=model.head_dim,
+            head_dim=(model.head_dim or (model.hidden_size // model.num_attention_heads)),
             sequence_length=sequence_length,
             batch_size=batch_size,
-            precision_bytes=model.precision.bytes_per_parameter
+            precision_bytes=kv_bytes_per_element,
         )
 
         # Calculate activation memory
