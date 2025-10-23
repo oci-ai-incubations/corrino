@@ -57,6 +57,8 @@ class RecipeDeploymentDeployingHandler(AbstractHandler):
     
     @classmethod
     def handle_step(cls, cmd: Digest):
+        if cmd.is_recipe_multinode() is True:
+            return True
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         is_ready = ClusterInterface.monitor_kubernetes_deployment(cmd=cmd, context_key=context)
