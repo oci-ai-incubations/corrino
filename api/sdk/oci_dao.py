@@ -114,9 +114,10 @@ class OciComputeManagementDao(object):
     def create_instance_configuration(cls, availability_domain: str, compartment_id: str, boot_volume_size_in_gbs: int,
                                       display_name: str, shape: str, image_id: str, encoded_cloud_init: str,
                                       agent_config: List[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
-                                      ssh_key = None):
+                                      ssh_key = None, is_ai_enterprise_enabled: bool = False):
         launch_details = oci.core.models.InstanceConfigurationLaunchInstanceDetails(
             availability_domain=availability_domain,
+            is_ai_enterprise_enabled=is_ai_enterprise_enabled,
             compartment_id=compartment_id,
             display_name=display_name,
             shape=shape,
@@ -148,6 +149,26 @@ class OciComputeManagementDao(object):
         response = get_cm_client().delete_instance_configuration(instance_configuration_id=instance_configuration_id)
         return response.data
 
+
+    @classmethod
+    @control_plane_sentinel(label="create_instance_pool")
+    def create_instance_pool(cls, agent_config: List[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
+                             b64_cloud_init: str, node_pool_name: str, compartment_id: str, node_shape: str,
+                             image_id: str, availability_domain: str, subnet_id: str, node_pool_size: int,
+                             boot_volume_size_in_gbs: int, ssh_key = None):
+        instance_config = cls.create_instance_configuration(availability_domain=availability_domain,
+                                                            compartment_id=compartment_id,
+                                                            display_name=node_pool_name,
+                                                            shape=node_shape, image_id=image_id,
+                                                            encoded_cloud_init=b64_cloud_init,
+                                                            agent_config=agent_config,
+                                                            boot_volume_size_in_gbs=boot_volume_size_in_gbs,
+                                                            ssh_key=ssh_key)
+        logger.debug(f"create_instance_pool: {ssh_key=}")
+        placement_config = oci.core.models.InstancePoolPlacementConfigurationDetails()
+        placement_config.availability_domain = availability_domain
+        placement_config.primary_subnet_id = subnet_id
+        instance_pool_def = oci.core.models.CreateInstancePoolDetails()
 
     @classmethod
     @control_plane_sentinel(label="create_cluster_network")

@@ -254,6 +254,9 @@ class Digest(Cmd):
     recipe_key_readiness_probe_success_threshold = "success_threshold"
     recipe_key_readiness_probe_timeout_seconds = "timeout_seconds"
     
+    # AI Enterprise
+    recipe_key_recipe_enable_nvaie = "recipe_enable_nvaie"
+    
     # Architecture Constants
     recipe_key_arch_arm64 = 'arm64'
     recipe_key_arch_amd64 = 'amd64'
@@ -724,6 +727,9 @@ class Digest(Cmd):
         meant for debugging
         """
         return self.get_recipe().get(self.recipe_key_bypass_node_pool_provisioning)
+
+    def is_recipe_nvaie_enabled(self):
+        return self.get_recipe().get(self.recipe_key_recipe_enable_nvaie) is True
 
     def get_max_pods_per_node(self):
         value = self.get_recipe().get(self.recipe_key_recipe_max_pods_per_node, None)
