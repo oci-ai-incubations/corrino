@@ -15,6 +15,12 @@ class SharedNodePoolValidator(object):
         if cmd.is_shared_pool_mode() is False:
             return
 
+        if cmd.is_using_instance_pool():
+            return
+
+        if cmd.get_recipe_shape() in NO_OKE_SUPPORT_SHAPES:
+            return
+
         shape_name = cmd.get_recipe_shape()
         cls.check_shared_pool_boot_volume_size(cmd=cmd, shape_name=shape_name)
         cls.check_ad_and_image_ocid_non_rdma(cmd=cmd)
@@ -28,6 +34,12 @@ class SharedNodePoolValidator(object):
 
         if boot_vol_size is None:
             cmd.log_validation_error(f"{cls.prefix} / {shape_name} shared node pools require expanded boot volumes to accommodate ephemeral storage")        
+
+    @classmethod
+    def check_shared_pool_nvaie_support(cls, cmd: Digest):
+        if cmd.is_recipe_nvaie_enabled():
+            cmd.log_validation_error(f"{cls.prefix} / NVAIE is supported for instance pools and clusters. Set 'recipe_use_instance_pool' to true to enable NVAIE.")
+        return
 
     @classmethod
     def check_ad_and_image_ocid_non_rdma(cls, cmd: Digest):

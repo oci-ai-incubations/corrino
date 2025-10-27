@@ -148,11 +148,3 @@ class ClusterNetwork(object):
             response = True
         
         return response
-
-    @classmethod
-    def delete_instance_configuration_if_needed(cls, cmd: Digest) -> None:
-        instance_config_id = cmd.get_data('instance_config_id')
-        if not instance_config_id:
-            logger.warning(f"WARNING / {cmd.get_canonical_name()} / {cmd.get_uuid()} / instance_configuration not found / ignoring")
-            return
-        OciComputeManagementDao.delete_instance_configuration(instance_configuration_id=instance_config_id)

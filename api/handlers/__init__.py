@@ -29,3 +29,4 @@ from .kong_consumer_handler import KongConsumerCommissionHandler, KongConsumerDe
 from .kong_ingress_handler import KongIngressCommissionHandler, KongIngressDecommissionHandler
 from .kong_plugin_key_auth_handler import KongPluginKeyAuthCommissionHandler, KongPluginKeyAuthDecommissionHandler
 from .secrets_handler import SecretsCommissionHandler, SecretsDecommissionHandler
+from .instance_pool import InstancePoolCommissionHandler, InstancePoolMonitoringHandler, InstancePoolDecommissionHandler

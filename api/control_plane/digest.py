@@ -255,6 +255,7 @@ class Digest(Cmd):
     recipe_key_readiness_probe_timeout_seconds = "timeout_seconds"
     
     # AI Enterprise
+    recipe_key_recipe_use_instance_pool = "recipe_use_instance_pool"
     recipe_key_recipe_enable_nvaie = "recipe_enable_nvaie"
     
     # Architecture Constants
@@ -730,6 +731,9 @@ class Digest(Cmd):
 
     def is_recipe_nvaie_enabled(self):
         return self.get_recipe().get(self.recipe_key_recipe_enable_nvaie) is True
+
+    def is_using_instance_pool(self):
+        return self.get_recipe().get(self.recipe_key_recipe_use_instance_pool) is True
 
     def get_max_pods_per_node(self):
         value = self.get_recipe().get(self.recipe_key_recipe_max_pods_per_node, None)

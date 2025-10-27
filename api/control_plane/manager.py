@@ -62,9 +62,12 @@ handlers = {
     "decommission_load_balancing": LoadBalancingDecommissionHandler,
     "deploy_shared_pool_resources": SharedNodePoolHandler,
     "deploy_cluster_network_resources": ClusterNetworkCommissionHandler,
+    "deploy_instance_pool_resources": InstancePoolCommissionHandler,
     "monitor_shared_pool_resources": SharedNodePoolMonitoringHandler,
     "monitor_cluster_network_resources": ClusterNetworkMonitoringHandler,
+    "monitor_instance_pool_resources": InstancePoolMonitoringHandler,
     "decommission_shared_pool_resources": SharedNodePoolDecommissionHandler,
+    "decommission_instance_pool_resources": InstancePoolDecommissionHandler,
     "decommission_cluster_network_resources": ClusterNetworkDecommissionHandler,
     "decommission_node_autoscaling": NodePoolAutoScalingDecommissionHandler,
     "decommission_pod_autoscaling": PodAutoScalingDecommissionHandler,
@@ -161,11 +164,13 @@ update_commission_steps = [
 shared_pool_commission_steps = [
     {"name": "deploy_shared_pool_resources", "state": "-"},
     {"name": "deploy_cluster_network_resources", "state": "-"},
+    {"name": "deploy_instance_pool_resources", "state": "-"},
     {"name": "deploy_node_labeler", "state": "-"},
     {"name": "deploy_mig_config", "state": "-"},
     {"name": "deploy_node_autoscaling", "state": "-"},
     {"name": "deploy_data_collection", "state": "-"},
     {"name": "monitor_shared_pool_resources", "state": "-"},
+    {"name": "monitor_instance_pool_resources", "state": "-"},
     {"name": "monitor_cluster_network_resources", "state": "-"},
 ]
 
@@ -174,6 +179,8 @@ shared_pool_decommission_steps = [
     {"name": "decommission_node_autoscaling", "state": "-"},
     {"name": "decommission_cluster_network_resources", "state": "-"},
     {"name": "decommission_shared_pool_resources", "state": "-"},
+    {"name": "decommission_instance_pool_resources", "state": "-"},
+    {"name": "decommission_cluster_network_resources", "state": "-"},
 ]
 
 team_commission_steps = [
