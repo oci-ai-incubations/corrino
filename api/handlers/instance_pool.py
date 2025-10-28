@@ -15,7 +15,7 @@ class InstancePoolCommissionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'Shared Node Pool'
+        return 'Instance Pool'
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
@@ -24,7 +24,7 @@ class InstancePoolCommissionHandler(AbstractHandler):
     @classmethod
     def handle_step(cls, cmd: Digest):
         """
-       CP entry point.
+        CP entry point.
         """
 
         if cmd.is_recipe_bypassing_node_pool_provisioning():
@@ -70,7 +70,11 @@ class InstancePoolMonitoringHandler(AbstractHandler):
 
         if not cmd.is_shared_pool_mode():
             return True
-        if not cmd.is_rdma_enabled():
+
+        if cmd.is_rdma_enabled():
+            return True
+
+        if not cmd.is_using_instance_pool():
             return True
 
         return False
@@ -97,8 +101,12 @@ class InstancePoolDecommissionHandler(AbstractHandler):
         if not cmd.is_shared_pool_mode():
             return True
 
-        if not cmd.is_rdma_enabled() and cmd.get_recipe_shape() not in NO_OKE_SUPPORT_SHAPES:
+        if not cmd.is_using_instance_pool():
             return True
+
+        if cmd.is_rdma_enabled():
+            return True
+
         try:
 
             if cmd.is_recipe_bypassing_node_pool_provisioning():

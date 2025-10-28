@@ -61,6 +61,7 @@ class InstancePools(object):
         logger.debug(ssh_key)
 
         is_ai_enterprise_enabled = cmd.is_recipe_nvaie_enabled()
+        logger.debug(f"{is_ai_enterprise_enabled=}")
 
         response_data, instance_config_id = \
             OciComputeManagementDao.create_instance_pool(agent_config=agent_plugins,
@@ -80,14 +81,23 @@ class InstancePools(object):
         cmd.add_data('instance_pool_id', response_data.id)
         cmd.add_data('instance_config_id', instance_config_id)
         return
-    
+
+    @classmethod
+    def list_instances_in_pool(cls, cmd: Digest) -> None:
+        instance_pool_id = cmd.get_data('instance_pool_id')
+        if instance_pool_id is None:
+            return
+        compartment_id = cmd.get_recipe_compartment_id()
+        instances = OciComputeManagementDao.list_instances_in_pool(compartment_id=compartment_id, instance_pool_id=instance_pool_id)
+        logger.debug(f"{instances=}")
+        return
+
     @classmethod
     def is_instance_pool_ready(cls, cmd: Digest) -> bool:
         instance_pool_id = cmd.get_data('instance_pool_id')
         if instance_pool_id is None:
             return False
         instance_pool = OciComputeManagementDao.get_instance_pool(instance_pool_id=instance_pool_id)
-        logger.debug(f"{instance_pool=}")
         state = instance_pool.lifecycle_state
         if state == "RUNNING":
             return True

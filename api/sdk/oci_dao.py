@@ -110,6 +110,12 @@ class OciComputeDao(object):
 class OciComputeManagementDao(object):
 
     @classmethod
+    @control_plane_sentinel(label="get_work_request")
+    def get_work_request(cls, work_request_id):
+        response = get_work_request_client()
+        return response.data
+
+    @classmethod
     @control_plane_sentinel(label="create_instance_configuration")
     def create_instance_configuration(cls, availability_domain: str, compartment_id: str, boot_volume_size_in_gbs: int,
                                       display_name: str, shape: str, image_id: str, encoded_cloud_init: str,
@@ -177,7 +183,7 @@ class OciComputeManagementDao(object):
         instance_pool_def.placement_configurations = [placement_config]
 
         response = get_cm_client().create_instance_pool(
-            create_instance_pool_details=instance_pool_def
+            create_instance_pool_details=instance_pool_def,
         )
 
         return response.data, instance_config.id
@@ -187,12 +193,19 @@ class OciComputeManagementDao(object):
     def get_instance_pool(cls, instance_pool_id):
         response = get_cm_client().get_instance_pool(instance_pool_id=instance_pool_id)
         return response.data
+    
+    @classmethod
+    @control_plane_sentinel(label="list_instances_in_pool")
+    def list_instances_in_pool(cls, compartment_id, instance_pool_id):
+        response = get_cm_client().list_instance_pool_instances(compartment_id=compartment_id, instance_pool_id=instance_pool_id)
+        return response.data
 
     @classmethod
     @control_plane_sentinel(label="delete_instance_pool")
     def delete_instance_pool(cls, instance_pool_id):
         response = get_cm_client().terminate_instance_pool(instance_pool_id=instance_pool_id)
         return response.data
+
     @classmethod
     @control_plane_sentinel(label="create_cluster_network")
     def create_cluster_network(cls, agent_config: List[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],

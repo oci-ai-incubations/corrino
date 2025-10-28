@@ -3,6 +3,17 @@ NO_OKE_SUPPORT_SHAPES = [
     "BM.GPU.MI300X.8",
 ]
 
+NVAIE_SUPPORT_SHAPES = [
+    "BM.GPU.A100-v2.8",
+    "BM.GPU4.8",
+    "BM.GPU.H100.8",
+    "BM.GPU.H200.8",
+    "BM.GPU.A10.4",
+    "BM.GPU.L40S.4",
+    "BM.GPU.GB200.4",
+    "BM.GPU.B200.8",
+]
+
 # For MIG Profile information, visit https://docs.nvidia.com/datacenter/tesla/mig-user-guide/
 MIG_PROFILES = {
     "BM.GPU.H100.8": [

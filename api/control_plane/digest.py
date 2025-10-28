@@ -170,6 +170,10 @@ class Digest(Cmd):
     recipe_key_shared_node_pool_flex_shape_ocpu_count = "shared_node_pool_flex_shape_ocpu_count"
     recipe_key_shared_node_pool_custom_node_selectors = "shared_node_pool_custom_node_selectors"
 
+    # AI Enterprise
+    recipe_key_shared_pool_enable_nvaie = "shared_pool_enable_nvaie"
+    recipe_key_shared_pool_use_instance_pool = "shared_pool_use_instance_pool"
+
     # MIG resources
     recipe_key_shared_node_pool_mig_config = "shared_node_pool_mig_config"
     recipe_key_mig_resource_request = "mig_resource_request"
@@ -253,10 +257,6 @@ class Digest(Cmd):
     recipe_key_readiness_probe_period_seconds = "period_seconds"
     recipe_key_readiness_probe_success_threshold = "success_threshold"
     recipe_key_readiness_probe_timeout_seconds = "timeout_seconds"
-    
-    # AI Enterprise
-    recipe_key_recipe_use_instance_pool = "recipe_use_instance_pool"
-    recipe_key_recipe_enable_nvaie = "recipe_enable_nvaie"
     
     # Architecture Constants
     recipe_key_arch_arm64 = 'arm64'
@@ -730,10 +730,10 @@ class Digest(Cmd):
         return self.get_recipe().get(self.recipe_key_bypass_node_pool_provisioning)
 
     def is_recipe_nvaie_enabled(self):
-        return self.get_recipe().get(self.recipe_key_recipe_enable_nvaie) is True
+        return self.get_recipe().get(self.recipe_key_shared_pool_enable_nvaie) is True
 
     def is_using_instance_pool(self):
-        return self.get_recipe().get(self.recipe_key_recipe_use_instance_pool) is True
+        return self.get_recipe().get(self.recipe_key_shared_pool_use_instance_pool) is True
 
     def get_max_pods_per_node(self):
         value = self.get_recipe().get(self.recipe_key_recipe_max_pods_per_node, None)
