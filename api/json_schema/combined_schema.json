@@ -388,6 +388,12 @@
         "recipe_amd_gpu_count": {
           "type": "integer"
         },
+        "shared_pool_use_instance_pool": {
+          "type": "boolean"
+        },
+        "shared_pool_enable_nvaie": {
+          "type": "boolean"
+        },
         "recipe_shared_memory_volume_size_limit_in_mb": {
           "type": "integer"
         },

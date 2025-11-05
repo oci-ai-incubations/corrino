@@ -6,6 +6,7 @@ from api.exceptions import OCINotFoundError
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 from api.control_plane import NO_OKE_SUPPORT_SHAPES
+from api.control_plane.cluster_interface.instance_resources import InstanceResources
 
 logger = logging.getLogger("corrino")
 
@@ -32,11 +33,7 @@ class ClusterNetworkCommissionHandler(AbstractHandler):
         if not cmd.is_shared_pool_mode():
             return True
 
-        logger.debug(f'cmd.get_recipe_shape(): {cmd.get_recipe_shape()}')
-        # Using cluster network with instance pools as a proxy for shapes without OKE support.
-        # OKE does not currently support these shapes, so we leverage the cluster network with instance pools
-        # and custom image to support these shapes.
-        if not cmd.is_rdma_enabled() and cmd.get_recipe_shape() not in NO_OKE_SUPPORT_SHAPES:
+        if not cmd.is_rdma_enabled():
             return True
 
         ClusterNetwork.create_cluster_network_if_needed(cmd=cmd)
@@ -97,8 +94,9 @@ class ClusterNetworkDecommissionHandler(AbstractHandler):
         if not cmd.is_shared_pool_mode():
             return True
 
-        if not cmd.is_rdma_enabled() and cmd.get_recipe_shape() not in NO_OKE_SUPPORT_SHAPES:
+        if not cmd.is_rdma_enabled():
             return True
+
         try:
 
             if cmd.is_recipe_bypassing_node_pool_provisioning():
@@ -113,7 +111,7 @@ class ClusterNetworkDecommissionHandler(AbstractHandler):
 
         if response is True:
             # This must be cleaned up after cluster network is no longer using it.
-            ClusterNetwork.delete_instance_configuration_if_needed(cmd=cmd)
+            InstanceResources.delete_instance_configuration_if_needed(cmd=cmd)
             cmd.archive_property('cluster_network_id')
             cmd.archive_property('instance_config_id')
 

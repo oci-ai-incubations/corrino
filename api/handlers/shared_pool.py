@@ -34,6 +34,9 @@ class SharedNodePoolHandler(AbstractHandler):
         if cmd.is_rdma_enabled():
             return True
 
+        if cmd.is_using_instance_pool():
+            return True
+
         if cmd.get_recipe_shape() in NO_OKE_SUPPORT_SHAPES:
             return True
 
