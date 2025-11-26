@@ -24,7 +24,8 @@ class SharedNodePoolValidator(object):
 
     @classmethod
     def check_no_oke_support_shapes(cls, cmd: Digest, shape_name):
-        if shape_name in NO_OKE_SUPPORT_SHAPES:
+        rdma_enabled = cmd.is_rdma_enabled()
+        if shape_name in NO_OKE_SUPPORT_SHAPES and rdma_enabled is False:
             cmd.log_validation_error(f"{cls.prefix} / {shape_name} is only supported via instance pools. Deploy with 'shared_pool_use_instance_pool: true' to use shape."
                                     " Additionally, provide the custom image ocid and availability domain for the node. For more information, visit: "
                                     " https://github.com/oracle-quickstart/oci-ai-blueprints/tree/main/docs/sample_blueprints/other/using_rdma_enabled_node_pools#import-a-custom-image")
