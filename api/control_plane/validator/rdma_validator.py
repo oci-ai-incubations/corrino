@@ -26,7 +26,6 @@ class RdmaValidator(object):
         cls.check_is_valid_rdma_shape(cmd, shape_name)
         cls.check_rdma_required_params(cmd)
         cls.check_rdma_shape_supported(cmd, shape_name)
-        cls.check_is_multinode(cmd)
         cls.check_node_pool_has_sufficient_nodes(cmd)
 
     @classmethod
@@ -56,17 +55,6 @@ class RdmaValidator(object):
     def check_rdma_shape_supported(cls, cmd: Digest, shape):
         if shape not in RDMA_SHAPES:
             cmd.log_validation_error(f"{cls.prefix} / RDMA not currently supported for {shape} by control plane. Please reach out to team.")
-
-    @classmethod
-    def check_is_multinode(cls, cmd: Digest):
-        """ It doesn't make sense to have one RDMA node. """
-        if cmd.is_shared_pool_mode():
-            num_nodes = cmd.get_shared_node_pool_size()
-            if num_nodes <= 1:
-                cmd.log_validation_error(f"{cls.prefix} / Set 'shared_node_pool_size' > 1 if RDMA is enabled.")
-            return
-        if cmd.is_recipe_multinode() is False:
-            cmd.log_validation_error(f"{cls.prefix} / Set 'multinode_num_nodes_to_use_from_shared_pool' greater than 1 if RDMA is enabled.")
 
     @classmethod
     def check_node_pool_has_sufficient_nodes(cls, cmd: Digest):
