@@ -25,6 +25,10 @@ spec:
         operator: "Exists"
         effect: "NoSchedule"
       {% endif %}
+      {% if recipe_storage_group_id %}
+      securityContext:
+        fsGroup: {{ recipe_storage_group_id }}
+      {% endif %}
       containers:
       - name: {{ recipe_service_name }}
         image: {{ recipe_image_uri }}
