@@ -84,6 +84,11 @@ spec:
             mountPath: {{ volume.mount_location }}
             {% endfor %}
 
+            {% for pvc in pvcs %}
+          - name: {{ pvc.name }}
+            mountPath: {{ pvc.mount_location }}
+            {% endfor %}
+
             {% if shared_memory_volume_enabled %}
           - name: shared-memory-volume
             mountPath: /dev/shm
@@ -213,6 +218,12 @@ spec:
           hostPath:
             path: {{ volume.node_directory_path }}
             type: Directory
+          {% endfor %}
+
+          {% for pvc in pvcs %}
+        - name: {{ pvc.name }}
+          persistentVolumeClaim:
+            claimName: {{ pvc.name }}
           {% endfor %}
 
           {% if shared_memory_volume_enabled %}

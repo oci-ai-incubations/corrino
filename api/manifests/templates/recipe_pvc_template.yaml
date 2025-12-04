@@ -1,0 +1,16 @@
+{% for pvc in pvcs %}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ pvc.name }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: oci-bv
+  resources:
+    requests:
+      storage: {{ pvc.volume_size_in_gbs_with_units }}
+---
+{% endfor %}

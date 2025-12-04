@@ -16,6 +16,7 @@ from .update import UpdateDecommissionHandler
 from .recipe_leader_worker_set import RecipeLWSCommissionHandler, RecipeLWSDecommissionHandler
 from .recipe_service import RecipeServiceCommissionHandler, RecipeServiceDecommissionHandler
 from .recipe_storage import RecipeStorageCommissionHandler, RecipeStorageDecommissionHandler
+from .recipe_pvc import RecipePVCCommissionHandler, RecipePVCDecommissionHandler
 from .cohort import CohortCommissionHandler, CohortDecommissionHandler
 from .namespace import NamespaceCommissionHandler, NamespaceDecommissionHandler
 from .resource_flavor import ResourceFlavorCommissionHandler, ResourceFlavorDecommissionHandler

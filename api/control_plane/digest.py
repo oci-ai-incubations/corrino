@@ -97,6 +97,18 @@ class Digest(Cmd):
     recipe_key_object_storage_include_filter = "include"
     recipe_key_object_storage_exclude_filter = "exclude"
 
+    # PVC keys
+    recipe_key_pvcs = "pvcs"
+    recipe_key_pvcs_volumes = "volumes"
+    recipe_key_pvcs_retain_after_undeploy = "retain_after_undeploy"
+    recipe_key_pvc_name = "name"
+    recipe_key_pvc_mount_location = "mount_location"
+    recipe_key_pvc_volume_size = "volume_size_in_gbs"
+    recipe_key_pvc_volume_size_w_units = "volume_size_in_gbs_with_units"
+    
+    # Security context keys
+    recipe_key_recipe_storage_group_id = "recipe_storage_group_id"
+
     # Host path volume keys
     recipe_key_recipe_local_filesystem = "local_filesystem"
     recipe_key_recipe_node_directory_path = "node_directory_path"
@@ -554,6 +566,10 @@ class Digest(Cmd):
     def get_recipe_shared_memory_volume_size(self):
         recipe = self.get_recipe()
         return recipe.get(Digest.recipe_key_recipe_shared_memory_volume_size_limit_in_mb)
+
+    def get_recipe_storage_group_id(self):
+        recipe = self.get_recipe()
+        return recipe.get(Digest.recipe_key_recipe_storage_group_id)
 
     def get_recipe_node_architecture(self):
         recipe = self.get_recipe()
@@ -1091,6 +1107,16 @@ class Digest(Cmd):
                     internal_volume = self.build_output_volume_desc(volume, volume_number)
                     output_volumes.append(internal_volume)
                     volume_number += 1
+
+            elif key in [self.recipe_key_pvcs]:
+                pvcs = []
+                internals['pvcs'] = pvcs
+                # value is now an object with 'volumes' array
+                volumes = value.get(self.recipe_key_pvcs_volumes, [])
+                for pvc in volumes:
+                    pvc_desc = self.build_pvc_desc(pvc)
+                    pvcs.append(pvc_desc)
+
             elif key in [self.recipe_key_team_object_key]:
                 # if this is set, we are creating a team (Kueue)
                 self.build_team_desc(value, internals)
@@ -1119,6 +1145,9 @@ class Digest(Cmd):
             elif key == self.recipe_key_recipe_shared_memory_volume_size_limit_in_mb:
                 internals['shared_memory_volume_enabled'] = True
                 internals[f'{key}_with_units'] = f'{value}Mi'
+
+            elif key == self.recipe_key_recipe_storage_group_id:
+                internals[self.recipe_key_recipe_storage_group_id] = value
         
         # if use_team is true and resources are not enabled, raise an error
         if internals.get(self.manifest_key_use_team, None) and not internals.get(self.manifest_key_resources_enabled, None):
@@ -1279,6 +1308,23 @@ class Digest(Cmd):
             self.recipe_key_object_storage_volume_name: volume_name,
             self.recipe_key_object_storage_mount_location: mount_location,
             self.recipe_key_recipe_node_directory_path: node_path
+        }
+        return descriptor
+
+    def build_pvc_desc(self, pvc):
+        """
+        Build PVC descriptor for persistent volume claims.
+        """
+        name = pvc.get(self.recipe_key_pvc_name)
+        mount_location = pvc.get(self.recipe_key_pvc_mount_location)
+        volume_size = pvc.get(self.recipe_key_pvc_volume_size)
+        volume_size_units = f'{volume_size}Gi'
+        
+        descriptor = {
+            self.recipe_key_pvc_name: name,
+            self.recipe_key_pvc_mount_location: mount_location,
+            self.recipe_key_pvc_volume_size: volume_size,
+            self.recipe_key_pvc_volume_size_w_units: volume_size_units
         }
         return descriptor
 
@@ -1772,6 +1818,33 @@ class Digest(Cmd):
         if response is None:
             response = list()
         return response
+
+    def get_recipe_pvcs_object(self) -> dict:
+        """
+        Get the PVCs object from recipe (contains retain flag and volumes array).
+        Returns empty dict if no PVCs declared.
+        """
+        response = self.get_recipe().get(self.recipe_key_pvcs)
+        if response is None:
+            response = {}
+        return response
+
+    def get_recipe_pvcs_list(self) -> list:
+        """
+        Get the list of PVC volumes from the pvcs object.
+        Returns empty list if no PVCs declared.
+        """
+        pvcs_object = self.get_recipe_pvcs_object()
+        volumes = pvcs_object.get(self.recipe_key_pvcs_volumes, [])
+        return volumes if volumes else []
+
+    def should_retain_pvcs_after_undeploy(self) -> bool:
+        """
+        Check if PVCs should be retained after undeploy.
+        Returns False if no PVCs declared or retain flag not set.
+        """
+        pvcs_object = self.get_recipe_pvcs_object()
+        return pvcs_object.get(self.recipe_key_pvcs_retain_after_undeploy, False)
 
     def get_recipe_volume_handle(self, object_storage_decl: dict):
         return object_storage_decl.get(self.recipe_key_volume_handle_name)

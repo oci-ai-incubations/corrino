@@ -23,6 +23,8 @@ from .team_validator import TeamValidator
 from .subnet_validator import SubnetValidator
 from .inference_gateway_validator import InferenceGatewayValidator
 from .instance_pool_validator import InstancePoolValidator
+from .pvc_validator import PVCValidator
+from .storage_group_id_validator import StorageGroupValidator
 
 validators = [
     SchemaValidator,
@@ -34,6 +36,8 @@ validators = [
     ContainerValidator,
     ObjectStorageValidator,
     FileSystemValidator,
+    PVCValidator,
+    StorageGroupValidator,
     SecretsValidator,
     SharedPoolModeMigValidator,
     MigResourceValidator,
