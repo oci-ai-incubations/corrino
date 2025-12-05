@@ -36,16 +36,4 @@ class StorageGroupValidator(AbstractValidator):
                 "This may cause issues on some systems."
             )
 
-    @classmethod
-    def check_storage_group_id_with_storage(cls, cmd: Digest, storage_group_id: int):
-        """Warn if fsGroup is set without any persistent storage"""
-        has_pvcs = len(cmd.get_recipe_pvcs_list()) > 0
-        has_output_storage = len(cmd.get_recipe_output_object_storage_list()) > 0
-        has_file_systems = len(cmd.get_recipe_file_system_list()) > 0
-        
-        if not (has_pvcs or has_output_storage or has_file_systems):
-            cmd.log_validation_warning(
-                f"{cls.prefix} / recipe_storage_group_id is set but no persistent storage is declared. "
-                "fsGroup is only useful when using PVCs, output storage, or file systems."
-            )
 

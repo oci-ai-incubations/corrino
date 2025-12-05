@@ -1111,6 +1111,10 @@ class Digest(Cmd):
             elif key in [self.recipe_key_pvcs]:
                 pvcs = []
                 internals['pvcs'] = pvcs
+
+                # set the storage group id for the PVCs (if not set, default to 1000)
+                internals[self.recipe_key_recipe_storage_group_id] = value.get(self.recipe_key_recipe_storage_group_id, 1000)
+
                 # value is now an object with 'volumes' array
                 volumes = value.get(self.recipe_key_pvcs_volumes, [])
                 for pvc in volumes:
@@ -1145,9 +1149,6 @@ class Digest(Cmd):
             elif key == self.recipe_key_recipe_shared_memory_volume_size_limit_in_mb:
                 internals['shared_memory_volume_enabled'] = True
                 internals[f'{key}_with_units'] = f'{value}Mi'
-
-            elif key == self.recipe_key_recipe_storage_group_id:
-                internals[self.recipe_key_recipe_storage_group_id] = value
         
         # if use_team is true and resources are not enabled, raise an error
         if internals.get(self.manifest_key_use_team, None) and not internals.get(self.manifest_key_resources_enabled, None):
@@ -1836,7 +1837,7 @@ class Digest(Cmd):
         """
         pvcs_object = self.get_recipe_pvcs_object()
         volumes = pvcs_object.get(self.recipe_key_pvcs_volumes, [])
-        return volumes if volumes else []
+        return volumes
 
     def should_retain_pvcs_after_undeploy(self) -> bool:
         """

@@ -101,14 +101,3 @@ class PVCValidator(AbstractValidator):
                 cmd.log_validation_error(
                     f"{cls.prefix} / PVC '{name}' mount_location must be an absolute path (starting with /). Got: {mount_location}"
                 )
-
-    @classmethod
-    def recommend_fsgroup_when_using_pvcs(cls, cmd: Digest):
-        """Recommend setting fsGroup when using PVCs to avoid permission issues"""
-        storage_group_id = cmd.get_recipe_storage_group_id()
-        
-        if storage_group_id is None:
-            cmd.log_validation_warning(
-                f"{cls.prefix} / PVCs declared without recipe_storage_group_id. "
-                "Consider setting recipe_storage_group_id (typically 1000) to avoid permission issues."
-            )
