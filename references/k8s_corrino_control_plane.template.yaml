@@ -129,6 +129,9 @@ spec:
                   name: corrino-configmap
                   key: DJANGO_CSRF_TRUSTED_ORIGINS
 
+            - name: HF_HOME
+              value: /models-cache
+
             - name: OCI_CLI_AUTH
               value: "instance_principal"
 
@@ -203,11 +206,16 @@ spec:
           volumeMounts:
             - name: psql-ca-certificate-volume
               mountPath: /app/cert
+            - name: model-cache
+              mountPath: /models-cache
 
       volumes:
         - name: psql-ca-certificate-volume
           configMap:
             name: psql-ca-certificate.crt
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: model-cache-pvc
 
 
       nodeSelector:
