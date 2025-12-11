@@ -20,7 +20,6 @@ class StorageGroupValidator(AbstractValidator):
             return
         
         cls.check_storage_group_id_range(cmd, storage_group_id)
-        cls.check_storage_group_id_with_storage(cmd, storage_group_id)
 
     @classmethod
     def check_storage_group_id_range(cls, cmd: Digest, storage_group_id: int):

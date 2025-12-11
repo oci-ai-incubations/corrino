@@ -27,7 +27,6 @@ class PVCValidator(AbstractValidator):
         cls.check_unique_mount_locations(cmd, volumes)
         cls.check_volume_sizes(cmd, volumes)
         cls.check_mount_location_format(cmd, volumes)
-        cls.recommend_fsgroup_when_using_pvcs(cmd)
 
     @classmethod
     def check_volumes_not_empty(cls, cmd: Digest, volumes: list):
