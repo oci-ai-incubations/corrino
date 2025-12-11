@@ -10,8 +10,14 @@ from django.conf import settings
 from rest_framework.viewsets import ViewSet
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
+from rest_framework import serializers
 
 from utils import performance
+
+from drf_spectacular.utils import (
+    extend_schema,
+    OpenApiResponse,
+)
 
 from huggingface_hub import snapshot_download
 from oci.object_storage import UploadManager
@@ -22,6 +28,19 @@ from api.sdk.oci_client import get_object_storage_client
 logger = logging.getLogger("corrino")
 
 
+class MgModelTransferRequestSerializer(serializers.Serializer):
+    """Serializer for model transfer request"""
+    hf_model_id = serializers.CharField()
+    hf_token = serializers.CharField()
+    bucket_name = serializers.CharField()
+
+    def update(self, instance, validated_data):
+        pass
+
+    def create(self, validated_data):
+        pass
+
+
 class MgModelTransferViewSet(ViewSet):
     """
     Streaming endpoint to transfer a Hugging Face model into an OCI Object Storage bucket.
@@ -29,27 +48,30 @@ class MgModelTransferViewSet(ViewSet):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        operation_id="mg_model_transfer_create",
+        summary="Transfer Hugging Face model to OCI Object Storage",
+        description="Download a model from Hugging Face and upload it to OCI Object Storage",
+        request=MgModelTransferRequestSerializer,
+        responses={
+            200: OpenApiResponse(
+                description="Model being imported",
+            ),
+            400: OpenApiResponse(description="Bad request-missing required fields"),
+            500: OpenApiResponse(description="Internal server error")
+        },
+        tags=["Model Transfer"]
+    )
     @performance(label="MgModelTransferViewSet.create", log_info=True, emit_metric=True)
     def create(self, request):
-        """
-        POST body:
-        {
-          "hf_model_id": "meta-llama/Llama-3.1-8B-Instruct",
-          "hf_token": "hf_...",
-          "bucket_name": "my-models-bucket"
-        }
-
-        Streams JSON-lines with progress events so the UI can drive a progress bar.
-        """
-        hf_model_id = request.data.get("hf_model_id")
-        hf_token = request.data.get("hf_token")
-        bucket_name = request.data.get("bucket_name")
-
-        if not hf_model_id or not hf_token or not bucket_name:
+        serializer = MgModelTransferRequestSerializer(data=request.data)
+        
+        if not serializer.is_valid():
             def error_stream():
                 event = {
                     "type": "error",
-                    "message": "hf_model_id, hf_token, and bucket_name are required",
+                    "message": "Invalid request data",
+                    "errors": serializer.errors,
                 }
                 yield json.dumps(event) + "\n"
 
@@ -58,6 +80,10 @@ class MgModelTransferViewSet(ViewSet):
                 content_type="application/json",
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        hf_model_id = serializer.validated_data["hf_model_id"]
+        hf_token = serializer.validated_data["hf_token"]
+        bucket_name = serializer.validated_data["bucket_name"]
 
         def event_stream():
             base_dir = os.getenv("HF_HOME", tempfile.gettempdir())
