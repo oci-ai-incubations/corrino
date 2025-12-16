@@ -105,6 +105,9 @@ class Digest(Cmd):
     recipe_key_pvc_mount_location = "mount_location"
     recipe_key_pvc_volume_size = "volume_size_in_gbs"
     recipe_key_pvc_volume_size_w_units = "volume_size_in_gbs_with_units"
+
+    # ConfigMap keys
+    recipe_key_configmaps = "recipe_configmaps"
     
     # Security context keys
     recipe_key_recipe_storage_group_id = "recipe_storage_group_id"
@@ -1121,6 +1124,28 @@ class Digest(Cmd):
                     pvc_desc = self.build_pvc_desc(pvc)
                     pvcs.append(pvc_desc)
 
+            elif key in [self.recipe_key_configmaps]:
+                # Process ConfigMaps and indent data values for YAML literal blocks
+                processed_configmaps = []
+                for cm in value:
+                    processed_cm = {
+                        'name': cm.get('name'),
+                        'mount_location': cm.get('mount_location'),
+                        'default_mode': cm.get('default_mode'),
+                        'data': {}
+                    }
+                    # Indent each line of data values by 4 spaces for YAML literal block
+                    for data_key, data_value in cm.get('data', {}).items():
+                        if data_value:
+                            indented_lines = []
+                            for line in data_value.split('\n'):
+                                indented_lines.append('    ' + line)
+                            processed_cm['data'][data_key] = '\n'.join(indented_lines)
+                        else:
+                            processed_cm['data'][data_key] = '    '
+                    processed_configmaps.append(processed_cm)
+                internals['configmaps'] = processed_configmaps
+
             elif key in [self.recipe_key_team_object_key]:
                 # if this is set, we are creating a team (Kueue)
                 self.build_team_desc(value, internals)
@@ -1847,6 +1872,16 @@ class Digest(Cmd):
         pvcs_object = self.get_recipe_pvcs_object()
         return pvcs_object.get(self.recipe_key_pvcs_retain_after_undeploy, False)
 
+    def get_recipe_configmaps_list(self) -> list:
+        """
+        Get the list of ConfigMaps from recipe.
+        Returns empty list if no ConfigMaps declared.
+        """
+        configmaps = self.get_recipe().get(self.recipe_key_configmaps)
+        if configmaps is None:
+            return []
+        return configmaps
+
     def get_recipe_volume_handle(self, object_storage_decl: dict):
         return object_storage_decl.get(self.recipe_key_volume_handle_name)
 
@@ -1914,16 +1949,21 @@ class Digest(Cmd):
         recipe = self.get_recipe()
         self._resolve_placeholders_recursive(recipe, resolved_exports)
 
-    def _resolve_placeholders_recursive(self, obj, resolved_exports):
+    def _resolve_placeholders_recursive(self, obj, resolved_exports, skip_keys=None):
         """
         Recursively resolve ${sub_deployment.export} placeholders in any string values.
+        Skips specified keys (like recipe_configmaps) to avoid processing shell variables.
         """
+        if skip_keys is None:
+            skip_keys = {'recipe_configmaps'}
+            
         if isinstance(obj, dict):
             for key, value in obj.items():
-                obj[key] = self._resolve_placeholders_recursive(value, resolved_exports)
+                if key not in skip_keys:
+                    obj[key] = self._resolve_placeholders_recursive(value, resolved_exports, skip_keys)
         elif isinstance(obj, list):
             for i, item in enumerate(obj):
-                obj[i] = self._resolve_placeholders_recursive(item, resolved_exports)
+                obj[i] = self._resolve_placeholders_recursive(item, resolved_exports, skip_keys)
         elif isinstance(obj, str):
             return self._resolve_placeholder_value(obj, resolved_exports)
         

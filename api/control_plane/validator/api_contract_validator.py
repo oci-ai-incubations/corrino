@@ -24,6 +24,7 @@ from .subnet_validator import SubnetValidator
 from .inference_gateway_validator import InferenceGatewayValidator
 from .instance_pool_validator import InstancePoolValidator
 from .pvc_validator import PVCValidator
+from .configmap_validator import ConfigMapValidator
 from .storage_group_id_validator import StorageGroupValidator
 
 validators = [
@@ -37,6 +38,7 @@ validators = [
     ObjectStorageValidator,
     FileSystemValidator,
     PVCValidator,
+    ConfigMapValidator,
     StorageGroupValidator,
     SecretsValidator,
     SharedPoolModeMigValidator,

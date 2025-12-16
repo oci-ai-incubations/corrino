@@ -17,6 +17,7 @@ from .recipe_leader_worker_set import RecipeLWSCommissionHandler, RecipeLWSDecom
 from .recipe_service import RecipeServiceCommissionHandler, RecipeServiceDecommissionHandler
 from .recipe_storage import RecipeStorageCommissionHandler, RecipeStorageDecommissionHandler
 from .recipe_pvc import RecipePVCCommissionHandler, RecipePVCDecommissionHandler
+from .recipe_configmap import RecipeConfigMapCommissionHandler, RecipeConfigMapDecommissionHandler
 from .cohort import CohortCommissionHandler, CohortDecommissionHandler
 from .namespace import NamespaceCommissionHandler, NamespaceDecommissionHandler
 from .resource_flavor import ResourceFlavorCommissionHandler, ResourceFlavorDecommissionHandler

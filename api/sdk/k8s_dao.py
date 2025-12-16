@@ -689,3 +689,13 @@ class KubernetesDao(object):
         """
         ret = get_k8s_core_api().delete_namespaced_secret(name=name, namespace=namespace)
         return ret
+
+    @classmethod
+    @control_plane_sentinel(label='delete_configmap')
+    def delete_configmap(cls, name, namespace):
+        """
+        Delete a ConfigMap in the specified namespace.
+        Returns status object.
+        """
+        ret = get_k8s_core_api().delete_namespaced_config_map(name=name, namespace=namespace)
+        return ret

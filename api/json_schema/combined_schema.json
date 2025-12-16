@@ -737,6 +737,48 @@
         },
         "skip_quota_validation": {
           "type": "boolean"
+        },
+        "recipe_configmaps": {
+          "type": "array",
+          "description": "ConfigMaps to create and mount as volumes in the container",
+          "items": {
+            "type": "object",
+            "required": ["name", "mount_location", "data"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name identifier for the configmap (used in resource naming)"
+              },
+              "mount_location": {
+                "type": "string",
+                "description": "Path in container where configmap will be mounted"
+              },
+              "default_mode": {
+                "type": "integer",
+                "description": "File permission mode (e.g., 493 for 0755)"
+              },
+              "data": {
+                "type": "object",
+                "description": "Key-value pairs where keys are filenames and values are file contents",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "examples": [
+            [
+              {
+                "name": "scripts",
+                "mount_location": "/opt/scripts",
+                "default_mode": 493,
+                "data": {
+                  "start.sh": "#!/bin/bash\necho 'Hello World'"
+                }
+              }
+            ]
+          ]
         }
       },
       "required": ["recipe_mode", "deployment_name"]

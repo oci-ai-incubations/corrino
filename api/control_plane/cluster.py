@@ -1049,6 +1049,7 @@ class ClusterInterface(object):
             'Ingress': lambda n, ns: KubernetesDao.delete_ingress(name=n, namespace=ns),
             'Namespace': lambda n, _: KubernetesDao.delete_namespace(name=n),
             'Secret': lambda n, ns: KubernetesDao.delete_secret(name=n, namespace=ns),
+            'ConfigMap': lambda n, ns: KubernetesDao.delete_configmap(name=n, namespace=ns),
         }
 
         for resource in resources:

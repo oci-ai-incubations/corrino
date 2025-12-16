@@ -89,6 +89,11 @@ spec:
             mountPath: {{ pvc.mount_location }}
             {% endfor %}
 
+            {% for configmap in configmaps %}
+          - name: {{ configmap.name }}-volume
+            mountPath: {{ configmap.mount_location }}
+            {% endfor %}
+
             {% if shared_memory_volume_enabled %}
           - name: shared-memory-volume
             mountPath: /dev/shm
@@ -232,6 +237,15 @@ spec:
             medium: Memory
             sizeLimit: {{ recipe_shared_memory_volume_size_limit_in_mb_with_units }}
           {% endif %}
+
+          {% for configmap in configmaps %}
+        - name: {{ configmap.name }}-volume
+          configMap:
+            name: {{ recipe_service_name }}-{{ configmap.name }}-cm
+            {% if configmap.default_mode %}
+            defaultMode: {{ configmap.default_mode }}
+            {% endif %}
+          {% endfor %}
 
       nodeSelector:
 
