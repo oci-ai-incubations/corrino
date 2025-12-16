@@ -181,17 +181,20 @@ class DeploymentGroupValidator(AbstractValidator):
                     )
 
     @classmethod
-    def _find_variable_references(cls, obj):
+    def _find_variable_references(cls, obj, skip_keys=None):
         """Find variable references like ${deployment.variable} in a recipe object"""
+        if skip_keys is None:
+            skip_keys = {'recipe_configmaps'}
         variable_refs = []
         
-        def search_object(item):
+        def search_object(item, current_key=None):
             if isinstance(item, dict):
-                for value in item.values():
-                    search_object(value)
+                for key, value in item.items():
+                    if key not in skip_keys:
+                        search_object(value, key)
             elif isinstance(item, list):
                 for value in item:
-                    search_object(value)
+                    search_object(value, current_key)
             elif isinstance(item, str):
                 # Look for ${deployment.variable} pattern
                 matches = re.findall(r'\$\{([^.]+)\.([^}]+)\}', item)

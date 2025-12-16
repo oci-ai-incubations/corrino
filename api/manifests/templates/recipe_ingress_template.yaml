@@ -5,6 +5,7 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
     kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/proxy-body-size: "2000m"
     #nginx.ingress.kubernetes.io/rewrite-target: /
   labels:
     corrino/deployment-uuid: "{{ uuid }}"
@@ -29,7 +30,11 @@ spec:
                 {% else %}
                 name: {{ recipe_service_name }}
                 port:
+                  {% if recipe_host_port %}
+                  number: {{ recipe_host_port }}
+                  {% else %}
                   number: 80
+                  {% endif %}
                 {% endif %}
           {% for ingress_port in recipe_additional_ingress_ports %}
           - pathType: Prefix

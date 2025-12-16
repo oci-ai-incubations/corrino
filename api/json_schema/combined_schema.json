@@ -400,6 +400,11 @@
         "recipe_ephemeral_storage_size": {
           "type": "integer"
         },
+        "recipe_storage_group_id": {
+          "type": "integer",
+          "description": "Group ID for volume ownership. When your application needs to write to mounted storage (like databases or file storage), set this to match the user ID your container runs as (typically 1000). This ensures your application has permission to read and write files on persistent volumes. Without this, you may see 'Permission Denied' errors when the application tries to save data.",
+          "examples": [1000]
+        },
         "recipe_container_memory_size": {
           "type": "integer"
         },
@@ -481,10 +486,7 @@
           "description": "Local filesystem path to mount to container. This will be read / write path, and is local to the node the container runs on. Any written data will persist to node, and will be subject to available storage on node.",
           "items": {
             "additionalProperties": false,
-            "required": [
-              "node_directory_path",
-              "mount_location"
-            ],
+            "required": ["node_directory_path", "mount_location"],
             "properties": {
               "node_directory_path": {
                 "type": "string",
@@ -524,6 +526,79 @@
               }
             }
           }
+        },
+        "pvcs": {
+          "type": "object",
+          "description": "Persistent Volume Claims for stateful applications that need durable storage. Use this for databases, file storage, or any application that needs data to persist across pod restarts. Each PVC creates an OCI Block Volume that will be mounted to your container.",
+          "additionalProperties": false,
+          "required": ["retain_after_undeploy", "volumes"],
+          "properties": {
+            "retain_after_undeploy": {
+              "type": "boolean",
+              "description": "If true, ALL PVCs will not be deleted when the deployment is undeployed. Use this to preserve data for stateful applications like databases. Defaults to false.",
+              "default": false
+            },
+            "volumes": {
+              "type": "array",
+              "description": "List of persistent volumes to create for this deployment.",
+              "items": {
+                "additionalProperties": false,
+                "required": ["name", "mount_location", "volume_size_in_gbs"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Unique name for this PVC. This will be used as the PVC resource name in Kubernetes.",
+                    "examples": [
+                      "etcd-data",
+                      "elasticsearch-data",
+                      "postgres-data"
+                    ]
+                  },
+                  "mount_location": {
+                    "type": "string",
+                    "description": "Directory path inside the container where this volume will be mounted.",
+                    "examples": [
+                      "/data",
+                      "/var/lib/postgresql/data",
+                      "/usr/share/elasticsearch/data"
+                    ]
+                  },
+                  "volume_size_in_gbs": {
+                    "type": "integer",
+                    "description": "Size of the persistent volume in gigabytes.",
+                    "examples": [50, 100, 500]
+                  }
+                }
+              }
+            }
+          },
+          "examples": [
+            {
+              "retain_after_undeploy": false,
+              "volumes": [
+                {
+                  "name": "etcd-data",
+                  "mount_location": "/etcd",
+                  "volume_size_in_gbs": 50
+                }
+              ]
+            },
+            {
+              "retain_after_undeploy": true,
+              "volumes": [
+                {
+                  "name": "database-data",
+                  "mount_location": "/var/lib/postgresql/data",
+                  "volume_size_in_gbs": 100
+                },
+                {
+                  "name": "database-backups",
+                  "mount_location": "/backups",
+                  "volume_size_in_gbs": 200
+                }
+              ]
+            }
+          ]
         },
         "service_endpoint_domain": {
           "type": "string"
@@ -662,6 +737,48 @@
         },
         "skip_quota_validation": {
           "type": "boolean"
+        },
+        "recipe_configmaps": {
+          "type": "array",
+          "description": "ConfigMaps to create and mount as volumes in the container",
+          "items": {
+            "type": "object",
+            "required": ["name", "mount_location", "data"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name identifier for the configmap (used in resource naming)"
+              },
+              "mount_location": {
+                "type": "string",
+                "description": "Path in container where configmap will be mounted"
+              },
+              "default_mode": {
+                "type": "integer",
+                "description": "File permission mode (e.g., 493 for 0755)"
+              },
+              "data": {
+                "type": "object",
+                "description": "Key-value pairs where keys are filenames and values are file contents",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "examples": [
+            [
+              {
+                "name": "scripts",
+                "mount_location": "/opt/scripts",
+                "default_mode": 493,
+                "data": {
+                  "start.sh": "#!/bin/bash\necho 'Hello World'"
+                }
+              }
+            ]
+          ]
         }
       },
       "required": ["recipe_mode", "deployment_name"]

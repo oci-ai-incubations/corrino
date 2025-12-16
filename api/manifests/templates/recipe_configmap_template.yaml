@@ -1,0 +1,14 @@
+{% for configmap in configmaps %}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ recipe_service_name }}-{{ configmap.name }}-cm
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
+data:
+{% for key, value in configmap.data.items %}
+  {{ key }}: |
+{{ value|safe }}
+{% endfor %}
+---
+{% endfor %}
