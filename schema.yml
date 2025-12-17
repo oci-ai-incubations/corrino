@@ -256,6 +256,37 @@ paths:
                         - envvar_name: DB_PASSWORD
                           secret_name: db-credentials
                           secret_key: password
+                    recipe_inference_gateway:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - model_name
+                      properties:
+                        model_name:
+                          type: string
+                          description: Name of model to identify it as a header in
+                            the inference gateway
+                          examples:
+                          - Llama-4-Maverick
+                        url_path:
+                          type: string
+                          description: Additional path to add to ingress for inference
+                            gateway
+                          examples:
+                          - /ai/models
+                        api_key:
+                          type: string
+                          description: API key to use for this model in the inference
+                            gateway
+                          examples:
+                          - '1234567890'
+                      examples:
+                      - model_name: Llama-4-Maverick
+                      - model_name: Llama-4-Maverick
+                        url_path: /models
+                      - model_name: Llama-4-Maverick
+                        url_path: /ai/models
+                        api_key: '1234567890'
                     recipe_container_command:
                       type: array
                       items:
@@ -430,6 +461,10 @@ paths:
                       type: integer
                     recipe_amd_gpu_count:
                       type: integer
+                    shared_pool_use_instance_pool:
+                      type: boolean
+                    shared_pool_enable_nvaie:
+                      type: boolean
                     recipe_shared_memory_volume_size_limit_in_mb:
                       type: integer
                     recipe_ephemeral_storage_size:
@@ -955,6 +990,37 @@ paths:
                         - envvar_name: DB_PASSWORD
                           secret_name: db-credentials
                           secret_key: password
+                    recipe_inference_gateway:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - model_name
+                      properties:
+                        model_name:
+                          type: string
+                          description: Name of model to identify it as a header in
+                            the inference gateway
+                          examples:
+                          - Llama-4-Maverick
+                        url_path:
+                          type: string
+                          description: Additional path to add to ingress for inference
+                            gateway
+                          examples:
+                          - /ai/models
+                        api_key:
+                          type: string
+                          description: API key to use for this model in the inference
+                            gateway
+                          examples:
+                          - '1234567890'
+                      examples:
+                      - model_name: Llama-4-Maverick
+                      - model_name: Llama-4-Maverick
+                        url_path: /models
+                      - model_name: Llama-4-Maverick
+                        url_path: /ai/models
+                        api_key: '1234567890'
                     recipe_container_command:
                       type: array
                       items:
@@ -1129,6 +1195,10 @@ paths:
                       type: integer
                     recipe_amd_gpu_count:
                       type: integer
+                    shared_pool_use_instance_pool:
+                      type: boolean
+                    shared_pool_enable_nvaie:
+                      type: boolean
                     recipe_shared_memory_volume_size_limit_in_mb:
                       type: integer
                     recipe_ephemeral_storage_size:
@@ -1654,6 +1724,37 @@ paths:
                         - envvar_name: DB_PASSWORD
                           secret_name: db-credentials
                           secret_key: password
+                    recipe_inference_gateway:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - model_name
+                      properties:
+                        model_name:
+                          type: string
+                          description: Name of model to identify it as a header in
+                            the inference gateway
+                          examples:
+                          - Llama-4-Maverick
+                        url_path:
+                          type: string
+                          description: Additional path to add to ingress for inference
+                            gateway
+                          examples:
+                          - /ai/models
+                        api_key:
+                          type: string
+                          description: API key to use for this model in the inference
+                            gateway
+                          examples:
+                          - '1234567890'
+                      examples:
+                      - model_name: Llama-4-Maverick
+                      - model_name: Llama-4-Maverick
+                        url_path: /models
+                      - model_name: Llama-4-Maverick
+                        url_path: /ai/models
+                        api_key: '1234567890'
                     recipe_container_command:
                       type: array
                       items:
@@ -1828,6 +1929,10 @@ paths:
                       type: integer
                     recipe_amd_gpu_count:
                       type: integer
+                    shared_pool_use_instance_pool:
+                      type: boolean
+                    shared_pool_enable_nvaie:
+                      type: boolean
                     recipe_shared_memory_volume_size_limit_in_mb:
                       type: integer
                     recipe_ephemeral_storage_size:
@@ -2686,6 +2791,36 @@ paths:
           description: Not authorized
         '500':
           description: Internal server error
+  /mg_model_transfer/:
+    post:
+      operationId: mg_model_transfer_create
+      description: Download a model from Hugging Face and upload it to OCI Object
+        Storage
+      summary: Transfer Hugging Face model to OCI Object Storage
+      tags:
+      - Model Transfer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MgModelTransferRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MgModelTransferRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MgModelTransferRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          description: Model being imported
+        '400':
+          description: Bad request-missing required fields
+        '500':
+          description: Internal server error
   /oci_compartments/:
     get:
       operationId: oci_compartments_retrieve
@@ -3421,6 +3556,37 @@ paths:
                         - envvar_name: DB_PASSWORD
                           secret_name: db-credentials
                           secret_key: password
+                    recipe_inference_gateway:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - model_name
+                      properties:
+                        model_name:
+                          type: string
+                          description: Name of model to identify it as a header in
+                            the inference gateway
+                          examples:
+                          - Llama-4-Maverick
+                        url_path:
+                          type: string
+                          description: Additional path to add to ingress for inference
+                            gateway
+                          examples:
+                          - /ai/models
+                        api_key:
+                          type: string
+                          description: API key to use for this model in the inference
+                            gateway
+                          examples:
+                          - '1234567890'
+                      examples:
+                      - model_name: Llama-4-Maverick
+                      - model_name: Llama-4-Maverick
+                        url_path: /models
+                      - model_name: Llama-4-Maverick
+                        url_path: /ai/models
+                        api_key: '1234567890'
                     recipe_container_command:
                       type: array
                       items:
@@ -3595,6 +3761,10 @@ paths:
                       type: integer
                     recipe_amd_gpu_count:
                       type: integer
+                    shared_pool_use_instance_pool:
+                      type: boolean
+                    shared_pool_enable_nvaie:
+                      type: boolean
                     recipe_shared_memory_volume_size_limit_in_mb:
                       type: integer
                     recipe_ephemeral_storage_size:
@@ -4120,6 +4290,37 @@ paths:
                         - envvar_name: DB_PASSWORD
                           secret_name: db-credentials
                           secret_key: password
+                    recipe_inference_gateway:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - model_name
+                      properties:
+                        model_name:
+                          type: string
+                          description: Name of model to identify it as a header in
+                            the inference gateway
+                          examples:
+                          - Llama-4-Maverick
+                        url_path:
+                          type: string
+                          description: Additional path to add to ingress for inference
+                            gateway
+                          examples:
+                          - /ai/models
+                        api_key:
+                          type: string
+                          description: API key to use for this model in the inference
+                            gateway
+                          examples:
+                          - '1234567890'
+                      examples:
+                      - model_name: Llama-4-Maverick
+                      - model_name: Llama-4-Maverick
+                        url_path: /models
+                      - model_name: Llama-4-Maverick
+                        url_path: /ai/models
+                        api_key: '1234567890'
                     recipe_container_command:
                       type: array
                       items:
@@ -4294,6 +4495,10 @@ paths:
                       type: integer
                     recipe_amd_gpu_count:
                       type: integer
+                    shared_pool_use_instance_pool:
+                      type: boolean
+                    shared_pool_enable_nvaie:
+                      type: boolean
                     recipe_shared_memory_volume_size_limit_in_mb:
                       type: integer
                     recipe_ephemeral_storage_size:
@@ -4819,6 +5024,37 @@ paths:
                         - envvar_name: DB_PASSWORD
                           secret_name: db-credentials
                           secret_key: password
+                    recipe_inference_gateway:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - model_name
+                      properties:
+                        model_name:
+                          type: string
+                          description: Name of model to identify it as a header in
+                            the inference gateway
+                          examples:
+                          - Llama-4-Maverick
+                        url_path:
+                          type: string
+                          description: Additional path to add to ingress for inference
+                            gateway
+                          examples:
+                          - /ai/models
+                        api_key:
+                          type: string
+                          description: API key to use for this model in the inference
+                            gateway
+                          examples:
+                          - '1234567890'
+                      examples:
+                      - model_name: Llama-4-Maverick
+                      - model_name: Llama-4-Maverick
+                        url_path: /models
+                      - model_name: Llama-4-Maverick
+                        url_path: /ai/models
+                        api_key: '1234567890'
                     recipe_container_command:
                       type: array
                       items:
@@ -4993,6 +5229,10 @@ paths:
                       type: integer
                     recipe_amd_gpu_count:
                       type: integer
+                    shared_pool_use_instance_pool:
+                      type: boolean
+                    shared_pool_enable_nvaie:
+                      type: boolean
                     recipe_shared_memory_volume_size_limit_in_mb:
                       type: integer
                     recipe_ephemeral_storage_size:
@@ -5680,24 +5920,35 @@ components:
         * `create` - create
         * `update` - update
         * `delete` - delete
+    Authentication:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        login_user:
+          type: boolean
+          writeOnly: true
+        token:
+          type: string
+          readOnly: true
+        is_new:
+          type: boolean
+          readOnly: true
+      required:
+      - is_new
+      - password
+      - token
+      - username
     Compartment:
       type: object
       properties:
         data: {}
       required:
       - data
-    Authentication:
-      type: object
-      properties:
-        username:
-          type: string
-        password:
-          type: string
-        login_user:
-          type: boolean
-      required:
-      - password
-      - username
     Deployment:
       type: object
       properties:
@@ -5929,6 +6180,20 @@ components:
       required:
       - id
       - uuid
+    MgModelTransferRequest:
+      type: object
+      description: Serializer for model transfer request
+      properties:
+        hf_model_id:
+          type: string
+        hf_token:
+          type: string
+        bucket_name:
+          type: string
+      required:
+      - bucket_name
+      - hf_model_id
+      - hf_token
     PodLogsContainer:
       type: object
       properties:
@@ -5974,6 +6239,7 @@ components:
       required:
       - created
       - name
+      - status
     Region:
       type: object
       properties:
