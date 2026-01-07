@@ -192,9 +192,26 @@
               },
               "path": {
                 "type": "string"
+              },
+              "path_type": {
+                "type": "string",
+                "enum": ["Prefix", "Exact", "ImplementationSpecific"],
+                "default": "Prefix",
+                "description": "Kubernetes Ingress path matching type. Defaults to Prefix if not specified."
               }
             }
           }
+        },
+        "recipe_ingress_rewrite_target": {
+          "type": "string",
+          "description": "Sets the nginx.ingress.kubernetes.io/rewrite-target annotation. Use capture groups like /$1 or /$2 to rewrite URL paths.",
+          "examples": ["/$2", "/", "/$1"]
+        },
+        "recipe_ingress_proxy_body_size": {
+          "type": "string",
+          "description": "Sets the nginx.ingress.kubernetes.io/proxy-body-size annotation. Controls the maximum allowed size of the client request body. Defaults to 2000m if not specified.",
+          "default": "2000m",
+          "examples": ["2000m", "100m", "500m", "0"]
         },
         "recipe_node_autoscaling_params": {
           "type": "object",

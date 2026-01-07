@@ -6,6 +6,10 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-staging"
     konghq.com/strip-path: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "{{ recipe_ingress_proxy_body_size }}"
+    {% if recipe_ingress_rewrite_target %}
+    nginx.ingress.kubernetes.io/rewrite-target: {{ recipe_ingress_rewrite_target }}
+    {% endif %}
     {% if inference_gateway.api_key %}
     konghq.com/plugins: {{ recipe_service_name }}-key-auth
     {% endif %}
@@ -38,7 +42,7 @@ spec:
               number: 80
             {% endif %}
       {% for ingress_port in recipe_additional_ingress_ports %}
-      - pathType: Prefix
+      - pathType: {{ ingress_port.path_type }}
         path: {{ ingress_port.path }}
         backend:
           service:

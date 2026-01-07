@@ -78,6 +78,8 @@ class Digest(Cmd):
     recipe_key_recipe_host_port = "recipe_host_port"
     recipe_key_recipe_container_port = "recipe_container_port"
     recipe_key_recipe_additional_ingress_ports = "recipe_additional_ingress_ports"
+    recipe_key_recipe_ingress_rewrite_target = "recipe_ingress_rewrite_target"
+    recipe_key_recipe_ingress_proxy_body_size = "recipe_ingress_proxy_body_size"
     recipe_key_recipe_container_env = "recipe_container_env"
     recipe_key_recipe_container_env_key = "key"
     recipe_key_recipe_container_env_value = "value"
@@ -1146,6 +1148,19 @@ class Digest(Cmd):
                     processed_configmaps.append(processed_cm)
                 internals['configmaps'] = processed_configmaps
 
+            elif key == self.recipe_key_recipe_additional_ingress_ports:
+                # Process additional ingress ports and default path_type to "Prefix"
+                processed_ingress_ports = []
+                for ingress_port in value:
+                    processed_port = {
+                        'name': ingress_port.get('name'),
+                        'port': ingress_port.get('port'),
+                        'path': ingress_port.get('path'),
+                        'path_type': ingress_port.get('path_type', 'Prefix')
+                    }
+                    processed_ingress_ports.append(processed_port)
+                internals[self.recipe_key_recipe_additional_ingress_ports] = processed_ingress_ports
+
             elif key in [self.recipe_key_team_object_key]:
                 # if this is set, we are creating a team (Kueue)
                 self.build_team_desc(value, internals)
@@ -1197,6 +1212,11 @@ class Digest(Cmd):
                 internals['service_endpoint_domain'] = self.get_service_endpoint()
             elif self.is_service_entrypoint_type_load_balancer():
                 internals['service_endpoint_type_load_balancer'] = True
+
+        # Set default for ingress proxy body size if not specified
+        internals[self.recipe_key_recipe_ingress_proxy_body_size] = recipe.get(
+            self.recipe_key_recipe_ingress_proxy_body_size, "2000m"
+        )
 
     def build_team_desc(self, value, internals):
         """
