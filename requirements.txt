@@ -13,3 +13,4 @@ asgiref==3.8.1
 oracledb==2.5.0
 prometheus_client==0.21.1
 drf-spectacular==0.28.0
+cachetools==5.5.0
