@@ -9,6 +9,9 @@ metadata:
     {% if recipe_ingress_rewrite_target %}
     nginx.ingress.kubernetes.io/rewrite-target: {{ recipe_ingress_rewrite_target }}
     {% endif %}
+    {% for annotation in recipe_additional_ingress_annotations %}
+    {{ annotation.key }}: "{{ annotation.value }}"
+    {% endfor %}
   labels:
     corrino/deployment-uuid: "{{ uuid }}"
     corrino/canonical-name: "{{ canonical_name }}"

@@ -94,6 +94,11 @@ spec:
             mountPath: {{ configmap.mount_location }}
             {% endfor %}
 
+            {% for secret_mount in recipe_secret_mounts %}
+          - name: {{ secret_mount.name }}-volume
+            mountPath: {{ secret_mount.mount_location }}
+            {% endfor %}
+
             {% if shared_memory_volume_enabled %}
           - name: shared-memory-volume
             mountPath: /dev/shm
@@ -245,6 +250,12 @@ spec:
             {% if configmap.default_mode %}
             defaultMode: {{ configmap.default_mode }}
             {% endif %}
+          {% endfor %}
+
+          {% for secret_mount in recipe_secret_mounts %}
+        - name: {{ secret_mount.name }}-volume
+          secret:
+            secretName: {{ secret_mount.name }}
           {% endfor %}
 
       nodeSelector:

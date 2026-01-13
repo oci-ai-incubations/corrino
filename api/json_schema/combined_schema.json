@@ -796,6 +796,68 @@
               }
             ]
           ]
+        },
+        "recipe_secret_mounts": {
+          "type": "array",
+          "description": "Secrets to mount as volumes in the container",
+          "items": {
+            "type": "object",
+            "required": ["name", "mount_location"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name identifier for the secret (used in resource naming)"
+              },
+              "mount_location": {
+                "type": "string",
+                "description": "Path in container where secret will be mounted"
+              }
+            }
+          },
+          "examples": [
+            [
+              {
+                "name": "my-secret",
+                "mount_location": "/opt/secrets"
+              }
+            ]
+          ]
+        },
+      "recipe_additional_ingress_annotations": {
+          "type": "array",
+          "description": "Additional ingress annotations to add to the ingress",
+          "items": {
+            "type": "object",
+            "required": ["key", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Key for the ingress annotation"
+              },
+              "value": {
+                "type": "string",
+                "description": "Value for the ingress annotation"
+              }
+            }
+          },
+          "examples": [
+            [
+              {
+                "key": "nginx.ingress.kubernetes.io/rewrite-target",
+                "value": "/$2"
+              },
+              {
+                "key": "nginx.ingress.kubernetes.io/enable-cors",
+                "value": "true"
+              },
+              {
+                "key": "nginx.ingress.kubernetes.io/proxy-body-size",
+                "value": "2000m"
+              }
+            ]
+          ]
         }
       },
       "required": ["recipe_mode", "deployment_name"]

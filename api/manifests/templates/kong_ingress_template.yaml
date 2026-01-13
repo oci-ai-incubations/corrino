@@ -13,6 +13,9 @@ metadata:
     {% if inference_gateway.api_key %}
     konghq.com/plugins: {{ recipe_service_name }}-key-auth
     {% endif %}
+    {% for annotation in recipe_additional_ingress_annotations %}
+    {{ annotation.key }}: "{{ annotation.value }}"
+    {% endfor %}
     # Kong native header matching
     konghq.com/headers.x-model: {{ inference_gateway.model_name }}
   labels:
