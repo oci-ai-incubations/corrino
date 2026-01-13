@@ -110,6 +110,7 @@ class Digest(Cmd):
 
     # ConfigMap keys
     recipe_key_configmaps = "recipe_configmaps"
+    recipe_key_secret_mounts = "recipe_secret_mounts"
     
     # Security context keys
     recipe_key_recipe_storage_group_id = "recipe_storage_group_id"
@@ -209,6 +210,9 @@ class Digest(Cmd):
     recipe_key_node_autoscaling_params = "recipe_node_autoscaling_params"
     recipe_key_node_autoscaling_min_nodes = "min_nodes"
     recipe_key_node_autoscaling_max_nodes = "max_nodes"
+
+    # Additional ingress annotations
+    recipe_key_recipe_additional_ingress_annotations = "recipe_additional_ingress_annotations"
 
     # Pod autoscaling
     recipe_key_recipe_pod_autoscaling_enabled = "recipe_pod_autoscaling_enabled"

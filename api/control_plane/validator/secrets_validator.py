@@ -24,6 +24,7 @@ class SecretsValidator(AbstractValidator):
         target_namespace = cls._get_target_namespace(cmd)       
         cls._validate_container_secret(cmd, target_namespace)        
         cls._validate_environment_secrets(cmd, target_namespace)
+        cls._validate_secret_mounts(cmd, target_namespace)
 
     @classmethod
     def _get_target_namespace(cls, cmd: Digest) -> str:
@@ -122,4 +123,31 @@ class SecretsValidator(AbstractValidator):
                 cmd.log_validation_error(
                     f"{cls.prefix} / Unexpected error checking environment secret '{secret_name}' "
                     f"for variable '{envvar_name}': {str(e)}"
-                ) 
+                )
+    
+    @classmethod
+    def _validate_secret_mounts(cls, cmd: Digest, namespace: str):
+        """
+        Validate that all secret mounts exist in the target namespace.
+        """
+        recipe = cmd.get_recipe()
+        secret_mounts = recipe.get(cmd.recipe_key_secret_mounts, [])
+        
+        # No secret mounts specified, nothing to validate
+        if not secret_mounts:
+            return
+        
+        for secret_mount in secret_mounts:
+            secret_name = secret_mount.get('name', '')
+            try:
+                KubernetesDao.get_secret(name=secret_name, namespace=namespace)
+                logger.debug(f"{cls.prefix} / Secret mount '{secret_name}' found in namespace '{namespace}'")
+            except ApiException as e:
+                if e.status == 404:
+                    cmd.log_validation_error(
+                        f"{cls.prefix} / Secret mount '{secret_name}' not found in namespace '{namespace}'"
+                    )
+                else:
+                    cmd.log_validation_error(
+                        f"{cls.prefix} / Error checking secret mount '{secret_name}' in namespace '{namespace}': {e.reason}"
+                    )
