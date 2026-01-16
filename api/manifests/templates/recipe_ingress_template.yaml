@@ -41,12 +41,12 @@ spec:
                   number: 80
                   {% endif %}
                 {% endif %}
-          {% for ingress_port in recipe_additional_ingress_ports %}
+          {% for ingress_port in internal_ingress_ports %}
           - pathType: {{ ingress_port.path_type }}
             path: {{ ingress_port.path }}
             backend:
               service:
-                name: {{ recipe_service_name }}
+                name: {{ ingress_port.name }}
                 port:
                   number: {{ ingress_port.port }}
           {% endfor %}

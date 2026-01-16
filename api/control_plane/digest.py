@@ -1157,13 +1157,13 @@ class Digest(Cmd):
                 processed_ingress_ports = []
                 for ingress_port in value:
                     processed_port = {
-                        'name': ingress_port.get('name'),
+                        'name': ingress_port.get('name', internals.get('recipe_service_name', '')),
                         'port': ingress_port.get('port'),
                         'path': ingress_port.get('path'),
                         'path_type': ingress_port.get('path_type', 'Prefix')
                     }
                     processed_ingress_ports.append(processed_port)
-                internals[self.recipe_key_recipe_additional_ingress_ports] = processed_ingress_ports
+                internals['internal_ingress_ports'] = processed_ingress_ports
 
             elif key in [self.recipe_key_team_object_key]:
                 # if this is set, we are creating a team (Kueue)

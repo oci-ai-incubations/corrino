@@ -193,6 +193,9 @@
               "path": {
                 "type": "string"
               },
+              "service_name": {
+                "type": "string"
+              },
               "path_type": {
                 "type": "string",
                 "enum": ["Prefix", "Exact", "ImplementationSpecific"],
