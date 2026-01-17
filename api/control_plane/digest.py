@@ -1162,12 +1162,12 @@ class Digest(Cmd):
                     port_num = ingress_port.get('port')
                     port_name = ingress_port.get('port_name', internals.get('recipe_service_name', ''))
                     
-                    # Create unique port name for Service (only if this port hasn't been seen)
                     # Service template will only create ports when port_name is set
                     if port_num in seen_ports:
                         continue
                     seen_ports.add(port_num)
                     
+                    # Service template breaks when port_name + port is not unique.
                     processed_port = {
                         'port': port_num,
                         'port_name': port_name  # Only set for first occurrence of each port
