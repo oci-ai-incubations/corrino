@@ -31,8 +31,8 @@ spec:
     protocol: TCP
     {% endif %}
     targetPort: {{ recipe_container_port }}
-  {% for ingress_port in recipe_additional_ingress_ports %}
-  - name: {{ ingress_port.name }}
+  {% for ingress_port in service_ports %}
+  - name: {{ ingress_port.port_name }}
     port: {{ ingress_port.port }}
     targetPort: {{ ingress_port.port }}
   {% endfor %}

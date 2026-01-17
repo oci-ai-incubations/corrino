@@ -182,9 +182,12 @@
           "type": "array",
           "items": {
             "additionalProperties": false,
-            "required": ["name", "port", "path"],
+            "required": ["port_name", "service_name", "port", "path"],
             "properties": {
-              "name": {
+              "port_name": {
+                "type": "string"
+              },
+              "service_name": {
                 "type": "string"
               },
               "port": {
