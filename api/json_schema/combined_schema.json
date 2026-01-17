@@ -949,6 +949,11 @@
                       "const": "internal_dns_name",
                       "title": "Internal DNS name",
                       "description": "Cluster-internal DNS record for service-to-service communication."
+                    },
+                    {
+                      "const": "service_name",
+                      "title": "Service name",
+                      "description": "Kubernetes service name that can be used to reference the service in ingress configurations."
                     }
                   ]
                 },
