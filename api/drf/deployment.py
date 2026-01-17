@@ -919,6 +919,7 @@ class DeploymentViewSet(ViewSet):
                 results = cmd.get_validation_data()
 
                 if cmd.is_validation_errors_detected():
+                    logger.debug(f"Validation errors: {results}")
                     return Response(status=status.HTTP_400_BAD_REQUEST, data=results)
 
                 ControlPlaneManager.create_deployment(serializer.validated_data)
