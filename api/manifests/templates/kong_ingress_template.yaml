@@ -49,7 +49,7 @@ spec:
         path: {{ ingress_port.path }}
         backend:
           service:
-            name: {{ recipe_service_name }}
+            name: {{ ingress_port.service_name }}
             port:
               number: {{ ingress_port.port }}
       {% endfor %}

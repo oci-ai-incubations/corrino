@@ -1153,17 +1153,30 @@ class Digest(Cmd):
                 internals['configmaps'] = processed_configmaps
 
             elif key == self.recipe_key_recipe_additional_ingress_ports:
-                # Process additional ingress ports and default path_type to "Prefix"
+                # This is for the recipe_service_template.yaml
+                # ports + names need to be unique
                 processed_ingress_ports = []
+                seen_ports = set()  # Track unique ports for Service deduplication
+                logger.debug(f"Ingress ports: {value}")
                 for ingress_port in value:
+                    port_num = ingress_port.get('port')
+                    port_name = ingress_port.get('port_name', internals.get('recipe_service_name', ''))
+                    
+                    # Service template will only create ports when port_name is set
+                    if port_num in seen_ports:
+                        continue
+                    seen_ports.add(port_num)
+                    
+                    # Service template breaks when port_name + port is not unique.
                     processed_port = {
-                        'name': ingress_port.get('name'),
-                        'port': ingress_port.get('port'),
-                        'path': ingress_port.get('path'),
-                        'path_type': ingress_port.get('path_type', 'Prefix')
+                        'port': port_num,
+                        'port_name': port_name  # Only set for first occurrence of each port
                     }
                     processed_ingress_ports.append(processed_port)
-                internals[self.recipe_key_recipe_additional_ingress_ports] = processed_ingress_ports
+                
+                internals['service_ports'] = processed_ingress_ports
+                logger.debug(f"Processed ingress ports: {processed_ingress_ports}")
+                logger.debug(f"Unique ports seen: {seen_ports}")
 
             elif key in [self.recipe_key_team_object_key]:
                 # if this is set, we are creating a team (Kueue)
