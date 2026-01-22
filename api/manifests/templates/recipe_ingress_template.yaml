@@ -42,11 +42,19 @@ spec:
                   {% endif %}
                 {% endif %}
           {% for ingress_port in recipe_additional_ingress_ports %}
+          {% if ingress_port.path_type %}
           - pathType: {{ ingress_port.path_type }}
+          {% else %}
+          - pathType: Prefix
+          {% endif %}
             path: {{ ingress_port.path }}
             backend:
               service:
+                {% if ingress_port.service_name %}
                 name: {{ ingress_port.service_name }}
+                {% else %}
+                name: {{ recipe_service_name }}
+                {% endif %}
                 port:
                   number: {{ ingress_port.port }}
           {% endfor %}
