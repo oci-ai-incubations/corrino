@@ -182,13 +182,15 @@
           "type": "array",
           "items": {
             "additionalProperties": false,
-            "required": ["port_name", "service_name", "port", "path"],
+            "required": ["port_name", "port", "path"],
             "properties": {
               "port_name": {
                 "type": "string"
               },
               "service_name": {
-                "type": "string"
+                "type": "string",
+                "description": "The name of the service to reference. If left blank, the service name will be the same as the recipe_service_name. Usually used for referencing other recipes.",
+                "examples": ["${otherrecipe.service_name}"]
               },
               "port": {
                 "type": "integer"
@@ -202,7 +204,20 @@
                 "default": "Prefix",
                 "description": "Kubernetes Ingress path matching type. Defaults to Prefix if not specified."
               }
-            }
+            },
+            "examples": [
+              {
+                "port_name": "transport",
+                "port": 9300,
+                "path": "/"
+              },
+              {
+                "port_name": "transport",
+                "service_name": "${otherrecipe.service_name}",
+                "port": 9300,
+                "path": "/v1/chat/completions"
+              }
+            ]
           }
         },
         "recipe_ingress_rewrite_target": {
