@@ -59,6 +59,8 @@ class Digest(Cmd):
     recipe_key_service_endpoint_object_prop_domain = "domain"
     recipe_key_service_endpoint_domain = "service_endpoint_domain"
     data_key_assigned_service_endpoint = "assigned_service_endpoint"
+    # Static override for the subdomain part of the service endpoint
+    recipe_key_service_endpoint_subdomain = "service_endpoint_subdomain"
 
     # For when the pod subnet is different than the worker node subnet as is the case
     # with oci-oke-hpc.
@@ -850,6 +852,8 @@ class Digest(Cmd):
 
         return service_endpoint
 
+    def get_recipe_subdomain(self):
+        return self.get_recipe().get(self.recipe_key_service_endpoint_subdomain)
 
     def determine_service_endpoint(self):
         """
@@ -881,7 +885,10 @@ class Digest(Cmd):
         if endpoint_base is not None:
             domain = endpoint_base.removeprefix('*')
             domain = domain.removeprefix('.')
-            subdomain = self.get_canonical_name().removesuffix('.')
+            if self.get_recipe_subdomain():
+                subdomain = self.get_recipe_subdomain()
+            else:
+                subdomain = self.get_canonical_name().removesuffix('.')
             ep = f'{subdomain}.{domain}'
             logger.debug(f'{self.get_canonical_name()} / standard endpoint / {ep}')
             return ep
