@@ -638,6 +638,11 @@
         "service_endpoint_domain": {
           "type": "string"
         },
+        "service_endpoint_subdomain": {
+          "type": "string",
+          "description": "Static override for the subdomain part of the service endpoint",
+          "examples": ["my-deployment"]
+        },
         "service_endpoint": {
           "type": "object",
           "properties": {
