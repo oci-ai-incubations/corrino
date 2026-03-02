@@ -42,6 +42,7 @@ spec:
                   {% endif %}
                 {% endif %}
           {% for ingress_port in recipe_additional_ingress_ports %}
+          {% if not ingress_port.rewrite_target %}
           {% if ingress_port.path_type %}
           - pathType: {{ ingress_port.path_type }}
           {% else %}
@@ -57,5 +58,6 @@ spec:
                 {% endif %}
                 port:
                   number: {{ ingress_port.port }}
+          {% endif %}
           {% endfor %}
 

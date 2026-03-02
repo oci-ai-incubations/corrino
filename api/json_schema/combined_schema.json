@@ -203,6 +203,11 @@
                 "enum": ["Prefix", "Exact", "ImplementationSpecific"],
                 "default": "Prefix",
                 "description": "Kubernetes Ingress path matching type. Defaults to Prefix if not specified."
+              },
+              "rewrite_target": {
+                "type": "string",
+                "description": "When set, this ingress path is rendered into a separate Kubernetes Ingress resource with its own nginx rewrite-target annotation, isolating it from the main ingress at /. This is necessary because rewrite-target is an ingress-wide annotation in nginx - applying it to a shared ingress would corrupt non-rewrite paths like the default / route. Use regex capture groups in the path (e.g. /api(/|$)(.*)) and reference them here (e.g. /$2) to strip the URL prefix before proxying to the backend. For example, an external request to /api/health/ready with rewrite_target /$2 is translated to /health/ready before reaching the backend on the specified port. When using this field, path_type should be set to ImplementationSpecific to enable regex matching.",
+                "examples": ["/$2", "/$1", "/"]
               }
             },
             "examples": [
@@ -216,6 +221,13 @@
                 "service_name": "${otherrecipe.service_name}",
                 "port": 9300,
                 "path": "/v1/chat/completions"
+              },
+              {
+                "port_name": "api",
+                "port": 8000,
+                "path": "/api(/|$)(.*)",
+                "path_type": "ImplementationSpecific",
+                "rewrite_target": "/$2"
               }
             ]
           }
