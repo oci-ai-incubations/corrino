@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ recipe_service_name }}-rewrite-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "{{ recipe_ingress_proxy_body_size }}"
+    nginx.ingress.kubernetes.io/rewrite-target: {{ rewrite_ingress_rewrite_target }}
+  labels:
+    corrino/deployment-uuid: "{{ uuid }}"
+    corrino/canonical-name: "{{ canonical_name }}"
+spec:
+  tls:
+    - hosts:
+        - {{ service_endpoint_domain }}
+      secretName: {{ recipe_service_name }}-tls
+  rules:
+    - host: {{ service_endpoint_domain }}
+      http:
+        paths:
+          {% for ingress_port in rewrite_ingress_ports %}
+          - pathType: ImplementationSpecific
+            path: {{ ingress_port.path }}
+            backend:
+              service:
+                {% if ingress_port.service_name %}
+                name: {{ ingress_port.service_name }}
+                {% else %}
+                name: {{ recipe_service_name }}
+                {% endif %}
+                port:
+                  number: {{ ingress_port.port }}
+          {% endfor %}

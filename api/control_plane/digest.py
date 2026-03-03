@@ -80,6 +80,7 @@ class Digest(Cmd):
     recipe_key_recipe_host_port = "recipe_host_port"
     recipe_key_recipe_container_port = "recipe_container_port"
     recipe_key_recipe_additional_ingress_ports = "recipe_additional_ingress_ports"
+    recipe_key_ingress_port_rewrite_target = "rewrite_target"
     recipe_key_recipe_ingress_rewrite_target = "recipe_ingress_rewrite_target"
     recipe_key_recipe_ingress_proxy_body_size = "recipe_ingress_proxy_body_size"
     recipe_key_recipe_container_env = "recipe_container_env"
@@ -821,6 +822,9 @@ class Digest(Cmd):
     def is_service_endpoint_enabled(self):
         return self.get_service_endpoint() is not None
 
+    def is_rewrite_ingress_enabled(self):
+        return self.get_internals().get('rewrite_ingress_enabled', False) is True
+
     def is_inference_gateway_endpoint_enabled(self):
         return settings.INFERENCE_GATEWAY_BASE is not None
 
@@ -1163,11 +1167,18 @@ class Digest(Cmd):
                 # This is for the recipe_service_template.yaml
                 # ports + names need to be unique
                 processed_ingress_ports = []
+                rewrite_ingress_ports = []
+                rewrite_target = None
                 seen_ports = set()  # Track unique ports for Service deduplication
                 logger.debug(f"Ingress ports: {value}")
                 for ingress_port in value:
                     port_num = ingress_port.get('port')
                     port_name = ingress_port.get('port_name', internals.get('recipe_service_name', ''))
+                    current_rewrite_target = ingress_port.get(self.recipe_key_ingress_port_rewrite_target)
+                    if current_rewrite_target:
+                        rewrite_ingress_ports.append(ingress_port)
+                        if rewrite_target is None:
+                            rewrite_target = current_rewrite_target
                     
                     # Service template will only create ports when port_name is set
                     if port_num in seen_ports:
@@ -1182,6 +1193,10 @@ class Digest(Cmd):
                     processed_ingress_ports.append(processed_port)
                 
                 internals['service_ports'] = processed_ingress_ports
+                if rewrite_ingress_ports:
+                    internals['rewrite_ingress_ports'] = rewrite_ingress_ports
+                    internals['rewrite_ingress_enabled'] = True
+                    internals['rewrite_ingress_rewrite_target'] = rewrite_target
                 logger.debug(f"Processed ingress ports: {processed_ingress_ports}")
                 logger.debug(f"Unique ports seen: {seen_ports}")
 
