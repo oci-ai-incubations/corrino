@@ -17,6 +17,7 @@ from api.control_plane import (MIG_PROFILE_RESOURCE_MAPPINGS,
 from api.control_plane.compute import ComputeInterface
 from project import settings
 from api.control_plane.digest import Digest
+from api.models.deployment import Deployment
 from api.models.manifest import Manifest
 from api.sdk.k8s_dao import KubernetesDao
 from api.sdk.oci_dao import (OciContainerEngineDao,
@@ -1480,6 +1481,7 @@ class ClusterInterface(object):
         recipes = {}
         add_ons = {}
         system = {}
+        deployment_groups = {}
         env = {
             "tenancy_id": settings.TENANCY_ID,
             "compartment_id": settings.COMPARTMENT_ID,
@@ -1495,7 +1497,8 @@ class ClusterInterface(object):
             "env": env,
             "system": system,
             "add_ons": add_ons,
-            "recipes": recipes
+            "recipes": recipes,
+            "deployment_groups": deployment_groups,
         }
 
 
@@ -1569,6 +1572,32 @@ class ClusterInterface(object):
                     entry['name'] = name
                     entry['public_ip'] = public_ip
                     recipes[short_name] = entry
+
+        group_deployments = Deployment.objects.filter(
+            command__data__deployment_group_id__isnull=False,
+            state__in=[
+                Deployment.States.ACTIVE,
+                Deployment.States.DEPLOYING,
+                Deployment.States.MONITORING,
+                Deployment.States.UNDEPLOYING,
+                Deployment.States.COMPLETED,
+                Deployment.States.FAILED,
+                Deployment.States.SCHEDULED,
+            ])
+        for dep in group_deployments:
+            cmd = dep.get_cmd()
+            group_name = cmd.get_deployment_group_name()
+            group_id = cmd.get_data('deployment_group_id')
+            canonical_name = cmd.get_canonical_name()
+            if group_name not in deployment_groups:
+                deployment_groups[group_name] = {
+                    'deployment_group_id': group_id,
+                    'deployments': {},
+                }
+            deployment_groups[group_name]['deployments'][canonical_name] = {
+                'uuid': dep.uuid,
+                'state': dep.state,
+            }
 
         cls.cache['workspace'] = workspace
 

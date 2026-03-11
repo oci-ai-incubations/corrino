@@ -1,11 +1,13 @@
 import logging
 from unittest import skip, skipIf
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 from django.test import TestCase
 
+from api.control_plane.cluster import ClusterInterface
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
 from api.control_plane.validator import ApiContractValidator
+from api.models.deployment import Deployment
 from api.sdk.oci_dao import OciObjectStorageDao
 from project import settings
 from utils import JsonUtil
@@ -3106,7 +3108,7 @@ class DigestInferenceGatewayTests(TestCase):
         self.assertTrue(api_internals[api_cmd.inference_gateway_enabled])
         self.assertTrue(api_cmd.is_using_inference_gateway())
         self.assertTrue(api_cmd.is_inference_gateway_api_key_enabled())
-        
+
         # Check inference gateway configuration
         gateway_config = api_internals[api_cmd.inference_gateway]
         self.assertEqual(gateway_config[api_cmd.inference_gateway_api_key], "inference-key-789")
@@ -3114,4 +3116,125 @@ class DigestInferenceGatewayTests(TestCase):
         self.assertEqual(gateway_config[api_cmd.inference_gateway_model_name], "llama-7b")
 
 
+class GetWorkspaceDeploymentGroupsTests(TestCase):
+    """Tests for deployment_groups in ClusterInterface.get_workspace()"""
+
+    def setUp(self):
+        ClusterInterface.cache.clear()
+
+    def tearDown(self):
+        ClusterInterface.cache.clear()
+
+    def _make_group_deployment(self, canonical_name, group_name, group_id, uuid, state=Deployment.States.ACTIVE):
+        cmd = Digest()
+        cmd.add_data('canonical_name', canonical_name)
+        cmd.add_data('deployment_group_id', group_id)
+        cmd.add_data('deployment_group_name', group_name)
+        Deployment.create_entry(cmd, uuid, state=state)
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all', return_value=[])
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all', return_value=[])
+    def test_deployment_groups_key_present(self, _ingress, _service, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        workspace = ClusterInterface.get_workspace()
+        self.assertIn('deployment_groups', workspace)
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all', return_value=[])
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all', return_value=[])
+    def test_deployment_groups_empty_when_no_group_deployments(self, _ingress, _service, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        workspace = ClusterInterface.get_workspace()
+        self.assertEqual(workspace['deployment_groups'], {})
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all', return_value=[])
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all', return_value=[])
+    def test_single_group_with_one_deployment(self, _ingress, _service, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        self._make_group_deployment(
+            canonical_name='my-service-abc12345',
+            group_name='my-stack',
+            group_id='abc12345abc12345abc12345abc12345',
+            uuid='uuid-001',
+        )
+
+        workspace = ClusterInterface.get_workspace()
+        groups = workspace['deployment_groups']
+
+        self.assertIn('my-stack', groups)
+        self.assertEqual(groups['my-stack']['deployment_group_id'], 'abc12345abc12345abc12345abc12345')
+        self.assertIn('my-service-abc12345', groups['my-stack']['deployments'])
+        self.assertEqual(groups['my-stack']['deployments']['my-service-abc12345']['uuid'], 'uuid-001')
+        self.assertEqual(groups['my-stack']['deployments']['my-service-abc12345']['state'], Deployment.States.ACTIVE)
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all', return_value=[])
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all', return_value=[])
+    def test_single_group_with_multiple_sub_deployments(self, _ingress, _service, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        group_id = 'deadbeefdeadbeefdeadbeefdeadbeef'
+        self._make_group_deployment('embedding-deadbeef', 'inference-stack', group_id, 'uuid-embed', state=Deployment.States.MONITORING)
+        self._make_group_deployment('llm-server-deadbeef', 'inference-stack', group_id, 'uuid-llm', state=Deployment.States.DEPLOYING)
+
+        workspace = ClusterInterface.get_workspace()
+        groups = workspace['deployment_groups']
+
+        self.assertIn('inference-stack', groups)
+        deps = groups['inference-stack']['deployments']
+        self.assertEqual(len(deps), 2)
+        self.assertEqual(deps['embedding-deadbeef']['uuid'], 'uuid-embed')
+        self.assertEqual(deps['embedding-deadbeef']['state'], Deployment.States.MONITORING)
+        self.assertEqual(deps['llm-server-deadbeef']['uuid'], 'uuid-llm')
+        self.assertEqual(deps['llm-server-deadbeef']['state'], Deployment.States.DEPLOYING)
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all', return_value=[])
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all', return_value=[])
+    def test_multiple_groups_returned_separately(self, _ingress, _service, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        self._make_group_deployment('svc-a-aaaabbbb', 'group-a', 'aaaabbbbaaaabbbbaaaabbbbaaaabbbb', 'uuid-a')
+        self._make_group_deployment('svc-b-ccccdddd', 'group-b', 'ccccddddccccddddccccddddccccdddd', 'uuid-b')
+
+        workspace = ClusterInterface.get_workspace()
+        groups = workspace['deployment_groups']
+
+        self.assertIn('group-a', groups)
+        self.assertIn('group-b', groups)
+        self.assertNotEqual(groups['group-a']['deployment_group_id'], groups['group-b']['deployment_group_id'])
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all', return_value=[])
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all', return_value=[])
+    def test_archived_deployments_excluded(self, _ingress, _service, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        self._make_group_deployment('active-svc-aabbccdd', 'my-group', 'aabbccddaabbccddaabbccddaabbccdd', 'uuid-active', state=Deployment.States.ACTIVE)
+        self._make_group_deployment('archived-svc-aabbccdd', 'my-group', 'aabbccddaabbccddaabbccddaabbccdd', 'uuid-archived', state=Deployment.States.ARCHIVED)
+
+        workspace = ClusterInterface.get_workspace()
+        deps = workspace['deployment_groups']['my-group']['deployments']
+
+        self.assertIn('active-svc-aabbccdd', deps)
+        self.assertNotIn('archived-svc-aabbccdd', deps)
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all', return_value=[])
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all', return_value=[])
+    def test_standalone_deployments_not_in_groups(self, _ingress, _service, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+
+        # A deployment with no deployment_group_id should not appear in deployment_groups
+        standalone = Digest()
+        standalone.add_data('canonical_name', 'standalone-recipe')
+        Deployment.create_entry(standalone, 'uuid-standalone')
+
+        workspace = ClusterInterface.get_workspace()
+        self.assertEqual(workspace['deployment_groups'], {})
 
