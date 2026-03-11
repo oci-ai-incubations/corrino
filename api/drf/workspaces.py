@@ -129,6 +129,21 @@ WORKSPACE_RETRIEVAL_EXAMPLE = OpenApiExample(
             "deployment-uuid": "0b6423cc40e00673a8c2ed9dddf75297"
             }
         },
+        "deployment_groups": {
+            "my-inference-stack": {
+            "deployment_group_id": "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
+            "deployments": {
+                "embedding-model-my-infer-a1b2c3d4": {
+                "uuid": "1234567890abcdef1234567890abcdef",
+                "state": "monitoring"
+                },
+                "llm-server-my-inference-a1b2c3d4": {
+                "uuid": "abcdef1234567890abcdef1234567890",
+                "state": "deploying"
+                }
+            }
+            }
+        },
         }
     ],
     response_only=True

@@ -153,6 +153,31 @@
     },
     "recipes": {
       "type": "object"
+    },
+    "deployment_groups": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "deployment_group_id": {
+            "type": "string"
+          },
+          "deployments": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "uuid": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

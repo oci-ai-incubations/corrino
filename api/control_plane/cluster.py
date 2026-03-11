@@ -1,4 +1,5 @@
 import base64
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 import logging
 import re
@@ -17,6 +18,7 @@ from api.control_plane import (MIG_PROFILE_RESOURCE_MAPPINGS,
 from api.control_plane.compute import ComputeInterface
 from project import settings
 from api.control_plane.digest import Digest
+from api.models.deployment import Deployment
 from api.models.manifest import Manifest
 from api.sdk.k8s_dao import KubernetesDao
 from api.sdk.oci_dao import (OciContainerEngineDao,
@@ -1480,6 +1482,7 @@ class ClusterInterface(object):
         recipes = {}
         add_ons = {}
         system = {}
+        deployment_groups = {}
         env = {
             "tenancy_id": settings.TENANCY_ID,
             "compartment_id": settings.COMPARTMENT_ID,
@@ -1495,11 +1498,18 @@ class ClusterInterface(object):
             "env": env,
             "system": system,
             "add_ons": add_ons,
-            "recipes": recipes
+            "recipes": recipes,
+            "deployment_groups": deployment_groups,
         }
 
 
-        k8s_ingress_objects = KubernetesDao.get_ingress_list_all()
+        # Fetch ingress and service lists in parallel — they are independent K8s API calls.
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            ingress_future = executor.submit(KubernetesDao.get_ingress_list_all)
+            service_future = executor.submit(KubernetesDao.get_service_list_all)
+            k8s_ingress_objects = ingress_future.result()
+            k8s_service_objects = service_future.result()
+
         for k8s_ingress in k8s_ingress_objects:
 
             entry = dict()
@@ -1543,32 +1553,65 @@ class ClusterInterface(object):
                 recipes[short_name] = entry
                 cls.add_corrino_labels(labels, entry)
 
-        k8s_service_objects = KubernetesDao.get_service_list_all()
-        for k8s_service in k8s_service_objects:
+        # Only fetch LoadBalancer status for services we will actually use,
+        # then fetch all of those statuses in parallel.
+        lb_services = [
+            (svc.metadata.name, svc.metadata.namespace, svc.spec.type)
+            for svc in k8s_service_objects
+            if svc.spec.type == 'LoadBalancer'
+            and ('ingress-nginx-controller' in svc.metadata.name or 'recipe' in svc.metadata.name)
+        ]
 
-            name = k8s_service.metadata.name
-            namespace = k8s_service.metadata.namespace
-            spec = k8s_service.spec
-            k8s_type = spec.type
+        if lb_services:
+            with ThreadPoolExecutor(max_workers=len(lb_services)) as executor:
+                status_futures = {
+                    executor.submit(KubernetesDao.get_service_status, name, namespace): (name, namespace, k8s_type)
+                    for name, namespace, k8s_type in lb_services
+                }
+                for future in as_completed(status_futures):
+                    name, namespace, k8s_type = status_futures[future]
+                    status = future.result()
+                    public_ip = status.status.load_balancer.ingress[0].ip
+                    entry = dict()
 
-            if k8s_type == 'LoadBalancer':
-                entry = dict()
+                    if 'ingress-nginx-controller' in name:
+                        entry['type'] = k8s_type
+                        entry['name'] = name
+                        entry['public_ip'] = public_ip
+                        system[name] = entry
 
-                status = KubernetesDao.get_service_status(name, namespace)
-                public_ip = status.status.load_balancer.ingress[0].ip
+                    elif 'recipe' in name:
+                        short_name = name.removeprefix('recipe-')
+                        entry['type'] = k8s_type
+                        entry['name'] = name
+                        entry['public_ip'] = public_ip
+                        recipes[short_name] = entry
 
-                if 'ingress-nginx-controller' in name:
-                    entry['type'] = k8s_type
-                    entry['name'] = name
-                    entry['public_ip'] = public_ip
-                    system[name] = entry
-
-                elif 'recipe' in name:
-                    short_name = name.removeprefix('recipe-')
-                    entry['type'] = k8s_type
-                    entry['name'] = name
-                    entry['public_ip'] = public_ip
-                    recipes[short_name] = entry
+        group_deployments = Deployment.objects.filter(
+            command__data__deployment_group_id__isnull=False,
+            state__in=[
+                Deployment.States.ACTIVE,
+                Deployment.States.DEPLOYING,
+                Deployment.States.MONITORING,
+                Deployment.States.UNDEPLOYING,
+                Deployment.States.COMPLETED,
+                Deployment.States.FAILED,
+                Deployment.States.SCHEDULED,
+            ])
+        for dep in group_deployments:
+            cmd = dep.get_cmd()
+            group_name = cmd.get_deployment_group_name()
+            group_id = cmd.get_data('deployment_group_id')
+            canonical_name = cmd.get_canonical_name()
+            if group_name not in deployment_groups:
+                deployment_groups[group_name] = {
+                    'deployment_group_id': group_id,
+                    'deployments': {},
+                }
+            deployment_groups[group_name]['deployments'][canonical_name] = {
+                'uuid': dep.uuid,
+                'state': dep.state,
+            }
 
         cls.cache['workspace'] = workspace
 
