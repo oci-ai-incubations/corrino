@@ -1,6 +1,7 @@
 import logging
+import time
 from unittest import skip, skipIf
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch, MagicMock, call
 from django.test import TestCase
 
 from api.control_plane.cluster import ClusterInterface
@@ -3237,4 +3238,147 @@ class GetWorkspaceDeploymentGroupsTests(TestCase):
 
         workspace = ClusterInterface.get_workspace()
         self.assertEqual(workspace['deployment_groups'], {})
+
+
+class GetWorkspaceParallelIOTests(TestCase):
+    """Tests for parallel I/O behaviour in ClusterInterface.get_workspace()"""
+
+    def setUp(self):
+        ClusterInterface.cache.clear()
+
+    def tearDown(self):
+        ClusterInterface.cache.clear()
+
+    def _make_mock_ingress(self, name, host):
+        ingress = MagicMock()
+        ingress.metadata.name = name
+        ingress.metadata.labels = {}
+        ingress.spec.tls = [MagicMock(hosts=[host])]
+        return ingress
+
+    def _make_mock_service(self, name, namespace, svc_type):
+        svc = MagicMock()
+        svc.metadata.name = name
+        svc.metadata.namespace = namespace
+        svc.spec.type = svc_type
+        return svc
+
+    def _make_mock_status(self, ip):
+        status = MagicMock()
+        status.status.load_balancer.ingress = [MagicMock(ip=ip)]
+        return status
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_status')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all')
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all')
+    def test_ingress_and_service_list_both_called(self, mock_ingress, mock_service_list, mock_status, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_ingress.return_value = []
+        mock_service_list.return_value = []
+
+        ClusterInterface.get_workspace()
+
+        mock_ingress.assert_called_once()
+        mock_service_list.assert_called_once()
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_status')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all')
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all')
+    def test_service_status_only_called_for_relevant_lb_services(self, mock_ingress, mock_service_list, mock_status, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_ingress.return_value = []
+        mock_service_list.return_value = [
+            self._make_mock_service('ingress-nginx-controller', 'cluster-tools', 'LoadBalancer'),
+            self._make_mock_service('recipe-my-model-abc123', 'default', 'LoadBalancer'),
+            self._make_mock_service('some-other-lb', 'default', 'LoadBalancer'),   # irrelevant — should be skipped
+            self._make_mock_service('a-cluster-ip-svc', 'default', 'ClusterIP'),  # not LB — should be skipped
+        ]
+        mock_status.return_value = self._make_mock_status('1.2.3.4')
+
+        ClusterInterface.get_workspace()
+
+        # Only the two relevant LB services should trigger a status fetch
+        self.assertEqual(mock_status.call_count, 2)
+        called_names = {c.args[0] for c in mock_status.call_args_list}
+        self.assertIn('ingress-nginx-controller', called_names)
+        self.assertIn('recipe-my-model-abc123', called_names)
+        self.assertNotIn('some-other-lb', called_names)
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_status')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all')
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all')
+    def test_service_status_not_called_when_no_relevant_lb_services(self, mock_ingress, mock_service_list, mock_status, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_ingress.return_value = []
+        mock_service_list.return_value = [
+            self._make_mock_service('some-other-lb', 'default', 'LoadBalancer'),
+        ]
+
+        ClusterInterface.get_workspace()
+
+        mock_status.assert_not_called()
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_status')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all')
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all')
+    def test_lb_service_ip_appears_in_system(self, mock_ingress, mock_service_list, mock_status, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_ingress.return_value = []
+        mock_service_list.return_value = [
+            self._make_mock_service('ingress-nginx-controller', 'cluster-tools', 'LoadBalancer'),
+        ]
+        mock_status.return_value = self._make_mock_status('10.0.0.1')
+
+        workspace = ClusterInterface.get_workspace()
+
+        self.assertIn('ingress-nginx-controller', workspace['system'])
+        self.assertEqual(workspace['system']['ingress-nginx-controller']['public_ip'], '10.0.0.1')
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_status')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all')
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all')
+    def test_recipe_lb_service_ip_appears_in_recipes(self, mock_ingress, mock_service_list, mock_status, _version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_ingress.return_value = []
+        mock_service_list.return_value = [
+            self._make_mock_service('recipe-my-model-abc123', 'default', 'LoadBalancer'),
+        ]
+        mock_status.return_value = self._make_mock_status('10.0.0.2')
+
+        workspace = ClusterInterface.get_workspace()
+
+        self.assertIn('my-model-abc123', workspace['recipes'])
+        self.assertEqual(workspace['recipes']['my-model-abc123']['public_ip'], '10.0.0.2')
+
+    @patch('api.control_plane.cluster.KubernetesDao.get_kubernetes_version', return_value='v1.31.1')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_status')
+    @patch('api.control_plane.cluster.KubernetesDao.get_service_list_all')
+    @patch('api.control_plane.cluster.KubernetesDao.get_ingress_list_all')
+    def test_parallel_io_faster_than_sequential(self, mock_ingress, mock_service_list, mock_status, _version):
+        """Ingress and service list calls overlap in time — wall time should be less than their sum."""
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        delay = 0.05  # 50ms simulated network latency each
+
+        def slow_ingress():
+            time.sleep(delay)
+            return []
+
+        def slow_service_list():
+            time.sleep(delay)
+            return []
+
+        mock_ingress.side_effect = slow_ingress
+        mock_service_list.side_effect = slow_service_list
+
+        start = time.perf_counter()
+        ClusterInterface.get_workspace()
+        elapsed = time.perf_counter() - start
+
+        # Sequential would take >= 2*delay; parallel should finish in < 1.5*delay
+        self.assertLess(elapsed, delay * 1.5, f"Expected parallel execution (~{delay}s) but took {elapsed:.3f}s")
 
