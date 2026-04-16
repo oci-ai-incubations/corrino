@@ -1,5 +1,6 @@
 import base64
 import logging
+import re
 from typing import List
 
 from oci.core.models import InstanceConfigurationLaunchInstanceAgentConfigDetails
@@ -20,7 +21,7 @@ class InstanceResources(object):
     """ Manages components and creation of instance resources given the recipe digest. """
 
     prefix = "Instance Resources"
-    KUBERNETES_VERSION_LENGTH = 7
+    KUBERNETES_VERSION_PATTERN = re.compile(r'^v\d+\.\d+\.\d+$')
 
     @classmethod
     def fetch_kube_config_yaml(cls, cmd: Digest) -> dict:
@@ -76,10 +77,10 @@ class InstanceResources(object):
         labels_string = " ".join(f"--label {k}={v}" for k, v in node_labels.items())
         kubernetes_version = KubernetesDao.get_kubernetes_version()
 
-        # We are capturing the first KUBERNETES_VERSION_LENGTH characters in the kubernetes version as shown below
-        # as this is used in the cloud init to install the correct software.
-        # v1.31.1 for example - [v, 1, ., 3, 1, ., 1]
-        kubernetes_version = kubernetes_version[:cls.KUBERNETES_VERSION_LENGTH]
+        if not kubernetes_version or not cls.KUBERNETES_VERSION_PATTERN.match(kubernetes_version):
+            raise ControlPlaneError(
+                f' {cmd.get_uuid()} / {cls.prefix} / invalid kubernetes version: {kubernetes_version}'
+            )
 
         # Below is the cloud init script that will be passed to the cluster_network nodes.
         # This specifically joins self-managed nodes to the cluster. Cluster networks are treated
