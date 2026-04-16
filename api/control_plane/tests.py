@@ -1,13 +1,17 @@
+import base64
 import logging
 import time
+import unittest
 from unittest import skip, skipIf
-from unittest.mock import patch, MagicMock, call
+from unittest.mock import patch, MagicMock, Mock, call
 from django.test import TestCase
 
 from api.control_plane.cluster import ClusterInterface
+from api.control_plane.cluster_interface.instance_resources import InstanceResources
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
 from api.control_plane.validator import ApiContractValidator
+from api.exceptions import ControlPlaneError
 from api.models.deployment import Deployment
 from api.sdk.oci_dao import OciObjectStorageDao
 from project import settings
@@ -3381,4 +3385,95 @@ class GetWorkspaceParallelIOTests(TestCase):
 
         # Sequential would take >= 2*delay; parallel should finish in < 1.5*delay
         self.assertLess(elapsed, delay * 1.5, f"Expected parallel execution (~{delay}s) but took {elapsed:.3f}s")
+
+
+class InstanceResourcesBuildUserdataTests(unittest.TestCase):
+    """Tests for InstanceResources.build_userdata kubernetes version handling."""
+
+    MOCK_CA_CERT_B64 = base64.b64encode(b"-----BEGIN CERTIFICATE-----\nMOCK\n-----END CERTIFICATE-----").decode()
+    MOCK_KUBECONFIG = {
+        "clusters": [{
+            "cluster": {
+                "certificate-authority-data": None,  # set in setUp
+                "server": "https://10.0.0.1:6443",
+            }
+        }]
+    }
+
+    def setUp(self):
+        self.MOCK_KUBECONFIG["clusters"][0]["cluster"]["certificate-authority-data"] = self.MOCK_CA_CERT_B64
+        self.cmd = Mock(spec=Digest)
+        self.cmd.get_uuid.return_value = "test-uuid"
+        self.cmd.get_canonical_name.return_value = "test-deployment"
+        self.cmd.k8s_identity_label_deployment = "corrino"
+        self.cmd.k8s_selector_label_pool_shared_rdma = "corrino/rdma"
+        self.cmd.k8s_selector_label_pool_shared_lvalue = "corrino/pool-shared"
+        self.cmd.k8s_selector_label_pool_shared_any_lvalue = "corrino/pool-shared-any"
+        self.cmd.k8s_selector_label_pool_shared_any_rvalue = "true"
+        self.cmd.get_shared_node_pool_selector.return_value = None
+        self.cmd.get_recipe_node_labels.return_value = None
+
+    def _decode_userdata(self, encoded: str) -> str:
+        return base64.b64decode(encoded).decode("utf-8")
+
+    @patch('api.control_plane.cluster_interface.instance_resources.KubernetesDao.get_kubernetes_version')
+    @patch('api.control_plane.cluster_interface.instance_resources.InstanceResources.fetch_kube_config_yaml')
+    def test_two_digit_patch_version_not_truncated(self, mock_cfg, mock_version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_cfg.return_value = self.MOCK_KUBECONFIG
+        mock_version.return_value = 'v1.32.10'
+
+        userdata = self._decode_userdata(InstanceResources.build_userdata(self.cmd))
+        self.assertIn('kubernetes_version=v1.32.10', userdata)
+        self.assertNotIn('kubernetes_version=v1.32.1\n', userdata)
+
+    @patch('api.control_plane.cluster_interface.instance_resources.KubernetesDao.get_kubernetes_version')
+    @patch('api.control_plane.cluster_interface.instance_resources.InstanceResources.fetch_kube_config_yaml')
+    def test_single_digit_patch_version(self, mock_cfg, mock_version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_cfg.return_value = self.MOCK_KUBECONFIG
+        mock_version.return_value = 'v1.31.1'
+
+        userdata = self._decode_userdata(InstanceResources.build_userdata(self.cmd))
+        self.assertIn('kubernetes_version=v1.31.1', userdata)
+
+    @patch('api.control_plane.cluster_interface.instance_resources.KubernetesDao.get_kubernetes_version')
+    @patch('api.control_plane.cluster_interface.instance_resources.InstanceResources.fetch_kube_config_yaml')
+    def test_none_version_raises(self, mock_cfg, mock_version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_cfg.return_value = self.MOCK_KUBECONFIG
+        mock_version.return_value = None
+
+        with self.assertRaises(ControlPlaneError):
+            InstanceResources.build_userdata(self.cmd)
+
+    @patch('api.control_plane.cluster_interface.instance_resources.KubernetesDao.get_kubernetes_version')
+    @patch('api.control_plane.cluster_interface.instance_resources.InstanceResources.fetch_kube_config_yaml')
+    def test_empty_version_raises(self, mock_cfg, mock_version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_cfg.return_value = self.MOCK_KUBECONFIG
+        mock_version.return_value = ''
+
+        with self.assertRaises(ControlPlaneError):
+            InstanceResources.build_userdata(self.cmd)
+
+    @patch('api.control_plane.cluster_interface.instance_resources.KubernetesDao.get_kubernetes_version')
+    @patch('api.control_plane.cluster_interface.instance_resources.InstanceResources.fetch_kube_config_yaml')
+    def test_malformed_version_raises(self, mock_cfg, mock_version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_cfg.return_value = self.MOCK_KUBECONFIG
+        mock_version.return_value = '1.31.1'  # missing v prefix
+
+        with self.assertRaises(ControlPlaneError):
+            InstanceResources.build_userdata(self.cmd)
+
+    @patch('api.control_plane.cluster_interface.instance_resources.KubernetesDao.get_kubernetes_version')
+    @patch('api.control_plane.cluster_interface.instance_resources.InstanceResources.fetch_kube_config_yaml')
+    def test_version_with_suffix_raises(self, mock_cfg, mock_version):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        mock_cfg.return_value = self.MOCK_KUBECONFIG
+        mock_version.return_value = 'v1.31.1-custom'
+
+        with self.assertRaises(ControlPlaneError):
+            InstanceResources.build_userdata(self.cmd)
 
