@@ -78,6 +78,11 @@
         "recipe_image_uri": {
           "type": "string"
         },
+        "recipe_disable_ingress": {
+          "type": "boolean",
+          "description": "Whether to disable ingress for the service. If true, ingress will not be created for the service.",
+          "default": false
+        },
         "recipe_container_secret_name": {
           "type": "string",
           "description": "Name of the container registry secret to use for pulling the image",

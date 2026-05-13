@@ -79,10 +79,15 @@ class Digest(Cmd):
     recipe_key_recipe_container_command = "recipe_container_command"
     recipe_key_recipe_host_port = "recipe_host_port"
     recipe_key_recipe_container_port = "recipe_container_port"
+
+    # Additional ingress
+    recipe_key_recipe_disable_ingress = "recipe_disable_ingress"
     recipe_key_recipe_additional_ingress_ports = "recipe_additional_ingress_ports"
     recipe_key_ingress_port_rewrite_target = "rewrite_target"
     recipe_key_recipe_ingress_rewrite_target = "recipe_ingress_rewrite_target"
     recipe_key_recipe_ingress_proxy_body_size = "recipe_ingress_proxy_body_size"
+
+
     recipe_key_recipe_container_env = "recipe_container_env"
     recipe_key_recipe_container_env_key = "key"
     recipe_key_recipe_container_env_value = "value"
@@ -759,6 +764,9 @@ class Digest(Cmd):
 
     def is_recipe_nvaie_enabled(self):
         return self.get_recipe().get(self.recipe_key_shared_pool_enable_nvaie) is True
+
+    def is_recipe_ingress_disabled(self):
+        return self.get_recipe().get(self.recipe_key_recipe_disable_ingress, False) is True
 
     def is_using_instance_pool(self):
         return self.get_recipe().get(self.recipe_key_shared_pool_use_instance_pool) is True
