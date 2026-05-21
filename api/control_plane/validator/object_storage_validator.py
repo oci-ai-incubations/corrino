@@ -7,7 +7,7 @@ from api.sdk.rest_dao import ObjectStorageParRestAPIDao
 logger = logging.getLogger("control")
 
 
-class ObjectStorageValidator(object):
+class ObjectStorageValidator:
     prefix = "Object Storage Validator"
 
     @classmethod

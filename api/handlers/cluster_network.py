@@ -1,12 +1,11 @@
 import logging
 
-from api.control_plane.digest import Digest
 from api.control_plane.cluster_interface.cluster_networks import ClusterNetwork
+from api.control_plane.cluster_interface.instance_resources import InstanceResources
+from api.control_plane.digest import Digest
 from api.exceptions import OCINotFoundError
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
-from api.control_plane import NO_OKE_SUPPORT_SHAPES
-from api.control_plane.cluster_interface.instance_resources import InstanceResources
 
 logger = logging.getLogger("corrino")
 
@@ -44,7 +43,7 @@ class ClusterNetworkCommissionHandler(AbstractHandler):
             cmd.add_log(f"{cls.prefix} / ready")
             return True
 
-        cmd.add_log(f"Cluster Network / not ready / waiting")
+        cmd.add_log("Cluster Network / not ready / waiting")
         return False
 
 
@@ -103,8 +102,8 @@ class ClusterNetworkDecommissionHandler(AbstractHandler):
                 ClusterNetwork.delete_cluster_network_if_needed(cmd=cmd)
                 response = ClusterNetwork.is_cluster_network_deleted(cmd=cmd)
 
-        except OCINotFoundError as not_found:
-            cmd.add_log(f"Cluster Network / no longer in service / proceeding")
+        except OCINotFoundError:
+            cmd.add_log("Cluster Network / no longer in service / proceeding")
             response = True
 
         if response is True:

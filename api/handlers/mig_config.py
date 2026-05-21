@@ -1,7 +1,7 @@
 import logging
 
-from api.control_plane.digest import Digest
 from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
 from api.exceptions import ControlPlaneError
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
@@ -41,10 +41,10 @@ class MigConfigCommissionHandler(AbstractHandler):
                 mig_config_complete, was_fail = ClusterInterface.check_mig_status(cmd, retries=cls.retries)
 
                 if mig_config_complete:
-                    cmd.add_log(f"Mig Config / Applied Successfully")
+                    cmd.add_log("Mig Config / Applied Successfully")
                     return True
 
-                cmd.add_log(f"Mig Config / not ready / waiting")
+                cmd.add_log("Mig Config / not ready / waiting")
                 if was_fail:
                     cls.retries -= 1
                 return False

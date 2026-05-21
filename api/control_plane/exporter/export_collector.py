@@ -6,9 +6,8 @@ extracting export values from completed deployments.
 """
 
 import logging
-from typing import Dict
 
-from api.exceptions import ExportingVariableError, ExportHandlerNotFoundError
+from api.exceptions import ExportHandlerNotFoundError, ExportingVariableError
 from api.models.deployment import Deployment
 
 logger = logging.getLogger("control")
@@ -33,7 +32,7 @@ class ExportCollector:
         logger.debug(f"Registered export handler for: {export_type}")
 
     @classmethod
-    def collect_deployment_exports(cls, completed_command) -> Dict[str, str]:
+    def collect_deployment_exports(cls, completed_command) -> dict[str, str]:
         """
         Collect export values from a completed deployment by reading from Kubernetes objects
 
@@ -84,7 +83,7 @@ class ExportCollector:
     @classmethod
     def _collect_exports_from_handlers(
         cls, completed_command, declared_exports, sub_deployment_name: str
-    ) -> Dict[str, str]:
+    ) -> dict[str, str]:
         """
         Collect exports using registered handlers
 

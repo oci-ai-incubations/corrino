@@ -1,6 +1,5 @@
 from kubernetes import client, config
 
-
 cf = config.load_kube_config()
 k8s_client = client.ApiClient()
 k8s_api = client.CoreV1Api(api_client=k8s_client)

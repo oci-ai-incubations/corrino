@@ -1,5 +1,5 @@
-import sys
 import os
+import sys
 
 if __name__ == "__main__":
     template_filepath = sys.argv[1]
@@ -7,7 +7,7 @@ if __name__ == "__main__":
     if os.path.isfile(template_filepath) is False:
         raise RuntimeError(f" file not found / {template_filepath}")
 
-    with open(template_filepath, "r") as f:
+    with open(template_filepath) as f:
         content = f.read()
         for key, value in os.environ.items():
             content = content.replace(f"${key}", value)

@@ -1,24 +1,19 @@
 import base64
 import logging
 import re
-from typing import List
-
-from oci.core.models import InstanceConfigurationLaunchInstanceAgentConfigDetails
-
 
 from api.control_plane.digest import Digest
-from api.exceptions import ControlPlaneError, DecommissioningError, OCINotFoundError
-from api.sdk.oci_dao import OciContainerEngineDao, OciComputeManagementDao
+from api.exceptions import ControlPlaneError
 from api.sdk.k8s_dao import KubernetesDao
-from .instance_agent_config import InstanceAgentConfigBuilder
+from api.sdk.oci_dao import OciComputeManagementDao, OciContainerEngineDao
 from project import settings
-from utils.utils_yaml import YamlUtil
 from utils.utils_ip_addr import IpAddrUtil
+from utils.utils_yaml import YamlUtil
 
 logger = logging.getLogger("control")
 
 
-class InstanceResources(object):
+class InstanceResources:
     """Manages components and creation of instance resources given the recipe digest."""
 
     prefix = "Instance Resources"

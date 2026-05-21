@@ -1,12 +1,12 @@
 import logging
 
-from api.control_plane.digest import Digest
 from api.control_plane import NO_OKE_SUPPORT_SHAPES
+from api.control_plane.digest import Digest
 
 logger = logging.getLogger("control")
 
 
-class SharedNodePoolValidator(object):
+class SharedNodePoolValidator:
     prefix = "Shared Node Pool Validator"
 
     @classmethod

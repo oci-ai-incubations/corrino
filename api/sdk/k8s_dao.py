@@ -1,27 +1,26 @@
-from django.conf import settings
-from kubernetes import utils
-from kubernetes.client.models import V1Pod, CoreV1EventList, V1PriorityClass
-from datetime import datetime
 import logging
-from typing import Dict, Tuple
+from datetime import datetime
+
 import yaml
+from kubernetes import utils
+from kubernetes.client.models import CoreV1EventList, V1Pod, V1PriorityClass
 
 from api.control_plane.sentinel import control_plane_sentinel
 from api.sdk.k8s_client import (
-    get_k8s_client,
     get_k8s_apps_api,
-    get_k8s_core_api,
-    get_k8s_networking_api,
     get_k8s_batch_api,
-    get_k8s_version_api,
+    get_k8s_client,
+    get_k8s_core_api,
     get_k8s_custom_object_api,
+    get_k8s_networking_api,
     get_k8s_scheduling_api,
+    get_k8s_version_api,
 )
 
 logger = logging.getLogger("sdk")
 
 
-class KubernetesDao(object):
+class KubernetesDao:
     # ---------------------------------
     #  Cluster Methods
     # ---------------------------------
@@ -199,7 +198,7 @@ class KubernetesDao(object):
 
     @classmethod
     @control_plane_sentinel(label="get_pod_labels")
-    def get_pod_labels(cls, name, namespace) -> Dict[str, str]:
+    def get_pod_labels(cls, name, namespace) -> dict[str, str]:
         pod = cls.get_pod(name, namespace)
         return pod.metadata.labels
 
@@ -234,7 +233,7 @@ class KubernetesDao(object):
 
     @classmethod
     @control_plane_sentinel(label="describe_pod")
-    def describe_pod(cls, pod_name: str, namespace: str) -> Tuple[V1Pod, CoreV1EventList]:
+    def describe_pod(cls, pod_name: str, namespace: str) -> tuple[V1Pod, CoreV1EventList]:
         v1 = get_k8s_core_api()
         pod = v1.read_namespaced_pod(name=pod_name, namespace=namespace)
         events = v1.list_namespaced_event(namespace=namespace, field_selector=f"involvedObject.uid={pod.metadata.uid}")

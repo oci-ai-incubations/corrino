@@ -1,14 +1,15 @@
 import copy
 import json
+import logging
+
 from django.conf import settings
-from jsonschema import validate, exceptions
+from jsonschema import exceptions, validate
 
 from api.exceptions import RecipeSchemaValidationError
 from utils.utils_json_encoder import CustomJSONEncoder
-import logging
 
 
-class JsonUtil(object):
+class JsonUtil:
     @classmethod
     def validate_json_schema(cls, instance, schema):
         try:
@@ -69,7 +70,7 @@ class JsonUtil(object):
 
     @classmethod
     def load_from_file(cls, filepath):
-        with open(filepath, "r") as f:
+        with open(filepath) as f:
             return json.load(f)
 
     @classmethod
@@ -89,7 +90,7 @@ class JsonUtil(object):
     def loads_if_json(cls, string: str):
         try:
             return json.loads(string)
-        except Exception as ex:
+        except Exception:
             logging.debug(f"loads_if_is_json / not valid JSON / {string}")
             return None
 
@@ -125,7 +126,7 @@ class JsonUtil(object):
     #     return ''.join(parts)
 
 
-class DictUtil(object):
+class DictUtil:
     @classmethod
     def get_dictionary_value(cls, dictionary: dict, target_key: str):
         """

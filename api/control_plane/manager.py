@@ -1,18 +1,19 @@
+import hashlib
+import logging
+import os
+import signal
+import threading
+import time
+
+from django.conf import settings
+
 from api.control_plane.digest import Digest
 from api.control_plane.exporter import ExportCollector
 from api.exceptions import *
 from api.handlers import *
+from api.models.deployment import Deployment
 from api.sdk.k8s_client import restart_k8s_client
 from api.sdk.oci_client import restart_oci_client
-from api.models.deployment import Deployment
-from django.conf import settings
-import logging
-import threading
-import time
-import hashlib
-import os
-import signal
-
 
 logger = logging.getLogger("control")
 
@@ -236,7 +237,7 @@ mode_steps_map = {
 }
 
 
-class ControlPlaneManager(object):
+class ControlPlaneManager:
     """
     This is the controller construct for the system.  It manages Digest state and delegates
     use-case specific, stepwise processing to Handler implementations.
@@ -333,7 +334,7 @@ class ControlPlaneManager(object):
             if dependencies:
                 sub_digest.add_log(f"Deployment Group / waiting for dependencies: {dependencies}")
             else:
-                sub_digest.add_log(f"Deployment Group / starting immediately (no dependencies)")
+                sub_digest.add_log("Deployment Group / starting immediately (no dependencies)")
                 # For deployments with no dependencies, don't trigger activation here
                 # They will trigger dependency checks when they reach MONITORING state
 
@@ -523,7 +524,7 @@ class ControlPlaneManager(object):
         command.add_data("oke_cluster_id", settings.OKE_CLUSTER_ID)
         command.add_data("region_name", settings.REGION_NAME)
 
-        command.add_log(f"Command / initializing")
+        command.add_log("Command / initializing")
         command.add_log(f"Canonical / name assignment / {command.get_canonical_name()}")
 
         # Get the recipe mode
@@ -762,7 +763,7 @@ class ControlPlaneManager(object):
         logger.warning(synopsis)
 
 
-class ControlPlaneLeaseManager(object):
+class ControlPlaneLeaseManager:
     local_leases = {}
 
     """
@@ -854,7 +855,7 @@ class ControlPlaneLeaseManager(object):
         pass
 
 
-class ControlPlaneBackgroundProcessor(object):
+class ControlPlaneBackgroundProcessor:
     """
     Runs a background thread to process deployments that are in active state.
     NOTE: there are two ways background processing can occur.  The primary means is through Django
@@ -964,7 +965,7 @@ class ControlPlaneBackgroundProcessor(object):
         os.kill(os.getpid(), signal.SIGINT)
 
 
-class ControlPlaneValidator(object):
+class ControlPlaneValidator:
     @classmethod
     def initialize(cls):
         logger.info(f"Corrino / version / {settings.CONTROL_PLANE_VERSION}")

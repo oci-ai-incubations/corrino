@@ -1,9 +1,8 @@
 import logging
-import time
 from unittest import skip
 
-from django.test import TestCase
 from django.conf import settings
+from django.test import TestCase
 
 from api.sdk.k8s_client import restart_k8s_client
 from api.sdk.k8s_dao import *

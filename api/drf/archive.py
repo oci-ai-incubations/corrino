@@ -1,34 +1,19 @@
 import logging
-import base64
-import json
-import pathlib
-
-from django import db
-from rest_framework import serializers
-from rest_framework import status
-from rest_framework.response import Response
-from rest_framework.viewsets import ViewSet
-from rest_framework.permissions import IsAuthenticated
-
-from api.control_plane.digest import Digest
-from api.control_plane.manager import ControlPlaneManager
-from api.control_plane.validator import ApiContractValidator
-from api.exceptions import RecipeSchemaValidationError
-from api.models.deployment import Deployment
-from api.drf.deployment import UuidRecord, UuidSerializer
-from utils import performance, JsonUtil, CmdUtil
 
 # drf-spectacular imports
 from drf_spectacular.utils import (
-    extend_schema,
-    extend_schema_serializer,
-    inline_serializer,
-    OpenApiParameter,
-    OpenApiTypes,
-    OpenApiExample,
     OpenApiResponse,
-    OpenApiRequest,
+    extend_schema,
 )
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ViewSet
+
+from api.control_plane.manager import ControlPlaneManager
+from api.drf.deployment import UuidRecord, UuidSerializer
+from api.models.deployment import Deployment
+from utils import performance
 
 logger = logging.getLogger("drf")
 

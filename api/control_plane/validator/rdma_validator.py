@@ -1,14 +1,14 @@
 import logging
 
-from api.control_plane.digest import Digest
 from api.control_plane.configurations import RDMA_SHAPES
+from api.control_plane.digest import Digest
 from api.sdk.k8s_dao import KubernetesDao
 from project.settings import CORRINO_DEFAULT_LABEL, CORRINO_RDMA_LABEL
 
 logger = logging.getLogger("control")
 
 
-class RdmaValidator(object):
+class RdmaValidator:
     prefix = "RDMA validator"
 
     @classmethod

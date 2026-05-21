@@ -1,13 +1,11 @@
 import logging
 
 from api.control_plane.digest import Digest
-from api.control_plane.configurations import RDMA_SHAPES
-from api.control_plane import NO_OKE_SUPPORT_SHAPES
 
 logger = logging.getLogger("control")
 
 
-class InstancePoolValidator(object):
+class InstancePoolValidator:
     prefix = "Instance Pool Validator"
 
     @classmethod

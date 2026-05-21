@@ -1,14 +1,13 @@
-import logging
-import os
-
-import requests
 import argparse
-from pathlib import Path
 import json
-import threading
+import os
 import queue
 import sys
+import threading
 import time
+from pathlib import Path
+
+import requests
 
 """
     OCI Pre-Authenticated Requests
@@ -104,7 +103,7 @@ worker_threads = []
 
 
 def process_object_downloads_concurrently(par_url, object_list, session, dest_dir):
-    print(f"concurrent mode")
+    print("concurrent mode")
     print(f"worker thread count: {worker_thread_count}")
 
     for object_desc in object_list:
@@ -150,7 +149,7 @@ def wait_for_threads_to_finish():
     for thread in worker_threads:
         thread.join()
 
-    print(f"queue processing complete")
+    print("queue processing complete")
 
 
 # ----------------------------------------------

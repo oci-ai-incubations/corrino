@@ -1,15 +1,16 @@
-from api.control_plane import MIG_MAX_PODS_PER_NODE, SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING
-from api.control_plane.configurations import RDMA_SHAPES
-from api.exceptions import ControlPlaneError, RecipeError, CommandVersionNotSupportedError, InvalidProbeTypeError
-from django.conf import settings
-from project.settings import PROMETHEUS_NAMESPACE, PROBE_DEFAULTS
-from utils import Cmd
-from utils.utils_json import DictUtil
-import string
 import logging
 import re
 from copy import deepcopy
 from graphlib import TopologicalSorter
+
+from django.conf import settings
+
+from api.control_plane import MIG_MAX_PODS_PER_NODE, SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING
+from api.control_plane.configurations import RDMA_SHAPES
+from api.exceptions import CommandVersionNotSupportedError, InvalidProbeTypeError, RecipeError
+from project.settings import PROBE_DEFAULTS, PROMETHEUS_NAMESPACE
+from utils import Cmd
+from utils.utils_json import DictUtil
 
 logger = logging.getLogger("control")
 

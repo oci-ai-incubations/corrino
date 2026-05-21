@@ -1,9 +1,11 @@
 import logging
 
-from .abstract_validator import AbstractValidator
+from kubernetes.client.exceptions import ApiException
+
 from api.control_plane.digest import Digest
 from api.sdk.k8s_dao import KubernetesDao
-from kubernetes.client.exceptions import ApiException
+
+from .abstract_validator import AbstractValidator
 
 logger = logging.getLogger("control")
 

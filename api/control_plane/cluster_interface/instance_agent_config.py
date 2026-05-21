@@ -1,4 +1,4 @@
-from oci.core.models import InstanceConfigurationLaunchInstanceAgentConfigDetails, InstanceAgentPluginConfigDetails
+from oci.core.models import InstanceAgentPluginConfigDetails, InstanceConfigurationLaunchInstanceAgentConfigDetails
 
 
 class InstanceAgentConfigBuilder:

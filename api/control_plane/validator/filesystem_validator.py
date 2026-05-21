@@ -6,7 +6,7 @@ from api.sdk.oci_dao import OciFileStorageDao
 logger = logging.getLogger("control")
 
 
-class FileSystemValidator(object):
+class FileSystemValidator:
     prefix = "File System Validator"
     logger.debug(f"{prefix}: validating.")
 

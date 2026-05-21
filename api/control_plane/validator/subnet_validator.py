@@ -1,15 +1,15 @@
 import logging
 
-from api.control_plane.digest import Digest
-from api.sdk.oci_dao import OciNetworkDao
 from django.conf import settings
-from api.exceptions import OCINotFoundError
 
+from api.control_plane.digest import Digest
+from api.exceptions import OCINotFoundError
+from api.sdk.oci_dao import OciNetworkDao
 
 logger = logging.getLogger("control")
 
 
-class SubnetValidator(object):
+class SubnetValidator:
     prefix = "Subnet Validator"
 
     @classmethod

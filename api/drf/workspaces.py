@@ -1,29 +1,18 @@
 import logging
 
+from drf_spectacular.utils import (
+    OpenApiExample,
+    OpenApiResponse,
+    extend_schema,
+)
+from rest_framework import serializers, viewsets
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
 from api.control_plane.cluster import ClusterInterface
-from utils import JsonUtil
-
-from rest_framework import serializers
-
-from rest_framework import viewsets
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-
 from api.sdk.k8s_dao import KubernetesDao
-from utils import performance
-
-from drf_spectacular.utils import (
-    extend_schema,
-    extend_schema_serializer,
-    inline_serializer,
-    OpenApiParameter,
-    OpenApiTypes,
-    OpenApiExample,
-    OpenApiResponse,
-    OpenApiRequest,
-)
+from utils import JsonUtil, performance
 
 logger = logging.getLogger("drf")
 

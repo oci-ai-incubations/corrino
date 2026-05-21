@@ -1,9 +1,9 @@
 import logging
+
 from django.db import models
 from django.utils import timezone
 
 from api.control_plane.digest import Digest
-from utils import CmdUtil
 from utils.utils_json_encoder import CustomJSONEncoder
 
 logger = logging.getLogger("corrino")
@@ -37,7 +37,7 @@ class Deployment(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return "Deployment {} / {} / {} ...".format(self.id, self.state, self.command)
+        return f"Deployment {self.id} / {self.state} / {self.command} ..."
 
     def get_id(self):
         return self.id

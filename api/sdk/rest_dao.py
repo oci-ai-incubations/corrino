@@ -1,5 +1,6 @@
-import requests
 import logging
+
+import requests
 
 from utils import JsonUtil
 
@@ -33,7 +34,7 @@ def get_session():
 # ----------------------------------------------------------------------------
 
 
-class ObjectStorageParRestAPIDao(object):
+class ObjectStorageParRestAPIDao:
     @classmethod
     def is_bucket_usable(cls, par_url) -> tuple:
         """

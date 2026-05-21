@@ -3,7 +3,7 @@ import re
 from utils.utils_json import JsonUtil
 
 
-class PromptUtil(object):
+class PromptUtil:
     # @classmethod
     # def make_json_substitutions(cls, cmd, prompt_template):
     #     """

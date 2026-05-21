@@ -1,8 +1,7 @@
 import re
-from typing import Optional
 
 
-class IpAddrUtil(object):
+class IpAddrUtil:
     # Strict enforcement of actual octect 255.255.255.255
     _octet = r"(?:25[0-5]|2[0-4]\d|[01]?\d?\d)"
 
@@ -22,7 +21,7 @@ class IpAddrUtil(object):
     )
 
     @classmethod
-    def extract_ipv4(cls, ip: str) -> Optional[str]:
+    def extract_ipv4(cls, ip: str) -> str | None:
         """Return the IPv4 address from s (with each octet 0-255),
         or None if no valid pattern is found.
         """

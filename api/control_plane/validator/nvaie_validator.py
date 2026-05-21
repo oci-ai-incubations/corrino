@@ -1,12 +1,12 @@
 import logging
 
-from api.control_plane.digest import Digest
 from api.control_plane import NVAIE_SUPPORT_SHAPES
+from api.control_plane.digest import Digest
 
 logger = logging.getLogger("control")
 
 
-class NVAIEValidator(object):
+class NVAIEValidator:
     prefix = "NVAIE Validator"
 
     @classmethod

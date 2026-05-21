@@ -1,8 +1,9 @@
 import logging
 import re
 
-from .abstract_validator import AbstractValidator
 from api.control_plane.digest import Digest
+
+from .abstract_validator import AbstractValidator
 
 logger = logging.getLogger("control")
 
@@ -64,7 +65,7 @@ class DeploymentGroupValidator(AbstractValidator):
         - Dependency references to non-existent deployments
         - Export declarations
         """
-        logger.info(f"Validating deployment group specific constraints")
+        logger.info("Validating deployment group specific constraints")
         if not cmd.is_deployment_group():
             return
 

@@ -1,27 +1,18 @@
 import logging
 
-from django import db
-from rest_framework import serializers
-from rest_framework import status
-from rest_framework.response import Response
-from rest_framework.viewsets import ViewSet
-from rest_framework.permissions import IsAuthenticated
-from api.control_plane.manager import ControlPlaneManager
-from api.models.deployment import Deployment
-from api.models.manifest import Manifest
 from django.shortcuts import get_object_or_404
-from utils import performance
-
 from drf_spectacular.utils import (
-    extend_schema,
-    extend_schema_serializer,
-    inline_serializer,
-    OpenApiParameter,
-    OpenApiTypes,
     OpenApiExample,
+    OpenApiParameter,
     OpenApiResponse,
-    OpenApiRequest,
+    OpenApiTypes,
+    extend_schema,
 )
+from rest_framework import serializers
+from rest_framework.response import Response
+
+from api.models.manifest import Manifest
+from utils import performance
 
 logger = logging.getLogger("drf")
 

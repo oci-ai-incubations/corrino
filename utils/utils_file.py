@@ -4,7 +4,7 @@ import os
 logger = logging.getLogger("corrino")
 
 
-class FileUtil(object):
+class FileUtil:
     config_root_dir = "logic/json"
     cached_filepaths = None
 
@@ -44,7 +44,7 @@ class FileUtil(object):
                 for file_name in files:
                     # rel_dir = os.path.relpath(dir_, root_dir)
                     # rel_file = os.path.join(rel_dir, file_name)
-                    file_dict[file_name] = "{}/{}".format(dir_, file_name)
+                    file_dict[file_name] = f"{dir_}/{file_name}"
 
         return file_dict
 
@@ -70,6 +70,6 @@ class FileUtil(object):
 
     @classmethod
     def read_contents(cls, filepath):
-        with open(filepath, "r") as f:
+        with open(filepath) as f:
             text = f.read()
             return text

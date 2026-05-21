@@ -1,15 +1,14 @@
+import logging
+
 from cachetools import TTLCache
 
-from api.exceptions import RecipeError
-from api.sdk.oci_dao import OciIdentityDao, OciComputeDao, OciLimitsDao
+from api.sdk.oci_dao import OciComputeDao, OciIdentityDao, OciLimitsDao
 from project import settings
-
-import logging
 
 logger = logging.getLogger("control")
 
 
-class ComputeInterface(object):
+class ComputeInterface:
     cache = TTLCache(maxsize=10, ttl=60)
 
     @classmethod

@@ -1,5 +1,6 @@
 import logging
 import time
+
 import oci
 import urllib3
 
@@ -37,7 +38,7 @@ def control_plane_sentinel(label: str):
             end = time.perf_counter()
             elapsed = end - start
 
-            logger.debug("Performance / {} -> {:.3f} seconds".format(label, elapsed))
+            logger.debug(f"Performance / {label} -> {elapsed:.3f} seconds")
 
             if exception_response is not None:
                 raise exception_response
@@ -84,7 +85,7 @@ def manage_flow_of_control(label, exception):
             return OCINotFoundError(synopsis)
 
         if error_marker_no_capacity_in_region in message:
-            synopsis = f"Regional Capacity Issue / No resources are available for requested compute shape"
+            synopsis = "Regional Capacity Issue / No resources are available for requested compute shape"
             return ProvisioningNoHostCapacityInRegionError(synopsis)
 
         if error_marker_no_capacity_in_ad in message:

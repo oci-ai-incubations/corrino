@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from typing import Dict, List
 
 
 class AbstractRdmaNodeDetails(ABC):
@@ -7,7 +6,7 @@ class AbstractRdmaNodeDetails(ABC):
 
     @classmethod
     @abstractmethod
-    def get_rdma_environment(cls) -> List[Dict[str, str]]:
+    def get_rdma_environment(cls) -> list[dict[str, str]]:
         pass
 
     @classmethod

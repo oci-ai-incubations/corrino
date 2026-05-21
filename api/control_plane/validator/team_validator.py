@@ -1,10 +1,9 @@
 import logging
 
-from .abstract_validator import AbstractValidator
-from api.control_plane.digest import Digest
-from api.control_plane.manager import ControlPlaneManager
-from api.models.deployment import Deployment
 from api.control_plane import SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING
+from api.control_plane.digest import Digest
+
+from .abstract_validator import AbstractValidator
 
 logger = logging.getLogger("control")
 

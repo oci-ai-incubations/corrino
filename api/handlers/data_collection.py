@@ -1,11 +1,10 @@
+import logging
+
+from django.conf import settings
 from requests.exceptions import ConnectionError
 
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.digest import Digest
-from requests.exceptions import ConnectionError
-from django.conf import settings
-import logging
-
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
@@ -35,7 +34,7 @@ class DataCollectionCommissionHandler(AbstractHandler):
 
             return ClusterInterface.collect_and_upload_all_recipe_data(cmd=cmd, is_commission=True)
         except ConnectionError:
-            logger.error(f"Data Collection / Error / Failed to connect to data upload endpoint... Continuing")
+            logger.error("Data Collection / Error / Failed to connect to data upload endpoint... Continuing")
             return True
 
 
@@ -58,5 +57,5 @@ class DataCollectionDecommissionHandler(AbstractHandler):
 
             return ClusterInterface.collect_and_upload_all_recipe_data(cmd=cmd, is_commission=False)
         except ConnectionError:
-            logger.error(f"Data Collection / Error / Failed to connect to data upload endpoint... Continuing")
+            logger.error("Data Collection / Error / Failed to connect to data upload endpoint... Continuing")
             return True

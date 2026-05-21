@@ -1,7 +1,7 @@
 import logging
 
-from api.control_plane.digest import Digest
 from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
@@ -26,6 +26,6 @@ class NodePoolLabelerCommissionHandler(AbstractHandler):
 
         success = ClusterInterface.apply_node_labels(cmd)
         if not success:
-            logger.error(f"Node Labels / Apply failed / continuing.")
-        logger.info(f"Node Labels / Apply success.")
+            logger.error("Node Labels / Apply failed / continuing.")
+        logger.info("Node Labels / Apply success.")
         return success

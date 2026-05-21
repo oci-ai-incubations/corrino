@@ -1,7 +1,7 @@
 import datetime
 import fileinput
-import logging
 import json
+import logging
 
 from utils.utils_json_encoder import CustomJSONEncoder
 
@@ -12,7 +12,7 @@ logger = logging.getLogger("corrino")
 # -------------------------------------
 
 
-class Cmd(object):
+class Cmd:
     def __init__(self, iterable=(), **kwargs):
         self.kind = "unknown"
         self.key = None
@@ -74,7 +74,7 @@ class Cmd(object):
 
         data = context_dict.get(data_key, default)
         if required and not data:
-            raise RuntimeError('required data "{}" not found'.format(data_key))
+            raise RuntimeError(f'required data "{data_key}" not found')
         return data
 
     def del_data(self, key: str):
@@ -191,7 +191,7 @@ def obj_dict(obj):
     return obj.__dict__
 
 
-class CmdUtil(object):
+class CmdUtil:
     @staticmethod
     def to_command(json_data: str) -> Cmd:
         command = Cmd(json.loads(json_data))
@@ -209,7 +209,7 @@ class CmdUtil(object):
 # -------------------------------------
 
 
-class CmdSource(object):
+class CmdSource:
     """
     points at a source such as a file, cloud object store, etc.
     """

@@ -1,11 +1,11 @@
 import logging
 
-from api.control_plane.digest import Digest
+from api.control_plane import NO_OKE_SUPPORT_SHAPES
 from api.control_plane.cluster import ClusterInterface
-from api.exceptions import ProvisioningNoHostCapacityError, OCINotFoundError
+from api.control_plane.digest import Digest
+from api.exceptions import OCINotFoundError, ProvisioningNoHostCapacityError
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
-from api.control_plane import NO_OKE_SUPPORT_SHAPES
 
 logger = logging.getLogger("corrino")
 
@@ -46,11 +46,11 @@ class SharedNodePoolHandler(AbstractHandler):
                 is_node_pool_ready = ClusterInterface.is_node_pool_ready(cmd)
 
                 if is_node_pool_ready:
-                    cmd.add_log(f"Shared Node Pool / ready")
+                    cmd.add_log("Shared Node Pool / ready")
                     ClusterInterface.mark_nominated_availability_domain_as_successful(cmd)
                     return True
 
-                cmd.add_log(f"Node Pool / not ready / waiting")
+                cmd.add_log("Node Pool / not ready / waiting")
                 return False
 
             except ProvisioningNoHostCapacityError as no_capacity:
@@ -132,8 +132,8 @@ class SharedNodePoolDecommissionHandler(AbstractHandler):
                 ClusterInterface.delete_node_pool_if_needed(cmd)
                 response = ClusterInterface.is_node_pool_deleted(cmd)
 
-        except OCINotFoundError as not_found:
-            cmd.add_log(f"Shared Node Pool / no longer in service / proceeding")
+        except OCINotFoundError:
+            cmd.add_log("Shared Node Pool / no longer in service / proceeding")
             response = True
 
         if response is True:

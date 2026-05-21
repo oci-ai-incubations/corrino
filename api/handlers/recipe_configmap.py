@@ -1,7 +1,7 @@
-from api.control_plane.cluster import ClusterInterface
-from api.control_plane.digest import Digest
 import logging
 
+from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
@@ -30,7 +30,7 @@ class RecipeConfigMapCommissionHandler(AbstractHandler):
         """
         Create ConfigMaps if the recipe declares any.
         """
-        logger.debug(f"RecipeConfigMapCommissionHandler / handling step")
+        logger.debug("RecipeConfigMapCommissionHandler / handling step")
 
         # Only process if recipe has ConfigMaps
         configmaps = cmd.get_recipe_configmaps_list()
@@ -62,7 +62,7 @@ class RecipeConfigMapDecommissionHandler(AbstractHandler):
         """
         Delete ConfigMaps if they were created.
         """
-        logger.debug(f"RecipeConfigMapDecommissionHandler / handling step")
+        logger.debug("RecipeConfigMapDecommissionHandler / handling step")
 
         # Only process if recipe had ConfigMaps
         configmaps = cmd.get_recipe_configmaps_list()

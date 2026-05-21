@@ -1,6 +1,7 @@
-from django.conf import settings
-from kubernetes import client, config, utils
 import logging
+
+from django.conf import settings
+from kubernetes import client, config
 
 logger = logging.getLogger("sdk")
 
@@ -32,7 +33,7 @@ def restart_k8s_client():
     global k8s_version_api
     global k8s_custom_object_api
     global k8s_scheduling_api
-    logger.warning(f"re-initializing Kubernetes SDK client")
+    logger.warning("re-initializing Kubernetes SDK client")
 
     k8s_client = None
     k8s_core_api = None

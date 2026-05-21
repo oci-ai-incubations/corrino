@@ -1,6 +1,7 @@
 import logging
 import unittest
 from unittest.case import skip
+
 from django.test import TestCase
 
 from .utils_ip_addr import IpAddrUtil

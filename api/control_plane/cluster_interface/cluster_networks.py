@@ -1,27 +1,25 @@
 import logging
-from typing import List
 
 from oci.core.models import InstanceConfigurationLaunchInstanceAgentConfigDetails
-
 
 from api.control_plane.digest import Digest
 from api.exceptions import ControlPlaneError, DecommissioningError, OCINotFoundError
 from api.sdk.oci_dao import OciComputeManagementDao
-from .instance_agent_config import InstanceAgentConfigBuilder
-from .instance_resources import InstanceResources
 from project import settings
 
+from .instance_agent_config import InstanceAgentConfigBuilder
+from .instance_resources import InstanceResources
 
 logger = logging.getLogger("control")
 
 
-class ClusterNetwork(object):
+class ClusterNetwork:
     """Manages components and creation of cluster network given the recipe digest."""
 
     prefix = "Cluster Network"
 
     @classmethod
-    def configure_instance_agent(cls) -> List[InstanceConfigurationLaunchInstanceAgentConfigDetails]:
+    def configure_instance_agent(cls) -> list[InstanceConfigurationLaunchInstanceAgentConfigDetails]:
         """Builds instance agent plugins for cluster networks."""
         return (
             InstanceAgentConfigBuilder()
@@ -137,18 +135,18 @@ class ClusterNetwork(object):
             state = cluster_network.lifecycle_state
 
             if state == "TERMINATED":
-                cmd.add_log(f"Cluster Network / deleted")
+                cmd.add_log("Cluster Network / deleted")
                 response = True
 
             elif state == "TERMINATING":
-                cmd.add_log(f"Cluster Network / deleting")
+                cmd.add_log("Cluster Network / deleting")
                 response = False
 
             else:
                 raise DecommissioningError(f"Cluster Network / unable to delete {cluster_network_id} / {state}")
-        except OCINotFoundError as not_found:
+        except OCINotFoundError:
             logger.warning(
-                f"Cluster Network / is_cluster_network_deleted / cluster network not found / expected condition"
+                "Cluster Network / is_cluster_network_deleted / cluster network not found / expected condition"
             )
             response = True
 

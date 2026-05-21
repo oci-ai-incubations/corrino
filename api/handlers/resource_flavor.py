@@ -1,10 +1,8 @@
-from requests.exceptions import ConnectionError
+
+import logging
 
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.digest import Digest
-from django.conf import settings
-import logging
-
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
@@ -33,10 +31,10 @@ class ResourceFlavorCommissionHandler(AbstractHandler):
             return True
 
         if ClusterInterface.are_all_resource_flavors_deployed(cmd):
-            cmd.add_log(f"ResourceFlavors / all resource flavors already deployed")
+            cmd.add_log("ResourceFlavors / all resource flavors already deployed")
             return True
 
-        cmd.add_log(f"ResourceFlavors / deploying resource flavors")
+        cmd.add_log("ResourceFlavors / deploying resource flavors")
 
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)

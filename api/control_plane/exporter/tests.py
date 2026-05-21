@@ -1,13 +1,13 @@
 import logging
 import os
 from unittest import TestCase
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 
 from api.control_plane.exporter.abstract_exporter import AbstractExporter
+from api.control_plane.exporter.export_collector import ExportCollector
 from api.control_plane.exporter.internal_dns_name import InternalDnsNameExporter
 from api.control_plane.exporter.service_url import ServiceUrlExporter
-from api.control_plane.exporter.export_collector import ExportCollector
-from api.exceptions import ExportingVariableError, ExportHandlerNotFoundError
+from api.exceptions import ExportHandlerNotFoundError, ExportingVariableError
 
 logger = logging.getLogger("test")
 
@@ -373,7 +373,7 @@ class ExportCollectorTests(TestCase):
         """Clean up after tests"""
         # Reset handlers to original state
         ExportCollector._handlers = {}
-        from api.control_plane.exporter import ServiceUrlExporter, InternalDnsNameExporter
+        from api.control_plane.exporter import InternalDnsNameExporter, ServiceUrlExporter
 
         ExportCollector.register_exporter(ServiceUrlExporter)
         ExportCollector.register_exporter(InternalDnsNameExporter)
@@ -641,7 +641,7 @@ class ExportErrorHandlingTests(TestCase):
         """Clean up after tests"""
         # Reset handlers to original state
         ExportCollector._handlers = {}
-        from api.control_plane.exporter import ServiceUrlExporter, InternalDnsNameExporter
+        from api.control_plane.exporter import InternalDnsNameExporter, ServiceUrlExporter
 
         ExportCollector.register_exporter(ServiceUrlExporter)
         ExportCollector.register_exporter(InternalDnsNameExporter)

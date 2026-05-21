@@ -1,7 +1,7 @@
-from api.control_plane.cluster import ClusterInterface
-from api.control_plane.digest import Digest
 import logging
 
+from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
@@ -30,7 +30,7 @@ class RecipePVCCommissionHandler(AbstractHandler):
         """
         Create PVCs if the recipe declares any.
         """
-        logger.debug(f"RecipePVCCommissionHandler / handling step")
+        logger.debug("RecipePVCCommissionHandler / handling step")
 
         # Only process if recipe has PVCs
         pvcs = cmd.get_recipe_pvcs_list()
@@ -62,7 +62,7 @@ class RecipePVCDecommissionHandler(AbstractHandler):
         """
         Delete PVCs if they were created, unless marked to retain.
         """
-        logger.debug(f"RecipePVCDecommissionHandler / handling step")
+        logger.debug("RecipePVCDecommissionHandler / handling step")
 
         # Only process if recipe had PVCs
         pvcs = cmd.get_recipe_pvcs_list()

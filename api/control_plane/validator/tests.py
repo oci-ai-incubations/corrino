@@ -1,17 +1,17 @@
 import logging
 from unittest import TestCase, skipIf
-from unittest.mock import Mock, patch, MagicMock
-from jsonschema import validate, ValidationError
-from kubernetes.client.exceptions import ApiException
+from unittest.mock import Mock, patch
+
 from django.conf import settings
+from jsonschema import ValidationError, validate
+from kubernetes.client.exceptions import ApiException
 
 from api.control_plane.digest import Digest
-from api.control_plane.validator.deployment_group_validator import DeploymentGroupValidator
-from api.control_plane.validator.team_validator import TeamValidator
-from api.control_plane.validator.rdma_validator import RdmaValidator
-from api.control_plane.validator.secrets_validator import SecretsValidator
 from api.control_plane.validator.api_contract_validator import ApiContractValidator
+from api.control_plane.validator.deployment_group_validator import DeploymentGroupValidator
+from api.control_plane.validator.secrets_validator import SecretsValidator
 from api.control_plane.validator.subnet_validator import SubnetValidator
+from api.control_plane.validator.team_validator import TeamValidator
 from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("control")

@@ -1,7 +1,7 @@
 import os
+
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-
 
 # expected env variables in ConfigMap
 # DJANGO_SUPERUSER_USERNAME
@@ -26,6 +26,6 @@ class Command(BaseCommand):
             User.objects.create_superuser(
                 username=options["username"], email=options["email"], password=options["password"]
             )
-            print(f"new superuser / created")
+            print("new superuser / created")
         else:
-            print(f"existing superuser / no action taken")
+            print("existing superuser / no action taken")

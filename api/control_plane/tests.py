@@ -3,7 +3,8 @@ import logging
 import time
 import unittest
 from unittest import skip, skipIf
-from unittest.mock import patch, MagicMock, Mock, call
+from unittest.mock import MagicMock, Mock, patch
+
 from django.test import TestCase
 
 from api.control_plane.cluster import ClusterInterface
@@ -2075,8 +2076,9 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
-        from api.control_plane.manager import ControlPlaneManager
+
         from api.control_plane.digest import Digest
+        from api.control_plane.manager import ControlPlaneManager
         from api.exceptions import ExportingVariableError
 
         # Create a mock command that represents an activated deployment with exports
@@ -2115,8 +2117,9 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
-        from api.control_plane.manager import ControlPlaneManager
+
         from api.control_plane.digest import Digest
+        from api.control_plane.manager import ControlPlaneManager
 
         # Create a mock command that represents an activated deployment with exports
         mock_cmd = Mock(spec=Digest)
@@ -2145,8 +2148,9 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
-        from api.control_plane.manager import ControlPlaneManager
+
         from api.control_plane.digest import Digest
+        from api.control_plane.manager import ControlPlaneManager
 
         # Create a mock command that represents an activated deployment with no exports
         mock_cmd = Mock(spec=Digest)
@@ -2174,6 +2178,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
+
         from api.control_plane.exporter import ExportCollector
         from api.exceptions import ExportingVariableError
         from api.models.deployment import Deployment
@@ -2210,6 +2215,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
+
         from api.control_plane.exporter import ExportCollector
         from api.exceptions import ExportingVariableError
         from api.models.deployment import Deployment
@@ -2246,10 +2252,12 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
+
+        from kubernetes.client.rest import ApiException
+
         from api.control_plane.exporter import ExportCollector
         from api.exceptions import ExportingVariableError
         from api.models.deployment import Deployment
-        from kubernetes.client.rest import ApiException
 
         # Create a mock command with declared exports
         mock_cmd = Mock()
@@ -2283,6 +2291,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
+
         from api.control_plane.exporter import ExportCollector
         from api.exceptions import ExportingVariableError
         from api.models.deployment import Deployment
@@ -2323,6 +2332,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
+
         from api.control_plane.exporter import ExportCollector
         from api.models.deployment import Deployment
 
@@ -2356,10 +2366,10 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
-        from api.control_plane.manager import ControlPlaneManager
+
         from api.control_plane.digest import Digest
+        from api.control_plane.manager import ControlPlaneManager
         from api.exceptions import ExportingVariableError
-        from api.models.deployment import Deployment
 
         # Create a mock deployment command
         mock_cmd = Mock(spec=Digest)
@@ -2403,6 +2413,7 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
+
         from api.control_plane.exporter import ExportCollector
         from api.models.deployment import Deployment
 
@@ -2438,8 +2449,9 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
-        from api.control_plane.manager import ControlPlaneManager
+
         from api.control_plane.digest import Digest
+        from api.control_plane.manager import ControlPlaneManager
         from api.exceptions import ExportingVariableError
 
         # Create a mock command that represents an activated deployment with exports
@@ -2477,10 +2489,10 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
-        from api.control_plane.manager import ControlPlaneManager
+
         from api.control_plane.digest import Digest
+        from api.control_plane.manager import ControlPlaneManager
         from api.exceptions import ExportingVariableError
-        from api.models.deployment import Deployment
 
         # Create mock deployments representing a deployment group
         mock_ready_deployment = Mock()
@@ -2536,10 +2548,10 @@ class ExportCollectionErrorHandlingTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
         from unittest.mock import Mock, patch
-        from api.control_plane.manager import ControlPlaneManager
+
         from api.control_plane.digest import Digest
+        from api.control_plane.manager import ControlPlaneManager
         from api.exceptions import ExportingVariableError
-        from api.models.deployment import Deployment
 
         # Create a proper mock deployment with command data structure
         mock_deployment = Mock()

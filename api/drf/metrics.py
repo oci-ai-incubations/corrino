@@ -1,13 +1,14 @@
-from prometheus_client import generate_latest, CONTENT_TYPE_LATEST, Gauge
 import logging
-from rest_framework.permissions import AllowAny
-from rest_framework import status
-from utils import performance
+
 from django.http import HttpResponse
 from django.views import View
+from prometheus_client import CONTENT_TYPE_LATEST, Gauge, generate_latest
+from rest_framework import status
+from rest_framework.permissions import AllowAny
 
-from api.drf.deployment import DigestRecord, Digest
+from api.drf.deployment import Digest, DigestRecord
 from api.models.deployment import Deployment
+from utils import performance
 
 logger = logging.getLogger("drf")
 

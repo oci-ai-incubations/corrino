@@ -15,4 +15,4 @@ class Manifest(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return "Manifest {} / {}".format(self.id, self.uuid)
+        return f"Manifest {self.id} / {self.uuid}"

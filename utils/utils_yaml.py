@@ -1,15 +1,14 @@
 import logging
+import os
 
 from django.conf import settings
-from yaml import load, dump, load_all, SafeLoader
-from yaml import Loader
 from django.template import Context, Template
-import os
+from yaml import SafeLoader, dump, load, load_all
 
 logger = logging.getLogger("corrino")
 
 
-class YamlUtil(object):
+class YamlUtil:
     # @classmethod
     # def get_canonical_name(cls, name):
     #     return name.lower().replace(' ', '-')
@@ -63,7 +62,7 @@ class YamlUtil(object):
     def get_yaml_template_contents(cls, template_name):
         filepath = f"{settings.CP_MANIFESTS_TEMPLATE_DIR}{template_name}"
 
-        with open(filepath, "r") as file1:
+        with open(filepath) as file1:
             return file1.read()
 
     @classmethod

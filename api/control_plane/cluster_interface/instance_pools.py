@@ -1,26 +1,25 @@
 import logging
-from typing import List
 
 from oci.core.models import InstanceConfigurationLaunchInstanceAgentConfigDetails
-
 
 from api.control_plane.digest import Digest
 from api.exceptions import ControlPlaneError, DecommissioningError, OCINotFoundError
 from api.sdk.oci_dao import OciComputeManagementDao
+from project import settings
+
 from .instance_agent_config import InstanceAgentConfigBuilder
 from .instance_resources import InstanceResources
-from project import settings
 
 logger = logging.getLogger("control")
 
 
-class InstancePools(object):
+class InstancePools:
     """Manages components and creation of instance pools given the recipe digest."""
 
     prefix = "Instance Pools"
 
     @classmethod
-    def configure_instance_agent(cls) -> List[InstanceConfigurationLaunchInstanceAgentConfigDetails]:
+    def configure_instance_agent(cls) -> list[InstanceConfigurationLaunchInstanceAgentConfigDetails]:
         """Builds instance agent plugins for instance pools."""
         return (
             InstanceAgentConfigBuilder()
@@ -131,14 +130,14 @@ class InstancePools(object):
             instance_pool = OciComputeManagementDao.get_instance_pool(instance_pool_id=instance_pool_id)
             state = instance_pool.lifecycle_state
             if state == "TERMINATED":
-                cmd.add_log(f"Instance Pool / deleted")
+                cmd.add_log("Instance Pool / deleted")
                 response = True
             elif state == "TERMINATING":
-                cmd.add_log(f"Instance Pool / deleting")
+                cmd.add_log("Instance Pool / deleting")
                 response = False
             else:
                 raise DecommissioningError(f"Instance Pool / unable to delete {instance_pool_id} / {state}")
-        except OCINotFoundError as not_found:
-            logger.warning(f"Instance Pool / is_instance_pool_deleted / instance pool not found / expected condition")
+        except OCINotFoundError:
+            logger.warning("Instance Pool / is_instance_pool_deleted / instance pool not found / expected condition")
             response = True
         return response

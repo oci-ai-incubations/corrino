@@ -1,28 +1,27 @@
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework import routers
 
+from api.drf.archive import ArchiveViewSet
 from api.drf.authentication import AuthenticationViewSet
 from api.drf.compartments import CompartmentViewSet, TenancyViewSet
+from api.drf.deploy import DeployViewSet
 from api.drf.deployment import (
-    DeploymentViewSet,
-    DeploymentLogsViewSet,
     DeploymentDigestViewSet,
     DeploymentGroupsViewSet,
+    DeploymentLogsViewSet,
+    DeploymentViewSet,
 )
-from api.drf.undeploy import UndeployViewSet
-from api.drf.archive import ArchiveViewSet
-from api.drf.validate_recipe import ValidateRecipeViewSet
-from api.drf.deploy import DeployViewSet
-from api.drf.manifest import WorkspaceManifestViewSet
-from api.drf.regions import RegionViewSet, RegionSubscriptionViewSet
-from api.drf.shapes import ShapeViewSet, GpuShapeAvailabilityViewSet, GpuQuotaCapacityViewSet
-from api.drf.workspaces import WorkspaceViewSet, WorkspacePodViewSet
 from api.drf.limits import ComputeLimitViewSet
+from api.drf.manifest import WorkspaceManifestViewSet
 from api.drf.metrics import MetricsViewSet
-from api.drf.pod_logs import PodLogsViewSet, PodsByNamespaceViewSet, PodEventsViewSet, DescribePodViewSet
+from api.drf.pod_logs import DescribePodViewSet, PodEventsViewSet, PodLogsViewSet, PodsByNamespaceViewSet
+from api.drf.regions import RegionSubscriptionViewSet, RegionViewSet
 from api.drf.secrets import SecretsViewSet
-from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
-
+from api.drf.shapes import GpuQuotaCapacityViewSet, GpuShapeAvailabilityViewSet, ShapeViewSet
+from api.drf.undeploy import UndeployViewSet
+from api.drf.validate_recipe import ValidateRecipeViewSet
+from api.drf.workspaces import WorkspacePodViewSet, WorkspaceViewSet
 
 router = routers.DefaultRouter()
 

@@ -1,7 +1,8 @@
 import logging
 
-from .abstract_validator import AbstractValidator
 from api.control_plane.digest import Digest
+
+from .abstract_validator import AbstractValidator
 
 logger = logging.getLogger("control")
 

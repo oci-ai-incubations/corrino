@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
-class TimeUtil(object):
+class TimeUtil:
     @classmethod
     def get_now_timestamp(cls):
         return datetime.now().timestamp()
@@ -13,4 +13,4 @@ class TimeUtil(object):
 
     @classmethod
     def get_now_utc(cls):
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)

@@ -1,10 +1,8 @@
-from requests.exceptions import ConnectionError
+
+import logging
 
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.digest import Digest
-from django.conf import settings
-import logging
-
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 

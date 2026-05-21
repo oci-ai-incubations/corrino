@@ -1,6 +1,7 @@
-from .abstract_validator import AbstractValidator
 from api.control_plane.digest import Digest
 from utils import JsonUtil
+
+from .abstract_validator import AbstractValidator
 
 
 class SchemaValidator(AbstractValidator):

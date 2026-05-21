@@ -1,4 +1,3 @@
-from typing import Dict, List
 
 from .abstract_node_details import AbstractRdmaNodeDetails
 
@@ -9,7 +8,7 @@ class A100V2RdmaNodeDetails(AbstractRdmaNodeDetails):
         return "BM.GPU.A100-v2.8"
 
     @classmethod
-    def get_rdma_environment(cls) -> List[Dict[str, str]]:
+    def get_rdma_environment(cls) -> list[dict[str, str]]:
         return [
             {"key": "NCCL_P2P_LEVEL", "value": "NVL"},
             {"key": "NCCL_IB_SPLIT_DATA_ON_QPS", "value": "0"},
@@ -30,5 +29,5 @@ class A100V2RdmaNodeDetails(AbstractRdmaNodeDetails):
         ]
 
     @classmethod
-    def get_rdma_volume_mount(cls) -> List[Dict[str, str]]:
+    def get_rdma_volume_mount(cls) -> list[dict[str, str]]:
         return [{"volume_name": "devinf", "mount_location": "/dev/infiniband"}]

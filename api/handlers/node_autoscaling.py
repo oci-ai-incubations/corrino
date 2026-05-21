@@ -1,8 +1,8 @@
+import logging
+
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.digest import Digest
 from api.exceptions import RequiresEnhancedClusterError
-import logging
-
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 

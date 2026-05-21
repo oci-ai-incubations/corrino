@@ -27,9 +27,9 @@ urlpatterns = [
 
 # FIXME: Workaround to  get Django to serve statics itself.
 
+from django.conf import settings
 from django.urls import re_path
 from django.views.static import serve
-from django.conf import settings
 
 urlpatterns += [
     # your other paths here

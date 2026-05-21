@@ -1,25 +1,17 @@
 import logging
 
-from rest_framework import serializers
-from rest_framework import status
+from django.contrib.auth import authenticate, login
+from drf_spectacular.utils import (
+    OpenApiResponse,
+    extend_schema,
+)
+from rest_framework import serializers, status
+from rest_framework.authtoken.models import Token
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from django.contrib.auth import authenticate, login
-from rest_framework.authtoken.models import Token
 
 from utils import performance
-
-from drf_spectacular.utils import (
-    extend_schema,
-    extend_schema_serializer,
-    inline_serializer,
-    OpenApiParameter,
-    OpenApiTypes,
-    OpenApiExample,
-    OpenApiResponse,
-    OpenApiRequest,
-)
 
 logger = logging.getLogger("drf")
 

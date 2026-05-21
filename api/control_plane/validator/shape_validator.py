@@ -1,14 +1,14 @@
 import logging
 
+from django.conf import settings
+
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
-
-from django.conf import settings
 
 logger = logging.getLogger("control")
 
 
-class ShapeValidator(object):
+class ShapeValidator:
     prefix = "Shape Validator"
 
     @classmethod

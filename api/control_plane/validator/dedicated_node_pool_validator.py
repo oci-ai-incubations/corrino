@@ -6,7 +6,7 @@ from api.control_plane.digest import Digest
 logger = logging.getLogger("control")
 
 
-class DedicatedNodePoolValidator(object):
+class DedicatedNodePoolValidator:
     prefix = "Dedicated Node Pool Validator"
 
     @classmethod

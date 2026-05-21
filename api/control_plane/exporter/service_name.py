@@ -6,9 +6,11 @@ such as Services.
 """
 
 import logging
-from .export_collector import ExportCollector
-from .abstract_exporter import AbstractExporter
+
 from api.exceptions import ExportingVariableError
+
+from .abstract_exporter import AbstractExporter
+from .export_collector import ExportCollector
 
 logger = logging.getLogger("control")
 

@@ -1,10 +1,11 @@
 import logging
 from unittest import skip
-from django.test import TestCase
-from jsonschema import exceptions, validate, ValidationError
-from utils import JsonUtil
-from django.conf import settings
 
+from django.conf import settings
+from django.test import TestCase
+from jsonschema import ValidationError, validate
+
+from utils import JsonUtil
 from utils.utils_file import FileUtil
 
 logger = logging.getLogger("json_schema")

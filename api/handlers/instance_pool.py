@@ -1,12 +1,11 @@
 import logging
 
-from api.control_plane.digest import Digest
 from api.control_plane.cluster_interface.instance_pools import InstancePools
+from api.control_plane.cluster_interface.instance_resources import InstanceResources
+from api.control_plane.digest import Digest
 from api.exceptions import OCINotFoundError
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
-from api.control_plane import NO_OKE_SUPPORT_SHAPES
-from api.control_plane.cluster_interface.instance_resources import InstanceResources
 
 logger = logging.getLogger("corrino")
 
@@ -47,7 +46,7 @@ class InstancePoolCommissionHandler(AbstractHandler):
             cmd.add_log(f"{cls.prefix} / ready")
             return True
 
-        cmd.add_log(f"Instance Pool / not ready / waiting")
+        cmd.add_log("Instance Pool / not ready / waiting")
         return False
 
 
@@ -113,8 +112,8 @@ class InstancePoolDecommissionHandler(AbstractHandler):
                 InstancePools.delete_instance_pool_if_needed(cmd=cmd)
                 response = InstancePools.is_instance_pool_deleted(cmd=cmd)
 
-        except OCINotFoundError as not_found:
-            cmd.add_log(f"Instance Pool / no longer in service / proceeding")
+        except OCINotFoundError:
+            cmd.add_log("Instance Pool / no longer in service / proceeding")
             response = True
 
         if response is True:

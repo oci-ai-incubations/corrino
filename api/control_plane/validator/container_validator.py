@@ -1,10 +1,11 @@
 import logging
+
 from api.control_plane.digest import Digest
 
 logger = logging.getLogger("control")
 
 
-class ContainerValidator(object):
+class ContainerValidator:
     prefix = "Container Validator"
 
     @classmethod

@@ -1,16 +1,16 @@
 import logging
 
+from kubernetes.client.exceptions import ApiException
+
 from api.control_plane import MIG_PROFILES, MIG_RESOURCE_REQUESTS
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.digest import Digest
 from api.sdk.k8s_dao import KubernetesDao
 
-from kubernetes.client.exceptions import ApiException
-
 logger = logging.getLogger("control")
 
 
-class SharedPoolModeMigValidator(object):
+class SharedPoolModeMigValidator:
     prefix = "Shared Pool Mode MIG Configuration Validator"
 
     @classmethod
@@ -46,7 +46,7 @@ class SharedPoolModeMigValidator(object):
             )
 
 
-class MigResourceValidator(object):
+class MigResourceValidator:
     """Validates MIG resource request when using a shared pool"""
 
     prefix = "MIG Resource Validator"
@@ -117,7 +117,7 @@ class MigResourceValidator(object):
         )
 
 
-class MigUpdateValidator(object):
+class MigUpdateValidator:
     """Validate that required fields are present for mig update."""
 
     prefix = "MIG Config Update Validator"

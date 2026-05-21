@@ -1,31 +1,30 @@
 import base64
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
 import logging
 import re
-import requests
-from typing import Tuple
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
 
+import requests
 from kubernetes.client.rest import ApiException
 
 from api.control_plane import (
-    MIG_PROFILE_RESOURCE_MAPPINGS,
     MIG_CONFIG_LABEL,
     MIG_CONFIG_STATE_LABEL,
+    MIG_PROFILE_RESOURCE_MAPPINGS,
     MIG_UPDATE_FAILED,
     MIG_UPDATE_PENDING,
     MIG_UPDATE_SUCCESS,
     SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING,
 )
 from api.control_plane.compute import ComputeInterface
-from project import settings
 from api.control_plane.digest import Digest
+from api.exceptions import *
 from api.models.deployment import Deployment
 from api.models.manifest import Manifest
 from api.sdk.k8s_dao import KubernetesDao
-from api.sdk.oci_dao import OciContainerEngineDao, OciComputeDao, OciFileStorageDao, OciNetworkDao, OciIdentityDao
-from api.exceptions import *
-from utils import JsonUtil, DictUtil
+from api.sdk.oci_dao import OciComputeDao, OciContainerEngineDao, OciFileStorageDao, OciNetworkDao
+from project import settings
+from utils import DictUtil, JsonUtil
 from utils.utils_file import FileUtil
 from utils.utils_yaml import YamlUtil
 
@@ -35,7 +34,7 @@ logger = logging.getLogger("control")
 # ------------------------------------------------
 
 
-class ClusterInterface(object):
+class ClusterInterface:
     """
     This class is the AbstractHandler's interface to OCI Compute, OKE, Networking and Identity as well as Kubelet.
     """
@@ -191,7 +190,7 @@ class ClusterInterface(object):
 
         node_metadata = {}
         if cmd.is_recipe_boot_volume_expansion_requested():
-            msg = f"Node Pool / boot volume expansion / cloudinit.sh growfs"
+            msg = "Node Pool / boot volume expansion / cloudinit.sh growfs"
             logger.debug(msg)
             cmd.add_log(msg)
             node_metadata["user_data"] = cls.select_cloudinit_script_base64_encoded()
@@ -235,7 +234,7 @@ class ClusterInterface(object):
             if resource.entity_type == "nodepool":
                 node_pool_id = resource.identifier
                 cmd.add_data("node_pool_id", node_pool_id)
-                cmd.add_log(f"Node Pool / create_node_pool work request posted")
+                cmd.add_log("Node Pool / create_node_pool work request posted")
                 return
 
     @classmethod
@@ -314,7 +313,7 @@ class ClusterInterface(object):
 
         node_metadata = {}
         if cmd.is_shared_node_pool_boot_volume_expansion_requested():
-            msg = f"Node Pool / boot volume expansion / cloudinit.sh growfs"
+            msg = "Node Pool / boot volume expansion / cloudinit.sh growfs"
             logger.debug(msg)
             cmd.add_log(msg)
             node_metadata["user_data"] = cls.select_cloudinit_script_base64_encoded()
@@ -366,7 +365,7 @@ class ClusterInterface(object):
             if resource.entity_type == "nodepool":
                 node_pool_id = resource.identifier
                 cmd.add_data("node_pool_id", node_pool_id)
-                cmd.add_log(f"Node Pool / create_shared_node_pool work request posted")
+                cmd.add_log("Node Pool / create_shared_node_pool work request posted")
                 return
 
     @classmethod
@@ -412,12 +411,12 @@ class ClusterInterface(object):
 
         for node in nodes:
             if node.lifecycle_state in ["DELETED"]:
-                cmd.add_log(f"Node Pool / one node in lifecycle_state DELETED / skipping this node")
+                cmd.add_log("Node Pool / one node in lifecycle_state DELETED / skipping this node")
                 continue
             elif node.lifecycle_state in ["ACTIVE"]:
                 continue
             else:
-                cmd.add_log(f"Node Pool / waiting for node readiness")
+                cmd.add_log("Node Pool / waiting for node readiness")
                 return False
 
         return True
@@ -437,7 +436,7 @@ class ClusterInterface(object):
         work_request = OciContainerEngineDao.delete_node_pool(node_pool_id=node_pool_id)
         logger.debug(f"node_pool_delete_request / {work_request}")
         cmd.add_data("node_pool_delete_request_id", work_request.id)
-        cmd.add_log(f"Node Pool / delete_node_pool work request posted")
+        cmd.add_log("Node Pool / delete_node_pool work request posted")
 
     @classmethod
     def is_node_pool_deleted(cls, cmd: Digest) -> bool:
@@ -457,11 +456,11 @@ class ClusterInterface(object):
             # "INACTIVE", "NEEDS_ATTENTION", 'UNKNOWN_ENUM_VALUE'.
 
             if node_pool_state in ["DELETED"]:
-                cmd.add_log(f"Node Pool / deleted")
+                cmd.add_log("Node Pool / deleted")
                 response = True
 
             elif node_pool_state in ["DELETING"]:
-                cmd.add_log(f"Node Pool / deleting")
+                cmd.add_log("Node Pool / deleting")
                 response = False
 
             else:
@@ -469,8 +468,8 @@ class ClusterInterface(object):
                     f"Node Pool / unable to delete {node_pool_id} / {node_pool_state} / {node_pool_state_details}"
                 )
 
-        except OCINotFoundError as not_found:
-            logger.warning(f"Node Pool / is_node_pool_deleted / node pool not found / expected condition ")
+        except OCINotFoundError:
+            logger.warning("Node Pool / is_node_pool_deleted / node pool not found / expected condition ")
             response = True
 
         return response
@@ -744,7 +743,7 @@ class ClusterInterface(object):
                 return record.get("name")
 
         raise ProvisioningNoCapacityInAnyAvailDomainError(
-            f"Capacity Issue / no capacity for the requested shape in any availability domain"
+            "Capacity Issue / no capacity for the requested shape in any availability domain"
         )
 
     @classmethod
@@ -1198,7 +1197,7 @@ class ClusterInterface(object):
             combined_message = " ".join(summary)
             cmd.add_log(f"Monitor / issues / {combined_message}")
         else:
-            cmd.add_log(f"Monitor / nominal")
+            cmd.add_log("Monitor / nominal")
 
         return is_healthy
 
@@ -1708,7 +1707,7 @@ class ClusterInterface(object):
             raise ControlPlaneError("MIG only supported in shared pool or update mode.")
 
     @classmethod
-    def check_mig_update_status(cls, cmd: Digest, retries) -> Tuple[bool, bool]:
+    def check_mig_update_status(cls, cmd: Digest, retries) -> tuple[bool, bool]:
         """Checks for MIG status. GPU operator handles MIG updates and status via
         an asynchronous label, mig.config.state. The state has 3 statuses:
         'pending', 'success', 'failed'. This is the most reliable way to determine

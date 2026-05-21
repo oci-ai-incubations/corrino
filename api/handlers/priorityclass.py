@@ -1,10 +1,8 @@
-from requests.exceptions import ConnectionError
+
+import logging
 
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.digest import Digest
-from django.conf import settings
-import logging
-
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
@@ -33,10 +31,10 @@ class PriorityClassCommissionHandler(AbstractHandler):
             return True
 
         if ClusterInterface.is_priority_class_deployed(cmd):
-            cmd.add_log(f"PriorityClass / priority class already deployed")
+            cmd.add_log("PriorityClass / priority class already deployed")
             return True
 
-        cmd.add_log(f"PriorityClass / deploying priority class")
+        cmd.add_log("PriorityClass / deploying priority class")
 
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)

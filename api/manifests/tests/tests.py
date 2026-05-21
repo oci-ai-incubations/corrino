@@ -1,10 +1,10 @@
 import logging
+
+from django.conf import settings
 from django.test import TestCase
 
 from api.control_plane.digest import Digest
 from utils import JsonUtil
-from django.conf import settings
-
 from utils.utils_file import FileUtil
 from utils.utils_yaml import YamlUtil
 

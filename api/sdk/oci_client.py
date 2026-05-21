@@ -1,15 +1,15 @@
 import logging
+
 import oci
+from django.conf import settings
+from oci.config import from_file
+from oci.container_engine import ContainerEngineClient
 from oci.core import ComputeClient, ComputeManagementClient, VirtualNetworkClient
+from oci.file_storage import FileStorageClient
 from oci.identity import IdentityClient
 from oci.limits import LimitsClient, QuotasClient
 from oci.object_storage import ObjectStorageClient
-from oci.file_storage import FileStorageClient
-from oci.container_engine import ContainerEngineClient
 from oci.work_requests import WorkRequestClient
-from oci.config import from_file
-from django.conf import settings
-import logging
 
 logger = logging.getLogger("sdk")
 
@@ -37,7 +37,7 @@ def restart_oci_client():
     global limits_client
     global quotas_client
 
-    logger.warning(f"re-initializing OCI SDK clients")
+    logger.warning("re-initializing OCI SDK clients")
 
     ce_client = None
     identity_client = None

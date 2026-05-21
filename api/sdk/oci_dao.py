@@ -1,17 +1,16 @@
-from api.control_plane.sentinel import control_plane_sentinel
-from api.sdk.k8s_dao import KubernetesDao
-from api.sdk.oci_client import *
+import logging
+from datetime import datetime
+
 import oci
 from django.conf import settings
-from datetime import datetime
-import logging
-from typing import List
 
+from api.control_plane.sentinel import control_plane_sentinel
+from api.sdk.oci_client import *
 
 logger = logging.getLogger("sdk")
 
 
-class OciIdentityDao(object):
+class OciIdentityDao:
     @classmethod
     def get_compartment_id(cls):
         return settings.COMPARTMENT_ID
@@ -51,7 +50,7 @@ class OciIdentityDao(object):
         return response.data
 
 
-class OciComputeDao(object):
+class OciComputeDao:
     @classmethod
     @control_plane_sentinel(label="get_compute_shapes")
     def get_compute_shapes(cls):
@@ -104,7 +103,7 @@ class OciComputeDao(object):
         return response.data
 
 
-class OciComputeManagementDao(object):
+class OciComputeManagementDao:
     @classmethod
     @control_plane_sentinel(label="get_work_request")
     def get_work_request(cls, work_request_id):
@@ -122,7 +121,7 @@ class OciComputeManagementDao(object):
         shape: str,
         image_id: str,
         encoded_cloud_init: str,
-        agent_config: List[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
+        agent_config: list[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
         ssh_key=None,
         is_ai_enterprise_enabled: bool = False,
     ):
@@ -161,7 +160,7 @@ class OciComputeManagementDao(object):
     @control_plane_sentinel(label="create_instance_pool")
     def create_instance_pool(
         cls,
-        agent_config: List[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
+        agent_config: list[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
         b64_cloud_init: str,
         node_pool_name: str,
         compartment_id: str,
@@ -228,7 +227,7 @@ class OciComputeManagementDao(object):
     @control_plane_sentinel(label="create_cluster_network")
     def create_cluster_network(
         cls,
-        agent_config: List[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
+        agent_config: list[oci.core.models.InstanceConfigurationLaunchInstanceAgentConfigDetails],
         b64_cloud_init: str,
         node_pool_name: str,
         compartment_id: str,
@@ -285,7 +284,7 @@ class OciComputeManagementDao(object):
         return response.data
 
 
-class OciNetworkDao(object):
+class OciNetworkDao:
     @classmethod
     @control_plane_sentinel(label="get_subnets")
     def get_subnets(cls, vcn_id):
@@ -311,7 +310,7 @@ class OciNetworkDao(object):
         return response.data
 
 
-class OciContainerEngineDao(object):
+class OciContainerEngineDao:
     # any node will support at least 31 pods.  Some shapes will support more.  Max per Kubernetes is 110 pods.
     # see https://docs.public.oneportal.content.oci.oraclecloud.com/en-us/iaas/Content/ContEng/Concepts/contengpodnetworking_topic-OCI_CNI_plugin.htm
 
@@ -643,7 +642,7 @@ class OciContainerEngineDao(object):
         return response.data
 
 
-class OciWorkRequestDao(object):
+class OciWorkRequestDao:
     @classmethod
     @control_plane_sentinel(label="get_work_request")
     def get_request(cls, work_request_id):
@@ -657,7 +656,7 @@ class OciWorkRequestDao(object):
         return response.data
 
 
-class OciLimitsDao(object):
+class OciLimitsDao:
     @classmethod
     @control_plane_sentinel(label="get_resource_availability")
     def get_resource_availability(cls, service_name, limit_name):
@@ -906,7 +905,7 @@ class OciLimitsDao(object):
         return resource_availabilities
 
 
-class OciObjectStorageDao(object):
+class OciObjectStorageDao:
     @classmethod
     @control_plane_sentinel(label="get_bucket_list")
     def get_bucket_list(cls):
@@ -958,11 +957,11 @@ class OciObjectStorageDao(object):
             response = cls.get_bucket_info(bucket_name=bucket_name)
             return response.data
 
-        except Exception as e:
+        except Exception:
             return False
 
 
-class OciFileStorageDao(object):
+class OciFileStorageDao:
     @classmethod
     @control_plane_sentinel(label="get_file_system")
     def get_file_system(cls, file_system_ocid):
