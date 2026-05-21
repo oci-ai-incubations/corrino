@@ -7,11 +7,22 @@ logger = logging.getLogger("sdk")
 
 # developer mode supports calls from your local running Django with cluster accessible via kubectl.
 # in-cluster mode requires the Kubernetes ClusterRole otherwise 403 not authorized is thrown.
+#
+# Loading is wrapped in a try/except so that environments without a kubeconfig
+# (CI, unit-test workers, build-time tools that import this module transitively)
+# don't crash on import. Any code that *actually* calls into the k8s API will
+# fail at call time with a clearer error; tests that mock the API are unaffected.
 
-if settings.DEVELOPER_MODE:
-    config.load_kube_config()
-else:
-    config.load_incluster_config()
+try:
+    if settings.DEVELOPER_MODE:
+        config.load_kube_config()
+    else:
+        config.load_incluster_config()
+except config.ConfigException as exc:
+    logger.warning(
+        "Kubernetes config not loaded at import time; k8s API calls will fail until config is available",
+        extra={"error": str(exc), "developer_mode": settings.DEVELOPER_MODE},
+    )
 
 
 k8s_client = None
