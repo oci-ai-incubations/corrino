@@ -18,7 +18,7 @@ import requests
 
     https://iduyx1qnmway.objectstorage.us-ashburn-1.oci.customer-oci.com/p/CQ6832_p9ucOurrYs_lHtolpQpdnW2CPJzuhnYNgLCc_pRQ4XgtnA82IV8sd7t-e/n/iduyx1qnmway/b/corrino-logs/o/
 
-    Example fetch object name list: 
+    Example fetch object name list:
 
     curl -X GET https://iduyx1qnmway.objectstorage.us-ashburn-1.oci.customer-oci.com/p/CQ6832_p9ucOurrYs_lHtolpQpdnW2CPJzuhnYNgLCc_pRQ4XgtnA82IV8sd7t-e/n/iduyx1qnmway/b/corrino-logs/o/
     {"objects":[{"name":"environment.out"},{"name":"process_status.out"}]}#

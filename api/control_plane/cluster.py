@@ -63,7 +63,7 @@ class ClusterInterface:
         """ """
         for shape_name, resource_flavor_info in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
             try:
-                result = KubernetesDao.get_cluster_scoped_custom_object(
+                KubernetesDao.get_cluster_scoped_custom_object(
                     group="kueue.x-k8s.io",
                     version="v1beta1",
                     name=resource_flavor_info["name"],
@@ -111,7 +111,7 @@ class ClusterInterface:
             return
 
         recipe = cmd.get_data(Digest.recipe_key, required=True)
-        recipe_name = recipe.get(Digest.recipe_key_deployment_name)
+        recipe.get(Digest.recipe_key_deployment_name)
         canonical_name = cmd.get_canonical_name()
 
         # node_desc = recipe.get('node')
@@ -1116,7 +1116,7 @@ class ClusterInterface:
                     job = KubernetesDao.get_job_status(name=name, namespace=namespace)
                     succeeded = job.status.succeeded
                     logger.debug(f"{name} / status / succeeded / {succeeded}")
-                    return succeeded == True
+                    return succeeded is True
 
             except ApiException as ae:
                 logger.warning(str(ae))
@@ -1371,7 +1371,7 @@ class ClusterInterface:
                 cond_descriptor = f"{condition.type} / {condition.message} / {condition.reason}"
                 resource["conditions"].append(cond_descriptor)
 
-        is_healthy = status.failed is None or status.failed == False
+        is_healthy = status.failed is None or status.failed is False
 
         if not is_healthy:
             kind = resource.get("kind")

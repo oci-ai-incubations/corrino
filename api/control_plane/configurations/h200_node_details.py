@@ -1,4 +1,3 @@
-
 from .abstract_node_details import AbstractRdmaNodeDetails
 
 

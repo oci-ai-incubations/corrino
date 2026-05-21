@@ -70,7 +70,6 @@ class RecipeViewSet(viewsets.ViewSet):
 
         if serializer.is_valid():
             # cmd = DriverCmd(kind='rest/api')
-            data = serializer.validated_data
             # cmd.data.update(data)
             # DriverManager.accept_recipe_directive(cmd)
 

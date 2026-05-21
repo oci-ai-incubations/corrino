@@ -1,4 +1,3 @@
-
 import logging
 
 from api.control_plane.cluster import ClusterInterface

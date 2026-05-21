@@ -810,21 +810,21 @@ class DeploymentViewSet(ViewSet):
         summary="Create a new deployment",
         description="""
         Deploy AI workloads to OCI infrastructure using Kubernetes.
-        
+
         This endpoint supports two types of deployments:
-        
+
         **Individual Deployments:**
         - **Service**: Long-running applications with optional public endpoints
         - **Job**: Batch processing workloads that run to completion
         - **Shared Node Pool**: Reusable compute resources for multiple deployments
         - **Team**: Resource quota and access management configuration
-        
+
         **Deployment Groups:**
         - Multiple interconnected services deployed together
         - Support for dependencies between services
         - Service discovery via exported DNS names and URLs
         - Coordinated deployment ordering
-        
+
         All deployments are validated against the comprehensive JSON schema before creation.
         The response returns the updated list of all deployments.
         """,

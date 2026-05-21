@@ -168,7 +168,7 @@ for mount in "${{mount_extra[@]}}"; do
       WantedBy=multi-user.target
 EOF
     systemd-analyze verify "${{mount_unit_name}}"
-    systemctl enable "${{mount_unit_name}}" --now  
+    systemctl enable "${{mount_unit_name}}" --now
 done
 
 mdadm --detail --scan --verbose >> /etc/mdadm/mdadm.conf

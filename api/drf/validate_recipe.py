@@ -58,13 +58,13 @@ class ValidateRecipeViewSet(ViewSet):
         description="""
         Validate a deployment configuration against the schema and business rules
         without actually creating the deployment.
-        
+
         This endpoint performs the same validation as the deployment creation endpoint
         but does not create any resources. Use this to:
         - Validate configuration before deployment
         - Check for warnings or errors in your recipe
         - Test different configuration options
-        
+
         Response status codes:
         - 200: Configuration is valid with no warnings
         - 202: Configuration is valid but has warnings

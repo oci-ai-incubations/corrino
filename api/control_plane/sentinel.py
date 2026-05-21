@@ -71,7 +71,6 @@ def manage_flow_of_control(label, exception):
         code = exception.code
         status = exception.status
         message = exception.message
-        ts = exception.timestamp
 
         synopsis = f"Sentinel / {label} / {target_service} / {operation_name} / {code} / {status} / {message}"
 

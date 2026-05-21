@@ -716,12 +716,12 @@ class OciLimitsDao:
             compartment_id=OciIdentityDao.get_tenancy_id(),
             service_name="compute",
         )
-        size1 = len(response.data)
+        len(response.data)
 
         response = get_limits_client().list_limit_definitions(
             compartment_id=OciIdentityDao.get_tenancy_id(), service_name="compute"
         )
-        size2 = len(response.data)
+        len(response.data)
 
         return response.data
 
@@ -744,7 +744,6 @@ class OciLimitsDao:
 
         # Load Tenancy to find home_region_key (if needed for identity calls)
         tenancy = OciIdentityDao.get_tenancy()
-        home_region_key = tenancy.home_region_key
 
         # Build a LimitsClient specifically for the requested region_name
         #    Because the "list_limit_values" call *must* be made in the region

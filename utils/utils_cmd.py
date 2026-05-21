@@ -45,7 +45,7 @@ class Cmd:
         return self.key
 
     """
-    Data 
+    Data
     """
 
     def add_data(self, key: str, value: any):
@@ -101,7 +101,7 @@ class Cmd:
     def is_supported(self):
         return self.get_data("supported", False)
 
-    """ 
+    """
     Logging
     """
 

@@ -468,7 +468,7 @@ class SecretsViewSet(ViewSet):
 
                     try:
                         if action == "create":
-                            result = self._create_secret(secret_operation, namespace)
+                            self._create_secret(secret_operation, namespace)
                             results.append(
                                 {
                                     "action": "create",
@@ -480,7 +480,7 @@ class SecretsViewSet(ViewSet):
                             )
 
                         elif action == "update":
-                            result = self._update_secret(secret_operation, namespace)
+                            self._update_secret(secret_operation, namespace)
                             results.append(
                                 {
                                     "action": "update",
@@ -492,7 +492,7 @@ class SecretsViewSet(ViewSet):
                             )
 
                         elif action == "delete":
-                            result = self._delete_secret(secret_operation, namespace)
+                            self._delete_secret(secret_operation, namespace)
                             results.append(
                                 {
                                     "action": "delete",

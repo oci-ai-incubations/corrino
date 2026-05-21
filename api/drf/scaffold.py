@@ -62,7 +62,6 @@ class NotImplementedViewSet(viewsets.ViewSet):
         serializer = NotImplementedSerializer(data=request.data)
 
         if serializer.is_valid():
-            data = serializer.validated_data
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

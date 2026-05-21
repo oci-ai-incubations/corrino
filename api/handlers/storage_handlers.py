@@ -1,4 +1,3 @@
-
 #
 # class OutputStorageHandler(object):
 #     """

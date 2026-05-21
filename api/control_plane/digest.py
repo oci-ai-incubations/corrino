@@ -737,7 +737,7 @@ class Digest(Cmd):
     def is_team_mode(self):
         try:
             return self.get_recipe_mode() == Digest.recipe_key_recipe_mode_team
-        except:
+        except Exception:
             # If recipe_mode is missing or invalid, it's definitely not team mode
             return False
 
@@ -1319,7 +1319,7 @@ class Digest(Cmd):
     # -------------------------------------------------------
 
     def build_output_volume_desc(self, volume, volume_number):
-        par_url = volume.get(self.recipe_key_object_storage_par)
+        volume.get(self.recipe_key_object_storage_par)
         bucket_name = volume.get(self.recipe_key_object_storage_bucket_name)
         mount_location = volume.get(self.recipe_key_object_storage_mount_location)
         volume_size = volume.get(self.recipe_key_object_storage_volume_size)
@@ -1733,9 +1733,9 @@ class Digest(Cmd):
     # ------------------------------------------------
 
     """
-    The Cmd base class maintains a single data dictionary.  As a convenience, we provide a 
+    The Cmd base class maintains a single data dictionary.  As a convenience, we provide a
     way to set a data context which just means that, for problem domain-specific helper methods,
-    we can create and then use dictionary object within the cmd data dictionary as the place where gets and puts 
+    we can create and then use dictionary object within the cmd data dictionary as the place where gets and puts
     are directed.  This allows logic to read and write the same key/value pairs to different nested dictionaries.
     """
 

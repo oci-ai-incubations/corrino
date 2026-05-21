@@ -567,7 +567,6 @@ class PodLogsViewSet(viewsets.ViewSet):
         # Get all namespaces
         namespaces = KubernetesDao.list_namespaces()
 
-        result = []
         label_selector = f"corrino/deployment-uuid={deployment_uuid}"
 
         # For each namespace, check for pods with the label
