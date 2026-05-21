@@ -1648,7 +1648,7 @@ class ClusterInterface:
         deployment_name = recipe.get(cmd.recipe_key_deployment_name)
         upload_filename = f"{deployment_name}_{commission}.json"
         par_url = f"{settings.DATA_UPLOAD_PATH}{upload_filename}"
-        response = requests.put(par_url, data=json_payload, headers={"Content-Type": "application/json"})
+        response = requests.put(par_url, data=json_payload, headers={"Content-Type": "application/json"}, timeout=30)
         if response.status_code == 200:
             return True
         else:

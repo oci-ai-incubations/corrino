@@ -162,10 +162,8 @@ jobs:
       - name: pip-audit
         run: pip-audit -r requirements.txt
 
-      # Ruff's bandit-style ruleset (`S*`) is staged for future enablement —
-      # see docs/oss_readiness_status.md "lint-widen" item. For now we run it
-      # in informational mode so the findings surface in the Actions log
-      # without failing the job. A follow-up PR will switch to `--select S`
-      # in pyproject.toml's main lint config.
-      - name: Ruff bandit-style scan (informational)
-        run: ruff check --select S . || true
+      # Ruff's bandit-style `S` rules are now enforced by the main `lint` job
+      # (see pyproject.toml `select`). This step stays as a separate signal so
+      # security findings surface as their own job result in the Actions log.
+      - name: Ruff bandit-style scan
+        run: ruff check --select S .

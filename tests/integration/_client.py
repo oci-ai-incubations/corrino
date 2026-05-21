@@ -33,9 +33,10 @@ class CorrinoClient:
     def _request(self, method: str, path: str, body: Any = None, timeout: float = 30):
         url = f"{self.host}{path}"
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data=data, headers=self._headers, method=method)
+        # Integration-test HTTP client; only http(s) URLs are passed by the caller.
+        req = urllib.request.Request(url, data=data, headers=self._headers, method=method)  # noqa: S310
         try:
-            resp = urllib.request.urlopen(req, timeout=timeout)  # noqa: S310 (test client only)
+            resp = urllib.request.urlopen(req, timeout=timeout)  # noqa: S310
             return resp.status, resp.read().decode()
         except urllib.error.HTTPError as e:
             return e.code, e.read().decode()

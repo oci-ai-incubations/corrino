@@ -119,7 +119,7 @@ class Digest(Cmd):
 
     # ConfigMap keys
     recipe_key_configmaps = "recipe_configmaps"
-    recipe_key_secret_mounts = "recipe_secret_mounts"
+    recipe_key_secret_mounts = "recipe_secret_mounts"  # noqa: S105 — field name, not a credential
 
     # Security context keys
     recipe_key_recipe_storage_group_id = "recipe_storage_group_id"
@@ -160,7 +160,7 @@ class Digest(Cmd):
     recipe_multinode_rdma_enabled_in_pool = "multinode_rdma_enabled_in_shared_pool"
 
     # Secrets keys
-    recipe_key_container_secret = "recipe_container_secret_name"
+    recipe_key_container_secret = "recipe_container_secret_name"  # noqa: S105 — field name, not a credential
     recipe_key_environment_secrets = "recipe_environment_secrets"
 
     # Validation Keys

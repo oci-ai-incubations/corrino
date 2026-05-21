@@ -598,7 +598,8 @@ class ControlPlaneManager:
 
     @classmethod
     def get_recipe_md5_hash(cls, recipe):
-        return hashlib.md5(recipe.encode("utf-8")).hexdigest()
+        # Not used for security — just a content fingerprint to detect recipe drift.
+        return hashlib.md5(recipe.encode("utf-8"), usedforsecurity=False).hexdigest()
 
     @classmethod
     def process_eligible_deployments(cls):
