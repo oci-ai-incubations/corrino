@@ -18,14 +18,13 @@ extend-exclude = [
 ]
 
 [tool.ruff.lint]
-# Conservative baseline:
 #   E,F,W  — pyflakes + pycodestyle (errors only; format check is separate)
 #   I      — isort
 #   UP     — pyupgrade (modernize syntax)
-# Existing code predates lint enforcement, so this PR turns on the basics only.
-# Follow-up PRs can layer S (bandit), B (bugbear), SIM (simplify) etc. — see
-# `.claude/rules/ci.md` for the planned rollout.
-select = ["E", "F", "W", "I", "UP"]
+#   B      — flake8-bugbear (mutable defaults, raise-without-from, unused loop vars …)
+# Follow-up PRs can layer SIM (simplify), S (bandit), N (naming), E501,
+# F403/F405 — see `.claude/rules/ci.md` for the planned rollout.
+select = ["E", "F", "W", "I", "UP", "B"]
 ignore = [
   "E501",   # line length — disabled in baseline; will tighten after a format pass
   "E402",   # module-level import not at top of file (Django settings/manage.py patterns)

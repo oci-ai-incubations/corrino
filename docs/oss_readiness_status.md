@@ -100,16 +100,16 @@ The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai
 
 1. **lint-clean** — ✅ **done in #145.** Baseline `ruff check .` + `ruff format --check .` both clean under the conservative rule set in `pyproject.toml`. The `lint` CI job goes green from this PR onward.
 
-2. **lint-widen** — next layer of ruff rules. Each is non-trivial to roll in at the same time as the baseline, but mechanically scoped, so they fit one rule-family per follow-up PR:
+2. **lint-widen** — next layer of ruff rules. Rolling them in one family per PR:
 
-   | Rule family | What it catches | Why deferred from #145 |
+   | Rule family | Status | Notes |
    | --- | --- | --- |
-   | `S` (bandit) | shell injection, hardcoded credentials, unsafe yaml/pickle, `assert` outside tests | Many false positives in test fixtures and `*.local.env` machinery; needs per-file ignores + targeted `# noqa: S<n>` |
-   | `B` (bugbear) | mutable default args, unused-loop-control-vars, `assertRaises(Exception)`, etc. | Touches handler classes that pass `Digest` defaults; needs review per-finding |
-   | `SIM` (simplify) | `if x: return True else: return False` patterns, `with` stacking, dict-membership idioms | Drift-prevention; safe but voluminous and easy to mis-apply across the bg loop |
-   | `N` (pep8-naming) | `CamelCase` functions, `snake_case` classes, mixed-style attrs | Existing manager / handler classes use mixed naming; rename sweep + import updates is its own PR |
-   | `E501` (line length) | over `line-length = 120` | Hundreds of long lines from log messages + ingress annotations; do a format-only PR after `line-length` is decided |
-   | `F403`/`F405` (star imports) | `from api.handlers import *`, `from api.exceptions import *` | `manager.py` and several handlers rely on the star-export surface; replace with explicit imports module-by-module |
+   | `B` (bugbear) | ✅ done | 20 violations: 7 `B007` (unused loop vars, mechanically renamed to `_`) + 13 `B904` (raise without `from` inside except, added `from err`/`from e` to preserve traceback chain). |
+   | `SIM` (simplify) | next | `if x: return True else: return False` patterns, `with` stacking, dict-membership idioms — drift-prevention, low risk. |
+   | `S` (bandit) | after SIM | shell injection, hardcoded credentials, unsafe yaml/pickle, `assert` outside tests. We already run `ruff check --select S .` in informational mode in CI — this PR flips it to enforce. Will need per-file ignores + targeted `# noqa: S<n>` for test fixtures and `*.local.env` machinery. |
+   | `E501` (line length) | after S | Hundreds of long lines from log messages + ingress annotations; do a format-only PR after `line-length` is decided. |
+   | `F403`/`F405` (star imports) | after E501 | `manager.py` and several handlers rely on the star-export surface; replace with explicit imports module-by-module. |
+   | `N` (pep8-naming) | last | `CamelCase` functions, `snake_case` classes, mixed-style attrs. Most invasive — touches every call site. |
 
 3. **license-headers** — add the 2-line UPL header to every `.py`; flip `CHECK_LICENSE_HEADERS` from `warn` to enforce.
 

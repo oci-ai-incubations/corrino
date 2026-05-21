@@ -61,7 +61,7 @@ class ClusterInterface:
     @classmethod
     def are_all_resource_flavors_deployed(cls, cmd: Digest) -> bool:
         """ """
-        for shape_name, resource_flavor_info in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
+        for _shape_name, resource_flavor_info in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
             try:
                 KubernetesDao.get_cluster_scoped_custom_object(
                     group="kueue.x-k8s.io",

@@ -232,7 +232,7 @@ class SecretOperationSerializer(serializers.Serializer):
             try:
                 ContainerRegistryDataSerializer(data=data).is_valid(raise_exception=True)
             except serializers.ValidationError as e:
-                raise serializers.ValidationError(f"Invalid container registry data: {e}")
+                raise serializers.ValidationError(f"Invalid container registry data: {e}") from e
 
         return attrs
 
@@ -267,9 +267,9 @@ class SecretPayloadSerializer(serializers.Serializer):
                 JsonUtil.validate_json_schema(instance=secret_operation, schema=schema)
 
         except RecipeSchemaValidationError as e:
-            raise serializers.ValidationError(f"Schema validation error: {str(e)}")
+            raise serializers.ValidationError(f"Schema validation error: {str(e)}") from e
         except Exception as e:
-            raise serializers.ValidationError(f"Validation error: {str(e)}")
+            raise serializers.ValidationError(f"Validation error: {str(e)}") from e
 
         return attrs
 

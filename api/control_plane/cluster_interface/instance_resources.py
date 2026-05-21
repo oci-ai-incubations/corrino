@@ -28,7 +28,7 @@ class InstanceResources:
             )
             return YamlUtil.load_yaml(resp.text)
         except Exception as e:
-            raise ControlPlaneError(f" {cmd.get_uuid()} / {cls.prefix} / failed to fetch config. {e}")
+            raise ControlPlaneError(f" {cmd.get_uuid()} / {cls.prefix} / failed to fetch config. {e}") from e
 
     @classmethod
     def build_userdata(cls, cmd: Digest) -> str:

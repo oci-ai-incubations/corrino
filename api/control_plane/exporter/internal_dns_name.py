@@ -66,7 +66,7 @@ class InternalDnsNameExporter(AbstractExporter):
                 except Exception as e:
                     raise ExportingVariableError(
                         f"Error extracting internal DNS name from service {name} in {namespace}: {e}"
-                    )
+                    ) from e
 
         raise ExportingVariableError(
             f"No internal DNS name found for {completed_command.get_canonical_name()} in {completed_command.get_sub_deployment_name()}"

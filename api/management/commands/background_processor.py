@@ -27,4 +27,4 @@ class Command(BaseCommand):
         except Exception as e:
             message = str(e)
             logger.exception(f"background processor command / {message}")
-            raise CommandError(message)
+            raise CommandError(message) from e

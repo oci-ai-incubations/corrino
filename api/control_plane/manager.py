@@ -321,8 +321,8 @@ class ControlPlaneManager:
             try:
                 steps = mode_steps_map[mode][directive]
                 sub_digest.set_steps(steps)
-            except KeyError:
-                raise RecipeError(f"unexpected recipe mode or missing steps for mode: {mode}")
+            except KeyError as err:
+                raise RecipeError(f"unexpected recipe mode or missing steps for mode: {mode}") from err
 
             # Create deployment entry - only the first one starts as ACTIVE, others as SCHEDULED
             dependencies = sub_digest.get_sub_deployment_dependencies()
@@ -534,8 +534,8 @@ class ControlPlaneManager:
         try:
             steps = mode_steps_map[mode][directive]
             command.set_steps(steps)
-        except KeyError:
-            raise RecipeError(f"unexpected recipe mode or missing steps for mode: {mode}")
+        except KeyError as err:
+            raise RecipeError(f"unexpected recipe mode or missing steps for mode: {mode}") from err
 
         Deployment.create_entry(cmd=command, uuid=uuid)
         return command
@@ -564,8 +564,8 @@ class ControlPlaneManager:
             try:
                 steps = mode_steps_map[mode][directive]
                 command.add_steps(steps)
-            except KeyError:
-                raise RecipeError(f"unexpected recipe mode or missing steps for mode: {mode}")
+            except KeyError as err:
+                raise RecipeError(f"unexpected recipe mode or missing steps for mode: {mode}") from err
 
             Deployment.update_cmd_active(cmd=command)
             return command
