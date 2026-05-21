@@ -1,34 +1,20 @@
 import logging
-import base64
-import json
-import pathlib
-
-from django import db
-from rest_framework import serializers
-from rest_framework import status
-from rest_framework.response import Response
-from rest_framework.viewsets import ViewSet
-from rest_framework.permissions import IsAuthenticated
-
-from api.control_plane.digest import Digest
-from api.control_plane.manager import ControlPlaneManager
-from api.control_plane.validator import ApiContractValidator
-from api.exceptions import RecipeSchemaValidationError
-from api.models.deployment import Deployment
-from api.drf.deployment import UuidRecord, UuidSerializer
-from utils import performance, JsonUtil, CmdUtil
 
 # drf-spectacular imports
 from drf_spectacular.utils import (
-    extend_schema,
-    extend_schema_serializer,
-    inline_serializer,
-    OpenApiParameter,
-    OpenApiTypes,
-    OpenApiExample,
     OpenApiResponse,
-    OpenApiRequest,
+    extend_schema,
 )
+from rest_framework import serializers, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ViewSet
+
+from api.control_plane.digest import Digest
+from api.control_plane.manager import ControlPlaneManager
+from api.drf.deployment import UuidRecord, UuidSerializer
+from api.models.deployment import Deployment
+from utils import performance
 
 logger = logging.getLogger("drf")
 
@@ -36,24 +22,26 @@ logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
 
+
 class UndeploySerializer(serializers.Serializer):
     """
     Serializer for undeploy requests - accepts either deployment_uuid or deployment_group_id
     """
+
     deployment_uuid = serializers.CharField(required=False)
     deployment_group_id = serializers.CharField(required=False)
 
     def validate(self, attrs):
-        deployment_uuid = attrs.get('deployment_uuid')
-        deployment_group_id = attrs.get('deployment_group_id')
-        
+        deployment_uuid = attrs.get("deployment_uuid")
+        deployment_group_id = attrs.get("deployment_group_id")
+
         # Exactly one of deployment_uuid or deployment_group_id must be provided
         if not deployment_uuid and not deployment_group_id:
             raise serializers.ValidationError("Either 'deployment_uuid' or 'deployment_group_id' must be provided")
-        
+
         if deployment_uuid and deployment_group_id:
             raise serializers.ValidationError("Cannot provide both 'deployment_uuid' and 'deployment_group_id'")
-        
+
         return attrs
 
     def update(self, instance, validated_data):
@@ -62,9 +50,11 @@ class UndeploySerializer(serializers.Serializer):
     def create(self, validated_data):
         pass
 
+
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
+
 
 class UndeployViewSet(ViewSet):
     """
@@ -81,30 +71,29 @@ class UndeployViewSet(ViewSet):
         responses={
             200: OpenApiResponse(description="Deployment decommissioned successfully"),
             404: OpenApiResponse(description="Deployment not found"),
-            500: OpenApiResponse(description="Internal server error")
+            500: OpenApiResponse(description="Internal server error"),
         },
-        tags=["undeploy"]
+        tags=["undeploy"],
     )
-    @performance(label='UndeployViewSet.create', log_info=True, emit_metric=True)
+    @performance(label="UndeployViewSet.create", log_info=True, emit_metric=True)
     def create(self, request):
-
         try:
             # Try new serializer first (supports both deployment_uuid and deployment_group_id)
             undeploy_serializer = UndeploySerializer(data=request.data)
-            
+
             if undeploy_serializer.is_valid():
                 data = undeploy_serializer.validated_data
-                deployment_uuid = data.get('deployment_uuid')
-                deployment_group_id = data.get('deployment_group_id')
-                
+                deployment_uuid = data.get("deployment_uuid")
+                deployment_group_id = data.get("deployment_group_id")
+
                 if deployment_uuid:
                     # Handle individual deployment (existing functionality)
                     return self.undeploy_deployment(request=request, pk=deployment_uuid)
-                
+
                 elif deployment_group_id:
                     # Handle deployment group
                     return self._undeploy_deployment_group(deployment_group_id)
-                    
+
             # Fallback to old serializer for backward compatibility
             uuid_serializer = UuidSerializer(data=request.data)
             if uuid_serializer.is_valid():
@@ -120,9 +109,8 @@ class UndeployViewSet(ViewSet):
         except Exception as e:
             logger.exception(e)
             return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-    def undeploy_deployment(self, request, pk=None):
 
+    def undeploy_deployment(self, request, pk=None):
         try:
             ControlPlaneManager.decommission_deployment(uuid=pk)
             return Response(status=status.HTTP_200_OK)
@@ -143,25 +131,25 @@ class UndeployViewSet(ViewSet):
             # Find all deployments in the deployment group
             all_deployments = Deployment.get_all_current_entries()
             group_deployments = []
-            
+
             for deployment in all_deployments:
                 cmd = Digest(deployment.command)
-                if cmd.get_data('deployment_group_id') == deployment_group_id:
+                if cmd.get_data("deployment_group_id") == deployment_group_id:
                     group_deployments.append(deployment)
-            
+
             if not group_deployments:
                 return Response(
-                    {"error": f"No deployments found for deployment_group_id: {deployment_group_id}"}, 
-                    status=status.HTTP_404_NOT_FOUND
+                    {"error": f"No deployments found for deployment_group_id: {deployment_group_id}"},
+                    status=status.HTTP_404_NOT_FOUND,
                 )
-            
+
             # Sort deployments in reverse creation order (newest first)
             # This ensures dependents are undeployed before their dependencies
             group_deployments.sort(key=lambda d: d.created_at, reverse=True)
-            
+
             undeployed_count = 0
             failed_deployments = []
-            
+
             # Undeploy each deployment in the group
             for deployment in group_deployments:
                 try:
@@ -170,27 +158,24 @@ class UndeployViewSet(ViewSet):
                     logger.info(f"Initiated undeploy for deployment: {deployment.uuid} in group: {deployment_group_id}")
                 except Exception as e:
                     logger.error(f"Failed to undeploy deployment {deployment.uuid}: {e}")
-                    failed_deployments.append({
-                        'deployment_uuid': deployment.uuid,
-                        'error': str(e)
-                    })
-            
+                    failed_deployments.append({"deployment_uuid": deployment.uuid, "error": str(e)})
+
             response_data = {
-                'deployment_group_id': deployment_group_id,
-                'total_deployments': len(group_deployments),
-                'undeployed_count': undeployed_count,
-                'failed_count': len(failed_deployments)
+                "deployment_group_id": deployment_group_id,
+                "total_deployments": len(group_deployments),
+                "undeployed_count": undeployed_count,
+                "failed_count": len(failed_deployments),
             }
-            
+
             if failed_deployments:
-                response_data['failed_deployments'] = failed_deployments
+                response_data["failed_deployments"] = failed_deployments
                 return Response(response_data, status=status.HTTP_207_MULTI_STATUS)
-            
+
             return Response(response_data, status=status.HTTP_200_OK)
-            
+
         except Exception as e:
             logger.exception(f"Error undeploying deployment group {deployment_group_id}")
             return Response(
-                {"error": f"Failed to undeploy deployment group: {str(e)}"}, 
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                {"error": f"Failed to undeploy deployment group: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

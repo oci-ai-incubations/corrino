@@ -1,25 +1,21 @@
-
-from api.control_plane.cluster import ClusterInterface
-from api.control_plane.digest import Digest
 import logging
 
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
 logger = logging.getLogger("corrino")
 
-context = 'addons'
-manifest_type = 'deployment'
-template_name = 'addon_template.yaml'
+context = "addons"
+manifest_type = "deployment"
+template_name = "addon_template.yaml"
 
 # ------------------------------------------------
 # ------------------------------------------------
-
 
 
 class AddonHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -31,9 +27,8 @@ class AddonHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         if True:
-            logger.debug('Addons / disabled')
+            logger.debug("Addons / disabled")
             return True
 
         # # logger.debug(f'{cls.__name__}')
@@ -42,10 +37,8 @@ class AddonHandler(AbstractHandler):
         # return ClusterInterface.apply_manifest_if_needed(cmd=cmd, context_key=context)
 
 
-
 class AddonDecommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -57,9 +50,8 @@ class AddonDecommissionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         if True:
-            logger.debug('Addons / disabled')
+            logger.debug("Addons / disabled")
             return True
 
         # # logger.debug(f'{cls.__name__}')

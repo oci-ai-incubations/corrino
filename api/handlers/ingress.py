@@ -1,19 +1,19 @@
-from api.control_plane.cluster import ClusterInterface
-from api.control_plane.digest import Digest
 import logging
 
+from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
 logger = logging.getLogger("corrino")
 
-context = 'recipe_ingress'
-manifest_type = 'deployment'
-template_name = 'recipe_ingress_template.yaml'
+context = "recipe_ingress"
+manifest_type = "deployment"
+template_name = "recipe_ingress_template.yaml"
+
 
 class PublicAccessCommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -25,11 +25,10 @@ class PublicAccessCommissionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         if cmd.is_recipe_ingress_disabled():
             cmd.add_log("Ingress / public service access / disabled")
             return True
-        
+
         if cmd.is_service_entrypoint_type_load_balancer() is True:
             cmd.add_log("Ingress / public service access / implemented via dedicated load balancer")
             return True
@@ -37,11 +36,11 @@ class PublicAccessCommissionHandler(AbstractHandler):
         if cmd.is_service_endpoint_enabled() is False:
             cmd.add_log("Ingress / public service access / disabled")
             return True
-        
+
         if cmd.is_using_inference_gateway():
             # This should not say public access is disabled. It is enabled, just via the inference gateway.
             return True
-        
+
         cmd.add_log(f"Ingress / creating service endpoint / {cmd.get_service_endpoint()}")
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
@@ -49,9 +48,7 @@ class PublicAccessCommissionHandler(AbstractHandler):
 
 
 class PublicAccessDecommissionHandler(AbstractHandler):
-    """
-    """
-
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -63,11 +60,10 @@ class PublicAccessDecommissionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         if cmd.is_recipe_ingress_disabled():
             cmd.add_log("Ingress / public service access / disabled")
             return True
-        
+
         if cmd.is_service_endpoint_enabled() is False:
             return True
 
@@ -77,4 +73,3 @@ class PublicAccessDecommissionHandler(AbstractHandler):
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
-

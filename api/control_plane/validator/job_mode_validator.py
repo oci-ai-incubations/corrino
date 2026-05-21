@@ -1,16 +1,17 @@
 import logging
 
-from .abstract_validator import AbstractValidator
 from api.control_plane.digest import Digest
+
+from .abstract_validator import AbstractValidator
 
 logger = logging.getLogger("control")
 
-class JobModeValidator(AbstractValidator):
 
+class JobModeValidator(AbstractValidator):
     prefix = "Recipe Job Mode"
 
     @classmethod
-    def validate(cls, cmd : Digest):
+    def validate(cls, cmd: Digest):
         if not cmd.is_job_mode():
             return
 
@@ -20,23 +21,22 @@ class JobModeValidator(AbstractValidator):
         cls.check_shared_node_pool_dependencies(cmd=cmd)
         cls.check_shared_node_pool_dependency_availability_status(cmd=cmd)
 
-
     @classmethod
-    def check_job_compatibility(cls, cmd:Digest):
+    def check_job_compatibility(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_properties_required(cls, cmd:Digest):
+    def check_properties_required(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_properties_excluded(cls, cmd:Digest):
+    def check_properties_excluded(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_shared_node_pool_dependencies(cls, cmd:Digest):
+    def check_shared_node_pool_dependencies(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_shared_node_pool_dependency_availability_status(cls, cmd:Digest):
+    def check_shared_node_pool_dependency_availability_status(cls, cmd: Digest):
         pass

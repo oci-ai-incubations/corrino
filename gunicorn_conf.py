@@ -1,9 +1,9 @@
-from gunicorn import glogging
 import os
+
 from django.conf import settings
+from gunicorn import glogging
 
-
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'project.settings')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "project.settings")
 
 standard_format = settings.LOGGING_FORMAT
 

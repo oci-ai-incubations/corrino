@@ -10,8 +10,8 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
-from pathlib import Path
 import os
+from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,74 +23,74 @@ NOT_CONFIGURED = "not-configured"
 # Software Version
 # ---------------------------------------
 
-CONTROL_PLANE_VERSION = os.getenv('CONTROL_PLANE_VERSION', '')
+CONTROL_PLANE_VERSION = os.getenv("CONTROL_PLANE_VERSION", "")
 
 # ---------------------------------------
 # Terraform Deployment
 # ---------------------------------------
 
-TERRAFORM_TIMESTAMP = os.getenv('TERRAFORM_TIMESTAMP', '')
+TERRAFORM_TIMESTAMP = os.getenv("TERRAFORM_TIMESTAMP", "")
 
 # ---------------------------------------
 # Developer Controls
 # ---------------------------------------
 
-DEVELOPER_MODE = eval(os.getenv('DEVELOPER_MODE', "False"))
-LOCAL_MODE = eval(os.getenv('LOCAL_MODE', "False"))
-OCI_CLI_PROFILE = os.getenv('OCI_CLI_PROFILE', NOT_CONFIGURED)
-TEST_ENABLE_INTEGRATION_TESTS = eval(os.getenv('TEST_ENABLE_INTEGRATION_TESTS', "False"))
+DEVELOPER_MODE = eval(os.getenv("DEVELOPER_MODE", "False"))
+LOCAL_MODE = eval(os.getenv("LOCAL_MODE", "False"))
+OCI_CLI_PROFILE = os.getenv("OCI_CLI_PROFILE", NOT_CONFIGURED)
+TEST_ENABLE_INTEGRATION_TESTS = eval(os.getenv("TEST_ENABLE_INTEGRATION_TESTS", "False"))
 
 # ---------------------------------------
 # Workspace Controls
 # ---------------------------------------
 
-TENANCY_ID = os.getenv('TENANCY_ID', NOT_CONFIGURED)
-TENANCY_NAMESPACE = os.getenv('TENANCY_NAMESPACE', NOT_CONFIGURED)
-COMPARTMENT_ID = os.getenv('COMPARTMENT_ID', NOT_CONFIGURED)
-OKE_CLUSTER_ID = os.getenv('OKE_CLUSTER_ID', NOT_CONFIGURED)
-OKE_NODE_SUBNET_ID = os.getenv('OKE_NODE_SUBNET_ID', NOT_CONFIGURED)
-REGION_NAME = os.getenv('REGION_NAME', NOT_CONFIGURED)
-PUBLIC_ENDPOINT_BASE = os.getenv('PUBLIC_ENDPOINT_BASE', NOT_CONFIGURED)
-INFERENCE_GATEWAY_BASE = os.getenv('INFERENCE_GATEWAY_BASE', NOT_CONFIGURED)
+TENANCY_ID = os.getenv("TENANCY_ID", NOT_CONFIGURED)
+TENANCY_NAMESPACE = os.getenv("TENANCY_NAMESPACE", NOT_CONFIGURED)
+COMPARTMENT_ID = os.getenv("COMPARTMENT_ID", NOT_CONFIGURED)
+OKE_CLUSTER_ID = os.getenv("OKE_CLUSTER_ID", NOT_CONFIGURED)
+OKE_NODE_SUBNET_ID = os.getenv("OKE_NODE_SUBNET_ID", NOT_CONFIGURED)
+REGION_NAME = os.getenv("REGION_NAME", NOT_CONFIGURED)
+PUBLIC_ENDPOINT_BASE = os.getenv("PUBLIC_ENDPOINT_BASE", NOT_CONFIGURED)
+INFERENCE_GATEWAY_BASE = os.getenv("INFERENCE_GATEWAY_BASE", NOT_CONFIGURED)
 
-CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv('CP_BACKGROUND_PROCESSING_ENABLED', "False"))
-CP_BACKGROUND_INTERVAL_SECONDS = int(os.getenv('CP_BACKGROUND_INTERVAL_SECONDS', "10"))
-CP_BACKGROUND_TERMINATE_AFTER_N_PASSES = int(os.getenv('CP_BACKGROUND_TERMINATE_AFTER_N_PASSES', "60480")) # 7 days
-CP_THREAD_MONITOR_INTERVAL_SECONDS = int(os.getenv('CP_THREAD_MONITOR_INTERVAL_SECONDS', "300"))
-CP_MANIFESTS_TEMPLATE_DIR = f'{BASE_DIR}/api/manifests/templates/'
-CP_MANIFESTS_GENERATED_DIR = f'{BASE_DIR}/generated_manifests/'
-CP_DB_CERT_DIR = f'{BASE_DIR}/cert/'
-CP_CLOUDINIT_SH = f'{BASE_DIR}/compute_cloudinit.sh'
-CP_JSON_SCHEMA_DIR = f'{BASE_DIR}/api/json_schema/'
+CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv("CP_BACKGROUND_PROCESSING_ENABLED", "False"))
+CP_BACKGROUND_INTERVAL_SECONDS = int(os.getenv("CP_BACKGROUND_INTERVAL_SECONDS", "10"))
+CP_BACKGROUND_TERMINATE_AFTER_N_PASSES = int(os.getenv("CP_BACKGROUND_TERMINATE_AFTER_N_PASSES", "60480"))  # 7 days
+CP_THREAD_MONITOR_INTERVAL_SECONDS = int(os.getenv("CP_THREAD_MONITOR_INTERVAL_SECONDS", "300"))
+CP_MANIFESTS_TEMPLATE_DIR = f"{BASE_DIR}/api/manifests/templates/"
+CP_MANIFESTS_GENERATED_DIR = f"{BASE_DIR}/generated_manifests/"
+CP_DB_CERT_DIR = f"{BASE_DIR}/cert/"
+CP_CLOUDINIT_SH = f"{BASE_DIR}/compute_cloudinit.sh"
+CP_JSON_SCHEMA_DIR = f"{BASE_DIR}/api/json_schema/"
 
 # ---------------------------------------
 # Recipe Validation Controls
 # ---------------------------------------
 
-RECIPE_VALIDATION_ENABLED = eval(os.getenv('RECIPE_VALIDATION_ENABLED', "True"))
-RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED = eval(os.getenv('RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED', "True"))
+RECIPE_VALIDATION_ENABLED = eval(os.getenv("RECIPE_VALIDATION_ENABLED", "True"))
+RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED = eval(os.getenv("RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED", "True"))
 
 # ---------------------------------------
 # Workspace Add-On Controls
 # ---------------------------------------
 
-ADDON_GRAFANA_USER = os.getenv('ADDON_GRAFANA_USER', "admin")
-ADDON_GRAFANA_TOKEN = os.getenv('ADDON_GRAFANA_TOKEN', NOT_CONFIGURED)
-PROMETHEUS_NAMESPACE = os.getenv('PROMETHEUS_NAMESPACE', 'cluster-tools')
+ADDON_GRAFANA_USER = os.getenv("ADDON_GRAFANA_USER", "admin")
+ADDON_GRAFANA_TOKEN = os.getenv("ADDON_GRAFANA_TOKEN", NOT_CONFIGURED)
+PROMETHEUS_NAMESPACE = os.getenv("PROMETHEUS_NAMESPACE", "cluster-tools")
 
 # ---------------------------------------
 # OCIR Image Registry Controls
 # ---------------------------------------
 
-IMAGE_PULL_SECRETS_NAME = os.getenv('IMAGE_PULL_SECRETS_NAME', "ocirsecret")
-IMAGE_REGISTRY_BASE_URI = os.getenv('IMAGE_REGISTRY_BASE_URI', NOT_CONFIGURED)
+IMAGE_PULL_SECRETS_NAME = os.getenv("IMAGE_PULL_SECRETS_NAME", "ocirsecret")
+IMAGE_REGISTRY_BASE_URI = os.getenv("IMAGE_REGISTRY_BASE_URI", NOT_CONFIGURED)
 
 # ---------------------------------------
 # Data Collection Controls
 # ---------------------------------------
-DATA_SHARING_ENABLED = eval(os.getenv('DATA_SHARING_ENABLED', "False"))
-DATA_UPLOAD_PATH = os.getenv('DATA_UPLOAD_PATH', NOT_CONFIGURED)
-DEPLOYMENT_UUID = os.getenv('DEPLOYMENT_UUID', NOT_CONFIGURED)
+DATA_SHARING_ENABLED = eval(os.getenv("DATA_SHARING_ENABLED", "False"))
+DATA_UPLOAD_PATH = os.getenv("DATA_UPLOAD_PATH", NOT_CONFIGURED)
+DEPLOYMENT_UUID = os.getenv("DEPLOYMENT_UUID", NOT_CONFIGURED)
 
 # ----------------------------------------
 # Recipe Data defaults
@@ -109,27 +109,27 @@ PROBE_DEFAULTS = {
         "initial_delay_seconds": os.getenv("STARTUP_PROBE_INITIAL_DELAY_SECONDS", 10),
         "period_seconds": os.getenv("STARTUP_PROBE_PERIOD_SECONDS", 2),
         "success_threshold": os.getenv("STARTUP_PROBE_SUCCESS_THRESHOLD", 1),
-        "timeout_seconds": os.getenv("STARTUP_PROBE_TIMEOUT_SECONDS", 1)
+        "timeout_seconds": os.getenv("STARTUP_PROBE_TIMEOUT_SECONDS", 1),
     },
     LIVENESS_PROBE_DEFAULTS_KEY: {
         "failure_threshold": os.getenv("LIVENESS_PROBE_FAILURE_THRESHOLD", 3),
         "initial_delay_seconds": os.getenv("LIVENESS_PROBE_INITIAL_DELAY_SECONDS", 600),
         "period_seconds": os.getenv("LIVENESS_PROBE_PERIOD_SECONDS", 600),
         "success_threshold": os.getenv("LIVENESS_PROBE_SUCCESS_THRESHOLD", 1),
-        "timeout_seconds": os.getenv("LIVENESS_PROBE_TIMEOUT_SECONDS", 1)
+        "timeout_seconds": os.getenv("LIVENESS_PROBE_TIMEOUT_SECONDS", 1),
     },
     READINESS_PROBE_DEFAULTS_KEY: {
         "failure_threshold": os.getenv("READINESS_PROBE_FAILURE_THRESHOLD", 30),
         "initial_delay_seconds": os.getenv("READINESS_PROBE_INITIAL_DELAY_SECONDS", 15),
         "period_seconds": os.getenv("READINESS_PROBE_PERIOD_SECONDS", 10),
         "success_threshold": os.getenv("READINESS_PROBE_SUCCESS_THRESHOLD", 1),
-        "timeout_seconds": os.getenv("READINESS_PROBE_TIMEOUT_SECONDS", 2)
-    }
+        "timeout_seconds": os.getenv("READINESS_PROBE_TIMEOUT_SECONDS", 2),
+    },
 }
 
 # Corrino specific labels
-CORRINO_DEFAULT_LABEL = 'corrino'
-CORRINO_RDMA_LABEL = 'corrino/rdma'
+CORRINO_DEFAULT_LABEL = "corrino"
+CORRINO_RDMA_LABEL = "corrino/rdma"
 
 # ---------------------------------------
 # Django Security Controls
@@ -139,84 +139,84 @@ CORRINO_RDMA_LABEL = 'corrino/rdma'
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('DJANGO_SECRET')
+SECRET_KEY = os.getenv("DJANGO_SECRET")
 
 # SECURITY WARNING: don't run with DEBUG = True in production!
 DEBUG = DEVELOPER_MODE
 
 # list of allowed domains or '*' to allow all
 # environment variable can be comma-separated with no spaces
-ALLOWED_HOSTS = os.getenv(key='DJANGO_ALLOWED_HOSTS', default='').split(',')
+ALLOWED_HOSTS = os.getenv(key="DJANGO_ALLOWED_HOSTS", default="").split(",")
 
 # list of allowed domains which must include http:// or https:// protocol
 # environment variable can be comma-separated with no spaces
-CSRF_TRUSTED_ORIGINS = os.getenv(key='DJANGO_CSRF_TRUSTED_ORIGINS', default='').split(',')
+CSRF_TRUSTED_ORIGINS = os.getenv(key="DJANGO_CSRF_TRUSTED_ORIGINS", default="").split(",")
 
 # ---------------------------------------
 # Django Framework Controls
 # ---------------------------------------
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'django_extensions',
-    'rest_framework',
-    'rest_framework.authtoken',
-    'api.apps.ApiConfig',
-    'utils.apps.UtilsConfig',
-    'drf_spectacular',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django_extensions",
+    "rest_framework",
+    "rest_framework.authtoken",
+    "api.apps.ApiConfig",
+    "utils.apps.UtilsConfig",
+    "drf_spectacular",
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'project.urls'
+ROOT_URLCONF = "project.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / "templates"],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'project.wsgi.application'
+WSGI_APPLICATION = "project.wsgi.application"
 
 REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework.authentication.SessionAuthentication',
-        'rest_framework.authentication.TokenAuthentication',
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework.authentication.TokenAuthentication",
     ),
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',
-        'rest_framework.permissions.AllowAny',
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+        "rest_framework.permissions.AllowAny",
     ],
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'OCI AI Blueprints API',
-    'DESCRIPTION': 'API for managing OCI AI Blueprints',
-    'VERSION': '1.0.0',
-    'SERVE_INCLUDE_SCHEMA': False,
+    "TITLE": "OCI AI Blueprints API",
+    "DESCRIPTION": "API for managing OCI AI Blueprints",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
 
 # ---------------------------------------
@@ -230,31 +230,31 @@ SPECTACULAR_SETTINGS = {
 
 if DEVELOPER_MODE:
     DATABASES = {
-    # 'default': {
-    #     'ENGINE':'django.db.backends.oracle',
-    #     'NAME': 'localhost:1521/FREEPDB1',
-    #     'USER': 'system',
-    #     'PASSWORD': 'Oracle_123'
-    # }
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'HOST': os.getenv('POSTGRES_HOST', NOT_CONFIGURED),
-            'PORT': os.getenv('POSTGRES_PORT', 5432),
-            'NAME': os.getenv('POSTGRES_DB', NOT_CONFIGURED),
-            'USER': os.getenv('POSTGRES_USER', NOT_CONFIGURED),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', NOT_CONFIGURED),
+        # 'default': {
+        #     'ENGINE':'django.db.backends.oracle',
+        #     'NAME': 'localhost:1521/FREEPDB1',
+        #     'USER': 'system',
+        #     'PASSWORD': 'Oracle_123'
+        # }
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "HOST": os.getenv("POSTGRES_HOST", NOT_CONFIGURED),
+            "PORT": os.getenv("POSTGRES_PORT", 5432),
+            "NAME": os.getenv("POSTGRES_DB", NOT_CONFIGURED),
+            "USER": os.getenv("POSTGRES_USER", NOT_CONFIGURED),
+            "PASSWORD": os.getenv("POSTGRES_PASSWORD", NOT_CONFIGURED),
         }
     }
 else:
     DATABASES = {
-        'default': {
+        "default": {
             # POSTGRES
-            'ENGINE': 'django.db.backends.postgresql',
-            'HOST': os.getenv('POSTGRES_HOST', NOT_CONFIGURED),
-            'PORT': os.getenv('POSTGRES_PORT', 5432),
-            'NAME': os.getenv('POSTGRES_DB', NOT_CONFIGURED),
-            'USER': os.getenv('POSTGRES_USER', NOT_CONFIGURED),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD', NOT_CONFIGURED),
+            "ENGINE": "django.db.backends.postgresql",
+            "HOST": os.getenv("POSTGRES_HOST", NOT_CONFIGURED),
+            "PORT": os.getenv("POSTGRES_PORT", 5432),
+            "NAME": os.getenv("POSTGRES_DB", NOT_CONFIGURED),
+            "USER": os.getenv("POSTGRES_USER", NOT_CONFIGURED),
+            "PASSWORD": os.getenv("POSTGRES_PASSWORD", NOT_CONFIGURED),
             # 'OPTIONS': {
             #     'sslmode': 'verify-full',
             #     'sslrootcert': os.path.join(CP_DB_CERT_DIR, 'ca-certificate.crt'),
@@ -269,7 +269,6 @@ else:
             #     'wallet_location': os.getenv('TNS_ADMIN', NOT_CONFIGURED),
             #     'wallet_password': os.getenv('ADB_WALLET_PASSWORD', NOT_CONFIGURED)
             # }
-            
         }
     }
 
@@ -296,16 +295,16 @@ CONN_HEALTH_CHECKS = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
@@ -316,9 +315,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = "UTC"
 
 USE_I18N = True
 
@@ -334,115 +333,115 @@ USE_TZ = True
 # See https://stackoverflow.com/questions/5836674/why-does-debug-false-setting-make-my-django-static-files-access-fail
 
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
-STATIC_URL = 'static/'
+STATIC_URL = "static/"
 
 STATICFILES_FINDERS = (
-    'django.contrib.staticfiles.finders.FileSystemFinder',
-    'django.contrib.staticfiles.finders.AppDirectoriesFinder',
+    "django.contrib.staticfiles.finders.FileSystemFinder",
+    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
 )
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---------------------------------------
 # Logging
 # ---------------------------------------
 
-LOGGING_LEVEL = os.getenv('LOGGING_LEVEL', "INFO")
-LOGGING_LEVEL_DJANGO = os.getenv('LOGGING_LEVEL_DJANGO', "INFO")
-LOGGING_LEVEL_OCI_CONN = os.getenv('LOGGING_LEVEL_OCI_CONN', "INFO")
-LOGGING_LEVEL_K8S_CLIENT_REST = os.getenv('LOGGING_LEVEL_K8S_CLIENT_REST', "INFO")
-LOGGING_LEVEL_GUNICORN_ACCESS = os.getenv('LOGGING_LEVEL_GUNICORN_ACCESS', "INFO")
-LOGGING_LEVEL_CONTROL = os.getenv('LOGGING_LEVEL_CONTROL', "DEBUG")
-LOGGING_LEVEL_DRF = os.getenv('LOGGING_LEVEL_DRF', "DEBUG")
-LOGGING_DEDUPE_WINDOW_SECONDS = float(os.getenv('LOGGING_DEDUPE_WINDOW_SECONDS', "0"))
-LOGGING_FORMAT = '[%(asctime)s] [%(process)d] %(levelname)-7s %(name)-16s %(module)-25s %(message)s'
+LOGGING_LEVEL = os.getenv("LOGGING_LEVEL", "INFO")
+LOGGING_LEVEL_DJANGO = os.getenv("LOGGING_LEVEL_DJANGO", "INFO")
+LOGGING_LEVEL_OCI_CONN = os.getenv("LOGGING_LEVEL_OCI_CONN", "INFO")
+LOGGING_LEVEL_K8S_CLIENT_REST = os.getenv("LOGGING_LEVEL_K8S_CLIENT_REST", "INFO")
+LOGGING_LEVEL_GUNICORN_ACCESS = os.getenv("LOGGING_LEVEL_GUNICORN_ACCESS", "INFO")
+LOGGING_LEVEL_CONTROL = os.getenv("LOGGING_LEVEL_CONTROL", "DEBUG")
+LOGGING_LEVEL_DRF = os.getenv("LOGGING_LEVEL_DRF", "DEBUG")
+LOGGING_DEDUPE_WINDOW_SECONDS = float(os.getenv("LOGGING_DEDUPE_WINDOW_SECONDS", "0"))
+LOGGING_FORMAT = "[%(asctime)s] [%(process)d] %(levelname)-7s %(name)-16s %(module)-25s %(message)s"
 
 # Build handlers list - add file handler only in developer mode
-_handler_filters = ['dedupe'] if LOGGING_DEDUPE_WINDOW_SECONDS > 0 else []
-handlers_list = ['console']
+_handler_filters = ["dedupe"] if LOGGING_DEDUPE_WINDOW_SECONDS > 0 else []
+handlers_list = ["console"]
 logging_handlers = {
-    'console': {
-        'level': LOGGING_LEVEL,
-        'class': 'logging.StreamHandler',
-        'formatter': 'verbose',
-        'filters': _handler_filters,
+    "console": {
+        "level": LOGGING_LEVEL,
+        "class": "logging.StreamHandler",
+        "formatter": "verbose",
+        "filters": _handler_filters,
     },
 }
 
 if DEVELOPER_MODE:
-    handlers_list.append('file')
-    os.makedirs(f'{BASE_DIR}/logs', exist_ok=True)
-    logging_handlers['file'] = {
-        'level': 'DEBUG',
-        'class': 'logging.handlers.RotatingFileHandler',
-        'filename': f'{BASE_DIR}/logs/django_debug.log',
-        'maxBytes': 1024*1024*10,  # 10 MB
-        'backupCount': 5,
-        'formatter': 'verbose',
-        'filters': _handler_filters,
+    handlers_list.append("file")
+    os.makedirs(f"{BASE_DIR}/logs", exist_ok=True)
+    logging_handlers["file"] = {
+        "level": "DEBUG",
+        "class": "logging.handlers.RotatingFileHandler",
+        "filename": f"{BASE_DIR}/logs/django_debug.log",
+        "maxBytes": 1024 * 1024 * 10,  # 10 MB
+        "backupCount": 5,
+        "formatter": "verbose",
+        "filters": _handler_filters,
     }
 
 LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'filters': {
-        'dedupe': {
-            '()': 'utils.utils_log.DedupeFilter',
-            'window_seconds': LOGGING_DEDUPE_WINDOW_SECONDS,
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "dedupe": {
+            "()": "utils.utils_log.DedupeFilter",
+            "window_seconds": LOGGING_DEDUPE_WINDOW_SECONDS,
         },
     },
-    'handlers': logging_handlers,
-    'formatters': {
-        'verbose': {
-            'format': LOGGING_FORMAT,
+    "handlers": logging_handlers,
+    "formatters": {
+        "verbose": {
+            "format": LOGGING_FORMAT,
         },
         # 'verbose': {
         #     'format': '[{asctime}] [{process:d}]    {levelname}   {module}  {message}',
         #     'style': '{',
         # },
-        'simple': {
-            'format': '{levelname} {message}',
-            'style': '{',
+        "simple": {
+            "format": "{levelname} {message}",
+            "style": "{",
         },
     },
-    'loggers': {
-        '': {
-            'handlers': ['console'],
-            'level': LOGGING_LEVEL,
-            'propagate': True,
+    "loggers": {
+        "": {
+            "handlers": ["console"],
+            "level": LOGGING_LEVEL,
+            "propagate": True,
         },
-        'control': {
-            'handlers': handlers_list,
-            'level': LOGGING_LEVEL_CONTROL,
-            'propagate': False,
+        "control": {
+            "handlers": handlers_list,
+            "level": LOGGING_LEVEL_CONTROL,
+            "propagate": False,
         },
-        'drf': {
-            'handlers': handlers_list,
-            'level': LOGGING_LEVEL_DRF,
-            'propagate': False,
+        "drf": {
+            "handlers": handlers_list,
+            "level": LOGGING_LEVEL_DRF,
+            "propagate": False,
         },
-        'gunicorn.access': {
-            'handlers': ['console'],
-            'level': LOGGING_LEVEL_GUNICORN_ACCESS,
-            'propagate': True,
+        "gunicorn.access": {
+            "handlers": ["console"],
+            "level": LOGGING_LEVEL_GUNICORN_ACCESS,
+            "propagate": True,
         },
-        'kubernetes.client.rest': {
-            'handlers': ['console'],
-            'level': LOGGING_LEVEL_K8S_CLIENT_REST,
-            'propagate': True,
+        "kubernetes.client.rest": {
+            "handlers": ["console"],
+            "level": LOGGING_LEVEL_K8S_CLIENT_REST,
+            "propagate": True,
         },
-        'django': {
-            'handlers': ['console'],
-            'level': LOGGING_LEVEL_DJANGO,
-            'propagate': True,
+        "django": {
+            "handlers": ["console"],
+            "level": LOGGING_LEVEL_DJANGO,
+            "propagate": True,
         },
-        'oci._vendor.urllib3.connectionpool': {
-            'handlers': ['console'],
-            'level': LOGGING_LEVEL_OCI_CONN,
-            'propagate': True,
+        "oci._vendor.urllib3.connectionpool": {
+            "handlers": ["console"],
+            "level": LOGGING_LEVEL_OCI_CONN,
+            "propagate": True,
         },
         # 'api': {
         #     'handlers': ['console'],

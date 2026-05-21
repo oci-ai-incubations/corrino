@@ -1,28 +1,27 @@
 import logging
 
-from api.control_plane.digest import Digest
 from api.control_plane.cluster import ClusterInterface
-from api.exceptions import ProvisioningNoHostCapacityError, OCINotFoundError
+from api.control_plane.digest import Digest
+from api.exceptions import OCINotFoundError, ProvisioningNoHostCapacityError
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
 logger = logging.getLogger("corrino")
 
-class NodePoolHandler(AbstractHandler):
 
+class NodePoolHandler(AbstractHandler):
     @classmethod
     def get_display_name(cls):
-        return 'Node Pool'
-
+        return "Node Pool"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.DEPLOYING
+        return Deployment.States.DEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
         """
-       CP entry point.
+        CP entry point.
         """
 
         if cmd.is_recipe_bypassing_node_pool_provisioning():
@@ -37,17 +36,15 @@ class NodePoolHandler(AbstractHandler):
                 is_node_pool_ready = ClusterInterface.is_node_pool_ready(cmd)
 
                 if is_node_pool_ready:
-                    cmd.add_log(f'Node Pool / ready')
+                    cmd.add_log("Node Pool / ready")
                     ClusterInterface.mark_nominated_availability_domain_as_successful(cmd)
                     return True
 
-                cmd.add_log(f'Node Pool / not ready / waiting')
+                cmd.add_log("Node Pool / not ready / waiting")
                 return False
 
             except ProvisioningNoHostCapacityError as no_capacity:
                 cls.handle_no_host_capacity(cmd, no_capacity)
-
-
 
     @classmethod
     def handle_no_host_capacity(cls, cmd: Digest, no_capacity):
@@ -58,12 +55,11 @@ class NodePoolHandler(AbstractHandler):
 
         if ClusterInterface.has_untried_availability_domains_nominations(cmd=cmd) is True:
             current_nominee = ClusterInterface.get_nominated_availability_domain(cmd=cmd)
-            cmd.add_log(f'Node Pool / {current_nominee} / no host capacity')
+            cmd.add_log(f"Node Pool / {current_nominee} / no host capacity")
             ClusterInterface.archive_node_pool_create_request_id(cmd=cmd)
             return True
 
         raise no_capacity
-
 
 
 class NodePoolDecommissionHandler(AbstractHandler):
@@ -74,7 +70,7 @@ class NodePoolDecommissionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'node pool decommission'
+        return "node pool decommission"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
@@ -90,22 +86,19 @@ class NodePoolDecommissionHandler(AbstractHandler):
             return True
 
         try:
-
             if cmd.is_recipe_bypassing_node_pool_provisioning():
                 response = True
             else:
                 ClusterInterface.delete_node_pool_if_needed(cmd)
                 response = ClusterInterface.is_node_pool_deleted(cmd)
 
-        except OCINotFoundError as not_found:
-            cmd.add_log(f'Node Pool / no longer in service / proceeding')
+        except OCINotFoundError:
+            cmd.add_log("Node Pool / no longer in service / proceeding")
             response = True
 
         if response is True:
-            cmd.archive_property('node_pool_id')
-            cmd.archive_property('node_pool_create_request_id')
-            cmd.archive_property('node_pool_delete_request_id')
+            cmd.archive_property("node_pool_id")
+            cmd.archive_property("node_pool_create_request_id")
+            cmd.archive_property("node_pool_delete_request_id")
 
         return response
-
-

@@ -4,12 +4,11 @@ from api.models.deployment import Deployment
 
 
 class MonitoringHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
-        return 'recipe monitoring'
+        return "recipe monitoring"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:

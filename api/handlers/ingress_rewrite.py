@@ -1,20 +1,19 @@
-from api.control_plane.cluster import ClusterInterface
-from api.control_plane.digest import Digest
 import logging
 
+from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
 logger = logging.getLogger("corrino")
 
-context = 'recipe_ingress_rewrite'
-manifest_type = 'deployment'
-template_name = 'recipe_ingress_rewrite_template.yaml'
+context = "recipe_ingress_rewrite"
+manifest_type = "deployment"
+template_name = "recipe_ingress_rewrite_template.yaml"
 
 
 class RewriteIngressCommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -44,8 +43,7 @@ class RewriteIngressCommissionHandler(AbstractHandler):
 
 
 class RewriteIngressDecommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):

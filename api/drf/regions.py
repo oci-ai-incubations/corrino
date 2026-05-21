@@ -1,34 +1,22 @@
-import json
 import logging
 
-from rest_framework import serializers
-
-from rest_framework import status
-from rest_framework import viewsets
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
-
-from api.sdk.oci_dao import OciIdentityDao
-from utils.utils_json import JsonUtil
-from utils import performance
-
 from drf_spectacular.utils import (
-    extend_schema,
-    extend_schema_serializer,
-    inline_serializer,
-    OpenApiParameter,
-    OpenApiTypes,
     OpenApiExample,
     OpenApiResponse,
-    OpenApiRequest,
+    extend_schema,
 )
+from rest_framework import serializers, viewsets
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
+from api.sdk.oci_dao import OciIdentityDao
+from utils import performance
+from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("drf")
 
-class RegionSerializer(serializers.Serializer):
 
+class RegionSerializer(serializers.Serializer):
     key = serializers.CharField()
     name = serializers.CharField()
 
@@ -38,8 +26,8 @@ class RegionSerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
-class RegionSubscriptionSerializer(serializers.Serializer):
 
+class RegionSubscriptionSerializer(serializers.Serializer):
     is_home_region = serializers.BooleanField()
     region_key = serializers.CharField()
     region_name = serializers.CharField()
@@ -51,6 +39,7 @@ class RegionSubscriptionSerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
+
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
@@ -58,17 +47,8 @@ class RegionSubscriptionSerializer(serializers.Serializer):
 REGION_EXAMPLE = OpenApiExample(
     "Successful oci regions details retrieval",
     summary="Regions list successful retrieval example",
-    value=[
-        {
-            "key": "ABL",
-            "name": "us-abilene-1"
-        },
-        {
-            "key": "AGA",
-            "name": "us-saltlake-2"
-        }
-    ],
-    response_only=True
+    value=[{"key": "ABL", "name": "us-abilene-1"}, {"key": "AGA", "name": "us-saltlake-2"}],
+    response_only=True,
 )
 # ----------------------------------------------------------------------------------------
 
@@ -78,24 +58,15 @@ REGION_SUBSCRIPTIONS_EXAMPLE = OpenApiExample(
     "Successful oci region subscription details retrieval",
     summary="Regions subscription list successful retrieval example",
     value=[
-       {
-            "is_home_region": False,
-            "region_key": "AMS",
-            "region_name": "eu-amsterdam-1",
-            "status": "READY"
-        },
-        {
-            "is_home_region": False,
-            "region_key": "BMC",
-            "region_name": "us-saltlake-1",
-            "status": "READY"
-        }
+        {"is_home_region": False, "region_key": "AMS", "region_name": "eu-amsterdam-1", "status": "READY"},
+        {"is_home_region": False, "region_key": "BMC", "region_name": "us-saltlake-1", "status": "READY"},
     ],
-    response_only=True
+    response_only=True,
 )
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
+
 
 class RegionViewSet(viewsets.ViewSet):
     """
@@ -110,17 +81,18 @@ class RegionViewSet(viewsets.ViewSet):
         summary="List of oci regions",
         description="""**Retrieve a list of all the oci regions**""",
         responses={
-            200: OpenApiResponse(response=RegionSerializer, description="OCI regions retrieved successfully", examples=[REGION_EXAMPLE]),
-            500: OpenApiResponse(description="Internal server error")
+            200: OpenApiResponse(
+                response=RegionSerializer, description="OCI regions retrieved successfully", examples=[REGION_EXAMPLE]
+            ),
+            500: OpenApiResponse(description="Internal server error"),
         },
-        tags=["oci_regions"]
+        tags=["oci_regions"],
     )
-    @performance(label='RegionViewSet', log_info=True, emit_metric=True)
+    @performance(label="RegionViewSet", log_info=True, emit_metric=True)
     def list(self, request):
-
         data = OciIdentityDao.get_regions()
         return Response(data=JsonUtil.normalize_oci_response(data))
-    
+
 
 class RegionSubscriptionViewSet(viewsets.ViewSet):
     """
@@ -135,13 +107,16 @@ class RegionSubscriptionViewSet(viewsets.ViewSet):
         summary="List of oci region subscriptions",
         description="""**Retrieve the details of all the oci region subscriptions**""",
         responses={
-            200: OpenApiResponse(response=RegionSubscriptionSerializer, description="OCI region subscriptions retrieved successfully", examples=[REGION_SUBSCRIPTIONS_EXAMPLE]),
-            500: OpenApiResponse(description="Internal server error")
+            200: OpenApiResponse(
+                response=RegionSubscriptionSerializer,
+                description="OCI region subscriptions retrieved successfully",
+                examples=[REGION_SUBSCRIPTIONS_EXAMPLE],
+            ),
+            500: OpenApiResponse(description="Internal server error"),
         },
-        tags=["oci_region_subscriptions"]
+        tags=["oci_region_subscriptions"],
     )
-    @performance(label='RegionSubscriptionViewSet', log_info=True, emit_metric=True)
+    @performance(label="RegionSubscriptionViewSet", log_info=True, emit_metric=True)
     def list(self, request):
-
         data = OciIdentityDao.get_region_subscriptions()
         return Response(data=JsonUtil.normalize_oci_response(data))

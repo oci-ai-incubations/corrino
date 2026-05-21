@@ -86,10 +86,7 @@ class SampleBlueprintsSchemaTest(TestCase):
             for name, dep in deps.items():
                 for target, var in _find_refs(dep.get("recipe", {}), ref_re):
                     if target not in deps:
-                        problems.append(
-                            f"  {path.relative_to(ROOT)} :: "
-                            f"{name} references unknown ${{{target}.{var}}}"
-                        )
+                        problems.append(f"  {path.relative_to(ROOT)} :: {name} references unknown ${{{target}.{var}}}")
                     elif var not in exports[target]:
                         problems.append(
                             f"  {path.relative_to(ROOT)} :: "
@@ -112,5 +109,4 @@ def _find_refs(obj, ref_re, _skip=frozenset({"recipe_configmaps"})):
         for v in obj:
             yield from _find_refs(v, ref_re, _skip)
     elif isinstance(obj, str):
-        for m in ref_re.findall(obj):
-            yield m
+        yield from ref_re.findall(obj)

@@ -1,18 +1,18 @@
-from api.control_plane.cluster import ClusterInterface
-from api.control_plane.digest import Digest
 import logging
 
+from api.control_plane.cluster import ClusterInterface
+from api.control_plane.digest import Digest
 from api.handlers.abstract_handler import AbstractHandler
 from api.models.deployment import Deployment
 
 logger = logging.getLogger("corrino")
 
-context = 'recipe_prometheus'
-manifest_type = 'deployment'
+context = "recipe_prometheus"
+manifest_type = "deployment"
+
 
 class PrometheusCommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -24,11 +24,10 @@ class PrometheusCommissionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         logger.debug(f"{cmd.is_prometheus_enabled()=}")
         if not cmd.is_prometheus_enabled():
             return True
-        
+
         logger.debug("Updating Prometheus")
         try:
             ClusterInterface.update_prometheus_configmap(cmd)
@@ -38,9 +37,7 @@ class PrometheusCommissionHandler(AbstractHandler):
 
 
 class PrometheusDecommissionHandler(AbstractHandler):
-    """
-    """
-
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -52,7 +49,6 @@ class PrometheusDecommissionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         if not cmd.is_prometheus_enabled():
             return True
         try:

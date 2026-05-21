@@ -8,11 +8,11 @@ class Manifest(models.Model):
     """
 
     created_at = models.DateTimeField(default=timezone.now)
-    uuid =  models.CharField(max_length=250, null=False, unique=False)
+    uuid = models.CharField(max_length=250, null=False, unique=False)
     yaml = models.TextField(null=True)
 
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
-        return 'Manifest {} / {}'.format(self.id, self.uuid)
+        return f"Manifest {self.id} / {self.uuid}"

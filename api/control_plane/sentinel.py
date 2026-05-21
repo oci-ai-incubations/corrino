@@ -1,5 +1,6 @@
 import logging
 import time
+
 import oci
 import urllib3
 
@@ -8,10 +9,11 @@ from api.exceptions import *
 logger = logging.getLogger("control")
 
 error_marker_no_capacity_in_region = "Invalid nodeShape: Node shape and image are not compatible"
-error_marker_no_capacity_in_ad ="Node shape is unavailable in subnet availability domain"
+error_marker_no_capacity_in_ad = "Node shape is unavailable in subnet availability domain"
 error_invalid_shape_config = "Invalid ShapeConfig"
 error_code_conflict = "Conflict"
 error_code_not_auth_or_not_found = "NotAuthorizedOrNotFound"
+
 
 def control_plane_sentinel(label: str):
     """
@@ -22,7 +24,6 @@ def control_plane_sentinel(label: str):
 
     def decorator(func):
         def wrapper(*args, **kwargs):
-
             start = time.perf_counter()
 
             response = None
@@ -37,7 +38,7 @@ def control_plane_sentinel(label: str):
             end = time.perf_counter()
             elapsed = end - start
 
-            logger.debug('Performance / {} -> {:.3f} seconds'.format(label, elapsed))
+            logger.debug(f"Performance / {label} -> {elapsed:.3f} seconds")
 
             if exception_response is not None:
                 raise exception_response
@@ -45,35 +46,33 @@ def control_plane_sentinel(label: str):
             return response
 
         return wrapper
+
     return decorator
 
 
 def manage_flow_of_control(label, exception):
     """
-     for cases where we need to re-characterize an exception for flow-of-control purposes
-     or clean up an exception's presentation before it gets added to the command log.
+    for cases where we need to re-characterize an exception for flow-of-control purposes
+    or clean up an exception's presentation before it gets added to the command log.
 
-     if this method returns an Exception, it will be re-thrown.  If nothing is returned,
-     the caller will ignore the exception (an extreme edge case).
+    if this method returns an Exception, it will be re-thrown.  If nothing is returned,
+    the caller will ignore the exception (an extreme edge case).
     """
 
-    logger.warning(f'Sentinel / manage_flow_of_control / {label}')
+    logger.warning(f"Sentinel / manage_flow_of_control / {label}")
 
     if isinstance(exception, urllib3.exceptions.ConnectTimeoutError):
-
-        synopsis = f'Sentinel / {label} / {exception}'
+        synopsis = f"Sentinel / {label} / {exception}"
         return OCIConnectionTimeoutEphemeralError(synopsis)
 
     elif isinstance(exception, oci.exceptions.ServiceError):
-
         target_service = exception.target_service
         operation_name = exception.operation_name
         code = exception.code
         status = exception.status
         message = exception.message
-        ts = exception.timestamp
 
-        synopsis = f'Sentinel / {label} / {target_service} / {operation_name} / {code} / {status} / {message}'
+        synopsis = f"Sentinel / {label} / {target_service} / {operation_name} / {code} / {status} / {message}"
 
         if code in [error_code_conflict]:
             return ControlPlaneEphemeralError(synopsis)
@@ -85,7 +84,7 @@ def manage_flow_of_control(label, exception):
             return OCINotFoundError(synopsis)
 
         if error_marker_no_capacity_in_region in message:
-            synopsis = f'Regional Capacity Issue / No resources are available for requested compute shape'
+            synopsis = "Regional Capacity Issue / No resources are available for requested compute shape"
             return ProvisioningNoHostCapacityInRegionError(synopsis)
 
         if error_marker_no_capacity_in_ad in message:

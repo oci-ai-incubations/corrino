@@ -1,70 +1,70 @@
 import base64
 import logging
 import re
-from typing import List
-
-from oci.core.models import InstanceConfigurationLaunchInstanceAgentConfigDetails
-
 
 from api.control_plane.digest import Digest
-from api.exceptions import ControlPlaneError, DecommissioningError, OCINotFoundError
-from api.sdk.oci_dao import OciContainerEngineDao, OciComputeManagementDao
+from api.exceptions import ControlPlaneError
 from api.sdk.k8s_dao import KubernetesDao
-from .instance_agent_config import InstanceAgentConfigBuilder
+from api.sdk.oci_dao import OciComputeManagementDao, OciContainerEngineDao
 from project import settings
-from utils.utils_yaml import YamlUtil
 from utils.utils_ip_addr import IpAddrUtil
+from utils.utils_yaml import YamlUtil
 
 logger = logging.getLogger("control")
 
-class InstanceResources(object):
-    """ Manages components and creation of instance resources given the recipe digest. """
+
+class InstanceResources:
+    """Manages components and creation of instance resources given the recipe digest."""
 
     prefix = "Instance Resources"
-    KUBERNETES_VERSION_PATTERN = re.compile(r'^v\d+\.\d+\.\d+$')
+    KUBERNETES_VERSION_PATTERN = re.compile(r"^v\d+\.\d+\.\d+$")
 
     @classmethod
     def fetch_kube_config_yaml(cls, cmd: Digest) -> dict:
-        """ Gets text from resp.data """
+        """Gets text from resp.data"""
         try:
             resp = OciContainerEngineDao.create_kubeconfig(
                 cluster_id=settings.OKE_CLUSTER_ID,
             )
             return YamlUtil.load_yaml(resp.text)
         except Exception as e:
-            raise ControlPlaneError(f' {cmd.get_uuid()} / {cls.prefix} / failed to fetch config. {e}')
+            raise ControlPlaneError(f" {cmd.get_uuid()} / {cls.prefix} / failed to fetch config. {e}")
 
     @classmethod
     def build_userdata(cls, cmd: Digest) -> str:
-        """ Gets ca cert from yaml and server ip address private endpoint required
-            for joining self-managed nodes to cluster.
+        """Gets ca cert from yaml and server ip address private endpoint required
+        for joining self-managed nodes to cluster.
         """
         cfg = cls.fetch_kube_config_yaml(cmd)
         clusters = cfg.get("clusters", None)
         # Length 0 or None
         if not clusters:
-            raise ControlPlaneError(f' {cmd.get_uuid()} / {cls.prefix} / no clusters found in kubeconfig')
+            raise ControlPlaneError(f" {cmd.get_uuid()} / {cls.prefix} / no clusters found in kubeconfig")
 
         cluster = clusters[0].get("cluster", None)
         if not cluster:
-            raise ControlPlaneError(f' {cmd.get_uuid()} / {cls.prefix} / no cluster information found in kubeconfig')
+            raise ControlPlaneError(f" {cmd.get_uuid()} / {cls.prefix} / no cluster information found in kubeconfig")
 
         ca_cert_base64 = cluster.get("certificate-authority-data", None)
         if ca_cert_base64 is None:
-            raise ControlPlaneError(f' {cmd.get_uuid()} / {cls.prefix} / unable to fetch ca certificate from kubeconfig')
+            raise ControlPlaneError(
+                f" {cmd.get_uuid()} / {cls.prefix} / unable to fetch ca certificate from kubeconfig"
+            )
 
         ca_pem = base64.b64decode(ca_cert_base64).decode("utf-8")
         api_server = cluster.get("server", None)
         if not api_server:
-            raise ControlPlaneError(f' {cmd.get_uuid()} / {cls.prefix} / unable to fetch api server from kubeconfig')
-        
+            raise ControlPlaneError(f" {cmd.get_uuid()} / {cls.prefix} / unable to fetch api server from kubeconfig")
+
         # parses https://10.0.0.0:1234
         server = IpAddrUtil.extract_ipv4(api_server)
-        
+
         # Node labels must be applied in the bootstrap command
         canonical_name = cmd.get_canonical_name()
-        node_labels = {cmd.k8s_identity_label_deployment: canonical_name,
-                       cmd.k8s_selector_label_pool_shared_rdma: "true"}
+        node_labels = {
+            cmd.k8s_identity_label_deployment: canonical_name,
+            cmd.k8s_selector_label_pool_shared_rdma: "true",
+        }
         shared_pool_selector = cmd.get_shared_node_pool_selector()
         if shared_pool_selector:
             node_labels[cmd.k8s_selector_label_pool_shared_lvalue] = shared_pool_selector
@@ -79,7 +79,7 @@ class InstanceResources(object):
 
         if not kubernetes_version or not cls.KUBERNETES_VERSION_PATTERN.match(kubernetes_version):
             raise ControlPlaneError(
-                f' {cmd.get_uuid()} / {cls.prefix} / invalid kubernetes version: {kubernetes_version}'
+                f" {cmd.get_uuid()} / {cls.prefix} / invalid kubernetes version: {kubernetes_version}"
             )
 
         # Below is the cloud init script that will be passed to the cluster_network nodes.
@@ -168,7 +168,7 @@ for mount in "${{mount_extra[@]}}"; do
       WantedBy=multi-user.target
 EOF
     systemd-analyze verify "${{mount_unit_name}}"
-    systemctl enable "${{mount_unit_name}}" --now  
+    systemctl enable "${{mount_unit_name}}" --now
 done
 
 mdadm --detail --scan --verbose >> /etc/mdadm/mdadm.conf
@@ -226,9 +226,11 @@ oke bootstrap {labels_string}
 
     @classmethod
     def delete_instance_configuration_if_needed(cls, cmd: Digest) -> None:
-        instance_config_id = cmd.get_data('instance_config_id')
+        instance_config_id = cmd.get_data("instance_config_id")
         if not instance_config_id:
-            logger.warning(f"WARNING / {cmd.get_canonical_name()} / {cmd.get_uuid()} / instance_configuration not found / ignoring")
+            logger.warning(
+                f"WARNING / {cmd.get_canonical_name()} / {cmd.get_uuid()} / instance_configuration not found / ignoring"
+            )
             return
         OciComputeManagementDao.delete_instance_configuration(instance_configuration_id=instance_config_id)
         return

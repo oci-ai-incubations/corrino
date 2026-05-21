@@ -3,9 +3,7 @@ import re
 from utils.utils_json import JsonUtil
 
 
-class PromptUtil(object):
-
-
+class PromptUtil:
     # @classmethod
     # def make_json_substitutions(cls, cmd, prompt_template):
     #     """
@@ -31,8 +29,6 @@ class PromptUtil(object):
     #             parts[index] = substitution
     #
     #     return ''.join(parts)
-
-
 
     # @classmethod
     # def make_content_substitutions(cls, cmd, prompt_template):
@@ -60,7 +56,6 @@ class PromptUtil(object):
     #
     #     return ''.join(parts)
 
-
     @classmethod
     def make_content_substitutions_directly(cls, prompt_template, prompt_data):
         """
@@ -69,12 +64,12 @@ class PromptUtil(object):
         """
 
         content = prompt_template
-        parts = re.split('{|}', string=content)
+        parts = re.split("{|}", string=content)
 
         for index, part in enumerate(parts):
             part = part.strip()
 
-            if len(part) == 0 or ' ' in part:
+            if len(part) == 0 or " " in part:
                 continue
 
             substitution = prompt_data.get(part)
@@ -84,7 +79,7 @@ class PromptUtil(object):
 
                 parts[index] = substitution
 
-        assembly = ''.join(parts)
+        assembly = "".join(parts)
 
         # JSON does not handle linebreaks in r-values
-        return ' '.join(assembly.splitlines())
+        return " ".join(assembly.splitlines())

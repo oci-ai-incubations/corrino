@@ -1,34 +1,23 @@
 import json
 import logging
 
-from rest_framework import serializers
-from rest_framework import status
-from rest_framework import viewsets
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
-from django.conf import settings
-
-from api.sdk.oci_dao import OciIdentityDao
-from utils.utils_json import JsonUtil
-from utils.utils_json_encoder import CustomJSONEncoder
-from utils import performance
-
 from drf_spectacular.utils import (
-    extend_schema,
-    extend_schema_serializer,
-    inline_serializer,
-    OpenApiParameter,
-    OpenApiTypes,
     OpenApiExample,
     OpenApiResponse,
-    OpenApiRequest,
+    extend_schema,
 )
+from rest_framework import serializers, viewsets
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from api.sdk.oci_dao import OciIdentityDao
+from utils import performance
+from utils.utils_json import JsonUtil
 
 logger = logging.getLogger("drf")
 
-class CompartmentSerializer(serializers.Serializer):
 
+class CompartmentSerializer(serializers.Serializer):
     data = serializers.JSONField()
 
     def create(self, validated_data):
@@ -37,8 +26,8 @@ class CompartmentSerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
-class TenancySerializer(serializers.Serializer):
 
+class TenancySerializer(serializers.Serializer):
     defined_tags = serializers.JSONField(allow_null=True)
     description = serializers.CharField()
     freeform_tags = serializers.DictField()
@@ -53,6 +42,7 @@ class TenancySerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
+
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
@@ -60,28 +50,29 @@ TENANCY_EXAMPLE = OpenApiExample(
     "Successful oci tenancy details retrieval",
     summary="Tenancy successful retrieval example",
     value=[
-       {
-        "defined_tags": {
-            "OracleInternalReserved": {
-            "CostCenter": "...",
-            "OwnerEmail": "...",
-            "ServiceType": "IaaS",
-            "UsageType": "development-qa-test"
-            }
-        },
-        "description": "...",
-        "freeform_tags": {},
-        "home_region_key": "IAD",
-        "id": "...",
-        "name": "...",
-        "upi_idcs_compatibility_layer_endpoint": None
+        {
+            "defined_tags": {
+                "OracleInternalReserved": {
+                    "CostCenter": "...",
+                    "OwnerEmail": "...",
+                    "ServiceType": "IaaS",
+                    "UsageType": "development-qa-test",
+                }
+            },
+            "description": "...",
+            "freeform_tags": {},
+            "home_region_key": "IAD",
+            "id": "...",
+            "name": "...",
+            "upi_idcs_compatibility_layer_endpoint": None,
         }
     ],
-    response_only=True
+    response_only=True,
 )
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
+
 
 class CompartmentViewSet(viewsets.ViewSet):
     """
@@ -96,14 +87,15 @@ class CompartmentViewSet(viewsets.ViewSet):
         summary="List of oci compartment details",
         description="""**Retrieve information about oci compartment**""",
         responses={
-            200: OpenApiResponse(response=CompartmentSerializer, description="OCI compartment details retrieved successfully"),
-            500: OpenApiResponse(description="Internal server error")
+            200: OpenApiResponse(
+                response=CompartmentSerializer, description="OCI compartment details retrieved successfully"
+            ),
+            500: OpenApiResponse(description="Internal server error"),
         },
-        tags=["oci_compartments"]
+        tags=["oci_compartments"],
     )
-    @performance(label='CompartmentViewSet', log_info=True, emit_metric=True)
+    @performance(label="CompartmentViewSet", log_info=True, emit_metric=True)
     def list(self, request):
-
         data = OciIdentityDao.get_compartments()
         marshalled_json = json.loads(str(data))
         return Response(data=marshalled_json)
@@ -118,17 +110,20 @@ class TenancyViewSet(viewsets.ViewSet):
     serializer_class = TenancySerializer
 
     @extend_schema(
-            operation_id="oci_tenancy_retrieve",
-            summary="OCI Tenany details",
-            description="""**Retrieve details about your OCI tenancy including the id, home region key etc.**""",
-            responses={
-                200: OpenApiResponse(response=TenancySerializer, description="OCI tenancy details retrieved successfully", examples=[TENANCY_EXAMPLE]),
-                500: OpenApiResponse(description="Internal server error")
-            },
-            tags=["oci_tenancy"]
+        operation_id="oci_tenancy_retrieve",
+        summary="OCI Tenany details",
+        description="""**Retrieve details about your OCI tenancy including the id, home region key etc.**""",
+        responses={
+            200: OpenApiResponse(
+                response=TenancySerializer,
+                description="OCI tenancy details retrieved successfully",
+                examples=[TENANCY_EXAMPLE],
+            ),
+            500: OpenApiResponse(description="Internal server error"),
+        },
+        tags=["oci_tenancy"],
     )
-    @performance(label='TenancyViewSet', log_info=True, emit_metric=True)
+    @performance(label="TenancyViewSet", log_info=True, emit_metric=True)
     def list(self, request):
-
         data = OciIdentityDao.get_tenancy()
         return Response(data=JsonUtil.normalize_oci_response(data))
