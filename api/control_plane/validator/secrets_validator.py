@@ -65,7 +65,8 @@ class SecretsValidator(AbstractValidator):
                 )
             else:
                 cmd.log_validation_error(
-                    f"{cls.prefix} / Error checking container secret '{container_secret_name}' in namespace '{namespace}': {e.reason}"
+                    f"{cls.prefix} / Error checking container secret '{container_secret_name}' "
+                    f"in namespace '{namespace}': {e.reason}"
                 )
         except Exception as e:
             cmd.log_validation_error(
@@ -145,5 +146,6 @@ class SecretsValidator(AbstractValidator):
                     )
                 else:
                     cmd.log_validation_error(
-                        f"{cls.prefix} / Error checking secret mount '{secret_name}' in namespace '{namespace}': {e.reason}"
+                        f"{cls.prefix} / Error checking secret mount '{secret_name}' "
+                        f"in namespace '{namespace}': {e.reason}"
                     )

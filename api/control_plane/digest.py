@@ -259,7 +259,8 @@ class Digest(Cmd):
     recipe_key_liveness_probe_initial_delay_seconds = "initial_delay_seconds"  # Time before beginning probe
     recipe_key_liveness_probe_period_seconds = "period_seconds"  # Time between consecutive probes
     recipe_key_liveness_probe_success_threshold = "success_threshold"  # Num successful probes before declaring success
-    recipe_key_liveness_probe_timeout_seconds = "timeout_seconds"  # Timeout of call / request sent to "path" before failing current try (counts towards failure threshold)
+    # Timeout of call / request sent to "path" before failing current try (counts towards failure threshold)
+    recipe_key_liveness_probe_timeout_seconds = "timeout_seconds"
 
     # Startup probes used for apps with a long startup / boot time
     # Prevents k8s from killing slow-starting containers too early
@@ -447,7 +448,8 @@ class Digest(Cmd):
             deployment_name = sub_deployment_recipe.get(Digest.recipe_key_deployment_name)
             if not deployment_name:
                 raise RecipeError(
-                    f"Sub_deployment '{sub_deployment_name}' is missing required key '{Digest.recipe_key_deployment_name}' in its recipe."
+                    f"Sub_deployment '{sub_deployment_name}' is missing required key "
+                    f"'{Digest.recipe_key_deployment_name}' in its recipe."
                 )
 
             # Set deployment group metadata before setting canonical name
@@ -1013,7 +1015,8 @@ class Digest(Cmd):
 
             if selector:
                 self.add_log(
-                    f"Eligibility / shared node pool will accommodate recipes targeting {shape} with selector {selector}"
+                    f"Eligibility / shared node pool will accommodate recipes targeting {shape} "
+                    f"with selector {selector}"
                 )
             else:
                 self.add_log(
@@ -1332,14 +1335,18 @@ class Digest(Cmd):
         exclude_list = volume.get(self.recipe_key_object_storage_exclude_filter)
 
         # command: ["/bin/sh","-c"]
-        # args: ["oci os object bulk-upload --bucket-name {{ output_volume.bucket_name }} --src-dir {{ output_volume.mount_location|safe }} --no-overwrite"]
+        # args: ["oci os object bulk-upload --bucket-name {{ output_volume.bucket_name }}
+        #        --src-dir {{ output_volume.mount_location|safe }} --no-overwrite"]
 
         init_container_mount_location = self.get_pod_utility_mount_location(mount_location, is_for_cli=True)
 
         image_uri = self.get_pod_utility_image_uri()
         container_command = ["/bin/sh", "-c"]
 
-        args = f"oci os object bulk-upload --bucket-name {bucket_name} --src-dir {init_container_mount_location} --no-overwrite"
+        args = (
+            f"oci os object bulk-upload --bucket-name {bucket_name} "
+            f"--src-dir {init_container_mount_location} --no-overwrite"
+        )
 
         if include_list and exclude_list:
             raise RecipeError("oci os object bulk-upload / --include and --exclude parameters cannot both be provided")
@@ -1442,7 +1449,10 @@ class Digest(Cmd):
         if par_url:
             image_uri = self.get_pod_utility_image_uri()
             util_mount = self.get_pod_utility_mount_location(mount_location, is_for_cli=False)
-            args = f"python3 -m object_storage_utility --download --dest-dir {util_mount} --pre-authenticated-request {par_url}"
+            args = (
+                f"python3 -m object_storage_utility --download --dest-dir {util_mount} "
+                f"--pre-authenticated-request {par_url}"
+            )
 
             if include_list:
                 for include in include_list:
@@ -1673,7 +1683,7 @@ class Digest(Cmd):
         internals[self.recipe_key_pod_autoscaling_metric] = metric
         internals[self.recipe_key_pod_autoscaling_metrics_timespan] = timespan
         # TODO: This is a little nasty and may work better as a builder or something.
-        query = f'1 - (sum(rate({metric}{{le="5.0", instance=~"{service_name}.*"}}[{timespan}])) / sum(rate({metric}{{le="+Inf", instance=~"{service_name}.*"}}[{timespan}])))'
+        query = f'1 - (sum(rate({metric}{{le="5.0", instance=~"{service_name}.*"}}[{timespan}])) / sum(rate({metric}{{le="+Inf", instance=~"{service_name}.*"}}[{timespan}])))'  # noqa: E501
         internals[self.recipe_key_pod_autoscaling_query] = params.get(self.recipe_key_pod_autoscaling_query, query)
         logger.debug(f"{internals=}")
 

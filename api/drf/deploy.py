@@ -37,7 +37,10 @@ class DeployViewSet(ViewSet):
     @extend_schema(
         operation_id="deploy_create",
         summary="Create a redeployment",
-        description="""**Create a redployment for a taken down deployment. All deployments are validated against the JSON schema before creation.**""",
+        description=(
+            "**Create a redployment for a taken down deployment. "
+            "All deployments are validated against the JSON schema before creation.**"
+        ),
         responses={
             200: OpenApiResponse(description="Deployment created succesfully"),
             400: OpenApiResponse(description="Invalid request, please check the schema"),

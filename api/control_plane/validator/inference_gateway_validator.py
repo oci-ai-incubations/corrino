@@ -53,7 +53,8 @@ class InferenceGatewayValidator(AbstractValidator):
                             existing_key = base64.b64decode(existing_key_b64).decode("utf-8")
                             if existing_key == api_key:
                                 cmd.log_validation_error(
-                                    f"{cls.prefix} / Inference gateway API key {api_key} is not unique. Existing secret: {secret.metadata.name}."
+                                    f"{cls.prefix} / Inference gateway API key {api_key} is not unique. "
+                                    f"Existing secret: {secret.metadata.name}."
                                 )
                                 return
                         except Exception as e:

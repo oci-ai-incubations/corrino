@@ -175,12 +175,14 @@ class DeploymentGroupValidator(AbstractValidator):
                 if ref_deployment in exports_map:
                     if ref_variable not in exports_map[ref_deployment]:
                         cmd.log_validation_error(
-                            f"{cls.prefix} / Deployment '{deployment_name}' references '{ref_deployment}.{ref_variable}' "
+                            f"{cls.prefix} / Deployment '{deployment_name}' references "
+                            f"'{ref_deployment}.{ref_variable}' "
                             f"but '{ref_deployment}' does not export '{ref_variable}'"
                         )
                 else:
                     cmd.log_validation_error(
-                        f"{cls.prefix} / Deployment '{deployment_name}' references unknown deployment '{ref_deployment}'"
+                        f"{cls.prefix} / Deployment '{deployment_name}' references "
+                        f"unknown deployment '{ref_deployment}'"
                     )
 
     @classmethod

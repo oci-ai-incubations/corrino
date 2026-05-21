@@ -35,7 +35,10 @@ class ObjectStorageValidator:
             is_accessible, is_empty = ObjectStorageParRestAPIDao.is_bucket_usable(par_url=par_url)
 
             if not is_accessible:
-                msg = f"{cls.prefix} / bucket does not exist, is inaccessible, or PAR is missing 'list' permissions / {par_url}"
+                msg = (
+                    f"{cls.prefix} / bucket does not exist, is inaccessible, or PAR is missing "
+                    f"'list' permissions / {par_url}"
+                )
                 cmd.log_validation_error(msg)
 
             if is_empty:

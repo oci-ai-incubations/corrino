@@ -29,13 +29,13 @@ WORKSPACE_MANIFEST_EXAMPLE = OpenApiExample(
             {
                 "id": 59,
                 "uuid": "112dd7fa68bd889544badbded97155fe",
-                "yaml": 'apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name:  recipe-llamastack-app-group8-52598894-ingress\n  annotations:\n    cert-manager.io/cluster-issuer: "letsencrypt-prod"\n    kubernetes.io/ingress.class: nginx\n    #nginx.ingress.kubernetes.io/rewrite-target: /\n  labels:\n    corrino/deployment-uuid: "112dd7fa68bd889544badbded97155fe"\n    corrino/canonical-name: "llamastack-app-group8-52598894"\nspec:\n  tls:\n    - hosts:\n        -  llamastack-app-group8\n      secretName: recipe-llamastack-app-group8-52598894-tls\n  rules:\n    - host: \n      http:\n        paths:\n          - pathType: Prefix\n            path: "/"\n            backend:\n              service:\n                name: recipe-llamastack-app-group8-52598894\n                port:\n                  number: 80',
+                "yaml": 'apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name:  recipe-llamastack-app-group8-52598894-ingress\n  annotations:\n    cert-manager.io/cluster-issuer: "letsencrypt-prod"\n    kubernetes.io/ingress.class: nginx\n    #nginx.ingress.kubernetes.io/rewrite-target: /\n  labels:\n    corrino/deployment-uuid: "112dd7fa68bd889544badbded97155fe"\n    corrino/canonical-name: "llamastack-app-group8-52598894"\nspec:\n  tls:\n    - hosts:\n        -  llamastack-app-group8\n      secretName: recipe-llamastack-app-group8-52598894-tls\n  rules:\n    - host: \n      http:\n        paths:\n          - pathType: Prefix\n            path: "/"\n            backend:\n              service:\n                name: recipe-llamastack-app-group8-52598894\n                port:\n                  number: 80',  # noqa: E501
                 "created_at": "2025-08-07T11:34:20.356018Z",
             },
             {
                 "id": 58,
                 "uuid": "112dd7fa68bd889544badbded97155fe",
-                "yaml": 'apiVersion: v1\nkind: Service\nmetadata:\n  name: recipe-llamastack-app-group8-52598894\n  labels:\n    corrino/deployment-uuid: "112dd7fa68bd889544badbded97155fe"\nspec:\n  ports:\n  - name: default\n    port: 80\n    targetPort: 8321\n  selector:\n    app: recipe-llamastack-app-group8-52598894',
+                "yaml": 'apiVersion: v1\nkind: Service\nmetadata:\n  name: recipe-llamastack-app-group8-52598894\n  labels:\n    corrino/deployment-uuid: "112dd7fa68bd889544badbded97155fe"\nspec:\n  ports:\n  - name: default\n    port: 80\n    targetPort: 8321\n  selector:\n    app: recipe-llamastack-app-group8-52598894',  # noqa: E501
                 "created_at": "2025-08-07T11:34:19.838979Z",
             },
         ]
@@ -50,7 +50,7 @@ WORKSPACE_MANIFEST_ID_EXAMPLE = OpenApiExample(
         {
             "id": 31,
             "uuid": "e3d7eeb8f4a486640d084590fa58f089",
-            "yaml": 'apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name:  recipe-api-server-llama-stack-25e1be3b-ingress\n  annotations:\n    cert-manager.io/cluster-issuer: "letsencrypt-prod"\n    kubernetes.io/ingress.class: nginx\n    #nginx.ingress.kubernetes.io/rewrite-target: /\n  labels:\n    corrino/deployment-uuid: "e3d7eeb8f4a486640d084590fa58f089"\n    corrino/canonical-name: "api-server-llama-stack-25e1be3b"\nspec:\n  tls:\n    - hosts:\n        -  api-server-llama-st\n      secretName: recipe-api-server-llama-stack-25e1be3b-tls\n  rules:\n    - host: api-server-llama-st\n      http:\n        paths:\n          - pathType: Prefix\n            path: "/"\n            backend:\n              service:\n                name: recipe-api-server-llama-stack-25e1be3b\n                port:\n                  number: 80',
+            "yaml": 'apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name:  recipe-api-server-llama-stack-25e1be3b-ingress\n  annotations:\n    cert-manager.io/cluster-issuer: "letsencrypt-prod"\n    kubernetes.io/ingress.class: nginx\n    #nginx.ingress.kubernetes.io/rewrite-target: /\n  labels:\n    corrino/deployment-uuid: "e3d7eeb8f4a486640d084590fa58f089"\n    corrino/canonical-name: "api-server-llama-stack-25e1be3b"\nspec:\n  tls:\n    - hosts:\n        -  api-server-llama-st\n      secretName: recipe-api-server-llama-stack-25e1be3b-tls\n  rules:\n    - host: api-server-llama-st\n      http:\n        paths:\n          - pathType: Prefix\n            path: "/"\n            backend:\n              service:\n                name: recipe-api-server-llama-stack-25e1be3b\n                port:\n                  number: 80',  # noqa: E501
             "created_at": "2025-08-07T09:05:36.974267Z",
         }
     ],

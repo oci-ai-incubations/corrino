@@ -27,9 +27,11 @@ class SharedNodePoolValidator:
         rdma_enabled = cmd.is_rdma_enabled()
         if shape_name in NO_OKE_SUPPORT_SHAPES and rdma_enabled is False:
             cmd.log_validation_error(
-                f"{cls.prefix} / {shape_name} is only supported via instance pools. Deploy with 'shared_pool_use_instance_pool: true' to use shape."
-                " Additionally, provide the custom image ocid and availability domain for the node. For more information, visit: "
-                " https://github.com/oracle-quickstart/oci-ai-blueprints/tree/main/docs/sample_blueprints/other/using_rdma_enabled_node_pools#import-a-custom-image"
+                f"{cls.prefix} / {shape_name} is only supported via instance pools. "
+                f"Deploy with 'shared_pool_use_instance_pool: true' to use shape."
+                " Additionally, provide the custom image ocid and availability domain for the node. "
+                "For more information, visit: "
+                " https://github.com/oracle-quickstart/oci-ai-blueprints/tree/main/docs/sample_blueprints/other/using_rdma_enabled_node_pools#import-a-custom-image"  # noqa: E501
             )
 
     @classmethod
@@ -38,21 +40,24 @@ class SharedNodePoolValidator:
 
         if boot_vol_size is None:
             cmd.log_validation_error(
-                f"{cls.prefix} / {shape_name} shared node pools require expanded boot volumes to accommodate ephemeral storage"
+                f"{cls.prefix} / {shape_name} shared node pools require expanded boot volumes "
+                f"to accommodate ephemeral storage"
             )
 
     @classmethod
     def check_shared_pool_nvaie_support(cls, cmd: Digest):
         if cmd.is_recipe_nvaie_enabled():
             cmd.log_validation_error(
-                f"{cls.prefix} / NVAIE is supported for instance pools and clusters. Set 'shared_pool_use_instance_pool' to true to enable NVAIE."
+                f"{cls.prefix} / NVAIE is supported for instance pools and clusters. "
+                f"Set 'shared_pool_use_instance_pool' to true to enable NVAIE."
             )
         return
 
     @classmethod
     def check_ad_and_image_ocid_non_rdma(cls, cmd: Digest):
         """Intent here is to warn user if availability domain and image ocid are provided but RDMA is off,
-        as these fields are required for RDMA, but not shared pools without RDMA. It is possible that if a user included these parameters,
+        as these fields are required for RDMA, but not shared pools without RDMA. It is possible that if a
+        user included these parameters,
         they meant to also enable RDMA, but they will not get it without the explicit enable_rdma flag.
         """
         if not cmd.is_rdma_enabled():
@@ -61,6 +66,7 @@ class SharedNodePoolValidator:
             if image_id and availability_domain:
                 logger.debug("Here in validation warning for shared node pool!")
                 cmd.log_validation_warning(
-                    f"{cls.prefix} / RDMA is not enabled, but both availability domain and node image OCID are specified. "
+                    f"{cls.prefix} / RDMA is not enabled, but both availability domain and node image OCID "
+                    f"are specified. "
                     f"This message is to notify that this is not currently an RDMA enabled pool."
                 )

@@ -382,7 +382,7 @@ class KubernetesDao:
             group=group, version=version, namespace=namespace, plural=crd_plural_name, name=name
         )
         # Ex of result object:
-        # {'kind': 'Status', 'apiVersion': 'v1', 'metadata': {}, 'status': 'Success', 'details': {'name': 'recipe-rayclustervmtest9-raycluster', 'group': 'ray.io', 'kind': 'rayclusters', 'uid': 'dcc79590-a1c9-43b5-a45f-403b32882369'}}
+        # {'kind': 'Status', 'apiVersion': 'v1', 'metadata': {}, 'status': 'Success', 'details': {'name': 'recipe-rayclustervmtest9-raycluster', 'group': 'ray.io', 'kind': 'rayclusters', 'uid': 'dcc79590-a1c9-43b5-a45f-403b32882369'}}  # noqa: E501
         logger.debug(f"{result=}")
         return result
 
@@ -564,7 +564,7 @@ class KubernetesDao:
             group=group, version=version, plural=crd_plural_name, name=name
         )
         # Example of result object:
-        # {'kind': 'Status', 'apiVersion': 'v1', 'metadata': {}, 'status': 'Success', 'details': {'name': 'team-b-cohort', 'group': 'kueue.x-k8s.io', 'kind': 'cohorts', 'uid': '12345678-abcd-1234-efgh-1234567890ab'}}
+        # {'kind': 'Status', 'apiVersion': 'v1', 'metadata': {}, 'status': 'Success', 'details': {'name': 'team-b-cohort', 'group': 'kueue.x-k8s.io', 'kind': 'cohorts', 'uid': '12345678-abcd-1234-efgh-1234567890ab'}}  # noqa: E501
         logger.debug(f"{result=}")
         return result
 

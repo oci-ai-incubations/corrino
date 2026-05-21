@@ -27,7 +27,8 @@ class KongConsumerCommissionHandler(AbstractHandler):
     def handle_step(cls, cmd: Digest):
         if not cmd.is_using_inference_gateway():
             return True
-        # A single consumer consumes a secret, so a consumer is created when an API key is defined. This is why we check for secrets.
+        # A single consumer consumes a secret, so a consumer is created when an API key is defined.
+        # This is why we check for secrets.
         if not cmd.is_inference_gateway_api_key_enabled():
             cmd.add_log("Kong consumer / disabled / no secrets defined")
             return True

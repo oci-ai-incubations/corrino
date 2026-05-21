@@ -885,9 +885,10 @@ class ClusterInterface:
 
         return True
 
-    # TODO: Merge this method with the apply_manifest_namespace_scoped_crd_if_needed and apply_manifest_if_needed method
-    #  and handle any necessary data munging in a separate method. Create a common method that handles whether the k8s API
-    # should use the custom object create, or the standard object create. Make a jira and put ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
+    # TODO: Merge this method with the apply_manifest_namespace_scoped_crd_if_needed and apply_manifest_if_needed
+    # method and handle any necessary data munging in a separate method. Create a common method that handles whether
+    # the k8s API should use the custom object create, or the standard object create. Make a jira and put ticket num
+    # here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
     @classmethod
     def apply_manifest_cluster_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
         """
@@ -945,9 +946,10 @@ class ClusterInterface:
         cmd.set_manifest_deployed(context_key=context_key, is_deployed=True)
         return True
 
-    # TODO: Merge this method with the apply_manifest_cluster_scoped_crd_if_needed and apply_manifest_if_needed method
-    #  and handle any necessary data munging in a separate method. Create a common method that handles whether the k8s API
-    # should use the custom object create, or the standard object create. Make a jira and put ticket num here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
+    # TODO: Merge this method with the apply_manifest_cluster_scoped_crd_if_needed and apply_manifest_if_needed
+    # method and handle any necessary data munging in a separate method. Create a common method that handles whether
+    # the k8s API should use the custom object create, or the standard object create. Make a jira and put ticket num
+    # here. https://jira.oraclecorp.com/jira/browse/OCIAI-458
     @classmethod
     def apply_manifest_namespace_scoped_crd_if_needed(cls, cmd: Digest, context_key, crd_plural_name: str):
         """ """
@@ -1263,7 +1265,8 @@ class ClusterInterface:
 
         if conditions:
             for condition in conditions:
-                # The same applies to all underlying objects. If it's a dict, get the key. If it's an object, get the field.
+                # The same applies to all underlying objects.
+                # If it's a dict, get the key. If it's an object, get the field.
                 cond_type = condition.get("type", "") if isinstance(condition, dict) else getattr(condition, "type", "")
                 cond_status = (
                     condition.get("status", "") if isinstance(condition, dict) else getattr(condition, "status", "")

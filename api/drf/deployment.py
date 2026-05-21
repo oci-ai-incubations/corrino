@@ -1022,7 +1022,10 @@ class DeploymentGroupsViewSet(ViewSet):
     @extend_schema(
         operation_id="deployment_groups_retrieve",
         summary="List of all deployment groups' details",
-        description="""**Retrieve the details of all deployment groups including their deployments, id, name, creation date etc.**""",
+        description=(
+            "**Retrieve the details of all deployment groups including their deployments, "
+            "id, name, creation date etc.**"
+        ),
         responses={
             200: OpenApiResponse(
                 response=DeploymentGroupSerializer,
