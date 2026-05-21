@@ -134,7 +134,7 @@
           "recipe_container_port": "16686",
           "recipe_additional_ingress_ports": [
             {
-              "name": "jaeger",
+              "port_name": "jaeger",
               "port": 4318,
               "path": "/jaeger"
             }

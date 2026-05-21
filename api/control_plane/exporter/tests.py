@@ -65,6 +65,10 @@ class InternalDnsNameExporterTests(TestCase):
         self.mock_command = Mock()
         self.mock_command.get_canonical_name.return_value = "test-deployment"
         self.mock_command.get_sub_deployment_name.return_value = "test-service"
+        # The exporter caches service status in a class-level dict. Clear it
+        # so each test sees a clean state and the mocked
+        # KubernetesDao.get_service_status is actually invoked.
+        InternalDnsNameExporter._service_cache.clear()
 
     def test_get_export_type(self):
         """Test that get_export_type returns correct value"""
@@ -203,6 +207,8 @@ class ServiceUrlExporterTests(TestCase):
         self.mock_command.get_canonical_name.return_value = "test-deployment"
         self.mock_command.get_sub_deployment_name.return_value = "test-service"
         self.mock_command.get_service_endpoint.return_value = None
+        # Same class-level cache concern as InternalDnsNameExporterTests.
+        ServiceUrlExporter._service_cache.clear()
 
     def test_get_export_type(self):
         """Test that get_export_type returns correct value"""
