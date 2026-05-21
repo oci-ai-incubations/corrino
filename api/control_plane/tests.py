@@ -16,7 +16,6 @@ from api.control_plane.validator import ApiContractValidator
 from api.exceptions import ControlPlaneError
 from api.models.deployment import Deployment
 from api.sdk.oci_dao import OciObjectStorageDao
-from project import settings
 from utils import JsonUtil
 from utils.utils_file import FileUtil
 
