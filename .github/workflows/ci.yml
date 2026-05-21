@@ -97,6 +97,29 @@ jobs:
           pip install -r requirements.txt
           pip install -r requirements-dev.txt
 
+      # Several validators (ShapeValidator, ObjectStorageValidator, TeamValidator)
+      # initialise the OCI Python SDK at validation time. The SDK requires
+      # ~/.oci/config + a parseable private key to exist on disk before it'll
+      # construct a client — it does NOT honour the OCI_CLI_* env vars the CLI
+      # uses. Generate stub credentials so init succeeds; the tests don't make
+      # outbound API calls (or they mock them at the boundary).
+      - name: Generate stub OCI config
+        run: |
+          mkdir -p "$HOME/.oci"
+          openssl genrsa -out "$HOME/.oci/key.pem" 2048 2>/dev/null
+          chmod 600 "$HOME/.oci/key.pem"
+          fp=$(openssl rsa -pubout -outform DER -in "$HOME/.oci/key.pem" 2>/dev/null \
+               | openssl md5 -c | sed 's/^.*= //')
+          cat > "$HOME/.oci/config" <<EOF
+          [DEFAULT]
+          user=ocid1.user.oc1..fakeuser0000000000000000000000000000000
+          fingerprint=${fp}
+          tenancy=ocid1.tenancy.oc1..faketenancy00000000000000000000000000
+          region=us-ashburn-1
+          key_file=${HOME}/.oci/key.pem
+          EOF
+          chmod 600 "$HOME/.oci/config"
+
       - name: Migrate
         run: ./manage.py migrate --noinput
 
