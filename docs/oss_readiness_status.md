@@ -98,9 +98,25 @@ The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai
 
 ## Follow-up PR plan
 
-1. **lint-clean** — single PR that runs `ruff format .` + addresses each `# noqa`-able finding, then narrows the ignore list in `pyproject.toml`.
-2. **license-headers** — add the 2-line UPL header to every `.py`; flip `CHECK_LICENSE_HEADERS` to enforce.
-3. **exporter-tests-fix** — diagnose and fix the 5 failing exporter tests.
-4. **blueprint-extraction** — HCL → JSON for the 5 outstanding packs (see `sample_blueprints/TODO.md`).
-5. **security-fixes** — address `pip-audit` + `ruff --select S` findings; remove `continue-on-error`.
-6. **dev-quickstart-check** — verify the `docker-compose down/up/migrate/runserver` flow on a clean clone, fix any rough edges.
+1. **lint-clean** — ✅ **done in #145.** Baseline `ruff check .` + `ruff format --check .` both clean under the conservative rule set in `pyproject.toml`. The `lint` CI job goes green from this PR onward.
+
+2. **lint-widen** — next layer of ruff rules. Each is non-trivial to roll in at the same time as the baseline, but mechanically scoped, so they fit one rule-family per follow-up PR:
+
+   | Rule family | What it catches | Why deferred from #145 |
+   | --- | --- | --- |
+   | `S` (bandit) | shell injection, hardcoded credentials, unsafe yaml/pickle, `assert` outside tests | Many false positives in test fixtures and `*.local.env` machinery; needs per-file ignores + targeted `# noqa: S<n>` |
+   | `B` (bugbear) | mutable default args, unused-loop-control-vars, `assertRaises(Exception)`, etc. | Touches handler classes that pass `Digest` defaults; needs review per-finding |
+   | `SIM` (simplify) | `if x: return True else: return False` patterns, `with` stacking, dict-membership idioms | Drift-prevention; safe but voluminous and easy to mis-apply across the bg loop |
+   | `N` (pep8-naming) | `CamelCase` functions, `snake_case` classes, mixed-style attrs | Existing manager / handler classes use mixed naming; rename sweep + import updates is its own PR |
+   | `E501` (line length) | over `line-length = 120` | Hundreds of long lines from log messages + ingress annotations; do a format-only PR after `line-length` is decided |
+   | `F403`/`F405` (star imports) | `from api.handlers import *`, `from api.exceptions import *` | `manager.py` and several handlers rely on the star-export surface; replace with explicit imports module-by-module |
+
+3. **license-headers** — add the 2-line UPL header to every `.py`; flip `CHECK_LICENSE_HEADERS` from `warn` to enforce.
+
+4. **exporter-tests-fix** — diagnose and fix the 5 failing exporter tests (and the CI-only kube-config issue blocking the unit-tests job).
+
+5. **blueprint-extraction** — HCL → JSON for the 5 outstanding packs (see `sample_blueprints/TODO.md`).
+
+6. **security-fixes** — address `pip-audit` + `ruff --select S` findings; remove `continue-on-error` from `security-scan`.
+
+7. **dev-quickstart-check** — verify the `docker-compose down/up/migrate/runserver` flow on a clean clone, fix any rough edges.
