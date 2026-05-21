@@ -113,7 +113,7 @@ class Deployment(models.Model):
             entry = Deployment.objects.get(pk=entry_id)
             return entry
         except Deployment.DoesNotExist:
-            logging.error('Queue.DoesNotExist unable to find entry {}'.format(entry_id))
+            logger.debug('Deployment entry not found for id %s', entry_id)
 
     @staticmethod
     def delete_entry (entry_id):
@@ -122,7 +122,7 @@ class Deployment(models.Model):
             entry.delete()
             return entry
         except Deployment.DoesNotExist:
-            logging.error('Queue.DoesNotExist unable to find entry {}'.format(entry_id))
+            logger.debug('Deployment entry not found for id %s (delete)', entry_id)
 
     @staticmethod
     def is_entry_state_active(entry_id):
@@ -206,15 +206,11 @@ class Deployment(models.Model):
     
     @staticmethod
     def get_entry_by_uuid(uuid):
-        try:
-            result = Deployment.objects.filter(uuid=uuid)
-            if not result:
-                logging.error('Deployment entry does not exist - unable to find entry with uuid {}'.format(uuid))
-                return None
-            return result[0]
-        except Deployment.DoesNotExist:
-            logging.error('Deployment entry does not exist - unable to find entry with uuid {}'.format(uuid))
+        result = Deployment.objects.filter(uuid=uuid)
+        if not result:
+            logger.debug('Deployment entry not found for uuid %s', uuid)
             return None
+        return result[0]
 
     @staticmethod
     def update_entry(cmd : Digest):

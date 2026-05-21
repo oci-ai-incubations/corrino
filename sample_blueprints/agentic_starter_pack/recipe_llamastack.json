@@ -1,0 +1,768 @@
+{
+  "deployment_group": {
+    "name": "agent-factory-pack-llamastack-v1",
+    "deployments": [
+      {
+        "name": "langfuse-db",
+        "exports": [
+          "internal_dns_name",
+          "service_name"
+        ],
+        "recipe": {
+          "recipe_id": "langfuse-postgres",
+          "deployment_name": "langfuse-db",
+          "recipe_mode": "service",
+          "recipe_image_uri": "docker.io/library/postgres:16",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 2,
+          "recipe_flex_shape_memory_size_in_gbs": 16,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "5432",
+          "recipe_host_port": "5432",
+          "recipe_disable_ingress": true,
+          "recipe_container_env": [
+            {
+              "key": "POSTGRES_USER",
+              "value": "langfuse"
+            },
+            {
+              "key": "POSTGRES_PASSWORD",
+              "value": "langfuse"
+            },
+            {
+              "key": "POSTGRES_DB",
+              "value": "langfuse"
+            },
+            {
+              "key": "PGDATA",
+              "value": "/var/lib/postgresql/data/pgdata"
+            }
+          ],
+          "pvcs": {
+            "retain_after_undeploy": false,
+            "volumes": [
+              {
+                "name": "langfuse-pgdata",
+                "mount_location": "/var/lib/postgresql/data",
+                "volume_size_in_gbs": 50
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "langfuse-clickhouse",
+        "exports": [
+          "internal_dns_name",
+          "service_name"
+        ],
+        "recipe": {
+          "recipe_id": "langfuse-clickhouse",
+          "deployment_name": "langfuse-clickhouse",
+          "recipe_mode": "service",
+          "recipe_image_uri": "docker.io/clickhouse/clickhouse-server:24.3",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 4,
+          "recipe_flex_shape_memory_size_in_gbs": 16,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "8123",
+          "recipe_host_port": "8123",
+          "recipe_disable_ingress": true,
+          "recipe_additional_ingress_ports": [
+            {
+              "port_name": "native",
+              "port": 9000,
+              "path": "/"
+            }
+          ],
+          "recipe_container_env": [
+            {
+              "key": "CLICKHOUSE_DB",
+              "value": "default"
+            },
+            {
+              "key": "CLICKHOUSE_USER",
+              "value": "langfuse"
+            },
+            {
+              "key": "CLICKHOUSE_PASSWORD",
+              "value": "langfuse"
+            },
+            {
+              "key": "CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT",
+              "value": "1"
+            }
+          ],
+          "pvcs": {
+            "retain_after_undeploy": false,
+            "volumes": [
+              {
+                "name": "langfuse-ch-data",
+                "mount_location": "/var/lib/clickhouse",
+                "volume_size_in_gbs": 100
+              }
+            ]
+          },
+          "recipe_readiness_probe_params": {
+            "endpoint_path": "/ping",
+            "port": 8123,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 15,
+            "period_seconds": 10,
+            "timeout_seconds": 5,
+            "failure_threshold": 12
+          },
+          "recipe_liveness_probe_params": {
+            "endpoint_path": "/ping",
+            "port": 8123,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 120,
+            "period_seconds": 30,
+            "timeout_seconds": 10,
+            "failure_threshold": 6
+          }
+        }
+      },
+      {
+        "name": "langfuse-redis",
+        "exports": [
+          "internal_dns_name",
+          "service_name"
+        ],
+        "recipe": {
+          "recipe_id": "langfuse-redis",
+          "deployment_name": "langfuse-redis",
+          "recipe_mode": "service",
+          "recipe_image_uri": "docker.io/library/redis:7-alpine",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 1,
+          "recipe_flex_shape_memory_size_in_gbs": 4,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "6379",
+          "recipe_host_port": "6379",
+          "recipe_disable_ingress": true,
+          "recipe_container_command": [
+            "redis-server"
+          ],
+          "recipe_container_command_args": [
+            "--requirepass",
+            "langfuse",
+            "--maxmemory",
+            "2gb",
+            "--maxmemory-policy",
+            "allkeys-lru"
+          ]
+        }
+      },
+      {
+        "name": "langfuse-minio",
+        "exports": [
+          "internal_dns_name",
+          "service_name"
+        ],
+        "recipe": {
+          "recipe_id": "langfuse-minio",
+          "deployment_name": "langfuse-minio",
+          "recipe_mode": "service",
+          "recipe_image_uri": "docker.io/minio/minio:latest",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 2,
+          "recipe_flex_shape_memory_size_in_gbs": 8,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "9000",
+          "recipe_host_port": "9000",
+          "recipe_disable_ingress": true,
+          "recipe_additional_ingress_ports": [
+            {
+              "port_name": "console",
+              "port": 9001,
+              "path": "/"
+            }
+          ],
+          "recipe_container_command": [
+            "/bin/sh",
+            "-c"
+          ],
+          "recipe_container_command_args": [
+            "mkdir -p /data/langfuse-events /data/langfuse-media && exec /usr/bin/minio server /data --console-address :9001"
+          ],
+          "recipe_container_env": [
+            {
+              "key": "MINIO_ROOT_USER",
+              "value": "minio"
+            },
+            {
+              "key": "MINIO_ROOT_PASSWORD",
+              "value": "miniominio"
+            }
+          ],
+          "pvcs": {
+            "retain_after_undeploy": false,
+            "volumes": [
+              {
+                "name": "langfuse-minio-data",
+                "mount_location": "/data",
+                "volume_size_in_gbs": 100
+              }
+            ]
+          },
+          "recipe_readiness_probe_params": {
+            "endpoint_path": "/minio/health/live",
+            "port": 9000,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 10,
+            "period_seconds": 10,
+            "timeout_seconds": 5,
+            "failure_threshold": 6
+          }
+        }
+      },
+      {
+        "name": "langfuse-web",
+        "depends_on": [
+          "langfuse-db",
+          "langfuse-clickhouse",
+          "langfuse-redis",
+          "langfuse-minio"
+        ],
+        "exports": [
+          "internal_dns_name",
+          "service_name",
+          "service_url"
+        ],
+        "recipe": {
+          "recipe_id": "langfuse-web",
+          "deployment_name": "langfuse-web",
+          "recipe_mode": "service",
+          "recipe_image_uri": "docker.io/langfuse/langfuse:3",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 2,
+          "recipe_flex_shape_memory_size_in_gbs": 8,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "3000",
+          "service_endpoint_subdomain": "langfuse",
+          "recipe_container_env": [
+            {
+              "key": "DATABASE_URL",
+              "value": "postgresql://langfuse:langfuse@${langfuse-db.internal_dns_name}:5432/langfuse"
+            },
+            {
+              "key": "CLICKHOUSE_MIGRATION_URL",
+              "value": "clickhouse://${langfuse-clickhouse.internal_dns_name}:9000"
+            },
+            {
+              "key": "CLICKHOUSE_URL",
+              "value": "http://${langfuse-clickhouse.internal_dns_name}:8123"
+            },
+            {
+              "key": "CLICKHOUSE_USER",
+              "value": "langfuse"
+            },
+            {
+              "key": "CLICKHOUSE_PASSWORD",
+              "value": "langfuse"
+            },
+            {
+              "key": "CLICKHOUSE_CLUSTER_ENABLED",
+              "value": "false"
+            },
+            {
+              "key": "REDIS_CONNECTION_STRING",
+              "value": "redis://default:langfuse@${langfuse-redis.internal_dns_name}:6379"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_ENABLED",
+              "value": "true"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_BUCKET",
+              "value": "langfuse-events"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_REGION",
+              "value": "us-east-1"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID",
+              "value": "minio"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY",
+              "value": "miniominio"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT",
+              "value": "http://${langfuse-minio.internal_dns_name}:9000"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE",
+              "value": "true"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_ENABLED",
+              "value": "true"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_BUCKET",
+              "value": "langfuse-media"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_REGION",
+              "value": "us-east-1"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID",
+              "value": "minio"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY",
+              "value": "miniominio"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT",
+              "value": "http://${langfuse-minio.internal_dns_name}:9000"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE",
+              "value": "true"
+            },
+            {
+              "key": "NEXTAUTH_URL",
+              "value": "http://langfuse-web"
+            },
+            {
+              "key": "NEXTAUTH_SECRET",
+              "value": "demo-not-for-prod-change-me-please-32b"
+            },
+            {
+              "key": "SALT",
+              "value": "demo-salt-change-me"
+            },
+            {
+              "key": "ENCRYPTION_KEY",
+              "value": "f8d3f0a7c1e9b4d2a6f8e1c3b9d7a5f2e0c8b6d4a2f0e8c6b4d2a0f8e6c4b2d0"
+            },
+            {
+              "key": "TELEMETRY_ENABLED",
+              "value": "false"
+            },
+            {
+              "key": "LANGFUSE_INIT_ORG_ID",
+              "value": "demo-org"
+            },
+            {
+              "key": "LANGFUSE_INIT_ORG_NAME",
+              "value": "Sky Demo Org"
+            },
+            {
+              "key": "LANGFUSE_INIT_PROJECT_ID",
+              "value": "agent-factory"
+            },
+            {
+              "key": "LANGFUSE_INIT_PROJECT_NAME",
+              "value": "Agent Factory"
+            },
+            {
+              "key": "LANGFUSE_INIT_PROJECT_PUBLIC_KEY",
+              "value": "pk-lf-demo-public-key"
+            },
+            {
+              "key": "LANGFUSE_INIT_PROJECT_SECRET_KEY",
+              "value": "sk-lf-demo-secret-key"
+            },
+            {
+              "key": "LANGFUSE_INIT_USER_EMAIL",
+              "value": "demo@sky.example"
+            },
+            {
+              "key": "LANGFUSE_INIT_USER_NAME",
+              "value": "Sky Admin"
+            },
+            {
+              "key": "LANGFUSE_INIT_USER_PASSWORD",
+              "value": "DemoPassword123!"
+            }
+          ],
+          "recipe_readiness_probe_params": {
+            "endpoint_path": "/api/public/health",
+            "port": 3000,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 30,
+            "period_seconds": 15,
+            "timeout_seconds": 10,
+            "failure_threshold": 24
+          },
+          "recipe_liveness_probe_params": {
+            "endpoint_path": "/api/public/health",
+            "port": 3000,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 300,
+            "period_seconds": 30,
+            "timeout_seconds": 10,
+            "failure_threshold": 6
+          }
+        }
+      },
+      {
+        "name": "langfuse-worker",
+        "depends_on": [
+          "langfuse-db",
+          "langfuse-clickhouse",
+          "langfuse-redis",
+          "langfuse-minio",
+          "langfuse-web"
+        ],
+        "exports": [
+          "internal_dns_name",
+          "service_name"
+        ],
+        "recipe": {
+          "recipe_id": "langfuse-worker",
+          "deployment_name": "langfuse-worker",
+          "recipe_mode": "service",
+          "recipe_image_uri": "docker.io/langfuse/langfuse-worker:3",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 2,
+          "recipe_flex_shape_memory_size_in_gbs": 8,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "3030",
+          "recipe_disable_ingress": true,
+          "recipe_container_env": [
+            {
+              "key": "DATABASE_URL",
+              "value": "postgresql://langfuse:langfuse@${langfuse-db.internal_dns_name}:5432/langfuse"
+            },
+            {
+              "key": "CLICKHOUSE_MIGRATION_URL",
+              "value": "clickhouse://${langfuse-clickhouse.internal_dns_name}:9000"
+            },
+            {
+              "key": "CLICKHOUSE_URL",
+              "value": "http://${langfuse-clickhouse.internal_dns_name}:8123"
+            },
+            {
+              "key": "CLICKHOUSE_USER",
+              "value": "langfuse"
+            },
+            {
+              "key": "CLICKHOUSE_PASSWORD",
+              "value": "langfuse"
+            },
+            {
+              "key": "CLICKHOUSE_CLUSTER_ENABLED",
+              "value": "false"
+            },
+            {
+              "key": "REDIS_CONNECTION_STRING",
+              "value": "redis://default:langfuse@${langfuse-redis.internal_dns_name}:6379"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_ENABLED",
+              "value": "true"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_BUCKET",
+              "value": "langfuse-events"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_REGION",
+              "value": "us-east-1"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID",
+              "value": "minio"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY",
+              "value": "miniominio"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT",
+              "value": "http://${langfuse-minio.internal_dns_name}:9000"
+            },
+            {
+              "key": "LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE",
+              "value": "true"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_ENABLED",
+              "value": "true"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_BUCKET",
+              "value": "langfuse-media"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_REGION",
+              "value": "us-east-1"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID",
+              "value": "minio"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY",
+              "value": "miniominio"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT",
+              "value": "http://${langfuse-minio.internal_dns_name}:9000"
+            },
+            {
+              "key": "LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE",
+              "value": "true"
+            },
+            {
+              "key": "SALT",
+              "value": "demo-salt-change-me"
+            },
+            {
+              "key": "ENCRYPTION_KEY",
+              "value": "f8d3f0a7c1e9b4d2a6f8e1c3b9d7a5f2e0c8b6d4a2f0e8c6b4d2a0f8e6c4b2d0"
+            },
+            {
+              "key": "TELEMETRY_ENABLED",
+              "value": "false"
+            }
+          ],
+          "recipe_readiness_probe_params": {
+            "endpoint_path": "/api/health",
+            "port": 3030,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 30,
+            "period_seconds": 15,
+            "timeout_seconds": 10,
+            "failure_threshold": 24
+          }
+        }
+      },
+      {
+        "name": "llamastack",
+        "exports": [
+          "internal_dns_name",
+          "service_name",
+          "service_url"
+        ],
+        "recipe": {
+          "recipe_id": "llamastack",
+          "deployment_name": "llamastack",
+          "recipe_mode": "service",
+          "recipe_image_uri": "ord.ocir.io/iduyx1qnmway/corrino-devops-repository/llama-stack-oci:pr-d74b10d",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 1,
+          "recipe_flex_shape_memory_size_in_gbs": 8,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "8321",
+          "recipe_host_port": "8321",
+          "service_endpoint_subdomain": "llamastack",
+          "recipe_container_env": [
+            {
+              "key": "OCI_COMPARTMENT_OCID",
+              "value": "ocid1.compartment.oc1..aaaaaaaa5iz7x7yxgxrqukagquk2cdeu725gelwnscq4br54jg4gjaea5hbq"
+            },
+            {
+              "key": "OCI_REGION",
+              "value": "eu-frankfurt-1"
+            },
+            {
+              "key": "OCI_AUTH_TYPE",
+              "value": "instance_principal"
+            },
+            {
+              "key": "SQLITE_STORE_DIR",
+              "value": "/tmp/llama"
+            },
+            {
+              "key": "RUN_CONFIG_PATH",
+              "value": "/config/config.yaml"
+            }
+          ],
+          "recipe_configmaps": [
+            {
+              "name": "llamastack-config",
+              "mount_location": "/config",
+              "default_mode": 420,
+              "data": {
+                "config.yaml": "version: 2\ndistro_name: oci-min\napis:\n- inference\nproviders:\n  inference:\n  - provider_id: oci\n    provider_type: remote::oci\n    config:\n      oci_auth_type: ${env.OCI_AUTH_TYPE:=instance_principal}\n      oci_region: ${env.OCI_REGION:=us-ashburn-1}\n      oci_compartment_id: ${env.OCI_COMPARTMENT_OCID:=}\nstorage:\n  backends:\n    kv_default:\n      type: kv_sqlite\n      db_path: ${env.SQLITE_STORE_DIR:=/tmp/llama}/kvstore.db\n    sql_default:\n      type: sql_sqlite\n      db_path: ${env.SQLITE_STORE_DIR:=/tmp/llama}/sql_store.db\n  stores:\n    metadata:\n      namespace: registry\n      backend: kv_default\n    inference:\n      table_name: inference_store\n      backend: sql_default\nregistered_resources:\n  models: []\nserver:\n  port: 8321\n"
+              }
+            }
+          ],
+          "recipe_readiness_probe_params": {
+            "endpoint_path": "/v1/health",
+            "port": 8321,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 15,
+            "period_seconds": 10,
+            "timeout_seconds": 5,
+            "failure_threshold": 30
+          }
+        }
+      },
+      {
+        "name": "crewai-agent",
+        "depends_on": [
+          "llamastack",
+          "langfuse-web"
+        ],
+        "exports": [
+          "internal_dns_name",
+          "service_name"
+        ],
+        "recipe": {
+          "recipe_id": "crewai-agent",
+          "deployment_name": "crewai-agent",
+          "recipe_mode": "service",
+          "recipe_image_uri": "docker.io/library/python:3.11-slim",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 2,
+          "recipe_flex_shape_memory_size_in_gbs": 8,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "8080",
+          "service_endpoint_subdomain": "crewai",
+          "recipe_container_command": [
+            "/bin/bash",
+            "-c"
+          ],
+          "recipe_container_command_args": [
+            "set -euo pipefail && pip install --no-cache-dir --root-user-action=ignore 'fastapi==0.115.4' 'uvicorn[standard]==0.32.0' 'crewai==0.86.0' 'langfuse==2.53.9' 'langchain-openai==0.2.8' && exec uvicorn --app-dir /app agent:app --host 0.0.0.0 --port 8080"
+          ],
+          "recipe_container_env": [
+            {
+              "key": "VLLM_BASE_URL",
+              "value": "http://${llamastack.internal_dns_name}:8321/v1"
+            },
+            {
+              "key": "VLLM_MODEL",
+              "value": "oci/qwen36"
+            },
+            {
+              "key": "VLLM_API_KEY",
+              "value": "EMPTY"
+            },
+            {
+              "key": "LANGFUSE_HOST",
+              "value": "http://${langfuse-web.internal_dns_name}:80"
+            },
+            {
+              "key": "LANGFUSE_PUBLIC_KEY",
+              "value": "pk-lf-demo-public-key"
+            },
+            {
+              "key": "LANGFUSE_SECRET_KEY",
+              "value": "sk-lf-demo-secret-key"
+            },
+            {
+              "key": "PYTHONUNBUFFERED",
+              "value": "1"
+            }
+          ],
+          "recipe_configmaps": [
+            {
+              "name": "agent-code",
+              "mount_location": "/app",
+              "default_mode": 420,
+              "data": {
+                "agent.py": "import os\nfrom typing import Optional\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\nfrom langfuse.decorators import langfuse_context, observe\nfrom crewai import Agent, Task, Crew, Process, LLM\n\nllm = LLM(\n    model=f\"openai/{os.environ['VLLM_MODEL']}\",\n    base_url=os.environ['VLLM_BASE_URL'],\n    api_key=os.environ.get('VLLM_API_KEY', 'EMPTY'),\n    temperature=0.2,\n)\n\nresearcher = Agent(\n    role='Senior Enterprise Researcher',\n    goal='Find concise, accurate facts to answer the user prompt.',\n    backstory='You research carefully and produce a one-paragraph briefing.',\n    llm=llm,\n    verbose=False,\n)\n\nwriter = Agent(\n    role='Enterprise Writer',\n    goal='Produce a one-sentence final answer based on the researcher briefing.',\n    backstory='You translate research into crisp, board-ready answers.',\n    llm=llm,\n    verbose=False,\n)\n\napp = FastAPI(title='Sky Agent Factory - CrewAI')\n\nclass InvokeRequest(BaseModel):\n    prompt: str\n    session_id: Optional[str] = None\n\n@app.get('/health')\ndef health():\n    return {'status': 'ok'}\n\n@observe(name='crewai-kickoff')\ndef run_crew(prompt: str, session_id: Optional[str]):\n    if session_id:\n        langfuse_context.update_current_trace(session_id=session_id)\n    research_task = Task(\n        description=f'Research and brief this question in one paragraph: {prompt}',\n        expected_output='One paragraph of factual context.',\n        agent=researcher,\n    )\n    write_task = Task(\n        description='Produce a one-sentence answer from the researcher briefing.',\n        expected_output='A single concise sentence.',\n        agent=writer,\n        context=[research_task],\n    )\n    crew = Crew(\n        agents=[researcher, writer],\n        tasks=[research_task, write_task],\n        process=Process.sequential,\n        verbose=False,\n    )\n    return crew.kickoff()\n\n@app.post('/invoke')\ndef invoke(req: InvokeRequest):\n    result = run_crew(req.prompt, req.session_id)\n    return {\n        'reply': str(result),\n        'trace_host': os.environ['LANGFUSE_HOST'],\n        'framework': 'CrewAI',\n        'roles': ['Senior Enterprise Researcher', 'Enterprise Writer'],\n    }\n"
+              }
+            }
+          ],
+          "recipe_readiness_probe_params": {
+            "endpoint_path": "/health",
+            "port": 8080,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 30,
+            "period_seconds": 15,
+            "timeout_seconds": 5,
+            "failure_threshold": 60
+          }
+        }
+      },
+      {
+        "name": "traefik-gateway",
+        "depends_on": [
+          "llamastack",
+          "crewai-agent",
+          "langfuse-web"
+        ],
+        "exports": [
+          "service_url"
+        ],
+        "recipe": {
+          "recipe_id": "traefik-gateway",
+          "deployment_name": "traefik-gateway",
+          "recipe_mode": "service",
+          "recipe_image_uri": "docker.io/library/traefik:v3.1",
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_flex_shape_ocpu_count": 2,
+          "recipe_flex_shape_memory_size_in_gbs": 4,
+          "recipe_use_shared_node_pool": true,
+          "recipe_replica_count": 1,
+          "recipe_container_port": "8000",
+          "service_endpoint_subdomain": "sky-gateway",
+          "recipe_container_command": [
+            "/bin/sh",
+            "-c"
+          ],
+          "recipe_container_command_args": [
+            "set -eu; mkdir -p /tmp/dynamic; sed -e \"s|__VLLM__|${VLLM_HOST}|g\" -e \"s|__AGENT__|${AGENT_HOST}|g\" -e \"s|__LANGFUSE__|${LANGFUSE_HOST}|g\" /etc/traefik-tmpl/routes.yml > /tmp/dynamic/routes.yml; cat /tmp/dynamic/routes.yml; exec /usr/local/bin/traefik --entrypoints.web.address=:8000 --entrypoints.traefik.address=:8081 --providers.file.directory=/tmp/dynamic --providers.file.watch=true --api.dashboard=true --api.insecure=true --log.level=INFO --metrics.prometheus=true --ping=true --ping.entrypoint=traefik"
+          ],
+          "recipe_container_env": [
+            {
+              "key": "VLLM_HOST",
+              "value": "${llamastack.internal_dns_name}"
+            },
+            {
+              "key": "AGENT_HOST",
+              "value": "${crewai-agent.internal_dns_name}"
+            },
+            {
+              "key": "LANGFUSE_HOST",
+              "value": "${langfuse-web.internal_dns_name}"
+            }
+          ],
+          "recipe_additional_ingress_ports": [
+            {
+              "port_name": "dashboard",
+              "port": 8081,
+              "path": "/dashboard",
+              "path_type": "Prefix"
+            },
+            {
+              "port_name": "api",
+              "port": 8081,
+              "path": "/api",
+              "path_type": "Prefix"
+            }
+          ],
+          "recipe_configmaps": [
+            {
+              "name": "traefik-tmpl",
+              "mount_location": "/etc/traefik-tmpl",
+              "default_mode": 420,
+              "data": {
+                "routes.yml": "http:\n  routers:\n    vllm:\n      rule: 'PathPrefix(`/v1`)'\n      service: vllm\n      entryPoints: [web]\n      middlewares: [vllm-quota, vllm-headers]\n    agent:\n      rule: 'PathPrefix(`/agent`)'\n      service: agent\n      entryPoints: [web]\n      middlewares: [agent-strip, agent-auth]\n    langfuse:\n      rule: 'PathPrefix(`/langfuse`)'\n      service: langfuse\n      entryPoints: [web]\n      middlewares: [langfuse-strip]\n  middlewares:\n    vllm-quota:\n      rateLimit:\n        average: 20\n        burst: 40\n    vllm-headers:\n      headers:\n        customRequestHeaders:\n          X-Gateway: sky-agent-factory\n    agent-strip:\n      stripPrefix:\n        prefixes: ['/agent']\n    agent-auth:\n      headers:\n        customRequestHeaders:\n          X-Tenant: sky\n    langfuse-strip:\n      stripPrefix:\n        prefixes: ['/langfuse']\n  services:\n    vllm:\n      loadBalancer:\n        servers:\n          - url: 'http://__VLLM__:80'\n    agent:\n      loadBalancer:\n        servers:\n          - url: 'http://__AGENT__:80'\n    langfuse:\n      loadBalancer:\n        servers:\n          - url: 'http://__LANGFUSE__:80'\n"
+              }
+            }
+          ],
+          "recipe_readiness_probe_params": {
+            "endpoint_path": "/ping",
+            "port": 8081,
+            "scheme": "HTTP",
+            "initial_delay_seconds": 10,
+            "period_seconds": 10,
+            "timeout_seconds": 5,
+            "failure_threshold": 6
+          }
+        }
+      }
+    ]
+  }
+}

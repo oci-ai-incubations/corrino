@@ -50,7 +50,7 @@ class ExportCollector:
             logger.debug(f"No exports declared for {sub_deployment_name}")
             return {}
         
-        logger.info(f"Collecting exports for {sub_deployment_name}: {declared_exports}")
+        logger.debug(f"Collecting exports for {sub_deployment_name}: {declared_exports}")
 
         if not cls._is_deployment_ready_for_exports(completed_command, sub_deployment_name):
             return {}
@@ -72,7 +72,7 @@ class ExportCollector:
         try:
             deployment = Deployment.objects.get(pk=completed_command.get_key())
             if not deployment.is_ready_for_dependents():
-                logger.info(f"Deployment {sub_deployment_name} is not ready for dependents (state: {deployment.state}), skipping export collection")
+                logger.debug(f"Deployment {sub_deployment_name} is not ready for dependents (state: {deployment.state}), skipping export collection")
                 return False
             return True
         except Deployment.DoesNotExist:
@@ -98,7 +98,7 @@ class ExportCollector:
             cls._validate_export_handler_exists(export_type)
             export_value = cls._extract_single_export(completed_command, export_type, sub_deployment_name)
             exports[export_type] = export_value
-            logger.info(f"Collected export {export_type}={export_value} from {sub_deployment_name}")
+            logger.debug(f"Collected export {export_type}={export_value} from {sub_deployment_name}")
         
         return exports
     

@@ -100,9 +100,15 @@ spec:
 
             {% if recipe_readiness_probe_enabled %}
             readinessProbe:
+              {% if recipe_readiness_probe_params.scheme == "TCP" %}
+              tcpSocket:
+                port: {{ recipe_readiness_probe_params.port }}
+              {% else %}
               httpGet:
                 path: {{ recipe_readiness_probe_params.endpoint_path }}
                 port: {{ recipe_readiness_probe_params.port }}
+                scheme: {{ recipe_readiness_probe_params.scheme|default:"HTTP" }}
+              {% endif %}
               initialDelaySeconds: {{ recipe_readiness_probe_params.initial_delay_seconds }}
               periodSeconds: {{ recipe_readiness_probe_params.period_seconds }}
               successThreshold: {{ recipe_readiness_probe_params.success_threshold }}
