@@ -1,0 +1,106 @@
+# OSS Readiness — Status
+
+This document captures what shipped in the `oss-readiness` branch and what
+the planned follow-up cleanup PRs need to address.
+
+## Shipped in this PR
+
+### OSS scaffolding
+- **`README.md`** — replaces the previous stub. Quick-start, env-var matrix, layout, links to all conventions.
+- **`CONTRIBUTING.md`** — OCA signoff workflow, PR steps, quick-start link.
+- **`LICENSE.md`** — Oracle UPL 1.0 (matches cuopt-ev-routing-backend).
+- **`SECURITY.md`** — Oracle responsible-disclosure boilerplate.
+- **`VERSION`** — bumped to `v1.0.12` to match deployed control-plane image.
+
+### Build tooling
+- **`pyproject.toml`** — ruff lint config (conservative baseline: `E,F,W,I,UP`), coverage config (no fail-under yet — baseline first).
+- **`requirements-dev.txt`** — ruff, coverage, pytest, pip-audit, pre-commit, jsonschema.
+- **`.pre-commit-config.yaml`** — ruff hooks + license-header check + standard pre-commit-hooks.
+- **`scripts/check_license_headers.py`** — Oracle UPL header verifier; supports `CHECK_LICENSE_HEADERS=warn` for the rollout window.
+
+### CI
+- **`.github/workflows/ci.yml`** — four jobs: lint, license-check (warn), unit-tests + coverage, security-scan (warn). Postgres 16 service container for Django tests.
+- **`.github/workflows/build-push.yml`** — image to OCIR on push-to-main (`:<VERSION>` + `:<sha>`) and PRs (`:pr-<sha>` + `:<sha>`). Skips fork PRs (no secrets).
+- **`.claude/rules/ci.md`** — what runs in CI, how to reproduce locally, baseline ignore rationale.
+- **`.claude/commands/ci.md`** — `/ci` slash command for the common reproduction flow.
+
+### Sample blueprints
+- **`sample_blueprints/`** layout:
+  - `service/llamastack.json` — CPU pod proxying OCI GenAI + DAC endpoints (tested working in Frankfurt)
+  - `service/postgres.json` — backend service on native 5432/TCP
+  - `service/vllm-qwen-h100.json` — Qwen3.5-122B on H100×8 (tested working in Frankfurt)
+  - `shared_node_pool/cpu-shared-pool.json` — 2× E5.Flex 8/64 pool (tested working)
+  - `agentic_starter_pack/` — three deployment-group variants (LangGraph, CrewAI, LangStack) all tested end-to-end
+  - `deployment_group/{cuopt,vss,paas-rag,dox-pack,warehouse-pick-path}/` — placeholder dirs with `TODO.md` punch list
+
+### Integration tests
+- **`tests/integration/test_schema.py`** — offline. Runs on every `manage.py test` invocation. Validates every JSON in `sample_blueprints/` against `combined_schema.json` AND verifies every `${name.export}` reference resolves. Pass.
+- **`tests/integration/test_validate.py`** — gated by `RUN_INTEGRATION_TESTS=1`. POSTs samples + crafted invalid recipes through `/validate/` of a running CP. Confirms validator rejections (cycles, missing deps, missing exports).
+- **`tests/integration/_client.py`** — thin stdlib-only HTTP wrapper (no new runtime deps).
+
+## Known issues — not fixed in this PR
+
+These are pre-existing failures the user explicitly authorized deferring:
+
+### Unit test failures (5 tests, all in api/control_plane/exporter/tests.py)
+
+```
+ERROR: api.json_schema.tests.tests.JsonSchemaTest.test_example_payload_validity
+FAIL:  api.control_plane.exporter.tests.InternalDnsNameExporterTests.test_extract_invalid_service_type
+FAIL:  api.control_plane.exporter.tests.InternalDnsNameExporterTests.test_extract_service_without_spec
+FAIL:  api.control_plane.exporter.tests.InternalDnsNameExporterTests.test_extract_valid_service
+FAIL:  api.control_plane.exporter.tests.ServiceUrlExporterTests.test_extract_load_balancer_without_external_ip
+```
+
+All five appear to expect older exporter behavior — `ExportingVariableError` no longer raised, or `get_service_status` mock no longer called. These predate this PR. **Follow-up:** investigate whether the exporter behavior changed or the tests drifted.
+
+### Lint findings (run `ruff check .` to see)
+
+The baseline `pyproject.toml` only enables `E,F,W,I,UP` and ignores several rules that would otherwise trip:
+
+- `E501` (line length) — many lines >120; format-only PR will tighten.
+- `F403/F405` — `from api.handlers import *` patterns; rewrite as explicit imports.
+- `UP008` — `super(Class, self).__init__()` → `super().__init__()` mechanical.
+- Per-file ignore for migrations + tests is in place.
+
+A follow-up format-only PR can apply `ruff check --fix .` + `ruff format .` and then remove the corresponding ignores.
+
+### License headers
+
+Most existing Python files lack the Oracle UPL header. CI runs `check_license_headers.py` in **warn-mode** (`CHECK_LICENSE_HEADERS=warn`) so it surfaces the offenders but doesn't fail. **Follow-up:** sweep PR that prepends headers and flips CI to enforce-mode.
+
+### Security scan
+
+`ruff check --select S` and `pip-audit -r requirements.txt` both run with `continue-on-error: true`. Initial baseline run will surface findings (hardcoded credentials in `*.local.env` files, CVEs in older deps). **Follow-up:** audit each, fix or document an exception.
+
+### Sample blueprints not yet extracted
+
+The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai-accelerator-tf/blueprint_files.tf` still need HCL → JSON translation with concrete substitutions. The placeholder directories + `sample_blueprints/TODO.md` document the punch list.
+
+### Docker / local-dev quirks
+
+- `docker-compose.yml` ships an older Postgres setting. The README documents
+  the working flow but a future PR should verify a clean clone goes from
+  `docker-compose up -d` → migrations → runserver without manual env tweaks.
+- `Dockerfile` is at repo root; consider moving to `docker/` for clarity once
+  the build-push workflow stabilises.
+
+## Verification
+
+| Task | Result |
+| --- | --- |
+| `tests/integration/test_schema.py` passes | ✅ (2 tests, ~0.8s, run on every unit-test invocation) |
+| Full unit suite | ⚠ 369 pass, 5 pre-existing failures (see above) |
+| `ruff check .` | will succeed once `pip install -r requirements-dev.txt`; baseline ignores accept current code |
+| `ruff format --check .` | will report a diff (no format pass yet) — follow-up |
+| `check_license_headers.py` (warn-mode) | exits 0, prints offender list to stderr |
+| `pip-audit -r requirements.txt` | runs with `continue-on-error: true` |
+
+## Follow-up PR plan
+
+1. **lint-clean** — single PR that runs `ruff format .` + addresses each `# noqa`-able finding, then narrows the ignore list in `pyproject.toml`.
+2. **license-headers** — add the 2-line UPL header to every `.py`; flip `CHECK_LICENSE_HEADERS` to enforce.
+3. **exporter-tests-fix** — diagnose and fix the 5 failing exporter tests.
+4. **blueprint-extraction** — HCL → JSON for the 5 outstanding packs (see `sample_blueprints/TODO.md`).
+5. **security-fixes** — address `pip-audit` + `ruff --select S` findings; remove `continue-on-error`.
+6. **dev-quickstart-check** — verify the `docker-compose down/up/migrate/runserver` flow on a clean clone, fix any rough edges.
