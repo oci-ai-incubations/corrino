@@ -1,0 +1,39 @@
+# Run `pre-commit install` once after cloning. Hooks run on every `git commit`.
+# To run manually:  pre-commit run --all-files
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.9.10
+    hooks:
+      - id: ruff
+        args: [--fix]
+        types_or: [python, pyi]
+      - id: ruff-format
+        types_or: [python, pyi]
+
+  - repo: local
+    hooks:
+      - id: license-header
+        name: Oracle UPL license header
+        entry: python scripts/check_license_headers.py
+        language: system
+        pass_filenames: false
+        types: [python]
+        # Existing source predates this check. Until the cleanup PR lands,
+        # the hook is staged — set CHECK_LICENSE_HEADERS=1 to enforce.
+        verbose: true
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+        exclude: '\.(md|svg|log)$'
+      - id: trailing-whitespace
+        exclude: '\.(md|svg|log)$'
+      - id: check-yaml
+        exclude: '^api/manifests/templates/'
+      - id: check-json
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: check-merge-conflict
+      - id: detect-private-key

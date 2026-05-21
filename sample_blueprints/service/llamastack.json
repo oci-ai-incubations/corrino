@@ -1,0 +1,40 @@
+{
+  "recipe_id": "llamastack",
+  "deployment_name": "llamastack",
+  "recipe_mode": "service",
+  "recipe_image_uri": "ord.ocir.io/iduyx1qnmway/corrino-devops-repository/llama-stack-oci:pr-d74b10d",
+  "recipe_node_shape": "VM.Standard.E5.Flex",
+  "recipe_flex_shape_ocpu_count": 1,
+  "recipe_flex_shape_memory_size_in_gbs": 8,
+  "recipe_use_shared_node_pool": true,
+  "recipe_replica_count": 1,
+  "recipe_container_port": "8321",
+  "recipe_host_port": "8321",
+  "service_endpoint_subdomain": "llamastack",
+  "recipe_container_env": [
+    { "key": "OCI_COMPARTMENT_OCID", "value": "REPLACE_WITH_YOUR_COMPARTMENT_OCID" },
+    { "key": "OCI_REGION", "value": "eu-frankfurt-1" },
+    { "key": "OCI_AUTH_TYPE", "value": "instance_principal" },
+    { "key": "SQLITE_STORE_DIR", "value": "/tmp/llama" },
+    { "key": "RUN_CONFIG_PATH", "value": "/config/config.yaml" }
+  ],
+  "recipe_configmaps": [
+    {
+      "name": "llamastack-config",
+      "mount_location": "/config",
+      "default_mode": 420,
+      "data": {
+        "config.yaml": "version: 2\ndistro_name: oci-min\napis:\n- inference\nproviders:\n  inference:\n  - provider_id: oci\n    provider_type: remote::oci\n    config:\n      oci_auth_type: ${env.OCI_AUTH_TYPE:=instance_principal}\n      oci_region: ${env.OCI_REGION:=us-ashburn-1}\n      oci_compartment_id: ${env.OCI_COMPARTMENT_OCID:=}\nstorage:\n  backends:\n    kv_default:\n      type: kv_sqlite\n      db_path: ${env.SQLITE_STORE_DIR:=/tmp/llama}/kvstore.db\n    sql_default:\n      type: sql_sqlite\n      db_path: ${env.SQLITE_STORE_DIR:=/tmp/llama}/sql_store.db\n  stores:\n    metadata:\n      namespace: registry\n      backend: kv_default\n    inference:\n      table_name: inference_store\n      backend: sql_default\nregistered_resources:\n  models: []\nserver:\n  port: 8321\n"
+      }
+    }
+  ],
+  "recipe_readiness_probe_params": {
+    "endpoint_path": "/v1/health",
+    "port": 8321,
+    "scheme": "HTTP",
+    "initial_delay_seconds": 15,
+    "period_seconds": 10,
+    "timeout_seconds": 5,
+    "failure_threshold": 30
+  }
+}

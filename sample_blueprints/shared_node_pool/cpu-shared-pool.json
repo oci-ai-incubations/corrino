@@ -1,0 +1,9 @@
+{
+  "deployment_name": "cpu-shared-pool",
+  "recipe_mode": "shared_node_pool",
+  "shared_node_pool_size": 2,
+  "shared_node_pool_shape": "VM.Standard.E5.Flex",
+  "shared_node_pool_boot_volume_size_in_gbs": 500,
+  "shared_node_pool_flex_shape_ocpu_count": 8,
+  "shared_node_pool_flex_shape_memory_size_in_gbs": 64
+}

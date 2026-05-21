@@ -1,0 +1,30 @@
+{
+  "recipe_id": "postgres",
+  "deployment_name": "demo-postgres",
+  "recipe_mode": "service",
+  "recipe_image_uri": "docker.io/library/postgres:16",
+  "recipe_node_shape": "VM.Standard.E5.Flex",
+  "recipe_flex_shape_ocpu_count": 2,
+  "recipe_flex_shape_memory_size_in_gbs": 16,
+  "recipe_use_shared_node_pool": true,
+  "recipe_replica_count": 1,
+  "recipe_container_port": "5432",
+  "recipe_host_port": "5432",
+  "recipe_disable_ingress": true,
+  "recipe_container_env": [
+    { "key": "POSTGRES_USER", "value": "demo" },
+    { "key": "POSTGRES_PASSWORD", "value": "demo" },
+    { "key": "POSTGRES_DB", "value": "demo" },
+    { "key": "PGDATA", "value": "/var/lib/postgresql/data/pgdata" }
+  ],
+  "pvcs": {
+    "retain_after_undeploy": false,
+    "volumes": [
+      {
+        "name": "demo-pgdata",
+        "mount_location": "/var/lib/postgresql/data",
+        "volume_size_in_gbs": 50
+      }
+    ]
+  }
+}
