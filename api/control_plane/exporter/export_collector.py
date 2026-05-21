@@ -146,7 +146,7 @@ class ExportCollector:
 
             return export_value
         except Exception as e:
-            raise ExportingVariableError(f"Error extracting {export_type} from {sub_deployment_name}: {e}")
+            raise ExportingVariableError(f"Error extracting {export_type} from {sub_deployment_name}: {e}") from e
 
     @classmethod
     def get_deployed_resources(cls, completed_command, context_key: str, resource_kind: str = None):

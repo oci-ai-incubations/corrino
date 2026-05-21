@@ -408,9 +408,13 @@ class Digest(Cmd):
             return list(ts.static_order())
         except ValueError as e:
             # This catches cycles and missing dependencies
-            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}")
+            raise RecipeError(
+                f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}"
+            ) from e
         except Exception as e:
-            raise RecipeError(f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}")
+            raise RecipeError(
+                f"Failed to resolve dependencies, check for cycles or missing sub_deployments: {e}"
+            ) from e
 
     def _handle_deployment_group(self, contract_dict):
         """
@@ -1297,7 +1301,7 @@ class Digest(Cmd):
         self.build_team_covered_resources_desc(team_quotas, covered_resources)
         internals[self.manifest_key_team_covered_resources_array_key] = covered_resources
 
-        for shape_name, resource_flavor in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
+        for _shape_name, resource_flavor in SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.items():
             resource_flavor_desc = self.build_team_resource_flavor_desc(resource_flavor)
             resource_flavors.append(resource_flavor_desc)
 

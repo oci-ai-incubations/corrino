@@ -15,7 +15,7 @@ class JsonUtil:
         try:
             validate(instance=instance, schema=schema)
         except exceptions.ValidationError as ve:
-            raise RecipeSchemaValidationError(ve.message)
+            raise RecipeSchemaValidationError(ve.message) from ve
 
     @classmethod
     def get_json_schema_file_contents(cls, template_name):
@@ -140,7 +140,7 @@ class DictUtil:
         if target_value is not None:
             return target_value
 
-        for key, value in dictionary.items():
+        for _key, value in dictionary.items():
             if isinstance(value, dict):
                 target_value = cls.get_dictionary_value(dictionary=value, target_key=target_key)
                 if target_value is not None:
@@ -162,7 +162,7 @@ class DictUtil:
             dictionary[target_key] = new_value
             return target_value, new_value
 
-        for key, value in dictionary.items():
+        for _key, value in dictionary.items():
             if isinstance(value, dict):
                 target_value = cls.get_dictionary_value(dictionary=value, target_key=target_key)
                 if target_value:
@@ -180,7 +180,7 @@ class DictUtil:
         """ """
 
         if isinstance(anything, dict):
-            for key, value in anything.items():
+            for _key, value in anything.items():
                 if value == target_value:
                     return anything
 

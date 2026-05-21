@@ -69,7 +69,7 @@ class RdmaValidator:
         # 2. Node does not have corrino/rdma label
         # 3. Node is not labeled a corrino node.
         # If all criteria are met, use the node.
-        for i, node in enumerate(node_list):
+        for _i, node in enumerate(node_list):
             if node.spec.unschedulable is True:
                 logger.debug(f"{cls.prefix} / Node: {node.metadata.name} marked as unschedulable. Removing from pool.")
                 total_available_node_count -= 1

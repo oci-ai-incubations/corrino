@@ -114,7 +114,7 @@ def process_object_downloads_concurrently(par_url, object_list, session, dest_di
 
 
 def start_worker_threads():
-    for x in range(0, worker_thread_count):
+    for _x in range(0, worker_thread_count):
         worker_threads.append(threading.Thread(target=process_queued_job, args=[], daemon=True))
     for thread in worker_threads:
         thread.start()
