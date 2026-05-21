@@ -88,7 +88,7 @@ class Cmd:
         if isinstance(value, bool):
             return value
 
-        return eval(value)
+        return str(value).strip().lower() in ("true", "1", "yes", "on")
 
     """
     Support

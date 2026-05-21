@@ -23,9 +23,10 @@ extend-exclude = [
 #   UP     — pyupgrade (modernize syntax)
 #   B      — flake8-bugbear (mutable defaults, raise-without-from, unused loop vars …)
 #   SIM    — flake8-simplify (collapsible if, ternary, any()/all() patterns)
-# Follow-up PRs can layer S (bandit), N (naming), E501, F403/F405 — see
+#   S      — flake8-bandit (eval, hardcoded passwords, missing timeouts, weak hashes)
+# Follow-up PRs can layer N (naming), E501, F403/F405 — see
 # `.claude/rules/ci.md` for the planned rollout.
-select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "S"]
 ignore = [
   "E501",   # line length — disabled in baseline; will tighten after a format pass
   "E402",   # module-level import not at top of file (Django settings/manage.py patterns)

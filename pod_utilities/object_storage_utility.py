@@ -93,7 +93,7 @@ def process_object_downloads_serially(par_url, object_list, session, dest_dir):
 # Threaded Queue Processing Helpers
 # ----------------------------------------------
 
-use_queues_and_threads = eval(os.getenv("use_queues_and_threads", "True"))
+use_queues_and_threads = os.getenv("use_queues_and_threads", "True").strip().lower() in ("true", "1", "yes", "on")  # noqa: SIM112
 connection_pool_max = int(os.getenv("connection_pool_max", "200"))
 worker_thread_count = int(os.getenv("worker_thread_count", "100"))
 worker_chunk_size = int(os.getenv("worker_chunk_size", 1024 * 1024 * 2))

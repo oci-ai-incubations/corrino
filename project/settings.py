@@ -19,6 +19,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Constants used in many places
 NOT_CONFIGURED = "not-configured"
 
+
+def _env_bool(name: str, default: str = "False") -> bool:
+    """Parse an env var as a bool. Accepts true/1/yes/on (case-insensitive)."""
+    return os.getenv(name, default).strip().lower() in ("true", "1", "yes", "on")
+
+
 # ---------------------------------------
 # Software Version
 # ---------------------------------------
@@ -35,10 +41,10 @@ TERRAFORM_TIMESTAMP = os.getenv("TERRAFORM_TIMESTAMP", "")
 # Developer Controls
 # ---------------------------------------
 
-DEVELOPER_MODE = eval(os.getenv("DEVELOPER_MODE", "False"))
-LOCAL_MODE = eval(os.getenv("LOCAL_MODE", "False"))
+DEVELOPER_MODE = _env_bool("DEVELOPER_MODE")
+LOCAL_MODE = _env_bool("LOCAL_MODE")
 OCI_CLI_PROFILE = os.getenv("OCI_CLI_PROFILE", NOT_CONFIGURED)
-TEST_ENABLE_INTEGRATION_TESTS = eval(os.getenv("TEST_ENABLE_INTEGRATION_TESTS", "False"))
+TEST_ENABLE_INTEGRATION_TESTS = _env_bool("TEST_ENABLE_INTEGRATION_TESTS")
 
 # ---------------------------------------
 # Workspace Controls
@@ -53,7 +59,7 @@ REGION_NAME = os.getenv("REGION_NAME", NOT_CONFIGURED)
 PUBLIC_ENDPOINT_BASE = os.getenv("PUBLIC_ENDPOINT_BASE", NOT_CONFIGURED)
 INFERENCE_GATEWAY_BASE = os.getenv("INFERENCE_GATEWAY_BASE", NOT_CONFIGURED)
 
-CP_BACKGROUND_PROCESSING_ENABLED = eval(os.getenv("CP_BACKGROUND_PROCESSING_ENABLED", "False"))
+CP_BACKGROUND_PROCESSING_ENABLED = _env_bool("CP_BACKGROUND_PROCESSING_ENABLED")
 CP_BACKGROUND_INTERVAL_SECONDS = int(os.getenv("CP_BACKGROUND_INTERVAL_SECONDS", "10"))
 CP_BACKGROUND_TERMINATE_AFTER_N_PASSES = int(os.getenv("CP_BACKGROUND_TERMINATE_AFTER_N_PASSES", "60480"))  # 7 days
 CP_THREAD_MONITOR_INTERVAL_SECONDS = int(os.getenv("CP_THREAD_MONITOR_INTERVAL_SECONDS", "300"))
@@ -67,13 +73,13 @@ CP_JSON_SCHEMA_DIR = f"{BASE_DIR}/api/json_schema/"
 # Recipe Validation Controls
 # ---------------------------------------
 
-RECIPE_VALIDATION_ENABLED = eval(os.getenv("RECIPE_VALIDATION_ENABLED", "True"))
-RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED = eval(os.getenv("RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED", "True"))
+RECIPE_VALIDATION_ENABLED = _env_bool("RECIPE_VALIDATION_ENABLED", "True")
+RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED = _env_bool("RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED", "True")
 # When False, validators that round-trip to OCI (Shape / Subnet /
 # DedicatedNodePool) skip entirely instead of attempting calls that would
 # fail with 401 / NotAuthorizedOrNotFound in environments without real OCI
 # credentials. Default True preserves production behaviour; CI sets False.
-RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED = eval(os.getenv("RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED", "True"))
+RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED = _env_bool("RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED", "True")
 
 # ---------------------------------------
 # Workspace Add-On Controls
@@ -93,7 +99,7 @@ IMAGE_REGISTRY_BASE_URI = os.getenv("IMAGE_REGISTRY_BASE_URI", NOT_CONFIGURED)
 # ---------------------------------------
 # Data Collection Controls
 # ---------------------------------------
-DATA_SHARING_ENABLED = eval(os.getenv("DATA_SHARING_ENABLED", "False"))
+DATA_SHARING_ENABLED = _env_bool("DATA_SHARING_ENABLED")
 DATA_UPLOAD_PATH = os.getenv("DATA_UPLOAD_PATH", NOT_CONFIGURED)
 DEPLOYMENT_UUID = os.getenv("DEPLOYMENT_UUID", NOT_CONFIGURED)
 

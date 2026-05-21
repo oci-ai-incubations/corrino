@@ -228,7 +228,7 @@ class SecretOperationSerializer(serializers.Serializer):
             raise serializers.ValidationError("Data is required for create and update operations")
 
         # Validate container registry data structure
-        if action in ["create", "update"] and secret_type == "container_registry":
+        if action in ["create", "update"] and secret_type == "container_registry":  # noqa: S105 — string compare, not a credential
             try:
                 ContainerRegistryDataSerializer(data=data).is_valid(raise_exception=True)
             except serializers.ValidationError as e:
@@ -545,7 +545,7 @@ class SecretsViewSet(ViewSet):
         secret_type = secret_operation.get("type")
         data = secret_operation.get("data")
 
-        if secret_type == "container_registry":
+        if secret_type == "container_registry":  # noqa: S105 — string compare, not a credential
             # Create container registry secret
             secret_body = self._create_container_registry_secret_body(name, data)
         else:  # opaque
@@ -560,7 +560,7 @@ class SecretsViewSet(ViewSet):
         secret_type = secret_operation.get("type")
         data = secret_operation.get("data")
 
-        if secret_type == "container_registry":
+        if secret_type == "container_registry":  # noqa: S105 — string compare, not a credential
             # Update container registry secret
             secret_body = self._create_container_registry_secret_body(name, data)
         else:  # opaque

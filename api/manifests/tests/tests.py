@@ -28,8 +28,8 @@ class ManifestTest(TestCase):
                     instance = JsonUtil.load_from_file(filename)
                     if not self._is_deployment_groups_file(instance):
                         single_recipe_files.append(filename)
-                except Exception:
-                    # Skip files that can't be loaded
+                except Exception as e:
+                    logger.debug(f"Skipping unloadable recipe {filename}: {e}")
                     continue
 
         return single_recipe_files
