@@ -89,10 +89,11 @@ class SharedNodePoolMonitoringHandler(AbstractHandler):
         Remain on this step indefinitely
         """
 
+        # should-skip predicate; keep guards explicit
         if not cmd.is_shared_pool_mode():
             return True
 
-        if cmd.is_rdma_enabled():
+        if cmd.is_rdma_enabled():  # noqa: SIM103
             return True
         # FIXME add some cool stuff here to check on the node pool
         # cmd.add_log(f'Shared Node Pool / nominal *')

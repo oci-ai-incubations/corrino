@@ -125,7 +125,7 @@ class MigUpdateValidator:
     @classmethod
     def validate(cls, cmd: Digest):
         """Runs all Mig Update validation checks"""
-        if not cmd.get_recipe_mode() == "update":
+        if cmd.get_recipe_mode() != "update":
             return
         if not cmd.is_mig_config_enabled():
             return

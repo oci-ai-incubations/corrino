@@ -22,9 +22,10 @@ extend-exclude = [
 #   I      — isort
 #   UP     — pyupgrade (modernize syntax)
 #   B      — flake8-bugbear (mutable defaults, raise-without-from, unused loop vars …)
-# Follow-up PRs can layer SIM (simplify), S (bandit), N (naming), E501,
-# F403/F405 — see `.claude/rules/ci.md` for the planned rollout.
-select = ["E", "F", "W", "I", "UP", "B"]
+#   SIM    — flake8-simplify (collapsible if, ternary, any()/all() patterns)
+# Follow-up PRs can layer S (bandit), N (naming), E501, F403/F405 — see
+# `.claude/rules/ci.md` for the planned rollout.
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 ignore = [
   "E501",   # line length — disabled in baseline; will tighten after a format pass
   "E402",   # module-level import not at top of file (Django settings/manage.py patterns)
@@ -38,6 +39,9 @@ ignore = [
 "api/migrations/*.py" = ["E", "F", "W", "I", "UP"]   # generated
 "**/tests*.py" = ["E501", "F841"]                    # tests are looser
 "manage.py" = ["E", "F", "W", "I", "UP"]
+# Object-storage utility env vars are a runtime deploy contract — renaming the
+# lowercase strings would break whatever sets these in the container today.
+"pod_utilities/object_storage_utility.py" = ["SIM112"]
 
 [tool.coverage.run]
 source = ["api", "utils", "project"]

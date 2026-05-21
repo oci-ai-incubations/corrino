@@ -779,11 +779,7 @@ class ClusterInterface:
         """
 
         cmd_ad_list = cls.get_availability_domain_resource(cmd=cmd)
-        for record in cmd_ad_list:
-            if record.get("nominated") is None:
-                return True
-
-        return False
+        return any(record.get("nominated") is None for record in cmd_ad_list)
 
     @classmethod
     def get_availability_domain_resource(cls, cmd: Digest) -> list:
@@ -1496,10 +1492,7 @@ class ClusterInterface:
             if "corrino" in name:
                 system[short_name] = entry
 
-            elif "prometheus" in name:
-                add_ons[short_name] = entry
-
-            elif "mlflow" in name:
+            elif "prometheus" in name or "mlflow" in name:
                 add_ons[short_name] = entry
 
             elif "grafana" in name:

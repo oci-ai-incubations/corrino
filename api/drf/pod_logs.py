@@ -857,7 +857,7 @@ class DescribePodViewSet(viewsets.ViewSet):
                 ],
                 "containers": [],
                 "volumes": [
-                    {"name": vol.name, "type": next((k for k in vol.to_dict().keys() if k != "name"), "Unknown")}
+                    {"name": vol.name, "type": next((k for k in vol.to_dict() if k != "name"), "Unknown")}
                     for vol in (pod.spec.volumes or [])
                 ],
                 "events": [

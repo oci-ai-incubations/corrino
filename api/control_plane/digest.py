@@ -1213,18 +1213,17 @@ class Digest(Cmd):
             elif key == self.recipe_key_team_info_object_key:
                 # if this is set, we are using teams (aka Kueue)
                 self.build_team_info_desc(value, internals)
-            elif key == self.recipe_key_recipe_nvidia_gpu_count:
-                internals[self.manifest_key_resources_enabled] = True
-            elif key == self.recipe_key_shared_node_pool_mig_config:
-                internals[self.manifest_key_resources_enabled] = True
-            elif key == self.recipe_key_recipe_amd_gpu_count:
+            elif (
+                key == self.recipe_key_recipe_nvidia_gpu_count
+                or key == self.recipe_key_shared_node_pool_mig_config
+                or key == self.recipe_key_recipe_amd_gpu_count
+            ):
                 internals[self.manifest_key_resources_enabled] = True
 
-            elif key == self.recipe_key_recipe_ephemeral_storage_size:
-                internals[self.manifest_key_resources_enabled] = True
-                internals[f"{key}_with_units"] = f"{value}Gi"
-
-            elif key == self.recipe_key_recipe_container_memory_size:
+            elif (
+                key == self.recipe_key_recipe_ephemeral_storage_size
+                or key == self.recipe_key_recipe_container_memory_size
+            ):
                 internals[self.manifest_key_resources_enabled] = True
                 internals[f"{key}_with_units"] = f"{value}Gi"
 
@@ -1869,13 +1868,12 @@ class Digest(Cmd):
         if recipe_args:
             for i, arg in enumerate(recipe_args):
                 # valid arguments for tensor paralle in vllm.
-                if arg in ("--tensor-parallel-size", "-tp"):
-                    if i + 1 < len(recipe_args):
-                        try:
-                            value = int(recipe_args[i + 1])
-                            return value
-                        except ValueError:  # the case when '$(tensor_parallel_size)' is passed, for example.
-                            return None
+                if arg in ("--tensor-parallel-size", "-tp") and i + 1 < len(recipe_args):
+                    try:
+                        value = int(recipe_args[i + 1])
+                        return value
+                    except ValueError:  # the case when '$(tensor_parallel_size)' is passed, for example.
+                        return None
         return None
 
     def get_tensor_parallel_size_from_env(self) -> int:

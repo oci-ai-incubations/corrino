@@ -24,14 +24,13 @@ class ComputeInterface:
     @classmethod
     def is_shape_reporting_gpus(cls, shape_name):
         gpus = cls.get_shape_gpu_count(shape_name=shape_name)
-        return True if gpus > 0 else False
+        return gpus > 0
 
     @classmethod
     def get_shape_gpu_count(cls, shape_name):
         shape = cls.get_shape_for_name(shape_name=shape_name)
-        if shape:
-            if shape.gpus:
-                return shape.gpus
+        if shape and shape.gpus:
+            return shape.gpus
 
         return 0
 

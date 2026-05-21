@@ -74,7 +74,7 @@ class PromptUtil:
 
             substitution = prompt_data.get(part)
             if substitution:
-                if isinstance(substitution, dict) or isinstance(substitution, list):
+                if isinstance(substitution, dict | list):
                     substitution = JsonUtil.dumps(substitution)
 
                 parts[index] = substitution

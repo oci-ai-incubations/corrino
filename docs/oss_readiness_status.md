@@ -104,9 +104,9 @@ The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai
 
    | Rule family | Status | Notes |
    | --- | --- | --- |
-   | `B` (bugbear) | ✅ done | 20 violations: 7 `B007` (unused loop vars, mechanically renamed to `_`) + 13 `B904` (raise without `from` inside except, added `from err`/`from e` to preserve traceback chain). |
-   | `SIM` (simplify) | next | `if x: return True else: return False` patterns, `with` stacking, dict-membership idioms — drift-prevention, low risk. |
-   | `S` (bandit) | after SIM | shell injection, hardcoded credentials, unsafe yaml/pickle, `assert` outside tests. We already run `ruff check --select S .` in informational mode in CI — this PR flips it to enforce. Will need per-file ignores + targeted `# noqa: S<n>` for test fixtures and `*.local.env` machinery. |
+   | `B` (bugbear) | ✅ done (#147) | 20 violations: 7 `B007` (unused loop vars, mechanically renamed to `_`) + 13 `B904` (raise without `from` inside except, added `from err`/`from e` to preserve traceback chain). |
+   | `SIM` (simplify) | ✅ done | 25 violations: 6 auto-fixed (`SIM114` if-elif collapse), 14 manual mechanical (`SIM102/103/108/110/201/210/212/101/118`), 4 `# noqa: SIM103` on should-skip predicates (keep guards explicit), 1 `# noqa: SIM102` on comment-bearing nested guard, 5 `SIM112` (env-var lowercase contract) per-file-ignored in `pod_utilities/object_storage_utility.py`. |
+   | `S` (bandit) | next | shell injection, hardcoded credentials, unsafe yaml/pickle, `assert` outside tests. We already run `ruff check --select S .` in informational mode in CI — this PR flips it to enforce. Will need per-file ignores + targeted `# noqa: S<n>` for test fixtures and `*.local.env` machinery. |
    | `E501` (line length) | after S | Hundreds of long lines from log messages + ingress annotations; do a format-only PR after `line-length` is decided. |
    | `F403`/`F405` (star imports) | after E501 | `manager.py` and several handlers rely on the star-export surface; replace with explicit imports module-by-module. |
    | `N` (pep8-naming) | last | `CamelCase` functions, `snake_case` classes, mixed-style attrs. Most invasive — touches every call site. |

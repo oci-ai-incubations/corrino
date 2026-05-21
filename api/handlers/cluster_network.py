@@ -64,9 +64,10 @@ class ClusterNetworkMonitoringHandler(AbstractHandler):
         Remain on this step indefinitely
         """
 
+        # should-skip predicate; keep guards explicit
         if not cmd.is_shared_pool_mode():
             return True
-        if not cmd.is_rdma_enabled():
+        if not cmd.is_rdma_enabled():  # noqa: SIM103
             return True
 
         return False

@@ -93,12 +93,7 @@ class SecretsValidator(AbstractValidator):
             try:
                 secret = KubernetesDao.get_secret(name=secret_name, namespace=namespace)
 
-                if secret.data and secret_key in secret.data:
-                    logger.debug(
-                        f"{cls.prefix} / Environment secret '{secret_name}' with key '{secret_key}' "
-                        f"found in namespace '{namespace}' for variable '{envvar_name}'"
-                    )
-                elif secret.string_data and secret_key in secret.string_data:
+                if secret.data and secret_key in secret.data or secret.string_data and secret_key in secret.string_data:
                     logger.debug(
                         f"{cls.prefix} / Environment secret '{secret_name}' with key '{secret_key}' "
                         f"found in namespace '{namespace}' for variable '{envvar_name}'"
