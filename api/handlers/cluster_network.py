@@ -10,21 +10,22 @@ from api.control_plane.cluster_interface.instance_resources import InstanceResou
 
 logger = logging.getLogger("corrino")
 
+
 class ClusterNetworkCommissionHandler(AbstractHandler):
-    prefix = 'Cluster Network'
+    prefix = "Cluster Network"
 
     @classmethod
     def get_display_name(cls):
-        return 'Shared Node Pool Cluster Network'
+        return "Shared Node Pool Cluster Network"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.DEPLOYING
+        return Deployment.States.DEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
         """
-       CP entry point.
+        CP entry point.
         """
 
         if cmd.is_recipe_bypassing_node_pool_provisioning():
@@ -40,24 +41,23 @@ class ClusterNetworkCommissionHandler(AbstractHandler):
         is_cluster_network_ready = ClusterNetwork.is_cluster_network_ready(cmd)
 
         if is_cluster_network_ready:
-            cmd.add_log(f'{cls.prefix} / ready')
+            cmd.add_log(f"{cls.prefix} / ready")
             return True
 
-        cmd.add_log(f'Cluster Network / not ready / waiting')
+        cmd.add_log(f"Cluster Network / not ready / waiting")
         return False
 
 
 class ClusterNetworkMonitoringHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
-        return 'Cluster Network Monitoring'
+        return "Cluster Network Monitoring"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.MONITORING
+        return Deployment.States.MONITORING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
@@ -74,21 +74,20 @@ class ClusterNetworkMonitoringHandler(AbstractHandler):
 
 
 class ClusterNetworkDecommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
-        return 'Cluster Network Decommission'
+        return "Cluster Network Decommission"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.UNDEPLOYING
+        return Deployment.States.UNDEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
         """
-       CP entry point.
+        CP entry point.
         """
 
         if not cmd.is_shared_pool_mode():
@@ -98,7 +97,6 @@ class ClusterNetworkDecommissionHandler(AbstractHandler):
             return True
 
         try:
-
             if cmd.is_recipe_bypassing_node_pool_provisioning():
                 response = True
             else:
@@ -106,15 +104,13 @@ class ClusterNetworkDecommissionHandler(AbstractHandler):
                 response = ClusterNetwork.is_cluster_network_deleted(cmd=cmd)
 
         except OCINotFoundError as not_found:
-            cmd.add_log(f'Cluster Network / no longer in service / proceeding')
+            cmd.add_log(f"Cluster Network / no longer in service / proceeding")
             response = True
 
         if response is True:
             # This must be cleaned up after cluster network is no longer using it.
             InstanceResources.delete_instance_configuration_if_needed(cmd=cmd)
-            cmd.archive_property('cluster_network_id')
-            cmd.archive_property('instance_config_id')
+            cmd.archive_property("cluster_network_id")
+            cmd.archive_property("instance_config_id")
 
         return response
-
-

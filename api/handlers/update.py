@@ -10,7 +10,7 @@ class UpdateDecommissionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'Update'
+        return "Update"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:

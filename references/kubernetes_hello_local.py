@@ -5,6 +5,7 @@ cf = config.load_kube_config()
 k8s_client = client.ApiClient()
 k8s_api = client.CoreV1Api(api_client=k8s_client)
 
+
 def main():
     # config.load_incluster_config()
     # v1 = client.CoreV1Api()
@@ -15,5 +16,5 @@ def main():
         print(f"{i.status.pod_ip}\t{i.metadata.namespace}\t{i.metadata.name}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -7,9 +7,9 @@ from api.models.deployment import Deployment
 
 logger = logging.getLogger("corrino")
 
-context = 'recipe_configmap'
-manifest_type = 'deployment'
-template_name = 'recipe_configmap_template.yaml'
+context = "recipe_configmap"
+manifest_type = "deployment"
+template_name = "recipe_configmap_template.yaml"
 
 
 class RecipeConfigMapCommissionHandler(AbstractHandler):
@@ -19,7 +19,7 @@ class RecipeConfigMapCommissionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'Recipe ConfigMap'
+        return "Recipe ConfigMap"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
@@ -51,7 +51,7 @@ class RecipeConfigMapDecommissionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'Recipe ConfigMap'
+        return "Recipe ConfigMap"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
@@ -74,4 +74,3 @@ class RecipeConfigMapDecommissionHandler(AbstractHandler):
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
-

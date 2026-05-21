@@ -8,18 +8,16 @@ from api.models.deployment import Deployment
 logger = logging.getLogger("corrino")
 
 
-job_context = 'recipe_job'
-manifest_type = 'job'
-template_name = 'recipe_job_template.yaml'
+job_context = "recipe_job"
+manifest_type = "job"
+template_name = "recipe_job_template.yaml"
 
 # ------------------------------------------------
 # ------------------------------------------------
-
 
 
 class RecipeJobDeployHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -27,7 +25,7 @@ class RecipeJobDeployHandler(AbstractHandler):
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.DEPLOYING
+        return Deployment.States.DEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
@@ -46,8 +44,7 @@ class RecipeJobDeployHandler(AbstractHandler):
 
 
 class RecipeJobMonitoringHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -55,7 +52,7 @@ class RecipeJobMonitoringHandler(AbstractHandler):
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.ACTIVE
+        return Deployment.States.ACTIVE
 
     @classmethod
     def handle_step(cls, cmd: Digest):
@@ -69,7 +66,6 @@ class RecipeJobMonitoringHandler(AbstractHandler):
         cmd.set_template_name(context_key=job_context, name=template_name)
         ClusterInterface.monitor_manifest_health(cmd=cmd, context_key=job_context)
         return ClusterInterface.is_manifest_job_completed(cmd=cmd, context_key=job_context)
-
 
 
 # ------------------------------------------------
@@ -87,11 +83,10 @@ class RecipeJobDecommissionHandler(AbstractHandler):
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.UNDEPLOYING
+        return Deployment.States.UNDEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         # logger.debug(f'Handler / {cls.__name__}')
         cmd.set_manifest_type(context_key=job_context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=job_context, name=template_name)

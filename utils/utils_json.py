@@ -7,8 +7,8 @@ from api.exceptions import RecipeSchemaValidationError
 from utils.utils_json_encoder import CustomJSONEncoder
 import logging
 
-class JsonUtil(object):
 
+class JsonUtil(object):
     @classmethod
     def validate_json_schema(cls, instance, schema):
         try:
@@ -18,8 +18,7 @@ class JsonUtil(object):
 
     @classmethod
     def get_json_schema_file_contents(cls, template_name):
-
-        filepath = f'{settings.CP_JSON_SCHEMA_DIR}{template_name}'
+        filepath = f"{settings.CP_JSON_SCHEMA_DIR}{template_name}"
         return cls.load_from_file(filepath=filepath)
 
     @classmethod
@@ -29,10 +28,10 @@ class JsonUtil(object):
         Uses the schema defined in $defs.recipe_payload for validation.
         """
         combined_schema = cls.get_json_schema_file_contents("combined_schema.json")
-        
+
         # Extract the schema from $defs/recipe_payload
         recipe_payload_def = combined_schema.get("$defs", {}).get("recipe_payload", {})
-        
+
         payload_schema = {
             "$schema": combined_schema.get("$schema"),
             "$id": "payloadSchema",
@@ -41,11 +40,11 @@ class JsonUtil(object):
             "type": "object",
             "properties": recipe_payload_def.get("properties", {}),
             "required": recipe_payload_def.get("required", []),
-            "additionalProperties": False 
+            "additionalProperties": False,
         }
-        
+
         return payload_schema
-    
+
     @classmethod
     def get_secrets_payload_from_secrets_schema(cls):
         """
@@ -55,8 +54,7 @@ class JsonUtil(object):
 
     @classmethod
     def get_json_schema_example_file_contents(cls, example_name, example_subdir):
-
-        filepath = f'{settings.CP_JSON_SCHEMA_DIR}{example_subdir}{example_name}'
+        filepath = f"{settings.CP_JSON_SCHEMA_DIR}{example_subdir}{example_name}"
         return cls.load_from_file(filepath=filepath)
 
     @classmethod
@@ -78,10 +76,9 @@ class JsonUtil(object):
     def dumps(cls, dict_or_list):
         return json.dumps(dict_or_list, indent=2, cls=CustomJSONEncoder)
 
-
     @classmethod
     def dump(cls, dict_or_list, filepath):
-        with open(filepath, 'w') as f:
+        with open(filepath, "w") as f:
             json.dump(dict_or_list, indent=2, fp=f, cls=CustomJSONEncoder)
 
     @classmethod
@@ -93,9 +90,8 @@ class JsonUtil(object):
         try:
             return json.loads(string)
         except Exception as ex:
-            logging.debug(f'loads_if_is_json / not valid JSON / {string}')
+            logging.debug(f"loads_if_is_json / not valid JSON / {string}")
             return None
-
 
     @classmethod
     def stringify(cls, string):
@@ -103,7 +99,6 @@ class JsonUtil(object):
         Converts a string (possibly containing Unicode" to a format that can we set as a json string rvalue.
         """
         return json.dumps(string)
-
 
     # @classmethod
     # def make_json_substitutions(cls, cmd, content):
@@ -130,10 +125,7 @@ class JsonUtil(object):
     #     return ''.join(parts)
 
 
-
-
 class DictUtil(object):
-
     @classmethod
     def get_dictionary_value(cls, dictionary: dict, target_key: str):
         """
@@ -160,11 +152,9 @@ class DictUtil(object):
                         if target_value is not None:
                             return target_value
 
-
     @classmethod
     def set_dictionary_value(cls, dictionary: dict, target_key: str, new_value):
-        """
-        """
+        """ """
 
         target_value = dictionary.get(target_key)
         if target_value:
@@ -184,12 +174,9 @@ class DictUtil(object):
                         if target_value:
                             return target_value
 
-
-
     @classmethod
     def get_dict_containing_value(cls, anything, target_value: str):
-        """
-        """
+        """ """
 
         if isinstance(anything, dict):
             for key, value in anything.items():
@@ -206,9 +193,8 @@ class DictUtil(object):
                 if target_dict is not None:
                     return target_dict
 
-
     @classmethod
-    def merge_dictionaries(cls, a:dict, b:dict, path=None):
+    def merge_dictionaries(cls, a: dict, b: dict, path=None):
         """
         Recursive routine
         Improvement over dict.update() which does not handle nested dictionary merging.
@@ -219,12 +205,11 @@ class DictUtil(object):
 
         for key in b:
             if key in a:
-
                 if isinstance(a[key], dict) and isinstance(b[key], dict):
                     cls.merge_dictionaries(a[key], b[key], path + [str(key)])
 
                 elif a[key] != b[key]:
-                    raise Exception('Conflict at ' + '.'.join(path + [str(key)]))
+                    raise Exception("Conflict at " + ".".join(path + [str(key)]))
             else:
                 a[key] = b[key]
 
@@ -242,4 +227,3 @@ class DictUtil(object):
             else:
                 merged[k] = v
         return merged
-

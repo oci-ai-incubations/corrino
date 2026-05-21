@@ -12,6 +12,7 @@ from utils import performance
 
 logger = logging.getLogger("drf")
 
+
 class NotImplementedSerializer(serializers.Serializer):
     """
     https://stackoverflow.com/questions/45532965/django-rest-framework-serializer-without-a-model
@@ -26,29 +27,23 @@ class NotImplementedSerializer(serializers.Serializer):
         pass
 
 
-
 class NotImplementedView(APIView):
-
     permission_classes = [IsAuthenticated]
 
-    @performance(label='NotImplementedView', log_info=True, emit_metric=True)
+    @performance(label="NotImplementedView", log_info=True, emit_metric=True)
     def get(self, request, format=None):
         # Here I just return an example dictionary, replace it with your data
-        data = {
-            'message': 'not implemented'
-        }
+        data = {"message": "not implemented"}
         serializer = NotImplementedSerializer(data)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-
-    @performance(label='NotImplementedView', log_info=True, emit_metric=True)
+    @performance(label="NotImplementedView", log_info=True, emit_metric=True)
     def post(self, request, format=None):
         serializer = NotImplementedSerializer(data=request.data)
         if serializer.is_valid():
             # Process the data
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
 
 
 class NotImplementedViewSet(viewsets.ViewSet):
@@ -58,17 +53,14 @@ class NotImplementedViewSet(viewsets.ViewSet):
 
     permission_classes = [IsAuthenticated]
 
-    @performance(label='NotImplementedViewSet', log_info=True, emit_metric=True)
+    @performance(label="NotImplementedViewSet", log_info=True, emit_metric=True)
     def list(self, request):
         # Replace these lines with your actual data
-        data = [
-            {'message': 'not implemented'}
-        ]
+        data = [{"message": "not implemented"}]
         serializer = NotImplementedSerializer(data, many=True)
         return Response(serializer.data)
 
-
-    @performance(label='NotImplementedViewSet', log_info=True, emit_metric=True)
+    @performance(label="NotImplementedViewSet", log_info=True, emit_metric=True)
     def create(self, request):
         serializer = NotImplementedSerializer(data=request.data)
 

@@ -5,12 +5,12 @@ from api.control_plane.digest import Digest
 
 logger = logging.getLogger("control")
 
-class ServiceModeValidator(AbstractValidator):
 
+class ServiceModeValidator(AbstractValidator):
     prefix = "Service Mode Validator"
 
     @classmethod
-    def validate(cls, cmd : Digest):
+    def validate(cls, cmd: Digest):
         if not cmd.is_service_mode():
             return
 
@@ -23,29 +23,29 @@ class ServiceModeValidator(AbstractValidator):
         cls.check_shared_node_pool_dependency_availability_status(cmd=cmd)
 
     @classmethod
-    def check_service_compatibility(cls, cmd:Digest):
+    def check_service_compatibility(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_properties_required(cls, cmd:Digest):
+    def check_properties_required(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_properties_excluded(cls, cmd:Digest):
+    def check_properties_excluded(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_ingress_fqdn_resolves_to_pubic_ip(cls, cmd:Digest):
+    def check_ingress_fqdn_resolves_to_pubic_ip(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_ingress_fqdn_not_overlapping(cls, cmd:Digest):
+    def check_ingress_fqdn_not_overlapping(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_shared_node_pool_dependencies(cls, cmd:Digest):
+    def check_shared_node_pool_dependencies(cls, cmd: Digest):
         pass
 
     @classmethod
-    def check_shared_node_pool_dependency_availability_status(cls, cmd:Digest):
+    def check_shared_node_pool_dependency_availability_status(cls, cmd: Digest):
         pass

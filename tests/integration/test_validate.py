@@ -57,8 +57,7 @@ class SampleBlueprintsValidateTest(unittest.TestCase):
                     failures.append((path, code, body))
         if failures:
             msg = "\n".join(
-                f"  {p.relative_to(SAMPLE_BLUEPRINTS)}: HTTP {c}  errors={b.get('errors', b)}"
-                for p, c, b in failures
+                f"  {p.relative_to(SAMPLE_BLUEPRINTS)}: HTTP {c}  errors={b.get('errors', b)}" for p, c, b in failures
             )
             self.fail(f"{len(failures)} sample blueprint(s) failed /validate/:\n{msg}")
 
@@ -135,9 +134,7 @@ class ValidatorRejectionsTest(unittest.TestCase):
                         "depends_on": ["a"],
                         "recipe": {
                             **_minimal_service("b"),
-                            "recipe_container_env": [
-                                {"key": "A_HOST", "value": "${a.internal_dns_name}"}
-                            ],
+                            "recipe_container_env": [{"key": "A_HOST", "value": "${a.internal_dns_name}"}],
                         },
                     },
                 ],

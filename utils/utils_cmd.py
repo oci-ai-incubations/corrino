@@ -11,17 +11,17 @@ logger = logging.getLogger("corrino")
 # -------------------------------------
 # -------------------------------------
 
-class Cmd(object):
 
+class Cmd(object):
     def __init__(self, iterable=(), **kwargs):
-        self.kind = 'unknown'
+        self.kind = "unknown"
         self.key = None
         self.data = {}
         self.log = []
         self.__dict__.update(iterable, **kwargs)
 
     def __str__(self):
-        return self.__class__.__name__ + ' > ' + str(self.__dict__)
+        return self.__class__.__name__ + " > " + str(self.__dict__)
 
     def __eq__(self, other):
         if isinstance(other, Cmd):
@@ -31,9 +31,9 @@ class Cmd(object):
     def get_dict(self):
         return self.__dict__
 
-    '''
+    """
     Identity
-    '''
+    """
 
     def get_kind(self):
         return self.kind
@@ -44,9 +44,9 @@ class Cmd(object):
     def get_key(self):
         return self.key
 
-    '''
+    """
     Data 
-    '''
+    """
 
     def add_data(self, key: str, value: any):
         self.data[key] = value
@@ -58,7 +58,7 @@ class Cmd(object):
             context_dict = {}
             self.data[context_key] = context_dict
 
-        context_dict [data_key] = value
+        context_dict[data_key] = value
         return value
 
     def get_data(self, key: str, required=False, default=None):
@@ -67,10 +67,10 @@ class Cmd(object):
             raise RuntimeError(f"required data '{key}' not found")
         return data
 
-    def get_context_data(self, context_key:str, data_key: str, required=False, default=None):
+    def get_context_data(self, context_key: str, data_key: str, required=False, default=None):
         context_dict = self.data.get(context_key)
         if context_dict is None:
-            raise RuntimeError(f'context_key {context_key} was not found in Cmd data')
+            raise RuntimeError(f"context_key {context_key} was not found in Cmd data")
 
         data = context_dict.get(data_key, default)
         if required and not data:
@@ -83,7 +83,6 @@ class Cmd(object):
             del self.data[key]
             return deleted
 
-
     def get_bool_data(self, key: str, required=False, default=None):
         value = self.get_data(key, required, default)
         if isinstance(value, bool):
@@ -91,20 +90,20 @@ class Cmd(object):
 
         return eval(value)
 
-    '''
+    """
     Support
-    '''
+    """
 
     def declare_support(self, supported=True):
         self.add_data("response", True)
         self.add_data("supported", supported)
 
     def is_supported(self):
-        return self.get_data('supported', False)
+        return self.get_data("supported", False)
 
-    ''' 
+    """ 
     Logging
-    '''
+    """
 
     def log_success(self, log=None):
         self.add_data("success", True)
@@ -117,20 +116,19 @@ class Cmd(object):
     def log_error(self, log=None):
         self.add_data("error", True)
         if log:
-            self.add_log(f'ERROR: {log}')
+            self.add_log(f"ERROR: {log}")
 
     def is_error(self):
         return self.get_data("error", default=False)
 
     @classmethod
     def get_now_timestamp(cls):
-        return datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
-
+        return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
 
     def add_log(self, log: str, area=None, focus=None, aggregate_duplicates=True):
         """
         Add a log entry.
-        
+
         If aggregate_duplicates is True:
             - If the last logged message is identical, increment its count.
             - Else if the second-to-last message is identical, increment its count.
@@ -140,11 +138,11 @@ class Cmd(object):
         ts = self.get_now_timestamp()
 
         # Build the new log entry
-        new_entry = {'ts': ts, 'msg': log}
+        new_entry = {"ts": ts, "msg": log}
         if area:
-            new_entry['area'] = area
+            new_entry["area"] = area
         if focus:
-            new_entry['focus'] = focus
+            new_entry["focus"] = focus
 
         # If we're not aggregating duplicates, just append and return.
         if not aggregate_duplicates:
@@ -152,20 +150,18 @@ class Cmd(object):
             return
 
         # 1) If we have at least one entry and it matches the new message, increment the last entry's count.
-        if len(self.log) > 0 and self.log[-1].get('msg') == log:
-            self.log[-1]['count'] = self.log[-1].get('count', 1) + 1
+        if len(self.log) > 0 and self.log[-1].get("msg") == log:
+            self.log[-1]["count"] = self.log[-1].get("count", 1) + 1
             return
 
         # 2) Otherwise, if we have at least two entries and the second-to-last matches the new message,
         #    increment the second-to-last entry's count (and do NOT touch the last entry).
-        if len(self.log) > 1 and self.log[-2].get('msg') == log:
-            self.log[-2]['count'] = self.log[-2].get('count', 1) + 1
+        if len(self.log) > 1 and self.log[-2].get("msg") == log:
+            self.log[-2]["count"] = self.log[-2].get("count", 1) + 1
             return
 
         # 3) Otherwise, it's a new message, so just append it to the log.
         self.log.append(new_entry)
-
-
 
     # def add_log(self, log: str, area=None, focus=None):
     #     log_entry = {'ts': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f'), "msg": log}
@@ -185,15 +181,17 @@ class Cmd(object):
     def get_logs(self):
         return self.log
 
+
 # -------------------------------------
 
 # serialize Commands as a simple dict
 
+
 def obj_dict(obj):
     return obj.__dict__
 
-class CmdUtil(object):
 
+class CmdUtil(object):
     @staticmethod
     def to_command(json_data: str) -> Cmd:
         command = Cmd(json.loads(json_data))
@@ -210,10 +208,12 @@ class CmdUtil(object):
 
 # -------------------------------------
 
+
 class CmdSource(object):
     """
     points at a source such as a file, cloud object store, etc.
     """
+
     files = tuple()
     directories = tuple()
     stream = None
@@ -227,7 +227,6 @@ class CmdSource(object):
         self.redis_queue = redis_queue
 
     def feed(self, func):
-
         logging.debug("feeding...")
 
         if self.file is not None:
@@ -250,5 +249,3 @@ class CmdSource(object):
             for line in f:
                 func(line)
         return
-
-

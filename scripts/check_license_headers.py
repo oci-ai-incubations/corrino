@@ -24,8 +24,7 @@ from pathlib import Path
 
 HEADER_LINES: tuple[str, ...] = (
     "# Copyright (c) 2026, Oracle and/or its affiliates.",
-    "# Licensed under the Universal Permissive License v 1.0 "
-    "as shown at https://oss.oracle.com/licenses/upl.",
+    "# Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.",
 )
 
 EXCLUDED_DIR_PARTS: frozenset[str] = frozenset(
@@ -41,9 +40,9 @@ EXCLUDED_DIR_PARTS: frozenset[str] = frozenset(
         ".ruff_cache",
         ".mypy_cache",
         "node_modules",
-        "migrations",       # Django-generated
+        "migrations",  # Django-generated
         "generated_manifests",
-        "feddy_demo",       # demo artifacts (out of scope for licensing)
+        "feddy_demo",  # demo artifacts (out of scope for licensing)
     }
 )
 

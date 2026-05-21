@@ -21,8 +21,9 @@ k8s_networking_api = None
 k8s_version_api = None
 k8s_custom_object_api = None
 k8s_scheduling_api = None
-def restart_k8s_client():
 
+
+def restart_k8s_client():
     global k8s_client
     global k8s_core_api
     global k8s_apps_api
@@ -31,7 +32,7 @@ def restart_k8s_client():
     global k8s_version_api
     global k8s_custom_object_api
     global k8s_scheduling_api
-    logger.warning(f're-initializing Kubernetes SDK client')
+    logger.warning(f"re-initializing Kubernetes SDK client")
 
     k8s_client = None
     k8s_core_api = None
@@ -41,8 +42,9 @@ def restart_k8s_client():
     k8s_version_api = None
     k8s_custom_object_api = None
     k8s_scheduling_api = None
-def get_k8s_client():
 
+
+def get_k8s_client():
     global k8s_client
 
     if k8s_client is None:
@@ -52,7 +54,6 @@ def get_k8s_client():
 
 
 def get_k8s_core_api():
-
     global k8s_core_api
 
     if k8s_core_api is None:
@@ -62,7 +63,6 @@ def get_k8s_core_api():
 
 
 def get_k8s_apps_api():
-
     global k8s_apps_api
 
     if k8s_apps_api is None:
@@ -72,7 +72,6 @@ def get_k8s_apps_api():
 
 
 def get_k8s_batch_api():
-
     global k8s_batch_api
 
     if k8s_batch_api is None:
@@ -82,7 +81,6 @@ def get_k8s_batch_api():
 
 
 def get_k8s_networking_api():
-
     global k8s_networking_api
 
     if k8s_networking_api is None:
@@ -92,7 +90,6 @@ def get_k8s_networking_api():
 
 
 def get_k8s_version_api():
-
     global k8s_version_api
 
     if k8s_version_api is None:
@@ -100,8 +97,8 @@ def get_k8s_version_api():
 
     return k8s_version_api
 
-def get_k8s_custom_object_api():
 
+def get_k8s_custom_object_api():
     global k8s_custom_object_api
 
     if k8s_custom_object_api is None:
@@ -111,7 +108,6 @@ def get_k8s_custom_object_api():
 
 
 def get_k8s_scheduling_api():
-
     global k8s_scheduling_api
 
     if k8s_scheduling_api is None:

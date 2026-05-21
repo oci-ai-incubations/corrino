@@ -18,10 +18,10 @@ class SharedPoolModeMigValidator(object):
         """Runs all shared pool mode validation checks"""
         if not cmd.is_shared_pool_mode():
             return
-        
+
         if not cmd.is_mig_config_enabled():
             return
-        
+
         cls.validate_mig_support(cmd)
         cls.validate_mig_config(cmd)
 
@@ -39,7 +39,7 @@ class SharedPoolModeMigValidator(object):
         """Ensure a valid MIG configuration is provided"""
         shape_name = cmd.get_recipe_shape()
         mig_config = cmd.get_mig_config()
-        
+
         if mig_config not in MIG_PROFILES.get(shape_name, []):
             cmd.log_validation_error(
                 f"{cls.prefix} / Invalid MIG config for {shape_name}. Available configs: {MIG_PROFILES[shape_name]}"
@@ -83,7 +83,7 @@ class MigResourceValidator(object):
             cmd.log_validation_error(
                 f"{cls.prefix} / Invalid MIG resource for {shape_name}. Available resources: {MIG_RESOURCE_REQUESTS[shape_name]}"
             )
-    
+
     @classmethod
     def validate_tensor_parallel_is_one(cls, cmd: Digest):
         """MIG does not support Tensor Parallel, so let's put up some guardrails."""
@@ -108,7 +108,7 @@ class MigResourceValidator(object):
         for node in node_list:
             labels = node.metadata.labels
             for label in labels:
-                if mig_resource in label and labels['beta.kubernetes.io/instance-type'] == shape_name:
+                if mig_resource in label and labels["beta.kubernetes.io/instance-type"] == shape_name:
                     logger.debug(f"Node with mig resource label: '{mig_resource}' found")
                     return
         cmd.log_validation_error(
@@ -118,7 +118,8 @@ class MigResourceValidator(object):
 
 
 class MigUpdateValidator(object):
-    """ Validate that required fields are present for mig update. """
+    """Validate that required fields are present for mig update."""
+
     prefix = "MIG Config Update Validator"
 
     @classmethod
@@ -131,22 +132,17 @@ class MigUpdateValidator(object):
         cls.check_node_name_or_node_pool_name_exists(cmd)
         cls.check_node_shape(cmd)
         cls.validate_mig_config(cmd)
-        
-    
+
     @classmethod
     def check_node_name_or_node_pool_name_exists(cls, cmd: Digest):
         """Ensures that either node_name or node_pool_name is set."""
         node_name = cmd.get_recipe_node_name()
         node_pool_name = cmd.get_recipe_node_pool_name()
         if not node_name and not node_pool_name:
-            cmd.log_validation_error(
-                f"{cls.prefix} / Either node_name or node_pool_name must be set for mig update."
-            )
+            cmd.log_validation_error(f"{cls.prefix} / Either node_name or node_pool_name must be set for mig update.")
         if node_name is not None and node_pool_name is not None:
-            cmd.log_validation_error(
-                f"{cls.prefix} / Specify either node_name or node_pool_name, not both."
-            )
-    
+            cmd.log_validation_error(f"{cls.prefix} / Specify either node_name or node_pool_name, not both.")
+
     @classmethod
     def check_node_shape(cls, cmd: Digest):
         """Ensures node name or pool uses shape with MIG Profile."""
@@ -155,13 +151,11 @@ class MigUpdateValidator(object):
             shape = cmd.get_recipe_node_pool_name()
             name = cmd.get_recipe_node_name()
             shape_or_name = name if name else shape
-            cmd.log_validation_error(
-                f"{cls.prefix} / No nodes exist for {shape_or_name}"
-            )
+            cmd.log_validation_error(f"{cls.prefix} / No nodes exist for {shape_or_name}")
             return
         # Node pools are uniform so we only need to check one.
         for node_info in target_nodes:
-            node_name = node_info['name']
+            node_name = node_info["name"]
             if not node_name:
                 return
             try:
@@ -169,27 +163,21 @@ class MigUpdateValidator(object):
             except ApiException:
                 cmd.log_validation_error(f"{cls.prefix} / Failed to get node: '{node_name}' - Does not Exist.")
                 return
-            shape_name = node.metadata.labels['beta.kubernetes.io/instance-type']
+            shape_name = node.metadata.labels["beta.kubernetes.io/instance-type"]
             if shape_name not in MIG_PROFILES:
-                cmd.log_validation_error(
-                    f"{cls.prefix} / node_shape must be one of {MIG_PROFILES} for mig update."
-                )
+                cmd.log_validation_error(f"{cls.prefix} / node_shape must be one of {MIG_PROFILES} for mig update.")
                 return
             break
 
-    
     @classmethod
     def validate_mig_config(cls, cmd: Digest):
         """Ensure a valid MIG configuration is provided"""
         mig_config = cmd.get_mig_config()
-        
+
         any_found = False
         for _, configs in MIG_PROFILES.items():
             if mig_config in configs:
                 any_found = True
                 break
         if not any_found:
-            cmd.log_validation_error(
-                f"{cls.prefix} / Invalid MIG config. Available configs: {MIG_PROFILES}"
-            )
-
+            cmd.log_validation_error(f"{cls.prefix} / Invalid MIG config. Available configs: {MIG_PROFILES}")

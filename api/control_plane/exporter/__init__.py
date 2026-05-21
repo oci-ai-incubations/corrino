@@ -14,4 +14,4 @@ ExportCollector.register_exporter(ServiceUrlExporter)
 ExportCollector.register_exporter(InternalDnsNameExporter)
 ExportCollector.register_exporter(ServiceNameExporter)
 
-__all__ = ['ExportCollector', 'ServiceUrlExporter', 'InternalDnsNameExporter', 'ServiceNameExporter'] 
+__all__ = ["ExportCollector", "ServiceUrlExporter", "InternalDnsNameExporter", "ServiceNameExporter"]

@@ -7,8 +7,8 @@ from django.conf import settings
 
 logger = logging.getLogger("control")
 
-class ShapeValidator(object):
 
+class ShapeValidator(object):
     prefix = "Shape Validator"
 
     @classmethod
@@ -19,13 +19,13 @@ class ShapeValidator(object):
             return
         if cmd.is_shared_pool_mode():
             shape_name = cmd.get_recipe_shape()
-            logger.debug(f'{shape_name=}')
+            logger.debug(f"{shape_name=}")
         else:
             shape_name = cmd.get_recipe_shape()
 
         shape = ComputeInterface.get_shape_for_name(shape_name=shape_name)
         if shape is None:
-            cmd.log_validation_error(f'{cls.prefix} / {shape_name} / is not available in this region')
+            cmd.log_validation_error(f"{cls.prefix} / {shape_name} / is not available in this region")
             return
 
         cls.check_shape_availability(cmd=cmd)
@@ -34,13 +34,14 @@ class ShapeValidator(object):
 
     @classmethod
     def check_shape_availability(cls, cmd: Digest):
-
         if settings.RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED is False:
             cmd.log_validation_warning(f"{cls.prefix} / shape availability checks have been disabled")
             return
 
         if cmd.is_recipe_using_shared_node_pool():
-            cmd.log_validation_warning(f"{cls.prefix} / recipe is using shared node pool / skipping shape availability checks")
+            cmd.log_validation_warning(
+                f"{cls.prefix} / recipe is using shared node pool / skipping shape availability checks"
+            )
             return
 
         if cmd.is_shared_pool_mode():
@@ -51,35 +52,35 @@ class ShapeValidator(object):
             pool_size = cmd.get_recipe_node_pool_size()
 
         if shape_name is None:
-            cmd.log_validation_error(f'{cls.prefix} / Shape is required')
+            cmd.log_validation_error(f"{cls.prefix} / Shape is required")
             return
 
         if pool_size is None:
-            cmd.log_validation_error(f'{cls.prefix} / Pool size is required')
+            cmd.log_validation_error(f"{cls.prefix} / Pool size is required")
             return
 
         report = ComputeInterface.get_shape_availability_report(shape_name)
-        total = report.get('total')
+        total = report.get("total")
 
         if total == 0:
-            cmd.log_validation_error(f'{cls.prefix} / no capacity is available / {shape_name} / {settings.REGION_NAME}')
+            cmd.log_validation_error(f"{cls.prefix} / no capacity is available / {shape_name} / {settings.REGION_NAME}")
             return
 
         ad_with_enough = False
-        where = report.get('where')
+        where = report.get("where")
         for ad in where:
-            count = ad['count']
+            count = ad["count"]
             if count >= pool_size:
                 ad_with_enough = True
                 break
 
         if ad_with_enough is False:
-            cmd.log_validation_error(f'{cls.prefix} / None of the availability domains have enough capacity to accommodate pool size / {shape_name} / {pool_size}')
-
+            cmd.log_validation_error(
+                f"{cls.prefix} / None of the availability domains have enough capacity to accommodate pool size / {shape_name} / {pool_size}"
+            )
 
     @classmethod
     def check_flex_shape_compatibility(cls, cmd: Digest, shape):
-
         if shape is None:
             return
 
@@ -97,28 +98,40 @@ class ShapeValidator(object):
             flex_memory = cmd.get_recipe_flex_shape_memory_size_in_gbs()
 
         if flex_memory is None or flex_ocpus is None:
-            cmd.log_validation_error(f'{cls.prefix} / Flex memory and OCPU request must be specified for {shape.shape}')
+            cmd.log_validation_error(f"{cls.prefix} / Flex memory and OCPU request must be specified for {shape.shape}")
             return
 
         memory_options = shape.memory_options
         ocpu_options = shape.ocpu_options
 
         if flex_ocpus > ocpu_options.max:
-            cmd.log_validation_error(f'{cls.prefix} / Flex OCPU request ({flex_ocpus}) > max ({ocpu_options.max}) / {shape.name}')
+            cmd.log_validation_error(
+                f"{cls.prefix} / Flex OCPU request ({flex_ocpus}) > max ({ocpu_options.max}) / {shape.name}"
+            )
 
         if flex_ocpus < ocpu_options.min:
-            cmd.log_validation_error(f'{cls.prefix} / Flex OCPU request ({flex_ocpus}) < min ({ocpu_options.min}) / {shape.name}')
+            cmd.log_validation_error(
+                f"{cls.prefix} / Flex OCPU request ({flex_ocpus}) < min ({ocpu_options.min}) / {shape.name}"
+            )
 
         if flex_memory > memory_options.max_in_g_bs:
-            cmd.log_validation_error(f'{cls.prefix} / Flex memory request ({flex_memory}) > max ({memory_options.max_in_g_bs}) / {shape.name}')
+            cmd.log_validation_error(
+                f"{cls.prefix} / Flex memory request ({flex_memory}) > max ({memory_options.max_in_g_bs}) / {shape.name}"
+            )
 
         if flex_memory < memory_options.min_in_g_bs:
-            cmd.log_validation_error(f'{cls.prefix} / Flex memory request ({flex_memory}) < min ({memory_options.min_in_g_bs}) / {shape.name}')
+            cmd.log_validation_error(
+                f"{cls.prefix} / Flex memory request ({flex_memory}) < min ({memory_options.min_in_g_bs}) / {shape.name}"
+            )
 
         ratio = flex_memory / flex_ocpus
 
         if ratio > memory_options.max_per_ocpu_in_gbs:
-            cmd.log_validation_error(f'{cls.prefix} / Flex ratio of memory to OCPUs ({ratio}) is too large / {shape.name}')
+            cmd.log_validation_error(
+                f"{cls.prefix} / Flex ratio of memory to OCPUs ({ratio}) is too large / {shape.name}"
+            )
 
         if ratio < memory_options.min_per_ocpu_in_gbs:
-            cmd.log_validation_error(f'{cls.prefix} / Flex ratio of memory to OCPUs ({ratio}) is too small / {shape.name}')
+            cmd.log_validation_error(
+                f"{cls.prefix} / Flex ratio of memory to OCPUs ({ratio}) is too small / {shape.name}"
+            )

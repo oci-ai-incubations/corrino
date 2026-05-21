@@ -1,5 +1,6 @@
 from kubernetes import client, config
 
+
 def main():
     config.load_incluster_config()
 
@@ -9,6 +10,7 @@ def main():
     for i in ret.items:
         print(f"{i.status.pod_ip}\t{i.metadata.namespace}\t{i.metadata.name}")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     print("starting kubernetes auth test")
     main()

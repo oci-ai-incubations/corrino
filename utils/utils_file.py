@@ -5,8 +5,7 @@ logger = logging.getLogger("corrino")
 
 
 class FileUtil(object):
-
-    config_root_dir = 'logic/json'
+    config_root_dir = "logic/json"
     cached_filepaths = None
 
     @classmethod
@@ -15,17 +14,14 @@ class FileUtil(object):
         filepath = cls.cached_filepaths.get(file_name)
         return filepath
 
-
     @classmethod
     def get_config_filepath_contents(cls, file_name):
         filepath = cls.get_config_filepath(file_name)
         return cls.read_contents(filepath)
 
-
     @classmethod
     def get_matching_config_filepaths(cls, match_term):
-        """
-        """
+        """ """
 
         filepaths = dict()
         cls.cached_filepaths = cls._get_cached_filepaths(cls.config_root_dir, cls.cached_filepaths)
@@ -34,7 +30,6 @@ class FileUtil(object):
                 filepaths[filename] = filepath
 
         return filepaths
-
 
     @classmethod
     def _get_cached_filepaths(cls, root_dir, file_dict):
@@ -49,15 +44,13 @@ class FileUtil(object):
                 for file_name in files:
                     # rel_dir = os.path.relpath(dir_, root_dir)
                     # rel_file = os.path.join(rel_dir, file_name)
-                    file_dict[file_name] = '{}/{}'.format(dir_, file_name)
+                    file_dict[file_name] = "{}/{}".format(dir_, file_name)
 
         return file_dict
 
-
     @classmethod
     def list_files_in_directory(cls, root_dir, include_full_path=False, exclude_hidden_files=True):
-        """
-        """
+        """ """
 
         file_list = list()
         for dir_, _, files in os.walk(root_dir):
@@ -65,20 +58,18 @@ class FileUtil(object):
                 # rel_dir = os.path.relpath(dir_, root_dir)
                 # rel_file = os.path.join(rel_dir, file_name)
 
-                if exclude_hidden_files and file_name.startswith('.'):
+                if exclude_hidden_files and file_name.startswith("."):
                     continue
 
                 if include_full_path:
-                    file_list.append(f'{dir_}/{file_name}')
+                    file_list.append(f"{dir_}/{file_name}")
                 else:
                     file_list.append(file_name)
 
         return file_list
 
-
     @classmethod
     def read_contents(cls, filepath):
-        with open(filepath, 'r') as f:
+        with open(filepath, "r") as f:
             text = f.read()
             return text
-

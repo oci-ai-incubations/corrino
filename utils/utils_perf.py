@@ -6,6 +6,7 @@ import time
 
 logger = logging.getLogger("corrino")
 
+
 def performance(label: str, log_info=True, emit_metric=False):
     """
     Decorator to capture function performance metrics
@@ -19,7 +20,7 @@ def performance(label: str, log_info=True, emit_metric=False):
             elapsed = end - start
 
             if log_info is True:
-                logger.info('{} -> {:.2f} seconds'.format(label, elapsed))
+                logger.info("{} -> {:.2f} seconds".format(label, elapsed))
 
             # if emit_metric is True:
             #     put_performance_metric(get_monitoring_client(), consumer=streaming_consumer_instance_name, method=label, time_lapsed=elapsed)
@@ -27,5 +28,5 @@ def performance(label: str, log_info=True, emit_metric=False):
             return response
 
         return wrapper
-    return decorator
 
+    return decorator

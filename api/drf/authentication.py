@@ -26,8 +26,8 @@ logger = logging.getLogger("drf")
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------
 
-class AuthenticationRecord:
 
+class AuthenticationRecord:
     def __init__(self, username, password, login_user=False):
         self.username = username
         self.password = password
@@ -35,30 +35,30 @@ class AuthenticationRecord:
 
     @classmethod
     def get_username(cls, validated_data: dict):
-        return validated_data.get('username')
+        return validated_data.get("username")
 
     @classmethod
     def get_password(cls, validated_data: dict):
-        return validated_data.get('password')
+        return validated_data.get("password")
 
     @classmethod
     def login_user(cls, validated_data: dict):
-        return validated_data.get('login_user')
+        return validated_data.get("login_user")
 
 
 class AuthenticationSerializer(serializers.Serializer):
-
     username = serializers.CharField(write_only=True)
     password = serializers.CharField(write_only=True)
     login_user = serializers.BooleanField(required=False, write_only=True)
     token = serializers.CharField(read_only=True)
-    is_new= serializers.BooleanField(read_only=True)
+    is_new = serializers.BooleanField(read_only=True)
 
     def update(self, instance, validated_data):
         pass
 
     def create(self, validated_data):
         pass
+
 
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------
@@ -78,8 +78,8 @@ POST JSON in this form to get DRF Token returned AND have user logged in to the 
 
 """
 
-class AuthenticationViewSet(ViewSet):
 
+class AuthenticationViewSet(ViewSet):
     permission_classes = [AllowAny]
     serializer_class = AuthenticationSerializer
 
@@ -90,16 +90,14 @@ class AuthenticationViewSet(ViewSet):
         responses={
             200: OpenApiResponse(response=AuthenticationSerializer, description="Login done succesfully"),
             401: OpenApiResponse(description="Not authorized"),
-            500: OpenApiResponse(description="Internal server error")
+            500: OpenApiResponse(description="Internal server error"),
         },
-        tags=["login"]
+        tags=["login"],
     )
-    @performance(label='AuthenticationViewSet.create', log_info=True, emit_metric=True)
+    @performance(label="AuthenticationViewSet.create", log_info=True, emit_metric=True)
     def create(self, request):
-
         try:
             serializer = AuthenticationSerializer(data=request.data)
-
 
             if serializer.is_valid():
                 data = serializer.validated_data
@@ -114,7 +112,7 @@ class AuthenticationViewSet(ViewSet):
                     if login_user:
                         login(request=request, user=user)
 
-                    return Response(status=status.HTTP_200_OK, data={"token":token.key, "is_new": is_new})
+                    return Response(status=status.HTTP_200_OK, data={"token": token.key, "is_new": is_new})
 
                 return Response(status=status.HTTP_401_UNAUTHORIZED)
 

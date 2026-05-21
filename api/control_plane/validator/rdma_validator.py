@@ -7,16 +7,15 @@ from project.settings import CORRINO_DEFAULT_LABEL, CORRINO_RDMA_LABEL
 
 logger = logging.getLogger("control")
 
-class RdmaValidator(object):
 
+class RdmaValidator(object):
     prefix = "RDMA validator"
 
     @classmethod
     def validate(cls, cmd: Digest):
-
         if not cmd.is_rdma_enabled():
             return
-        
+
         if cmd.is_shared_pool_mode():
             shape_name = cmd.get_recipe_shape()
         else:
@@ -38,7 +37,6 @@ class RdmaValidator(object):
         if shape_name not in RDMA_SHAPES:
             cmd.log_validation_error(f"{cls.prefix} / RDMA not yet supported for shape: {shape_name}.")
 
-
     @classmethod
     def check_rdma_required_params(cls, cmd: Digest):
         if not cmd.is_shared_pool_mode():
@@ -46,15 +44,17 @@ class RdmaValidator(object):
         image_id = cmd.get_node_image_ocid()
         if image_id is None:
             cmd.log_validation_error(f"{cls.prefix} / Custom image OCID required for RDMA enabled shared pools.")
-        
+
         availability_domain = cmd.get_recipe_availability_domain()
         if availability_domain is None:
             cmd.log_validation_error(f"{cls.prefix} / Availability domain is required for RDMA enabled shared pools.")
-    
+
     @classmethod
     def check_rdma_shape_supported(cls, cmd: Digest, shape):
         if shape not in RDMA_SHAPES:
-            cmd.log_validation_error(f"{cls.prefix} / RDMA not currently supported for {shape} by control plane. Please reach out to team.")
+            cmd.log_validation_error(
+                f"{cls.prefix} / RDMA not currently supported for {shape} by control plane. Please reach out to team."
+            )
 
     @classmethod
     def check_node_pool_has_sufficient_nodes(cls, cmd: Digest):
@@ -86,7 +86,7 @@ class RdmaValidator(object):
                 f"{cls.prefix} / Insufficient nodes available for RMDA. Node must be schedulable, have corrino/rdma=true label and corrino=<name> label."
             )
             return
-        
+
         requested_node_count = cmd.get_recipe_multinode_num_nodes_requested_from_pool()
         if total_available_node_count < requested_node_count:
             cmd.log_validation_error(

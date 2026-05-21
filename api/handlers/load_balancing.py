@@ -4,12 +4,11 @@ from api.models.deployment import Deployment
 
 
 class LoadBalancingHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
-        return 'cross-recipe load balancing'
+        return "cross-recipe load balancing"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
@@ -21,12 +20,11 @@ class LoadBalancingHandler(AbstractHandler):
 
 
 class LoadBalancingDecommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
-        return 'cross-recipe load balancing'
+        return "cross-recipe load balancing"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:

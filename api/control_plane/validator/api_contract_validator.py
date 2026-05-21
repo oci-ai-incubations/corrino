@@ -56,13 +56,12 @@ logger = logging.getLogger("control")
 
 
 class ApiContractValidator(object):
-
     @classmethod
     def validate_recipe(cls, recipe: dict):
         cmd = Digest()
         cmd.set_recipe(contract_recipe=recipe)
         logger.debug(f"{recipe=}")
-        
+
         # Check if this is a deployment group
         if cmd.is_deployment_group():
             return DeploymentGroupValidator.validate(cmd=cmd)
@@ -70,7 +69,7 @@ class ApiContractValidator(object):
             # Regular single deployment validation
             cls.validate_digest(cmd=cmd)
             return cmd
-    
+
     @classmethod
     def validate_digest(cls, cmd: Digest):
         """
@@ -82,7 +81,7 @@ class ApiContractValidator(object):
         if settings.RECIPE_VALIDATION_ENABLED is False:
             cmd.log_validation_warning(f"ALL validation checks have been disabled")
             return cmd
-        
+
         if cmd.is_team_mode():
             logger.info(f"Only using Team Validator, bypassing other validators")
             TeamValidator.validate(cmd=cmd)
@@ -93,11 +92,11 @@ class ApiContractValidator(object):
                 v.validate(cmd=cmd)
 
             except RecipeSchemaValidationError as schema_issue:
-                cmd.log_validation_error(f'{schema_issue}')
+                cmd.log_validation_error(f"{schema_issue}")
                 break
 
             except Exception as transgression:
-                logger.debug(f'{traceback.print_exc()}')
-                cmd.log_validation_error(f'Validator logic error / {transgression}')
+                logger.debug(f"{traceback.print_exc()}")
+                cmd.log_validation_error(f"Validator logic error / {transgression}")
 
         return cmd

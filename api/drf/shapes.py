@@ -26,8 +26,8 @@ from drf_spectacular.utils import (
 
 logger = logging.getLogger("drf")
 
-class ShapeSerializer(serializers.Serializer):
 
+class ShapeSerializer(serializers.Serializer):
     data = serializers.JSONField()
 
     def create(self, validated_data):
@@ -36,12 +36,13 @@ class ShapeSerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
+
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
+
 
 class GpuShapeAvailabilitySerializer(serializers.Serializer):
-
     availability_domain = serializers.CharField()
     availability_status = serializers.CharField()
     count = serializers.CharField()
@@ -53,24 +54,25 @@ class GpuShapeAvailabilitySerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
-class GpuShapeAvailabilityOuterSerializer(serializers.Serializer):
 
+class GpuShapeAvailabilityOuterSerializer(serializers.Serializer):
     shape = serializers.CharField()
     total = serializers.CharField()
     where = serializers.ListField(child=serializers.ListField(child=GpuShapeAvailabilitySerializer()))
-    
+
     def create(self, validated_data):
         pass
 
     def update(self, instance, validated_data):
         pass
 
+
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
+
 
 class GpuQuotaCapacityLocationSerializer(serializers.Serializer):
-
     availability_domain = serializers.CharField()
     availability_status = serializers.CharField()
     count = serializers.IntegerField()
@@ -82,8 +84,8 @@ class GpuQuotaCapacityLocationSerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
-class GpuQuotaCapacityQuotaAvailabilitySerializer(serializers.Serializer):
 
+class GpuQuotaCapacityQuotaAvailabilitySerializer(serializers.Serializer):
     availability_domain = serializers.CharField()
     quota_policy_in_effect = serializers.CharField()
     remaining_quota = serializers.IntegerField()
@@ -95,8 +97,8 @@ class GpuQuotaCapacityQuotaAvailabilitySerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
-class GpuQuotaCapacityQuotaSerializer(serializers.Serializer):
 
+class GpuQuotaCapacityQuotaSerializer(serializers.Serializer):
     limit_name = serializers.CharField()
     limit_scope = serializers.CharField()
     ad_availabilities = serializers.ListField(child=GpuQuotaCapacityQuotaAvailabilitySerializer())
@@ -107,8 +109,8 @@ class GpuQuotaCapacityQuotaSerializer(serializers.Serializer):
     def update(self, instance, validated_data):
         pass
 
-class GpuQuotaCapacitySerializer(serializers.Serializer):
 
+class GpuQuotaCapacitySerializer(serializers.Serializer):
     shape = serializers.CharField()
     region = serializers.CharField()
     capacity = serializers.ListField(child=GpuQuotaCapacityLocationSerializer())
@@ -119,6 +121,7 @@ class GpuQuotaCapacitySerializer(serializers.Serializer):
 
     def update(self, instance, validated_data):
         pass
+
 
 # ----------------------------------------------------------------------------------------
 
@@ -132,52 +135,52 @@ GPU_CAPACITY_EXAMPLE = OpenApiExample(
             "shape": "VM.GPU.A10.1",
             "total": 131,
             "where": [
-            {
-                "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-1",
-                "availability_status": "AVAILABLE",
-                "count": 37,
-                "error_message": "None"
-            },
-            {
-                "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-2",
-                "availability_status": "AVAILABLE",
-                "count": 59,
-                "error_message": "None"
-            },
-            {
-                "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-3",
-                "availability_status": "AVAILABLE",
-                "count": 35,
-                "error_message": "None"
-            }
-            ]
+                {
+                    "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-1",
+                    "availability_status": "AVAILABLE",
+                    "count": 37,
+                    "error_message": "None",
+                },
+                {
+                    "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-2",
+                    "availability_status": "AVAILABLE",
+                    "count": 59,
+                    "error_message": "None",
+                },
+                {
+                    "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-3",
+                    "availability_status": "AVAILABLE",
+                    "count": 35,
+                    "error_message": "None",
+                },
+            ],
         },
         {
             "shape": "VM.GPU.A10.2",
             "total": 58,
             "where": [
-            {
-                "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-1",
-                "availability_status": "AVAILABLE",
-                "count": 17,
-                "error_message": "None"
-            },
-            {
-                "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-2",
-                "availability_status": "AVAILABLE",
-                "count": 26,
-                "error_message": "None"
-            },
-            {
-                "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-3",
-                "availability_status": "AVAILABLE",
-                "count": 15,
-                "error_message": "None"
-            }
-            ]
-        }
+                {
+                    "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-1",
+                    "availability_status": "AVAILABLE",
+                    "count": 17,
+                    "error_message": "None",
+                },
+                {
+                    "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-2",
+                    "availability_status": "AVAILABLE",
+                    "count": 26,
+                    "error_message": "None",
+                },
+                {
+                    "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-3",
+                    "availability_status": "AVAILABLE",
+                    "count": 15,
+                    "error_message": "None",
+                },
+            ],
+        },
     ],
-    response_only=True
+    response_only=True,
 )
 
 # ----------------------------------------------------------------------------------------
@@ -192,32 +195,33 @@ GPU_QUOTA_CAPACITY_EXAMPLE = OpenApiExample(
             "shape": "VM.GPU.A10.1",
             "region": "eu-frankfurt-1",
             "capacity": {
-            "shape": "VM.GPU.A10.1",
-            "total": 130,
-            "where": [
-                {
-                "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-1",
-                "availability_status": "AVAILABLE",
-                "count": 37,
-                "error_message": "None"
-                },
-                {
-                "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-2",
-                "availability_status": "AVAILABLE",
-                "count": 57,
-                "error_message": "None"
-                }
-                ]
-            }
+                "shape": "VM.GPU.A10.1",
+                "total": 130,
+                "where": [
+                    {
+                        "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-1",
+                        "availability_status": "AVAILABLE",
+                        "count": 37,
+                        "error_message": "None",
+                    },
+                    {
+                        "availability_domain": "TrcQ:EU-FRANKFURT-1-AD-2",
+                        "availability_status": "AVAILABLE",
+                        "count": 57,
+                        "error_message": "None",
+                    },
+                ],
+            },
         }
     ],
-    response_only=True 
-)  
+    response_only=True,
+)
 
 
 # ----------------------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------------------
+
 
 class ShapeViewSet(viewsets.ViewSet):
     """
@@ -233,16 +237,14 @@ class ShapeViewSet(viewsets.ViewSet):
         description="""**Retrieve details about OCI shapes**""",
         responses={
             200: OpenApiResponse(description="OCI shapes retrieved successfully"),
-            500: OpenApiResponse(description="Internal server error")
+            500: OpenApiResponse(description="Internal server error"),
         },
-        tags=["oci_shapes"]
+        tags=["oci_shapes"],
     )
-    @performance(label='ShapeViewSet', log_info=True, emit_metric=True)
+    @performance(label="ShapeViewSet", log_info=True, emit_metric=True)
     def list(self, request):
-
         data = ComputeInterface.get_compute_shapes()
         return Response(data=JsonUtil.normalize_oci_response(data))
-
 
 
 class GpuShapeAvailabilityViewSet(viewsets.ViewSet):
@@ -258,18 +260,21 @@ class GpuShapeAvailabilityViewSet(viewsets.ViewSet):
         summary="List of oci gpu capacities",
         description="""**Retrieve all gpu capacities information and their availability domain**""",
         responses={
-            200: OpenApiResponse(response=GpuShapeAvailabilityOuterSerializer, description="OCI gpu capacities retrieved successfully", examples=[GPU_CAPACITY_EXAMPLE]),
-            500: OpenApiResponse(description="Internal server error")
+            200: OpenApiResponse(
+                response=GpuShapeAvailabilityOuterSerializer,
+                description="OCI gpu capacities retrieved successfully",
+                examples=[GPU_CAPACITY_EXAMPLE],
+            ),
+            500: OpenApiResponse(description="Internal server error"),
         },
-        tags=["oci_gpu_capacity"]
+        tags=["oci_gpu_capacity"],
     )
-    @performance(label='GpuShapeAvailabilityViewSet', log_info=True, emit_metric=True)
+    @performance(label="GpuShapeAvailabilityViewSet", log_info=True, emit_metric=True)
     def list(self, request):
-
         data = ComputeInterface.get_gpu_shape_availability_report()
         return Response(data=data)
-    
-    
+
+
 class GpuQuotaCapacityViewSet(viewsets.ViewSet):
     """
     Returns raw ResourceAvailability data for each quota_name of each shape.
@@ -284,12 +289,16 @@ class GpuQuotaCapacityViewSet(viewsets.ViewSet):
         summary="List of gpu quotas",
         description="""**Retrieve all the gpu shapes information along with their quota availability**""",
         responses={
-            200: OpenApiResponse(response=GpuQuotaCapacitySerializer, description="OCI gpu quotas retrieved successfully", examples=[GPU_QUOTA_CAPACITY_EXAMPLE]),
-            500: OpenApiResponse(description="Internal server error")
+            200: OpenApiResponse(
+                response=GpuQuotaCapacitySerializer,
+                description="OCI gpu quotas retrieved successfully",
+                examples=[GPU_QUOTA_CAPACITY_EXAMPLE],
+            ),
+            500: OpenApiResponse(description="Internal server error"),
         },
-        tags=["oci_gpu_quota_capacity"]
+        tags=["oci_gpu_quota_capacity"],
     )
-    @performance(label='GpuQuotaCapacityViewSet', log_info=True, emit_metric=True)
+    @performance(label="GpuQuotaCapacityViewSet", log_info=True, emit_metric=True)
     def list(self, request):
         data = ComputeInterface.get_quota_and_capacity_for_gpu_shapes()
         return Response(data=data)

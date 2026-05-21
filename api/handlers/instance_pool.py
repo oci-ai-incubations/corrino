@@ -10,16 +10,17 @@ from api.control_plane.cluster_interface.instance_resources import InstanceResou
 
 logger = logging.getLogger("corrino")
 
+
 class InstancePoolCommissionHandler(AbstractHandler):
-    prefix = 'Instance pool'
+    prefix = "Instance pool"
 
     @classmethod
     def get_display_name(cls):
-        return 'Instance Pool'
+        return "Instance Pool"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.DEPLOYING
+        return Deployment.States.DEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
@@ -43,24 +44,23 @@ class InstancePoolCommissionHandler(AbstractHandler):
         is_instance_pool_ready = InstancePools.is_instance_pool_ready(cmd)
 
         if is_instance_pool_ready:
-            cmd.add_log(f'{cls.prefix} / ready')
+            cmd.add_log(f"{cls.prefix} / ready")
             return True
 
-        cmd.add_log(f'Instance Pool / not ready / waiting')
+        cmd.add_log(f"Instance Pool / not ready / waiting")
         return False
 
 
 class InstancePoolMonitoringHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
-        return 'Instance Pool Monitoring'
+        return "Instance Pool Monitoring"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.MONITORING
+        return Deployment.States.MONITORING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
@@ -81,21 +81,20 @@ class InstancePoolMonitoringHandler(AbstractHandler):
 
 
 class InstancePoolDecommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
-        return 'Instance Pool Decommission'
+        return "Instance Pool Decommission"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.UNDEPLOYING
+        return Deployment.States.UNDEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
         """
-       CP entry point.
+        CP entry point.
         """
 
         if not cmd.is_shared_pool_mode():
@@ -108,7 +107,6 @@ class InstancePoolDecommissionHandler(AbstractHandler):
             return True
 
         try:
-
             if cmd.is_recipe_bypassing_node_pool_provisioning():
                 response = True
             else:
@@ -116,15 +114,13 @@ class InstancePoolDecommissionHandler(AbstractHandler):
                 response = InstancePools.is_instance_pool_deleted(cmd=cmd)
 
         except OCINotFoundError as not_found:
-            cmd.add_log(f'Instance Pool / no longer in service / proceeding')
+            cmd.add_log(f"Instance Pool / no longer in service / proceeding")
             response = True
 
         if response is True:
             # This must be cleaned up after instance pool is no longer using it.
             InstanceResources.delete_instance_configuration_if_needed(cmd=cmd)
-            cmd.archive_property('instance_pool_id')
-            cmd.archive_property('instance_config_id')
+            cmd.archive_property("instance_pool_id")
+            cmd.archive_property("instance_config_id")
 
         return response
-
-

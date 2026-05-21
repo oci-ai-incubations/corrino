@@ -23,8 +23,7 @@ class CorrinoClient:
         token = token or os.environ.get("CORRINO_TOKEN", "")
         if not token:
             raise RuntimeError(
-                "CORRINO_TOKEN env var is required. Generate one with "
-                "`./manage.py drf_create_token <username>`."
+                "CORRINO_TOKEN env var is required. Generate one with `./manage.py drf_create_token <username>`."
             )
         self._headers = {
             "Authorization": f"Token {token}",

@@ -8,9 +8,9 @@ from api.models.deployment import Deployment
 logger = logging.getLogger("corrino")
 
 
-context = 'recipe_cleanup'
-manifest_type = 'job'
-template_name = 'cleanup_job_template.yaml'
+context = "recipe_cleanup"
+manifest_type = "job"
+template_name = "cleanup_job_template.yaml"
 
 
 # ------------------------------------------------
@@ -18,19 +18,18 @@ template_name = 'cleanup_job_template.yaml'
 
 
 class StorageCollectionJobHandler(AbstractHandler):
-    """
-    """
+    """ """
+
     @classmethod
     def get_display_name(cls):
         return context
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.DEPLOYING
+        return Deployment.States.DEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
@@ -42,8 +41,7 @@ class StorageCollectionJobHandler(AbstractHandler):
 
 
 class StorageCollectionMonitoringHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -55,7 +53,6 @@ class StorageCollectionMonitoringHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         # Monitor this deployment until cleanup job completes
         # stay at this step until cleanup job completes
 
@@ -71,8 +68,7 @@ class StorageCollectionMonitoringHandler(AbstractHandler):
 
 
 class StorageCollectionJobDecommissionHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
@@ -84,7 +80,6 @@ class StorageCollectionJobDecommissionHandler(AbstractHandler):
 
     @classmethod
     def handle_step(cls, cmd: Digest):
-
         # logger.debug(f'{cls.__name__}')
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)

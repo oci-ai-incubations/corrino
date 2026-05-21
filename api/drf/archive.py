@@ -36,26 +36,27 @@ logger = logging.getLogger("drf")
 
 # ----------------------------------------------------------------------------------------
 
+
 class ArchiveViewSet(ViewSet):
     """
-    API for archiving an AI Blueprint deployment. 
+    API for archiving an AI Blueprint deployment.
     """
 
     permission_classes = [IsAuthenticated]
     serializer_class = UuidSerializer
 
     @extend_schema(
-            operation_id="archive_create",
-            summary="Archive a deployment",
-            description="Archive a deployment and all of its associated resources.",
-            responses={
-                200: OpenApiResponse(description="Deployment archived successfully"),
-                404: OpenApiResponse(description="Deployment not found"),
-                500: OpenApiResponse(description="Internal server error")
-            },
-            tags=["archive"]
-        )
-    @performance(label='ArchiveViewSet.create', log_info=True, emit_metric=True)
+        operation_id="archive_create",
+        summary="Archive a deployment",
+        description="Archive a deployment and all of its associated resources.",
+        responses={
+            200: OpenApiResponse(description="Deployment archived successfully"),
+            404: OpenApiResponse(description="Deployment not found"),
+            500: OpenApiResponse(description="Internal server error"),
+        },
+        tags=["archive"],
+    )
+    @performance(label="ArchiveViewSet.create", log_info=True, emit_metric=True)
     def create(self, request):
         try:
             serializer = UuidSerializer(data=request.data)

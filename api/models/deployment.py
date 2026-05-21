@@ -8,35 +8,36 @@ from utils.utils_json_encoder import CustomJSONEncoder
 
 logger = logging.getLogger("corrino")
 
+
 class Deployment(models.Model):
     """
     Deployments support time-line process tracking
     """
 
     class States(models.TextChoices):
-        ACTIVE = 'active'
-        FAILED = 'failed'
-        COMPLETED = 'completed'
-        SCHEDULED = 'scheduled'
-        SUSPENDED = 'suspended'
-        CANCELED = 'canceled'
-        ARCHIVED = 'archived'
+        ACTIVE = "active"
+        FAILED = "failed"
+        COMPLETED = "completed"
+        SCHEDULED = "scheduled"
+        SUSPENDED = "suspended"
+        CANCELED = "canceled"
+        ARCHIVED = "archived"
 
         # corrino specific states
-        DEPLOYING = 'deploying'
-        UNDEPLOYING = 'undeploying'
-        MONITORING = 'monitoring'
+        DEPLOYING = "deploying"
+        UNDEPLOYING = "undeploying"
+        MONITORING = "monitoring"
 
     created_at = models.DateTimeField(default=timezone.now)
     state = models.CharField(max_length=250, null=True, choices=States.choices, default=States.ACTIVE)
-    uuid =  models.CharField(max_length=250, null=False, unique=True)
+    uuid = models.CharField(max_length=250, null=False, unique=True)
     command = models.JSONField(null=True, encoder=CustomJSONEncoder)
 
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
-        return 'Deployment {} / {} / {} ...'.format(self.id, self.state, self.command)
+        return "Deployment {} / {} / {} ...".format(self.id, self.state, self.command)
 
     def get_id(self):
         return self.id
@@ -54,13 +55,13 @@ class Deployment(models.Model):
         """
         cmd = self.get_cmd()
         mode = cmd.get_recipe_mode()
-        if mode == 'job':
+        if mode == "job":
             return self.state == Deployment.States.COMPLETED
         else:
             # Intermediate steps occur before monitoring for pod checks. Monitoring happens when the pod is created, ready, and running.
             # Akin to readiness probes and liveness probes.
             return self.state == Deployment.States.MONITORING
-    
+
     def is_transitioning_to_ready(self):
         """
         Returns True if this deployment just transitioned to a state that makes it ready for dependents.
@@ -84,8 +85,7 @@ class Deployment(models.Model):
         return state == Deployment.States.MONITORING
 
     @staticmethod
-    def create_entry(cmd : Digest, uuid, state=States.ACTIVE):
-
+    def create_entry(cmd: Digest, uuid, state=States.ACTIVE):
         entry = Deployment()
         entry.state = state
         entry.uuid = uuid
@@ -108,21 +108,21 @@ class Deployment(models.Model):
         return entry.id
 
     @staticmethod
-    def get_entry (entry_id):
+    def get_entry(entry_id):
         try:
             entry = Deployment.objects.get(pk=entry_id)
             return entry
         except Deployment.DoesNotExist:
-            logger.debug('Deployment entry not found for id %s', entry_id)
+            logger.debug("Deployment entry not found for id %s", entry_id)
 
     @staticmethod
-    def delete_entry (entry_id):
+    def delete_entry(entry_id):
         try:
             entry = Deployment.objects.get(pk=entry_id)
             entry.delete()
             return entry
         except Deployment.DoesNotExist:
-            logger.debug('Deployment entry not found for id %s (delete)', entry_id)
+            logger.debug("Deployment entry not found for id %s (delete)", entry_id)
 
     @staticmethod
     def is_entry_state_active(entry_id):
@@ -135,92 +135,100 @@ class Deployment(models.Model):
         return entry.state
 
     @staticmethod
-    def get_all_entries ():
+    def get_all_entries():
         result = Deployment.objects.all()
         return result
 
     @staticmethod
-    def get_all_current_entries ():
-        result = Deployment.objects.filter(state__in=[Deployment.States.ACTIVE,
-                                                      Deployment.States.DEPLOYING,
-                                                      Deployment.States.MONITORING,
-                                                      Deployment.States.UNDEPLOYING,
-                                                      Deployment.States.COMPLETED,
-                                                      Deployment.States.FAILED,
-                                                      Deployment.States.SCHEDULED])
+    def get_all_current_entries():
+        result = Deployment.objects.filter(
+            state__in=[
+                Deployment.States.ACTIVE,
+                Deployment.States.DEPLOYING,
+                Deployment.States.MONITORING,
+                Deployment.States.UNDEPLOYING,
+                Deployment.States.COMPLETED,
+                Deployment.States.FAILED,
+                Deployment.States.SCHEDULED,
+            ]
+        )
         return result
 
     @staticmethod
-    def get_eligible_entries ():
-        result = Deployment.objects.filter(state__in=[Deployment.States.ACTIVE,
-                                                      Deployment.States.DEPLOYING,
-                                                      Deployment.States.MONITORING,
-                                                      Deployment.States.UNDEPLOYING,
-                                                      Deployment.States.SCHEDULED])
+    def get_eligible_entries():
+        result = Deployment.objects.filter(
+            state__in=[
+                Deployment.States.ACTIVE,
+                Deployment.States.DEPLOYING,
+                Deployment.States.MONITORING,
+                Deployment.States.UNDEPLOYING,
+                Deployment.States.SCHEDULED,
+            ]
+        )
         return result
 
     @staticmethod
-    def get_active_entries ():
+    def get_active_entries():
         result = Deployment.objects.filter(state=Deployment.States.ACTIVE)
         return result
 
     @staticmethod
-    def get_deploying_entries ():
+    def get_deploying_entries():
         result = Deployment.objects.filter(state=Deployment.States.DEPLOYING)
         return result
 
     @staticmethod
-    def get_undeploying_entries ():
+    def get_undeploying_entries():
         result = Deployment.objects.filter(state=Deployment.States.UNDEPLOYING)
         return result
 
     @staticmethod
-    def get_monitoring_entries ():
+    def get_monitoring_entries():
         result = Deployment.objects.filter(state=Deployment.States.MONITORING)
         return result
 
     @staticmethod
-    def get_scheduled_entries ():
+    def get_scheduled_entries():
         result = Deployment.objects.filter(state=Deployment.States.SCHEDULED)
         return result
 
     @staticmethod
-    def get_failed_entries ():
+    def get_failed_entries():
         result = Deployment.objects.filter(state=Deployment.States.FAILED)
         return result
 
     @staticmethod
-    def get_suspended_entries ():
+    def get_suspended_entries():
         result = Deployment.objects.filter(state=Deployment.States.SUSPENDED)
         return result
 
     @staticmethod
-    def get_archived_entries ():
+    def get_archived_entries():
         result = Deployment.objects.filter(state=Deployment.States.ARCHIVED)
         return result
 
     @staticmethod
-    def get_completed_entries ():
+    def get_completed_entries():
         result = Deployment.objects.filter(state=Deployment.States.COMPLETED)
         return result
-    
+
     @staticmethod
     def get_entry_by_uuid(uuid):
         result = Deployment.objects.filter(uuid=uuid)
         if not result:
-            logger.debug('Deployment entry not found for uuid %s', uuid)
+            logger.debug("Deployment entry not found for uuid %s", uuid)
             return None
         return result[0]
 
     @staticmethod
-    def update_entry(cmd : Digest):
+    def update_entry(cmd: Digest):
         entry = Deployment.objects.get(pk=cmd.get_key())
         entry.command = cmd.get_dict()
         entry.save()
         return entry
 
     @staticmethod
-    def update_cmd_state(cmd : Digest, state):
+    def update_cmd_state(cmd: Digest, state):
         entry = Deployment.objects.get(pk=cmd.get_key())
         entry.command = cmd.get_dict()
         entry.state = state
@@ -244,24 +252,21 @@ class Deployment(models.Model):
         return Deployment.update_cmd_state(cmd, Deployment.States.MONITORING)
 
     @staticmethod
-    def update_cmd_completed(cmd : Digest):
+    def update_cmd_completed(cmd: Digest):
         return Deployment.update_cmd_state(cmd, Deployment.States.COMPLETED)
 
     @staticmethod
-    def update_cmd_scheduled(cmd : Digest):
+    def update_cmd_scheduled(cmd: Digest):
         return Deployment.update_cmd_state(cmd, Deployment.States.SCHEDULED)
 
     @staticmethod
-    def update_cmd_suspended(cmd : Digest):
+    def update_cmd_suspended(cmd: Digest):
         return Deployment.update_cmd_state(cmd, Deployment.States.SUSPENDED)
 
     @staticmethod
-    def update_cmd_failed(cmd : Digest):
+    def update_cmd_failed(cmd: Digest):
         return Deployment.update_cmd_state(cmd, Deployment.States.FAILED)
 
     @staticmethod
-    def update_cmd_archived(cmd : Digest):
+    def update_cmd_archived(cmd: Digest):
         return Deployment.update_cmd_state(cmd, Deployment.States.ARCHIVED)
-
-
-

@@ -9,20 +9,20 @@ from api.control_plane import NO_OKE_SUPPORT_SHAPES
 
 logger = logging.getLogger("corrino")
 
-class SharedNodePoolHandler(AbstractHandler):
 
+class SharedNodePoolHandler(AbstractHandler):
     @classmethod
     def get_display_name(cls):
-        return 'Shared Node Pool'
+        return "Shared Node Pool"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.DEPLOYING
+        return Deployment.States.DEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
         """
-       CP entry point.
+        CP entry point.
         """
 
         if cmd.is_recipe_bypassing_node_pool_provisioning():
@@ -46,17 +46,15 @@ class SharedNodePoolHandler(AbstractHandler):
                 is_node_pool_ready = ClusterInterface.is_node_pool_ready(cmd)
 
                 if is_node_pool_ready:
-                    cmd.add_log(f'Shared Node Pool / ready')
+                    cmd.add_log(f"Shared Node Pool / ready")
                     ClusterInterface.mark_nominated_availability_domain_as_successful(cmd)
                     return True
 
-                cmd.add_log(f'Node Pool / not ready / waiting')
+                cmd.add_log(f"Node Pool / not ready / waiting")
                 return False
 
             except ProvisioningNoHostCapacityError as no_capacity:
                 cls.handle_no_host_capacity(cmd, no_capacity)
-
-
 
     @classmethod
     def handle_no_host_capacity(cls, cmd: Digest, no_capacity):
@@ -67,7 +65,7 @@ class SharedNodePoolHandler(AbstractHandler):
 
         if ClusterInterface.has_untried_availability_domains_nominations(cmd=cmd) is True:
             current_nominee = ClusterInterface.get_nominated_availability_domain(cmd=cmd)
-            cmd.add_log(f'Shared Node Pool / {current_nominee} / no host capacity')
+            cmd.add_log(f"Shared Node Pool / {current_nominee} / no host capacity")
             ClusterInterface.archive_node_pool_create_request_id(cmd=cmd)
             return True
 
@@ -75,16 +73,15 @@ class SharedNodePoolHandler(AbstractHandler):
 
 
 class SharedNodePoolMonitoringHandler(AbstractHandler):
-    """
-    """
+    """ """
 
     @classmethod
     def get_display_name(cls):
-        return 'Shared Node Pool Monitoring'
+        return "Shared Node Pool Monitoring"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.MONITORING
+        return Deployment.States.MONITORING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
@@ -110,16 +107,16 @@ class SharedNodePoolDecommissionHandler(AbstractHandler):
 
     @classmethod
     def get_display_name(cls):
-        return 'Shared Node Pool Decommission'
+        return "Shared Node Pool Decommission"
 
     @classmethod
     def get_nominal_deployment_state(cls, cmd: Digest) -> str:
-       return Deployment.States.UNDEPLOYING
+        return Deployment.States.UNDEPLOYING
 
     @classmethod
     def handle_step(cls, cmd: Digest):
         """
-       CP entry point.
+        CP entry point.
         """
 
         if not cmd.is_shared_pool_mode():
@@ -129,7 +126,6 @@ class SharedNodePoolDecommissionHandler(AbstractHandler):
         if cmd.get_recipe_shape() in NO_OKE_SUPPORT_SHAPES:
             return True
         try:
-
             if cmd.is_recipe_bypassing_node_pool_provisioning():
                 response = True
             else:
@@ -137,14 +133,12 @@ class SharedNodePoolDecommissionHandler(AbstractHandler):
                 response = ClusterInterface.is_node_pool_deleted(cmd)
 
         except OCINotFoundError as not_found:
-            cmd.add_log(f'Shared Node Pool / no longer in service / proceeding')
+            cmd.add_log(f"Shared Node Pool / no longer in service / proceeding")
             response = True
 
         if response is True:
-            cmd.archive_property('shared_node_pool_id')
-            cmd.archive_property('shared_node_pool_create_request_id')
-            cmd.archive_property('shared_node_pool_delete_request_id')
+            cmd.archive_property("shared_node_pool_id")
+            cmd.archive_property("shared_node_pool_create_request_id")
+            cmd.archive_property("shared_node_pool_delete_request_id")
 
         return response
-
-

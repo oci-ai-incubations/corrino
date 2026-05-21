@@ -3,13 +3,12 @@ from api.control_plane.digest import Digest
 
 logger = logging.getLogger("control")
 
-class ContainerValidator(object):
 
+class ContainerValidator(object):
     prefix = "Container Validator"
 
     @classmethod
     def validate(cls, cmd: Digest):
-
         cls.check_container_image_availability(cmd=cmd)
 
     @classmethod
