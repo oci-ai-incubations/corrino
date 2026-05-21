@@ -45,23 +45,22 @@ class InferenceGatewayValidator(AbstractValidator):
             existing_secrets = KubernetesDao.list_secrets(namespace="default")
             for secret in existing_secrets:
                 # Check if the secret contains the kong label
-                if secret.metadata.labels:
-                    if secret.metadata.labels.get("konghq.com/credential") == "key-auth":
-                        secret_data = secret.data or {}
-                        existing_key_b64 = secret_data.get("key")
-                        if existing_key_b64:
-                            try:
-                                existing_key = base64.b64decode(existing_key_b64).decode("utf-8")
-                                if existing_key == api_key:
-                                    cmd.log_validation_error(
-                                        f"{cls.prefix} / Inference gateway API key {api_key} is not unique. Existing secret: {secret.metadata.name}."
-                                    )
-                                    return
-                            except Exception as e:
+                if secret.metadata.labels and secret.metadata.labels.get("konghq.com/credential") == "key-auth":
+                    secret_data = secret.data or {}
+                    existing_key_b64 = secret_data.get("key")
+                    if existing_key_b64:
+                        try:
+                            existing_key = base64.b64decode(existing_key_b64).decode("utf-8")
+                            if existing_key == api_key:
                                 cmd.log_validation_error(
-                                    f"{cls.prefix} / Error decoding existing API key: {e} / {existing_key_b64}"
+                                    f"{cls.prefix} / Inference gateway API key {api_key} is not unique. Existing secret: {secret.metadata.name}."
                                 )
                                 return
+                        except Exception as e:
+                            cmd.log_validation_error(
+                                f"{cls.prefix} / Error decoding existing API key: {e} / {existing_key_b64}"
+                            )
+                            return
         except Exception as e:
             cmd.log_validation_error(f"{cls.prefix} / Error listing existing secrets: {e}")
             return

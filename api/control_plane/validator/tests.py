@@ -1897,9 +1897,7 @@ class SecretsValidatorTests(TestCase):
 
         # Mock different responses for different secrets
         def side_effect(name, namespace):
-            if name == "missing-container-secret":
-                raise ApiException(status=404, reason="Not Found")
-            elif name == "missing-env-secret":
+            if name == "missing-container-secret" or name == "missing-env-secret":
                 raise ApiException(status=404, reason="Not Found")
             else:
                 mock_secret = Mock()

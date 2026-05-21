@@ -440,7 +440,7 @@ class KubernetesDao:
         for scrape_config in scrape_configs:
             if "static_configs" in scrape_config:
                 for static_config in scrape_config["static_configs"]:
-                    if "targets" in static_config:
+                    if "targets" in static_config:  # noqa: SIM102 — comment-bearing guard below
                         # Add new target if not already present
                         if target not in static_config["targets"]:
                             static_config["targets"].append(target)

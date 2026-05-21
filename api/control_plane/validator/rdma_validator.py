@@ -16,10 +16,7 @@ class RdmaValidator:
         if not cmd.is_rdma_enabled():
             return
 
-        if cmd.is_shared_pool_mode():
-            shape_name = cmd.get_recipe_shape()
-        else:
-            shape_name = cmd.get_recipe_shape()
+        shape_name = cmd.get_recipe_shape()
 
         cls.check_is_recipe_using_shared_pool(cmd)
         cls.check_is_valid_rdma_shape(cmd, shape_name)

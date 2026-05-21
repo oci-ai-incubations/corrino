@@ -418,7 +418,7 @@ class OciContainerEngineDao:
             oci.container_engine.models.OciVcnIpNativeNodePoolPodNetworkOptionDetails()
         )
         node_pool_pod_network_option_details.cni_type = cni_type
-        pod_subnet_id = subnet_id if not pod_subnet_ocid else pod_subnet_ocid
+        pod_subnet_id = pod_subnet_ocid if pod_subnet_ocid else subnet_id
         node_pool_pod_network_option_details.pod_subnet_ids = [pod_subnet_id]
         node_pool_pod_network_option_details.max_pods_per_node = max_pods_per_node
         if pod_subnet_nsg_ocid:

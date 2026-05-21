@@ -70,10 +70,11 @@ class InstancePoolMonitoringHandler(AbstractHandler):
         if not cmd.is_shared_pool_mode():
             return True
 
+        # should-skip predicate; keep guards explicit
         if cmd.is_rdma_enabled():
             return True
 
-        if not cmd.is_using_instance_pool():
+        if not cmd.is_using_instance_pool():  # noqa: SIM103
             return True
 
         return False
