@@ -73,6 +73,10 @@ jobs:
       # Django 4.0+ rejects empty entries; settings.py splits on `,` so an
       # unset env -> [""] -> rejected. Provide a syntactically valid value.
       DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost,http://127.0.0.1
+      # settings.OCI_CLI_PROFILE defaults to "not-configured" when unset; OCI
+      # SDK then looks for that profile in the stub config and errors. Point
+      # it at the [DEFAULT] section of the stub config we generate below.
+      OCI_CLI_PROFILE: DEFAULT
       RECIPE_VALIDATION_ENABLED: "True"
       CP_BACKGROUND_PROCESSING_ENABLED: "False"
       DATA_SHARING_ENABLED: "False"
