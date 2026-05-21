@@ -1,17 +1,30 @@
 name: Build and Push
 
+# Gated to run only after the CI workflow (lint + license-check + unit-tests
+# + security-scan) succeeds for the same commit. `workflow_run` fires when
+# CI completes; we then check it passed before doing the image build/push.
+#
+# Triggers:
+#   - push to main      -> publishes :<VERSION> and :<sha>
+#   - PR (synchronize)  -> publishes :pr-<sha> and :<sha>  (skipped for fork PRs)
+#   - manual            -> via workflow_dispatch
+
 on:
-  push:
-    branches: [main]
-  pull_request:
-    types: [opened, synchronize]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
   workflow_dispatch: {}
 
 jobs:
   build-and-push:
+    # Only run when CI succeeded. workflow_dispatch always runs (manual override).
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request') &&
+       (github.event.workflow_run.head_repository.full_name == github.repository ||
+        github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
-    # Don't push from forks (they lack secrets). External PRs only build.
-    if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     env:
       OCI_CLI_USER: ${{ secrets.OCI_CLI_USER }}
       OCI_CLI_TENANCY: ${{ secrets.OCI_CLI_TENANCY }}
@@ -23,6 +36,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # When fired by workflow_run, GitHub checks out the default branch
+          # by default. Pull the actual commit CI ran against so we publish
+          # the right artifact.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 1
 
       - name: Read version
@@ -30,12 +47,16 @@ jobs:
         run: echo "value=$(cat VERSION | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
 
       - name: Compute short SHA
-        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: echo "SHORT_SHA=${HEAD_SHA::7}" >> "$GITHUB_ENV"
 
       - name: Compute tag
         id: tag
+        env:
+          UPSTREAM_EVENT: ${{ github.event.workflow_run.event }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "${UPSTREAM_EVENT}" = "pull_request" ]; then
             echo "value=pr-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
           else
             echo "value=${{ steps.version.outputs.value }}" >> "$GITHUB_OUTPUT"

@@ -70,6 +70,9 @@ jobs:
       POSTGRES_PASSWORD: corrino
       DJANGO_SECRET: ci-secret-not-used-in-production
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      # Django 4.0+ rejects empty entries; settings.py splits on `,` so an
+      # unset env -> [""] -> rejected. Provide a syntactically valid value.
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost,http://127.0.0.1
       RECIPE_VALIDATION_ENABLED: "True"
       CP_BACKGROUND_PROCESSING_ENABLED: "False"
       DATA_SHARING_ENABLED: "False"
@@ -113,7 +116,6 @@ jobs:
 
   security-scan:
     runs-on: ubuntu-latest
-    continue-on-error: true   # initial baseline — surface findings, don't block
     steps:
       - uses: actions/checkout@v4
 
@@ -124,10 +126,16 @@ jobs:
       - name: Install scanners
         run: pip install ruff==0.9.10 pip-audit==2.7.3
 
-      - name: Ruff bandit-style scan
-        run: ruff check --select S .
-        continue-on-error: true
-
+      # pip-audit is the gating signal — it must pass for the job to succeed.
+      # If a CVE is unavoidable for a pinned dep, add it to the ignore list at
+      # the project root (`--ignore-vuln`).
       - name: pip-audit
         run: pip-audit -r requirements.txt
-        continue-on-error: true
+
+      # Ruff's bandit-style ruleset (`S*`) is staged for future enablement —
+      # see docs/oss_readiness_status.md "lint-widen" item. For now we run it
+      # in informational mode so the findings surface in the Actions log
+      # without failing the job. A follow-up PR will switch to `--select S`
+      # in pyproject.toml's main lint config.
+      - name: Ruff bandit-style scan (informational)
+        run: ruff check --select S . || true

@@ -10,12 +10,16 @@ pushes to `main`:
 | `lint` | `ruff check .` + `ruff format --check .` | Yes |
 | `license-check` | `scripts/check_license_headers.py` (warn-mode) | **No (warn)** — existing code is missing headers; the script prints offenders. Flip to enforce-mode by removing `CHECK_LICENSE_HEADERS=warn` once the cleanup PR lands. |
 | `unit-tests` | `./manage.py test` against a Postgres 16 service container, wrapped by `coverage` | Yes (test failures) |
-| `security-scan` | `ruff check --select S .` + `pip-audit -r requirements.txt` | **No (`continue-on-error: true`)** — surfaces findings, doesn't block. Same rationale: baseline first, fix in a follow-up. |
+| `security-scan` | `pip-audit -r requirements.txt` (**blocking**) plus `ruff check --select S .` (informational only — printed but not blocking) | Yes — pip-audit must pass. If a CVE is unavoidable for a pinned dep, add `--ignore-vuln <id>` to the pip-audit call. Bandit-style `S*` rules are staged for a follow-up to be enabled in `pyproject.toml`. |
 
-`.github/workflows/build-push.yml` builds + pushes the image to OCIR. Pushes
-on `main` publish `:<VERSION>` and `:<sha>`. Pushes on PRs (from this repo)
-publish `:pr-<sha>` and `:<sha>` so a tag can be pinned for review-time
-testing on a live cluster. Fork PRs build but don't push (no secrets).
+`.github/workflows/build-push.yml` is gated on CI completion via
+`workflow_run`. It only fires when the CI workflow concludes `success` for
+the same commit, so a red `lint` / `unit-tests` / `license-check` /
+`security-scan` keeps an image from going to OCIR. Pushes on `main` publish
+`:<VERSION>` and `:<sha>`. Pushes on PRs (from this repo) publish `:pr-<sha>`
+and `:<sha>` so a tag can be pinned for review-time testing on a live
+cluster. Fork PRs are skipped (no secrets). `workflow_dispatch` is an
+emergency-only manual override that bypasses the gate.
 
 ## Reproducing CI locally
 
