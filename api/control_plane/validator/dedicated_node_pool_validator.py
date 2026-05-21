@@ -1,5 +1,7 @@
 import logging
 
+from django.conf import settings
+
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
 
@@ -11,6 +13,8 @@ class DedicatedNodePoolValidator:
 
     @classmethod
     def validate(cls, cmd: Digest):
+        if not settings.RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED:
+            return
         if cmd.is_shared_pool_mode() is True:
             return
         if cmd.is_update_mode() is True:

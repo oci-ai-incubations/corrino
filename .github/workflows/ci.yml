@@ -70,7 +70,17 @@ jobs:
       POSTGRES_PASSWORD: corrino
       DJANGO_SECRET: ci-secret-not-used-in-production
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      # Django 4.0+ rejects empty entries; settings.py splits on `,` so an
+      # unset env -> [""] -> rejected. Provide a syntactically valid value.
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost,http://127.0.0.1
+      # settings.OCI_CLI_PROFILE defaults to "not-configured" when unset; OCI
+      # SDK then looks for that profile in the stub config and errors. Point
+      # it at the [DEFAULT] section of the stub config we generate below.
+      OCI_CLI_PROFILE: DEFAULT
       RECIPE_VALIDATION_ENABLED: "True"
+      # Bypass validators that round-trip to OCI (Shape / Subnet /
+      # DedicatedNodePool). Stub creds load but OCI returns 401 for real calls.
+      RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED: "False"
       CP_BACKGROUND_PROCESSING_ENABLED: "False"
       DATA_SHARING_ENABLED: "False"
       # OCI / OKE values are not exercised by unit tests but must be set so
@@ -94,6 +104,29 @@ jobs:
           pip install -r requirements.txt
           pip install -r requirements-dev.txt
 
+      # Several validators (ShapeValidator, ObjectStorageValidator, TeamValidator)
+      # initialise the OCI Python SDK at validation time. The SDK requires
+      # ~/.oci/config + a parseable private key to exist on disk before it'll
+      # construct a client — it does NOT honour the OCI_CLI_* env vars the CLI
+      # uses. Generate stub credentials so init succeeds; the tests don't make
+      # outbound API calls (or they mock them at the boundary).
+      - name: Generate stub OCI config
+        run: |
+          mkdir -p "$HOME/.oci"
+          openssl genrsa -out "$HOME/.oci/key.pem" 2048 2>/dev/null
+          chmod 600 "$HOME/.oci/key.pem"
+          fp=$(openssl rsa -pubout -outform DER -in "$HOME/.oci/key.pem" 2>/dev/null \
+               | openssl md5 -c | sed 's/^.*= //')
+          cat > "$HOME/.oci/config" <<EOF
+          [DEFAULT]
+          user=ocid1.user.oc1..fakeuser0000000000000000000000000000000
+          fingerprint=${fp}
+          tenancy=ocid1.tenancy.oc1..faketenancy00000000000000000000000000
+          region=us-ashburn-1
+          key_file=${HOME}/.oci/key.pem
+          EOF
+          chmod 600 "$HOME/.oci/config"
+
       - name: Migrate
         run: ./manage.py migrate --noinput
 
@@ -113,7 +146,6 @@ jobs:
 
   security-scan:
     runs-on: ubuntu-latest
-    continue-on-error: true   # initial baseline — surface findings, don't block
     steps:
       - uses: actions/checkout@v4
 
@@ -124,10 +156,16 @@ jobs:
       - name: Install scanners
         run: pip install ruff==0.9.10 pip-audit==2.7.3
 
-      - name: Ruff bandit-style scan
-        run: ruff check --select S .
-        continue-on-error: true
-
+      # pip-audit is the gating signal — it must pass for the job to succeed.
+      # If a CVE is unavoidable for a pinned dep, add it to the ignore list at
+      # the project root (`--ignore-vuln`).
       - name: pip-audit
         run: pip-audit -r requirements.txt
-        continue-on-error: true
+
+      # Ruff's bandit-style ruleset (`S*`) is staged for future enablement —
+      # see docs/oss_readiness_status.md "lint-widen" item. For now we run it
+      # in informational mode so the findings surface in the Actions log
+      # without failing the job. A follow-up PR will switch to `--select S`
+      # in pyproject.toml's main lint config.
+      - name: Ruff bandit-style scan (informational)
+        run: ruff check --select S . || true

@@ -5,6 +5,7 @@ import unittest
 from unittest import skip, skipIf
 from unittest.mock import MagicMock, Mock, patch
 
+from django.conf import settings
 from django.test import TestCase
 
 from api.control_plane.cluster import ClusterInterface
@@ -15,7 +16,6 @@ from api.control_plane.validator import ApiContractValidator
 from api.exceptions import ControlPlaneError
 from api.models.deployment import Deployment
 from api.sdk.oci_dao import OciObjectStorageDao
-from project import settings
 from utils import JsonUtil
 from utils.utils_file import FileUtil
 
@@ -326,6 +326,10 @@ class ObjectStorageValidatorTests(TestCase):
         self.assertEqual(len(errors), 1, msg=errors)
 
     # @skip('skip /')
+    @skipIf(
+        not settings.RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED,
+        "Test counts errors from ShapeValidator/DedicatedNodePoolValidator which are skipped when OCI lookups are disabled",
+    )
     def test_invalid_bucket_not_accessible(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 
@@ -354,6 +358,10 @@ class ObjectStorageValidatorTests(TestCase):
         self.assertEqual(len(errors), 7, msg=errors)
 
     # @skip('skip /')
+    @skipIf(
+        not settings.RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED,
+        "Test counts errors from ShapeValidator/DedicatedNodePoolValidator which are skipped when OCI lookups are disabled",
+    )
     def test_invalid_overlapping_mount_locations(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
 

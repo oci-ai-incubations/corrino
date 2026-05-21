@@ -14,6 +14,8 @@ class SubnetValidator:
 
     @classmethod
     def validate(cls, cmd: Digest):
+        if not settings.RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED:
+            return
         cls.check_subnet(cmd=cmd)
 
     @classmethod

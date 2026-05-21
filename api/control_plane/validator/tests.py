@@ -827,6 +827,10 @@ class DeploymentGroupValidatorTests(TestCase):
 class DeploymentGroupValidatorIntegrationTests(TestCase):
     """Integration tests for DeploymentGroupValidator with ApiContractValidator"""
 
+    @skipIf(
+        not settings.RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED,
+        "Test asserts errors from ShapeValidator/DedicatedNodePoolValidator which are skipped when OCI lookups are disabled",
+    )
     def test_sub_deployment_validation_integration(self):
         """Test that sub-deployments are validated using existing validator logic"""
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
