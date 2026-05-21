@@ -13,6 +13,8 @@ class ShapeValidator:
 
     @classmethod
     def validate(cls, cmd: Digest):
+        if not settings.RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED:
+            return
         if cmd.is_recipe_skipping_quota_validation() or cmd.is_recipe_skipping_capacity_validation():
             return
         if cmd.is_update_mode():

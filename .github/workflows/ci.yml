@@ -78,6 +78,9 @@ jobs:
       # it at the [DEFAULT] section of the stub config we generate below.
       OCI_CLI_PROFILE: DEFAULT
       RECIPE_VALIDATION_ENABLED: "True"
+      # Bypass validators that round-trip to OCI (Shape / Subnet /
+      # DedicatedNodePool). Stub creds load but OCI returns 401 for real calls.
+      RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED: "False"
       CP_BACKGROUND_PROCESSING_ENABLED: "False"
       DATA_SHARING_ENABLED: "False"
       # OCI / OKE values are not exercised by unit tests but must be set so

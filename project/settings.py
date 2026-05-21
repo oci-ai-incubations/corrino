@@ -69,6 +69,11 @@ CP_JSON_SCHEMA_DIR = f"{BASE_DIR}/api/json_schema/"
 
 RECIPE_VALIDATION_ENABLED = eval(os.getenv("RECIPE_VALIDATION_ENABLED", "True"))
 RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED = eval(os.getenv("RECIPE_VALIDATION_SHAPE_AVAILABILITY_ENABLED", "True"))
+# When False, validators that round-trip to OCI (Shape / Subnet /
+# DedicatedNodePool) skip entirely instead of attempting calls that would
+# fail with 401 / NotAuthorizedOrNotFound in environments without real OCI
+# credentials. Default True preserves production behaviour; CI sets False.
+RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED = eval(os.getenv("RECIPE_VALIDATION_OCI_LOOKUPS_ENABLED", "True"))
 
 # ---------------------------------------
 # Workspace Add-On Controls
