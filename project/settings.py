@@ -355,15 +355,20 @@ LOGGING_LEVEL_DJANGO = os.getenv('LOGGING_LEVEL_DJANGO', "INFO")
 LOGGING_LEVEL_OCI_CONN = os.getenv('LOGGING_LEVEL_OCI_CONN', "INFO")
 LOGGING_LEVEL_K8S_CLIENT_REST = os.getenv('LOGGING_LEVEL_K8S_CLIENT_REST', "INFO")
 LOGGING_LEVEL_GUNICORN_ACCESS = os.getenv('LOGGING_LEVEL_GUNICORN_ACCESS', "INFO")
+LOGGING_LEVEL_CONTROL = os.getenv('LOGGING_LEVEL_CONTROL', "DEBUG")
+LOGGING_LEVEL_DRF = os.getenv('LOGGING_LEVEL_DRF', "DEBUG")
+LOGGING_DEDUPE_WINDOW_SECONDS = float(os.getenv('LOGGING_DEDUPE_WINDOW_SECONDS', "0"))
 LOGGING_FORMAT = '[%(asctime)s] [%(process)d] %(levelname)-7s %(name)-16s %(module)-25s %(message)s'
 
 # Build handlers list - add file handler only in developer mode
+_handler_filters = ['dedupe'] if LOGGING_DEDUPE_WINDOW_SECONDS > 0 else []
 handlers_list = ['console']
 logging_handlers = {
     'console': {
         'level': LOGGING_LEVEL,
         'class': 'logging.StreamHandler',
-        'formatter': 'verbose'
+        'formatter': 'verbose',
+        'filters': _handler_filters,
     },
 }
 
@@ -376,12 +381,19 @@ if DEVELOPER_MODE:
         'filename': f'{BASE_DIR}/logs/django_debug.log',
         'maxBytes': 1024*1024*10,  # 10 MB
         'backupCount': 5,
-        'formatter': 'verbose'
+        'formatter': 'verbose',
+        'filters': _handler_filters,
     }
 
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'filters': {
+        'dedupe': {
+            '()': 'utils.utils_log.DedupeFilter',
+            'window_seconds': LOGGING_DEDUPE_WINDOW_SECONDS,
+        },
+    },
     'handlers': logging_handlers,
     'formatters': {
         'verbose': {
@@ -404,12 +416,12 @@ LOGGING = {
         },
         'control': {
             'handlers': handlers_list,
-            'level': 'DEBUG',
+            'level': LOGGING_LEVEL_CONTROL,
             'propagate': False,
         },
         'drf': {
             'handlers': handlers_list,
-            'level': 'DEBUG',
+            'level': LOGGING_LEVEL_DRF,
             'propagate': False,
         },
         'gunicorn.access': {

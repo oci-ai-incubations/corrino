@@ -467,7 +467,7 @@ class ControlPlaneManager(object):
         if not deployment_group_id:
             return True
         
-        logger.info(f"Checking dependencies for {deployment_cmd.get_sub_deployment_name()}: {dependencies}")
+        logger.debug(f"Checking dependencies for {deployment_cmd.get_sub_deployment_name()}: {dependencies}")
         
         # Get all deployments in the same deployment group
         all_deployments = Deployment.get_all_current_entries()
@@ -488,10 +488,10 @@ class ControlPlaneManager(object):
             
             # Use the centralized method to check if dependency is ready
             if not dependency_deployment.is_ready_for_dependents():
-                logger.info(f"Dependency {dependency_name} not ready yet (state: {dependency_deployment.state})")
+                logger.debug(f"Dependency {dependency_name} not ready yet (state: {dependency_deployment.state})")
                 return False
-            
-            logger.info(f"Dependency {dependency_name} is ready (state: {dependency_deployment.state})")
+
+            logger.debug(f"Dependency {dependency_name} is ready (state: {dependency_deployment.state})")
         
         logger.info(f"All dependencies satisfied for {deployment_cmd.get_sub_deployment_name()}")
         return True

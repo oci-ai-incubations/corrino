@@ -481,3 +481,89 @@ class ManifestTest(TestCase):
             yaml_manifest = YamlUtil.render_yaml_from_template(template_name=template_name, variables=recipe,
                                                                internals=internals, identifiers=identifiers)
             # logging.info(yaml_manifest)
+
+
+class ProbeSchemeRenderingTest(TestCase):
+    """Verify recipe_*_probe_params.scheme is honored.
+
+    Before the fix, the deployment template hardcoded httpGet for all three
+    probes, so a TCP-only service (Postgres, Redis) declared with
+    scheme=TCP got HTTP probes pointing at its native protocol port and
+    never reached Ready.
+    """
+
+    def _render(self, probe_key, probe_params):
+        recipe = {
+            "recipe_mode": "service",
+            "deployment_name": "probe-test",
+            "recipe_image_uri": "test/image:latest",
+            "recipe_container_port": 5432,
+            "recipe_replica_count": 1,
+            probe_key: probe_params,
+        }
+        cmd = Digest()
+        result = cmd.accept_contract_recipe(recipe)
+        return YamlUtil.render_yaml_from_template(
+            template_name="recipe_deployment_template.yaml",
+            variables=result[0].get_recipe(),
+            internals=result[0].get_internals(),
+            identifiers=result[0].get_identifiers(),
+        )
+
+    def test_readiness_tcp_renders_tcpSocket(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        manifest = self._render("recipe_readiness_probe_params", {
+            "port": 5432, "scheme": "TCP", "initial_delay_seconds": 5,
+            "period_seconds": 10, "timeout_seconds": 3, "failure_threshold": 3,
+        })
+        self.assertIn("readinessProbe:", manifest)
+        self.assertIn("tcpSocket:", manifest)
+        # No httpGet inside the readinessProbe block
+        block = manifest.split("readinessProbe:")[1].split("initialDelaySeconds")[0]
+        self.assertNotIn("httpGet:", block)
+
+    def test_readiness_http_renders_httpGet_with_scheme(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        manifest = self._render("recipe_readiness_probe_params", {
+            "port": 8000, "scheme": "HTTP", "endpoint_path": "/health",
+            "initial_delay_seconds": 5, "period_seconds": 10,
+            "timeout_seconds": 3, "failure_threshold": 3,
+        })
+        self.assertIn("readinessProbe:", manifest)
+        self.assertIn("httpGet:", manifest)
+        self.assertIn("path: /health", manifest)
+        self.assertIn("scheme: HTTP", manifest)
+        self.assertNotIn("tcpSocket:", manifest)
+
+    def test_readiness_scheme_omitted_defaults_to_httpGet(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        manifest = self._render("recipe_readiness_probe_params", {
+            "port": 8000, "endpoint_path": "/health",
+            "initial_delay_seconds": 5, "period_seconds": 10,
+            "timeout_seconds": 3, "failure_threshold": 3,
+        })
+        self.assertIn("httpGet:", manifest)
+        self.assertIn("scheme: HTTP", manifest)
+        self.assertNotIn("tcpSocket:", manifest)
+
+    def test_liveness_tcp_renders_tcpSocket(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        manifest = self._render("recipe_liveness_probe_params", {
+            "port": 6379, "scheme": "TCP", "initial_delay_seconds": 5,
+            "period_seconds": 10, "timeout_seconds": 3, "failure_threshold": 3,
+        })
+        self.assertIn("livenessProbe:", manifest)
+        self.assertIn("tcpSocket:", manifest)
+        block = manifest.split("livenessProbe:")[1].split("initialDelaySeconds")[0]
+        self.assertNotIn("httpGet:", block)
+
+    def test_startup_tcp_renders_tcpSocket(self):
+        logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
+        manifest = self._render("recipe_startup_probe_params", {
+            "port": 7687, "scheme": "TCP", "initial_delay_seconds": 5,
+            "period_seconds": 10, "timeout_seconds": 3, "failure_threshold": 3,
+        })
+        self.assertIn("startupProbe:", manifest)
+        self.assertIn("tcpSocket:", manifest)
+        block = manifest.split("startupProbe:")[1].split("initialDelaySeconds")[0]
+        self.assertNotIn("httpGet:", block)
