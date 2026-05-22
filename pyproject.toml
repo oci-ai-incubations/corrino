@@ -60,6 +60,6 @@ omit = [
 # — difference is OCI/k8s-gated tests that skip when stub creds are in
 # use). Every PR ratchets this up until we reach 80% — never down. If a
 # refactor genuinely lowers it, raise the tests first.
-fail_under = 68
+fail_under = 77
 show_missing = true
 skip_covered = false

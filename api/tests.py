@@ -904,3 +904,214 @@ class DeploymentGroupsViewSetTests(_AuthenticatedAPITestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data["deployment_group_id"], "g2")
         self.assertEqual(resp.data["deployment_group_name"], "grp2")
+
+
+class DeploymentModelStaticHelpersTest(TestCase):
+    """Cover static / instance helpers on the Deployment ORM model."""
+
+    def _make_cmd(self, recipe_mode="service"):
+        cmd = Digest()
+        cmd.set_recipe({"recipe_mode": recipe_mode, "recipe_id": "r", "deployment_name": "n"})
+        return cmd
+
+    def test_str_contains_id_and_state(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        entry_id = Deployment.create_entry(cmd, "uuid-str")
+        entry = Deployment.get_entry(entry_id)
+        rendered = str(entry)
+        self.assertIn("Deployment", rendered)
+        self.assertIn(str(entry.id), rendered)
+
+    def test_get_id(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        entry_id = Deployment.create_entry(cmd, "uuid-getid")
+        entry = Deployment.get_entry(entry_id)
+        self.assertEqual(entry.get_id(), entry.id)
+
+    def test_get_cmd_returns_digest(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        entry_id = Deployment.create_entry(cmd, "uuid-getcmd")
+        entry = Deployment.get_entry(entry_id)
+        recovered = entry.get_cmd()
+        self.assertIsInstance(recovered, Digest)
+
+    def test_is_state_active(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        entry_id = Deployment.create_entry(cmd, "uuid-active")
+        entry = Deployment.get_entry(entry_id)
+        self.assertTrue(entry.is_state_active())
+        entry.state = Deployment.States.FAILED
+        entry.save()
+        self.assertFalse(entry.is_state_active())
+
+    def test_is_ready_for_dependents_service_mode(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd(recipe_mode="service")
+        entry_id = Deployment.create_entry(cmd, "uuid-rfdsvc")
+        entry = Deployment.get_entry(entry_id)
+        entry.state = Deployment.States.MONITORING
+        entry.save()
+        self.assertTrue(entry.is_ready_for_dependents())
+        entry.state = Deployment.States.ACTIVE
+        entry.save()
+        self.assertFalse(entry.is_ready_for_dependents())
+
+    def test_is_ready_for_dependents_job_mode(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd(recipe_mode="job")
+        entry_id = Deployment.create_entry(cmd, "uuid-rfdjob")
+        entry = Deployment.get_entry(entry_id)
+        entry.state = Deployment.States.COMPLETED
+        entry.save()
+        self.assertTrue(entry.is_ready_for_dependents())
+        entry.state = Deployment.States.MONITORING
+        entry.save()
+        self.assertFalse(entry.is_ready_for_dependents())
+
+    def test_is_transitioning_to_ready(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        entry_id = Deployment.create_entry(cmd, "uuid-trans")
+        entry = Deployment.get_entry(entry_id)
+        entry.state = Deployment.States.MONITORING
+        entry.save()
+        self.assertTrue(entry.is_transitioning_to_ready())
+        entry.state = Deployment.States.ACTIVE
+        entry.save()
+        self.assertFalse(entry.is_transitioning_to_ready())
+
+    def test_get_ready_states_for_dependents(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self.assertEqual(
+            Deployment.get_ready_states_for_dependents(),
+            [Deployment.States.MONITORING, Deployment.States.COMPLETED],
+        )
+
+    def test_should_trigger_dependency_activation(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self.assertTrue(Deployment.should_trigger_dependency_activation(Deployment.States.MONITORING))
+        self.assertFalse(Deployment.should_trigger_dependency_activation(Deployment.States.ACTIVE))
+        self.assertFalse(Deployment.should_trigger_dependency_activation(Deployment.States.COMPLETED))
+
+    def test_delete_entry_existing(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        entry_id = Deployment.create_entry(cmd, "uuid-del-yes")
+        deleted = Deployment.delete_entry(entry_id)
+        self.assertIsNotNone(deleted)
+        self.assertIsNone(Deployment.get_entry(entry_id))
+
+    def test_delete_entry_missing(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # Use a large id that won't exist
+        result = Deployment.delete_entry(987654321)
+        self.assertIsNone(result)
+
+    def test_get_entry_missing_returns_none(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self.assertIsNone(Deployment.get_entry(987654321))
+
+    def test_is_entry_state_active(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        entry_id = Deployment.create_entry(cmd, "uuid-iesa")
+        self.assertTrue(Deployment.is_entry_state_active(entry_id))
+
+    def test_get_entry_state_state(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        entry_id = Deployment.create_entry(cmd, "uuid-gess")
+        self.assertEqual(Deployment.get_entry_state_state(entry_id), Deployment.States.ACTIVE)
+
+    def test_get_entry_by_uuid_found_and_missing(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        Deployment.create_entry(cmd, "uuid-find-me")
+        entry = Deployment.get_entry_by_uuid("uuid-find-me")
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.uuid, "uuid-find-me")
+        self.assertIsNone(Deployment.get_entry_by_uuid("nonexistent-uuid"))
+
+    def test_get_all_entries(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        Deployment.create_entry(cmd, "uuid-all-1")
+        Deployment.create_entry(cmd, "uuid-all-2")
+        results = Deployment.get_all_entries()
+        self.assertGreaterEqual(len(results), 2)
+
+    def test_filtered_entry_getters(self):
+        """Cover the various get_*_entries staticmethods."""
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        states_to_create = {
+            Deployment.States.ACTIVE: "uuid-state-active",
+            Deployment.States.DEPLOYING: "uuid-state-deploy",
+            Deployment.States.UNDEPLOYING: "uuid-state-undeploy",
+            Deployment.States.MONITORING: "uuid-state-monitoring",
+            Deployment.States.SCHEDULED: "uuid-state-sched",
+            Deployment.States.FAILED: "uuid-state-failed",
+            Deployment.States.SUSPENDED: "uuid-state-susp",
+            Deployment.States.ARCHIVED: "uuid-state-arch",
+            Deployment.States.COMPLETED: "uuid-state-done",
+        }
+        for state, uuid in states_to_create.items():
+            entry_id = Deployment.create_entry(cmd, uuid)
+            entry = Deployment.get_entry(entry_id)
+            entry.state = state
+            entry.save()
+
+        # current_entries excludes ARCHIVED, SUSPENDED, CANCELED
+        currents = Deployment.get_all_current_entries()
+        current_states = {d.state for d in currents}
+        self.assertNotIn(Deployment.States.ARCHIVED, current_states)
+        self.assertNotIn(Deployment.States.SUSPENDED, current_states)
+
+        # eligible: ACTIVE, DEPLOYING, MONITORING, UNDEPLOYING, SCHEDULED (but not COMPLETED)
+        eligibles = Deployment.get_eligible_entries()
+        eligible_states = {d.state for d in eligibles}
+        self.assertIn(Deployment.States.ACTIVE, eligible_states)
+        self.assertIn(Deployment.States.DEPLOYING, eligible_states)
+        self.assertNotIn(Deployment.States.COMPLETED, eligible_states)
+
+        # single-state getters
+        self.assertGreaterEqual(len(Deployment.get_active_entries()), 1)
+        self.assertGreaterEqual(len(Deployment.get_deploying_entries()), 1)
+        self.assertGreaterEqual(len(Deployment.get_undeploying_entries()), 1)
+        self.assertGreaterEqual(len(Deployment.get_monitoring_entries()), 1)
+        self.assertGreaterEqual(len(Deployment.get_scheduled_entries()), 1)
+        self.assertGreaterEqual(len(Deployment.get_failed_entries()), 1)
+        self.assertGreaterEqual(len(Deployment.get_suspended_entries()), 1)
+        self.assertGreaterEqual(len(Deployment.get_archived_entries()), 1)
+        self.assertGreaterEqual(len(Deployment.get_completed_entries()), 1)
+
+    def test_update_entry_persists_command(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        Deployment.create_entry(cmd, "uuid-upd")
+        cmd.add_data("custom_key", "custom_value")
+        updated = Deployment.update_entry(cmd)
+        self.assertEqual(updated.command["data"]["custom_key"], "custom_value")
+
+    def test_update_cmd_state_helpers(self):
+        """Cover every update_cmd_<state> shortcut."""
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._make_cmd()
+        Deployment.create_entry(cmd, "uuid-states")
+
+        Deployment.update_cmd_deploying(cmd)
+        Deployment.update_cmd_monitoring(cmd)
+        Deployment.update_cmd_undeploying(cmd)
+        Deployment.update_cmd_completed(cmd)
+        Deployment.update_cmd_scheduled(cmd)
+        Deployment.update_cmd_suspended(cmd)
+        Deployment.update_cmd_failed(cmd)
+        Deployment.update_cmd_archived(cmd)
+        Deployment.update_cmd_active(cmd)
+
+        entry = Deployment.get_entry_by_uuid("uuid-states")
+        self.assertEqual(entry.state, Deployment.States.ACTIVE)
