@@ -24,9 +24,9 @@ extend-exclude = [
 #   B      — flake8-bugbear (mutable defaults, raise-without-from, unused loop vars …)
 #   SIM    — flake8-simplify (collapsible if, ternary, any()/all() patterns)
 #   S      — flake8-bandit (eval, hardcoded passwords, missing timeouts, weak hashes)
-# Follow-up PRs can layer N (naming), E501 — see
-# `.claude/rules/ci.md` for the planned rollout.
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "S"]
+#   N      — pep8-naming (snake_case functions / CamelCase classes)
+# All planned families are now enforced. See `.claude/rules/ci.md`.
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "S", "N"]
 ignore = [
   "E402",   # module-level import not at top of file (Django settings/manage.py patterns)
   "E741",   # ambiguous variable name `l`/`I`/`O` — existing code uses these

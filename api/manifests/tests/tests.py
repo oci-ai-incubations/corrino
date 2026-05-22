@@ -320,8 +320,8 @@ class ManifestTest(TestCase):
         )
 
         # Verify imagePullSecrets is present in both leader and worker templates
-        imagePullSecrets_count = yaml_manifest.count("imagePullSecrets:")
-        self.assertEqual(imagePullSecrets_count, 2)  # Should appear in both leader and worker
+        image_pull_secrets_count = yaml_manifest.count("imagePullSecrets:")
+        self.assertEqual(image_pull_secrets_count, 2)  # Should appear in both leader and worker
         secret_name_count = yaml_manifest.count("- name: phx-ocir-secret")
         self.assertEqual(secret_name_count, 2)  # Should appear in both leader and worker
 
@@ -497,7 +497,7 @@ class ProbeSchemeRenderingTest(TestCase):
             identifiers=result[0].get_identifiers(),
         )
 
-    def test_readiness_tcp_renders_tcpSocket(self):
+    def test_readiness_tcp_renders_tcp_socket(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         manifest = self._render(
             "recipe_readiness_probe_params",
@@ -516,7 +516,7 @@ class ProbeSchemeRenderingTest(TestCase):
         block = manifest.split("readinessProbe:")[1].split("initialDelaySeconds")[0]
         self.assertNotIn("httpGet:", block)
 
-    def test_readiness_http_renders_httpGet_with_scheme(self):
+    def test_readiness_http_renders_http_get_with_scheme(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         manifest = self._render(
             "recipe_readiness_probe_params",
@@ -536,7 +536,7 @@ class ProbeSchemeRenderingTest(TestCase):
         self.assertIn("scheme: HTTP", manifest)
         self.assertNotIn("tcpSocket:", manifest)
 
-    def test_readiness_scheme_omitted_defaults_to_httpGet(self):
+    def test_readiness_scheme_omitted_defaults_to_http_get(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         manifest = self._render(
             "recipe_readiness_probe_params",
@@ -553,7 +553,7 @@ class ProbeSchemeRenderingTest(TestCase):
         self.assertIn("scheme: HTTP", manifest)
         self.assertNotIn("tcpSocket:", manifest)
 
-    def test_liveness_tcp_renders_tcpSocket(self):
+    def test_liveness_tcp_renders_tcp_socket(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         manifest = self._render(
             "recipe_liveness_probe_params",
@@ -571,7 +571,7 @@ class ProbeSchemeRenderingTest(TestCase):
         block = manifest.split("livenessProbe:")[1].split("initialDelaySeconds")[0]
         self.assertNotIn("httpGet:", block)
 
-    def test_startup_tcp_renders_tcpSocket(self):
+    def test_startup_tcp_renders_tcp_socket(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         manifest = self._render(
             "recipe_startup_probe_params",

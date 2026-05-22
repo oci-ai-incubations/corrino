@@ -16,7 +16,7 @@ class Command(BaseCommand):
         pass
 
     def handle(self, *args, **options):
-        User = get_user_model()
+        User = get_user_model()  # noqa: N806 — class binding follows Django docs idiom
 
         options["username"] = os.environ["DJANGO_SUPERUSER_USERNAME"]
         options["email"] = os.environ["DJANGO_SUPERUSER_EMAIL"]
