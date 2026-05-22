@@ -4405,3 +4405,145 @@ class FileSystemValidatorTests(TestCase):
     # we can hit safely from outside the unit are the positive-int and the
     # negative-int branches, which are exercised above. Skip None / string
     # tests until early-return is added.
+
+
+# ----------------------------------------------------------------------------------------
+# InferenceGatewayValidator
+# ----------------------------------------------------------------------------------------
+
+
+class InferenceGatewayValidatorTests(TestCase):
+    @staticmethod
+    def _mk_cmd():
+        cmd = Mock(spec=Digest)
+        cmd._errors = []
+        cmd.inference_gateway_api_key = "api_key"
+        cmd.log_validation_error = lambda msg: cmd._errors.append(msg)
+        return cmd
+
+    def test_skips_when_inference_gateway_not_used(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.validator.inference_gateway_validator import InferenceGatewayValidator
+
+        cmd = self._mk_cmd()
+        cmd.is_using_inference_gateway.return_value = False
+        # should not blow up, should not log errors
+        InferenceGatewayValidator.validate(cmd)
+        self.assertEqual(cmd._errors, [])
+
+    def test_logs_when_inference_gateway_base_missing(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.validator.inference_gateway_validator import InferenceGatewayValidator
+
+        cmd = self._mk_cmd()
+        cmd.is_using_inference_gateway.return_value = True
+        cmd.is_inference_gateway_api_key_enabled.return_value = False
+        with patch.object(settings, "INFERENCE_GATEWAY_BASE", None):
+            InferenceGatewayValidator.validate(cmd)
+        self.assertTrue(any("not enabled" in e for e in cmd._errors))
+
+    def test_skips_api_key_check_when_disabled(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.validator.inference_gateway_validator import InferenceGatewayValidator
+
+        cmd = self._mk_cmd()
+        cmd.is_using_inference_gateway.return_value = True
+        cmd.is_inference_gateway_api_key_enabled.return_value = False
+        with patch.object(settings, "INFERENCE_GATEWAY_BASE", "https://gateway"):
+            InferenceGatewayValidator.validate(cmd)
+        self.assertEqual(cmd._errors, [])
+
+    def test_api_key_check_returns_when_api_key_blank(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.validator.inference_gateway_validator import InferenceGatewayValidator
+
+        cmd = self._mk_cmd()
+        cmd.is_using_inference_gateway.return_value = True
+        cmd.is_inference_gateway_api_key_enabled.return_value = True
+        cmd.get_inference_gateway.return_value = {}  # no "api_key"
+        with patch.object(settings, "INFERENCE_GATEWAY_BASE", "https://gateway"):
+            InferenceGatewayValidator.validate(cmd)
+        self.assertEqual(cmd._errors, [])
+
+    @patch("api.control_plane.validator.inference_gateway_validator.KubernetesDao.list_secrets")
+    def test_api_key_duplicate_logs_error(self, mock_list):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        import base64
+
+        from api.control_plane.validator.inference_gateway_validator import InferenceGatewayValidator
+
+        existing_b64 = base64.b64encode(b"shared-key").decode()
+        secret = Mock()
+        secret.metadata.labels = {"konghq.com/credential": "key-auth"}
+        secret.metadata.name = "existing-secret"
+        secret.data = {"key": existing_b64}
+        mock_list.return_value = [secret]
+
+        cmd = self._mk_cmd()
+        cmd.is_using_inference_gateway.return_value = True
+        cmd.is_inference_gateway_api_key_enabled.return_value = True
+        cmd.get_inference_gateway.return_value = {"api_key": "shared-key"}
+        with patch.object(settings, "INFERENCE_GATEWAY_BASE", "https://gateway"):
+            InferenceGatewayValidator.validate(cmd)
+        self.assertTrue(any("is not unique" in e for e in cmd._errors))
+
+    @patch("api.control_plane.validator.inference_gateway_validator.KubernetesDao.list_secrets")
+    def test_api_key_unique_no_match(self, mock_list):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        import base64
+
+        from api.control_plane.validator.inference_gateway_validator import InferenceGatewayValidator
+
+        different = base64.b64encode(b"some-other-key").decode()
+        secret = Mock()
+        secret.metadata.labels = {"konghq.com/credential": "key-auth"}
+        secret.metadata.name = "diff-secret"
+        secret.data = {"key": different}
+        # also include a non-Kong-labelled secret to exercise the label filter
+        unlabelled = Mock()
+        unlabelled.metadata.labels = {}
+        unlabelled.data = {"key": different}
+        mock_list.return_value = [unlabelled, secret]
+
+        cmd = self._mk_cmd()
+        cmd.is_using_inference_gateway.return_value = True
+        cmd.is_inference_gateway_api_key_enabled.return_value = True
+        cmd.get_inference_gateway.return_value = {"api_key": "unique-key"}
+        with patch.object(settings, "INFERENCE_GATEWAY_BASE", "https://gateway"):
+            InferenceGatewayValidator.validate(cmd)
+        self.assertEqual(cmd._errors, [])
+
+    @patch("api.control_plane.validator.inference_gateway_validator.KubernetesDao.list_secrets")
+    def test_api_key_decode_failure(self, mock_list):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.validator.inference_gateway_validator import InferenceGatewayValidator
+
+        bad_secret = Mock()
+        bad_secret.metadata.labels = {"konghq.com/credential": "key-auth"}
+        bad_secret.metadata.name = "bad"
+        bad_secret.data = {"key": "not-base64!@#$"}
+        mock_list.return_value = [bad_secret]
+
+        cmd = self._mk_cmd()
+        cmd.is_using_inference_gateway.return_value = True
+        cmd.is_inference_gateway_api_key_enabled.return_value = True
+        cmd.get_inference_gateway.return_value = {"api_key": "anything"}
+        with patch.object(settings, "INFERENCE_GATEWAY_BASE", "https://gateway"):
+            InferenceGatewayValidator.validate(cmd)
+        self.assertTrue(any("Error decoding" in e for e in cmd._errors))
+
+    @patch(
+        "api.control_plane.validator.inference_gateway_validator.KubernetesDao.list_secrets",
+        side_effect=RuntimeError("k8s down"),
+    )
+    def test_listing_secrets_failure_logs_error(self, mock_list):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.validator.inference_gateway_validator import InferenceGatewayValidator
+
+        cmd = self._mk_cmd()
+        cmd.is_using_inference_gateway.return_value = True
+        cmd.is_inference_gateway_api_key_enabled.return_value = True
+        cmd.get_inference_gateway.return_value = {"api_key": "k"}
+        with patch.object(settings, "INFERENCE_GATEWAY_BASE", "https://gateway"):
+            InferenceGatewayValidator.validate(cmd)
+        self.assertTrue(any("Error listing existing secrets" in e for e in cmd._errors))

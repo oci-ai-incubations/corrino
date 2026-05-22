@@ -56,10 +56,10 @@ omit = [
 ]
 
 [tool.coverage.report]
-# Baseline locked here: 53% branch-aware (CI env; local measurement is 56%
+# Baseline locked here: 58% branch-aware (CI env; local measurement is 61%
 # — difference is OCI/k8s-gated tests that skip when stub creds are in
 # use). Every PR ratchets this up until we reach 80% — never down. If a
 # refactor genuinely lowers it, raise the tests first.
-fail_under = 53
+fail_under = 58
 show_missing = true
 skip_covered = false

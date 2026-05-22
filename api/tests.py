@@ -1,10 +1,16 @@
 # Copyright (c) 2026, Oracle and/or its affiliates.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 import logging
+from unittest.mock import MagicMock, Mock, patch
 
+from django.contrib.auth.models import User
 from django.test import TestCase
+from kubernetes.client.exceptions import ApiException
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
 
 from api.control_plane.digest import Digest
+from api.exceptions import RecipeSchemaValidationError
 from api.models.deployment import Deployment
 
 logger = logging.getLogger("test")
@@ -173,3 +179,728 @@ class CanonicalNameTest(TestCase):
             canonical = Digest.get_canonical_form(original)
             # logger.info(f'{original} / {canonical} / {expected}')
             self.assertEqual(canonical, expected)
+
+
+# ----------------------------------------------------------------------------------------
+# DRF ViewSet authenticated test helper
+# ----------------------------------------------------------------------------------------
+
+
+class _AuthenticatedAPITestCase(TestCase):
+    """Provides an APIClient authenticated as a superuser via TokenAuthentication."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_superuser("coverage_user", "cov@example.com", "pw12345")
+        cls.token = Token.objects.create(user=cls.user)
+
+    def setUp(self):
+        self.client = APIClient()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+
+
+# ----------------------------------------------------------------------------------------
+# RecipeView / RecipeViewSet (api/drf/recipes.py)
+# ----------------------------------------------------------------------------------------
+
+
+class RecipeViewTests(_AuthenticatedAPITestCase):
+    def test_get_returns_example(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.drf.recipes import RecipeView
+
+        view = RecipeView.as_view()
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        factory = APIRequestFactory()
+        request = factory.get("/recipe-view/")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("submission", response.data)
+
+    def test_post_valid_submission(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.recipes import RecipeView
+
+        view = RecipeView.as_view()
+        factory = APIRequestFactory()
+        request = factory.post("/recipe-view/", {"submission": {"hello": "world"}}, format="json")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 201)
+
+    def test_post_invalid_submission(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.recipes import RecipeView
+
+        view = RecipeView.as_view()
+        factory = APIRequestFactory()
+        # send something that's not valid JSON for the JSONField
+        request = factory.post("/recipe-view/", {}, format="json")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 400)
+
+
+class RecipeViewSetTests(_AuthenticatedAPITestCase):
+    def test_list_returns_examples(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.recipes import RecipeViewSet
+
+        view = RecipeViewSet.as_view({"get": "list"})
+        factory = APIRequestFactory()
+        request = factory.get("/recipes/")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(len(response.data) > 0)
+
+    def test_create_valid(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.recipes import RecipeViewSet
+
+        view = RecipeViewSet.as_view({"post": "create"})
+        factory = APIRequestFactory()
+        request = factory.post("/recipes/", {"submission": {"a": 1}}, format="json")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 201)
+
+    def test_create_invalid(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.recipes import RecipeViewSet
+
+        view = RecipeViewSet.as_view({"post": "create"})
+        factory = APIRequestFactory()
+        request = factory.post("/recipes/", {}, format="json")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 400)
+
+
+# ----------------------------------------------------------------------------------------
+# NotImplementedView / NotImplementedViewSet (api/drf/scaffold.py)
+# ----------------------------------------------------------------------------------------
+
+
+class NotImplementedViewTests(_AuthenticatedAPITestCase):
+    def test_get_returns_message(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.scaffold import NotImplementedView
+
+        view = NotImplementedView.as_view()
+        factory = APIRequestFactory()
+        request = factory.get("/scaffold/")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data.get("message"), "not implemented")
+
+    def test_post_valid(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.scaffold import NotImplementedView
+
+        view = NotImplementedView.as_view()
+        factory = APIRequestFactory()
+        request = factory.post("/scaffold/", {"message": "ok"}, format="json")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 201)
+
+    def test_post_invalid(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.scaffold import NotImplementedView
+
+        view = NotImplementedView.as_view()
+        factory = APIRequestFactory()
+        request = factory.post("/scaffold/", {}, format="json")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 400)
+
+
+class NotImplementedViewSetTests(_AuthenticatedAPITestCase):
+    def test_list(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.scaffold import NotImplementedViewSet
+
+        view = NotImplementedViewSet.as_view({"get": "list"})
+        factory = APIRequestFactory()
+        request = factory.get("/ni/")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 200)
+
+    def test_create_valid(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.scaffold import NotImplementedViewSet
+
+        view = NotImplementedViewSet.as_view({"post": "create"})
+        factory = APIRequestFactory()
+        request = factory.post("/ni/", {"message": "hello"}, format="json")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 201)
+
+    def test_create_invalid(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from api.drf.scaffold import NotImplementedViewSet
+
+        view = NotImplementedViewSet.as_view({"post": "create"})
+        factory = APIRequestFactory()
+        request = factory.post("/ni/", {}, format="json")
+        force_authenticate(request, user=self.user)
+        response = view(request)
+        self.assertEqual(response.status_code, 400)
+
+
+# ----------------------------------------------------------------------------------------
+# UndeployViewSet (api/drf/undeploy.py)
+# ----------------------------------------------------------------------------------------
+
+
+class UndeployViewSetTests(_AuthenticatedAPITestCase):
+    def test_undeploy_requires_one_of(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.post("/undeploy/", {}, format="json")
+        self.assertEqual(resp.status_code, 400)
+
+    @patch("api.drf.undeploy.ControlPlaneManager.decommission_deployment")
+    def test_undeploy_cannot_provide_both_falls_through_to_uuid_path(self, mock_decom):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # When both are provided the new serializer fails, but the fallback UuidSerializer
+        # succeeds (it only requires deployment_uuid), so the request still routes to
+        # decommission_deployment via the legacy path.
+        resp = self.client.post(
+            "/undeploy/", {"deployment_uuid": "uuid-1", "deployment_group_id": "g-1"}, format="json"
+        )
+        self.assertEqual(resp.status_code, 200)
+        mock_decom.assert_called_once_with(uuid="uuid-1")
+
+    @patch("api.drf.undeploy.ControlPlaneManager.decommission_deployment")
+    def test_undeploy_with_uuid_success(self, mock_decom):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.post("/undeploy/", {"deployment_uuid": "uuid-1"}, format="json")
+        self.assertEqual(resp.status_code, 200)
+        mock_decom.assert_called_once_with(uuid="uuid-1")
+
+    @patch("api.drf.undeploy.ControlPlaneManager.decommission_deployment", side_effect=Deployment.DoesNotExist())
+    def test_undeploy_with_uuid_not_found(self, mock_decom):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.post("/undeploy/", {"deployment_uuid": "missing"}, format="json")
+        self.assertEqual(resp.status_code, 404)
+
+    @patch("api.drf.undeploy.ControlPlaneManager.decommission_deployment", side_effect=RuntimeError("boom"))
+    def test_undeploy_with_uuid_internal_error(self, mock_decom):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.post("/undeploy/", {"deployment_uuid": "x"}, format="json")
+        self.assertEqual(resp.status_code, 500)
+
+    def test_undeploy_group_not_found(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # no deployments exist for this group
+        resp = self.client.post("/undeploy/", {"deployment_group_id": "no-such-group"}, format="json")
+        self.assertEqual(resp.status_code, 404)
+
+    @patch("api.drf.undeploy.ControlPlaneManager.decommission_deployment")
+    def test_undeploy_group_success(self, mock_decom):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # create a deployment that's part of group "g1"
+        cmd = Digest()
+        cmd.add_data("deployment_group_id", "g1")
+        Deployment.create_entry(cmd, "uuid-g1-1")
+
+        resp = self.client.post("/undeploy/", {"deployment_group_id": "g1"}, format="json")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["undeployed_count"], 1)
+        self.assertEqual(resp.data["deployment_group_id"], "g1")
+        mock_decom.assert_called_once()
+
+    @patch("api.drf.undeploy.ControlPlaneManager.decommission_deployment", side_effect=RuntimeError("oops"))
+    def test_undeploy_group_partial_failure(self, mock_decom):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Digest()
+        cmd.add_data("deployment_group_id", "g2")
+        Deployment.create_entry(cmd, "uuid-g2-1")
+
+        resp = self.client.post("/undeploy/", {"deployment_group_id": "g2"}, format="json")
+        self.assertEqual(resp.status_code, 207)
+        self.assertEqual(resp.data["failed_count"], 1)
+        self.assertIn("failed_deployments", resp.data)
+
+
+# ----------------------------------------------------------------------------------------
+# SecretsViewSet (api/drf/secrets.py)
+# ----------------------------------------------------------------------------------------
+
+
+def _make_k8s_secret(name="s1", namespace="default", secret_type="Opaque", data=None):  # noqa: S107 — k8s secret type, not a credential
+    """Helper that mimics a kubernetes.client.V1Secret response."""
+    secret = MagicMock()
+    secret.metadata.name = name
+    secret.metadata.namespace = namespace
+    secret.metadata.creation_timestamp = None
+    secret.type = secret_type
+    secret.data = data or {"k": "djAK"}
+    return secret
+
+
+class SecretsViewSetTests(_AuthenticatedAPITestCase):
+    @patch("api.drf.secrets.KubernetesDao.list_secrets")
+    def test_list_secrets_default_namespace(self, mock_list):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_list.return_value = [_make_k8s_secret(name="a"), _make_k8s_secret(name="b", data=None)]
+        resp = self.client.get("/secrets/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.data), 2)
+        mock_list.assert_called_once_with(namespace="default")
+
+    @patch("api.drf.secrets.KubernetesDao.list_secrets")
+    def test_list_secrets_custom_namespace(self, mock_list):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_list.return_value = []
+        resp = self.client.get("/secrets/?namespace=team-a")
+        self.assertEqual(resp.status_code, 200)
+        mock_list.assert_called_once_with(namespace="team-a")
+
+    @patch("api.drf.secrets.KubernetesDao.list_secrets", side_effect=RuntimeError("boom"))
+    def test_list_secrets_internal_error(self, mock_list):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/secrets/")
+        self.assertEqual(resp.status_code, 500)
+
+    @patch("api.drf.secrets.KubernetesDao.get_secret")
+    def test_retrieve_secret_with_namespace_in_pk(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = _make_k8s_secret(name="alpha", namespace="ns1")
+        resp = self.client.get("/secrets/ns1:alpha/")
+        self.assertEqual(resp.status_code, 200)
+        mock_get.assert_called_once_with(name="alpha", namespace="ns1")
+
+    @patch("api.drf.secrets.KubernetesDao.get_secret")
+    def test_retrieve_secret_bare_name(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = _make_k8s_secret(name="solo")
+        resp = self.client.get("/secrets/solo/")
+        self.assertEqual(resp.status_code, 200)
+        mock_get.assert_called_once_with(name="solo", namespace="default")
+
+    @patch("api.drf.secrets.KubernetesDao.get_secret")
+    def test_retrieve_secret_not_found(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        api_exc = ApiException(status=404, reason="Not Found")
+        mock_get.side_effect = api_exc
+        resp = self.client.get("/secrets/missing/")
+        self.assertEqual(resp.status_code, 404)
+
+    @patch("api.drf.secrets.KubernetesDao.get_secret")
+    def test_retrieve_secret_api_error_500(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        api_exc = ApiException(status=500, reason="Server")
+        mock_get.side_effect = api_exc
+        resp = self.client.get("/secrets/boom/")
+        self.assertEqual(resp.status_code, 500)
+
+    @patch("api.drf.secrets.KubernetesDao.get_secret", side_effect=RuntimeError("kaboom"))
+    def test_retrieve_secret_other_exception(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/secrets/whatever/")
+        self.assertEqual(resp.status_code, 500)
+
+    def test_create_secret_invalid_payload(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # missing data for create
+        payload = {
+            "secrets_payload": [
+                {"name": "s1", "action": "create", "type": "opaque", "namespace": "default"},
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 400)
+
+    def test_create_secret_missing_payload_key(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.post("/secrets/", {}, format="json")
+        self.assertEqual(resp.status_code, 400)
+
+    @patch("api.drf.secrets.KubernetesDao.create_secret")
+    def test_create_opaque_secret_success(self, mock_create):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        payload = {
+            "secrets_payload": [
+                {
+                    "name": "tok",
+                    "action": "create",
+                    "type": "opaque",
+                    "namespace": "default",
+                    "data": {"api-key": "12345"},
+                }
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["operations_processed"], 1)
+        self.assertEqual(resp.data["results"][0]["status"], "success")
+        mock_create.assert_called_once()
+
+    @patch("api.drf.secrets.KubernetesDao.create_secret")
+    def test_create_container_registry_secret_success(self, mock_create):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        payload = {
+            "secrets_payload": [
+                {
+                    "name": "reg",
+                    "action": "create",
+                    "type": "container_registry",
+                    "namespace": "default",
+                    "data": {
+                        "registry_server": "my-reg.com",
+                        "username": "u",
+                        "password": "p",
+                        "email": "u@example.com",
+                    },
+                }
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["results"][0]["status"], "success")
+        mock_create.assert_called_once()
+
+    @patch("api.drf.secrets.KubernetesDao.update_secret")
+    def test_update_secret_success(self, mock_update):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        payload = {
+            "secrets_payload": [
+                {
+                    "name": "tok",
+                    "action": "update",
+                    "type": "opaque",
+                    "namespace": "default",
+                    "data": {"api-key": "new"},
+                }
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["results"][0]["action"], "update")
+        mock_update.assert_called_once()
+
+    @patch("api.drf.secrets.KubernetesDao.update_secret")
+    def test_update_container_registry_secret(self, mock_update):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        payload = {
+            "secrets_payload": [
+                {
+                    "name": "reg",
+                    "action": "update",
+                    "type": "container_registry",
+                    "namespace": "default",
+                    "data": {
+                        "registry_server": "my-reg.com",
+                        "username": "u",
+                        "password": "p",
+                        "email": "u@example.com",
+                    },
+                }
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 200)
+        mock_update.assert_called_once()
+
+    def test_delete_secret_payload_rejected_by_schema(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # TODO(corrino-bug): SecretOperationSerializer requires `type`, but the secrets payload
+        # schema forbids `type` for the "delete" action. So a `delete` action is currently
+        # impossible to call successfully via the DRF endpoint — every payload either
+        # fails DRF field validation (missing `type`) or schema validation (`type` present).
+        payload = {
+            "secrets_payload": [
+                {"name": "tok", "action": "delete", "type": "opaque", "namespace": "default"},
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 400)
+
+    @patch("api.drf.secrets.KubernetesDao.delete_secret")
+    def test_delete_secret_via_serializer_bypass(self, mock_delete):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # Exercise _delete_secret directly to keep coverage on the delete path
+        from api.drf.secrets import SecretsViewSet
+
+        vs = SecretsViewSet()
+        vs._delete_secret({"name": "tok"}, "default")
+        mock_delete.assert_called_once_with(name="tok", namespace="default")
+
+    @patch("api.drf.secrets.KubernetesDao.create_secret", side_effect=ApiException(status=409, reason="exists"))
+    def test_create_secret_api_exception_records_error(self, mock_create):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        payload = {
+            "secrets_payload": [
+                {
+                    "name": "tok",
+                    "action": "create",
+                    "type": "opaque",
+                    "namespace": "default",
+                    "data": {"k": "v"},
+                }
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["results"][0]["status"], "error")
+        self.assertIn("create", resp.data["results"][0]["message"])
+
+    @patch("api.drf.secrets.KubernetesDao.create_secret", side_effect=RuntimeError("kaboom"))
+    def test_create_secret_unexpected_exception_records_error(self, mock_create):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        payload = {
+            "secrets_payload": [
+                {
+                    "name": "tok",
+                    "action": "create",
+                    "type": "opaque",
+                    "namespace": "default",
+                    "data": {"k": "v"},
+                }
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["results"][0]["status"], "error")
+
+
+# ----------------------------------------------------------------------------------------
+# DeploymentViewSet / DeploymentLogsViewSet / DeploymentDigestViewSet / DeploymentGroupsViewSet
+# (api/drf/deployment.py)
+# ----------------------------------------------------------------------------------------
+
+
+class DeploymentViewSetTests(_AuthenticatedAPITestCase):
+    def _create_deployment(self, uuid="uuid-1", recipe_mode="service", recipe_id="rid", deployment_name="dep"):
+        cmd = Digest()
+        cmd.set_recipe({"recipe_mode": recipe_mode, "recipe_id": recipe_id, "deployment_name": deployment_name})
+        Deployment.create_entry(cmd, uuid)
+        return cmd
+
+    def test_list_empty(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/deployment/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data, [])
+
+    def test_list_with_entries(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self._create_deployment(uuid="uuid-a")
+        resp = self.client.get("/deployment/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.data), 1)
+        self.assertEqual(resp.data[0]["deployment_uuid"], "uuid-a")
+
+    def test_retrieve_not_found(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/deployment/nonexistent/")
+        self.assertEqual(resp.status_code, 404)
+
+    def test_retrieve_success(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self._create_deployment(uuid="uuid-b", deployment_name="myname")
+        resp = self.client.get("/deployment/uuid-b/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["deployment_uuid"], "uuid-b")
+
+    @patch("api.drf.deployment.ControlPlaneManager.delete_deployment")
+    def test_destroy_success(self, mock_delete):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.delete("/deployment/some-uuid/")
+        self.assertEqual(resp.status_code, 200)
+        mock_delete.assert_called_once_with(uuid="some-uuid")
+
+    @patch("api.drf.deployment.ControlPlaneManager.delete_deployment", side_effect=Deployment.DoesNotExist())
+    def test_destroy_not_found(self, mock_delete):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.delete("/deployment/missing/")
+        self.assertEqual(resp.status_code, 404)
+
+    @patch("api.drf.deployment.ControlPlaneManager.delete_deployment", side_effect=RuntimeError("x"))
+    def test_destroy_internal_error(self, mock_delete):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.delete("/deployment/x/")
+        self.assertEqual(resp.status_code, 500)
+
+    @patch("api.drf.deployment.ControlPlaneManager.create_deployment")
+    @patch("api.drf.deployment.ApiContractValidator")
+    def test_create_validation_errors(self, mock_validator_cls, mock_create):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        validator = mock_validator_cls.return_value
+        validated_cmd = Mock(spec=Digest)
+        validated_cmd.is_validation_errors_detected.return_value = True
+        validated_cmd.get_validation_data.return_value = {"errors": ["bad recipe"]}
+        validator.validate_recipe.return_value = validated_cmd
+
+        resp = self.client.post("/deployment/", {"recipe_id": "r", "recipe_mode": "service"}, format="json")
+        self.assertEqual(resp.status_code, 400)
+        mock_create.assert_not_called()
+
+    @patch("api.drf.deployment.ControlPlaneManager.create_deployment")
+    @patch("api.drf.deployment.ApiContractValidator")
+    def test_create_success(self, mock_validator_cls, mock_create):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        validator = mock_validator_cls.return_value
+        validated_cmd = Mock(spec=Digest)
+        validated_cmd.is_validation_errors_detected.return_value = False
+        validated_cmd.get_validation_data.return_value = {}
+        validator.validate_recipe.return_value = validated_cmd
+
+        resp = self.client.post("/deployment/", {"recipe_id": "r", "recipe_mode": "service"}, format="json")
+        self.assertEqual(resp.status_code, 200)
+        mock_create.assert_called_once()
+
+    @patch("api.drf.deployment.ApiContractValidator")
+    def test_create_schema_validation_error(self, mock_validator_cls):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        validator = mock_validator_cls.return_value
+        validator.validate_recipe.side_effect = RecipeSchemaValidationError("schema bad")
+
+        resp = self.client.post("/deployment/", {"x": 1}, format="json")
+        self.assertEqual(resp.status_code, 400)
+
+    @patch("api.drf.deployment.ApiContractValidator")
+    def test_create_internal_error(self, mock_validator_cls):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        validator = mock_validator_cls.return_value
+        validator.validate_recipe.side_effect = RuntimeError("boom")
+
+        resp = self.client.post("/deployment/", {"x": 1}, format="json")
+        self.assertEqual(resp.status_code, 500)
+
+
+class DeploymentLogsViewSetTests(_AuthenticatedAPITestCase):
+    def test_list_logs_empty(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/deployment_logs/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data, [])
+
+    def test_list_logs_with_entry(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Digest()
+        cmd.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        cmd.add_log("hello")
+        Deployment.create_entry(cmd, "uuid-log-1")
+
+        resp = self.client.get("/deployment_logs/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.data), 1)
+        self.assertEqual(resp.data[0]["uuid"], "uuid-log-1")
+
+    def test_retrieve_logs_not_found(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/deployment_logs/nope/")
+        self.assertEqual(resp.status_code, 404)
+
+    def test_retrieve_logs_success(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Digest()
+        cmd.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        cmd.add_log("hello")
+        Deployment.create_entry(cmd, "uuid-log-2")
+
+        resp = self.client.get("/deployment_logs/uuid-log-2/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["uuid"], "uuid-log-2")
+
+
+class DeploymentDigestViewSetTests(_AuthenticatedAPITestCase):
+    def test_digest_list_empty(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/deployment_digests/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data, [])
+
+    def test_digest_list_with_entry(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Digest()
+        cmd.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        Deployment.create_entry(cmd, "uuid-digest-1")
+
+        resp = self.client.get("/deployment_digests/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.data), 1)
+
+    def test_digest_retrieve_not_found(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/deployment_digests/missing/")
+        self.assertEqual(resp.status_code, 404)
+
+    def test_digest_retrieve_success(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Digest()
+        cmd.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        Deployment.create_entry(cmd, "uuid-digest-2")
+
+        resp = self.client.get("/deployment_digests/uuid-digest-2/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("digest", resp.data)
+
+
+class DeploymentGroupsViewSetTests(_AuthenticatedAPITestCase):
+    def _create_group_member(self, uuid, group_id="g1", group_name="grp", sub_name="sub-1"):
+        cmd = Digest()
+        cmd.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "dn"})
+        cmd.add_data("deployment_group_id", group_id)
+        cmd.add_data("deployment_group_name", group_name)
+        cmd.add_data("sub_deployment_name", sub_name)
+        Deployment.create_entry(cmd, uuid)
+        return cmd
+
+    def test_groups_list_empty(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/deployment_groups/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data, [])
+
+    def test_groups_list_with_group(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self._create_group_member("uuid-g-a")
+        resp = self.client.get("/deployment_groups/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.data), 1)
+        self.assertEqual(resp.data[0]["deployment_group_id"], "g1")
+
+    def test_groups_retrieve_not_found(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resp = self.client.get("/deployment_groups/no-such/")
+        self.assertEqual(resp.status_code, 404)
+
+    def test_groups_retrieve_success(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self._create_group_member("uuid-g-b", group_id="g2", group_name="grp2")
+        resp = self.client.get("/deployment_groups/g2/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["deployment_group_id"], "g2")
+        self.assertEqual(resp.data["deployment_group_name"], "grp2")
