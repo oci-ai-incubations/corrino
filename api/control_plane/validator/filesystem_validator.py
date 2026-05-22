@@ -64,12 +64,15 @@ class FileSystemValidator:
 
         if volume_size is None:
             cmd.log_validation_error(f"{cls.prefix} / Object storage volume size is required")
+            return
 
         if not isinstance(volume_size, int):
             cmd.log_validation_error(f"{cls.prefix} / Object storage volume size must be an integer")
+            return
 
         if volume_size == 0:
             cmd.log_validation_error(f"{cls.prefix} / Object storage volume size cannot be zero")
+            return
 
         if volume_size < 0:
             cmd.log_validation_error(f"{cls.prefix} / Object storage volume size must be a positive integer")
