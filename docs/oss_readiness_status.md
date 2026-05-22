@@ -119,7 +119,10 @@ The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai
 
 6. **security-fixes** — ✅ done. `pip-audit` is blocking in CI; the 20 CVE baseline was fixed by upgrading Django, DRF, sqlparse, oci, cryptography, pyOpenSSL. Ruff `S` rules are enforced in the main lint job (#149). Full `bandit` (~70 rules vs ruff `S`'s ~25) runs at MEDIUM severity in CI's security-scan job (current baseline: 0 MEDIUM, 82 LOW). `gitleaks` scans the working tree for committed secrets on every PR and is wired as a pre-commit hook; doc/example placeholders are allowlisted in `.gitleaks.toml`.
 
-7. **dev-quickstart-check** — TODO; the `docker-compose up → migrate → runserver` flow has not been re-tested on a clean clone.
+7. **dev-quickstart-check** — ✅ done. Walked the README quick-start end-to-end:
+   - `docker-compose up -d` substitutes env vars correctly; the postgres container starts and accepts connections.
+   - `util_setup_local_env.sh` now validates the env-file argument (clear error + lists available files when missing), warns when `venv/bin/activate` doesn't exist, and uses `kubectl` directly (the previous `alias k=kubectl; k config use-context …` silently failed in non-interactive shells).
+   - `./manage.py makemigrations --check`, `migrate --plan`, `create_superuser_if_needed`, `check`, and `spectacular` all run clean from a fresh `source util_setup_local_env.sh frankfurt.local.env` invocation.
 
 8. **unit-test coverage** — ✅ done in #154/#155/#156/#157. Branch-aware coverage measurement enabled (`branch = true`), `fail_under = 77` locked in CI's `coverage report` invocation. Final state on main: **80% branch-aware coverage locally** (~77% in CI; gap is OCI/k8s-gated tests that skip when stub creds are in use). 944+ tests, all passing. Per-module gains documented in each PR.
 
