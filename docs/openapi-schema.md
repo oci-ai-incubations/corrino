@@ -199,19 +199,19 @@ export COMPARTMENT_ID=ocid1.compartment.oc1..aaaaaaaass...
 Use the Django management command to generate the OpenAPI schema:
 
 ```bash
-./manage.py spectacular --color --file schema.yml
+./manage.py spectacular --color --file docs/api/openapi.yml
 ```
 
 This command:
 
 - Analyzes all registered DRF views, viewsets, and serializers
 - Generates a complete OpenAPI 3.0 schema
-- Outputs the result to `schema.yml` in YAML format
+- Outputs the result to `docs/api/openapi.yml` in YAML format
 - Uses color output for better readability during generation
 
 ### Generated Output
 
-The generated `schema.yml` file contains:
+The generated `docs/api/openapi.yml` file contains:
 
 - Complete OpenAPI 3.0 specification
 - All endpoint definitions with request/response schemas
@@ -252,5 +252,5 @@ After generating the schema, you can:
 
 - [drf-spectacular Documentation](https://drf-spectacular.readthedocs.io/en/latest/)
 - [OpenAPI 3.0 Specification](https://swagger.io/specification/)
-- Generated schema file: `schema.yml`
+- Generated schema file: `docs/api/openapi.yml`
 - Example implementation: `api/drf/secrets.py`

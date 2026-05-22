@@ -117,7 +117,7 @@ TOKEN=$(./manage.py drf_create_token <username> | awk '{print $NF}')
 curl -X POST http://127.0.0.1:8000/deployment/ \
   -H "Authorization: Token $TOKEN" \
   -H "Content-Type: application/json" \
-  --data @sample_blueprints/service/vllm_qwen_h100.json
+  --data @sample_blueprints/service/vllm-qwen-h100.json
 ```
 
 See `sample_blueprints/` for working recipes per pack (cuopt, vss, paas_rag,
@@ -134,6 +134,8 @@ dox, warehouse-pick-path, agent-factory).
 | **Deployment group** | Multi-Digest with a DAG of `depends_on` + variable passing via `Exporters`. |
 | **Exporter** | Surfaces a value from a completed sub-deployment for siblings to consume (`internal_dns_name`, `service_url`, `service_name`). |
 
+Full reference: [`docs/architecture.md`](docs/architecture.md).
+
 Detailed conventions live in `.claude/rules/`:
 
 - [`api.md`](.claude/rules/api.md) — DRF + handler lifecycle + exporters
@@ -141,6 +143,14 @@ Detailed conventions live in `.claude/rules/`:
 - [`testing.md`](.claude/rules/testing.md) — test-class + mocking + logger conventions
 - [`workflow.md`](.claude/rules/workflow.md) — branch → test → commit → push → PR
 - [`ci.md`](.claude/rules/ci.md) — what runs in CI and how to reproduce locally
+
+## Further reading
+
+- [`docs/`](docs/) — long-form documentation index
+  - [`docs/getting-started.md`](docs/getting-started.md) — environment + bootstrap walkthrough
+  - [`docs/architecture.md`](docs/architecture.md) — control-plane specification
+  - [`docs/openapi-schema.md`](docs/openapi-schema.md) — drf-spectacular usage
+  - [`docs/api/openapi.yml`](docs/api/openapi.yml) — generated OpenAPI 3.0 spec
 
 ## Production
 
