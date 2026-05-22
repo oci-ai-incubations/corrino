@@ -42,6 +42,7 @@ ignore = [
 "pod_utilities/object_storage_utility.py" = ["SIM112"]
 
 [tool.coverage.run]
+branch = true
 source = ["api", "utils", "project"]
 omit = [
   "*/migrations/*",
@@ -55,8 +56,10 @@ omit = [
 ]
 
 [tool.coverage.report]
-# Existing code has no coverage budget. We do NOT fail under a threshold yet —
-# CI prints the report so reviewers can track trend. A follow-up PR will
-# choose a fail-under once we've measured baseline.
+# Baseline locked here: 45% branch-aware (CI env; local measurement is 48%
+# — difference is OCI/k8s-gated tests that skip when stub creds are in
+# use). Every PR ratchets this up until we reach 80% — never down. If a
+# refactor genuinely lowers it, raise the tests first.
+fail_under = 45
 show_missing = true
 skip_covered = false
