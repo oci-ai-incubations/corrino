@@ -632,12 +632,10 @@ class SecretsViewSetTests(_AuthenticatedAPITestCase):
         self.assertEqual(resp.status_code, 200)
         mock_update.assert_called_once()
 
-    def test_delete_secret_payload_rejected_by_schema(self):
+    def test_delete_secret_payload_with_type_rejected_by_schema(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        # TODO(corrino-bug): SecretOperationSerializer requires `type`, but the secrets payload
-        # schema forbids `type` for the "delete" action. So a `delete` action is currently
-        # impossible to call successfully via the DRF endpoint — every payload either
-        # fails DRF field validation (missing `type`) or schema validation (`type` present).
+        # JSON schema still forbids `type` on delete (this is the documented
+        # contract). Verify that path remains a 400.
         payload = {
             "secrets_payload": [
                 {"name": "tok", "action": "delete", "type": "opaque", "namespace": "default"},
@@ -647,13 +645,17 @@ class SecretsViewSetTests(_AuthenticatedAPITestCase):
         self.assertEqual(resp.status_code, 400)
 
     @patch("api.drf.secrets.KubernetesDao.delete_secret")
-    def test_delete_secret_via_serializer_bypass(self, mock_delete):
+    def test_delete_secret_succeeds_when_type_omitted(self, mock_delete):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        # Exercise _delete_secret directly to keep coverage on the delete path
-        from api.drf.secrets import SecretsViewSet
-
-        vs = SecretsViewSet()
-        vs._delete_secret({"name": "tok"}, "default")
+        # After the fix: `type` is optional on SecretOperationSerializer, so a
+        # delete action without `type` now validates and routes to _delete_secret.
+        payload = {
+            "secrets_payload": [
+                {"name": "tok", "action": "delete", "namespace": "default"},
+            ]
+        }
+        resp = self.client.post("/secrets/", payload, format="json")
+        self.assertEqual(resp.status_code, 200)
         mock_delete.assert_called_once_with(name="tok", namespace="default")
 
     @patch("api.drf.secrets.KubernetesDao.create_secret", side_effect=ApiException(status=409, reason="exists"))

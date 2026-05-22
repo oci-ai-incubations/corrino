@@ -1893,7 +1893,10 @@ class Digest(Cmd):
         logger.debug(f"{recipe_env=}")
         if recipe_env:
             for item in recipe_env:
-                if item.get("key") == "tensor_parallel_size":
+                # Accept both the schema field name (lowercase) and the upper-case
+                # form most inference servers actually read at runtime.
+                key = (item.get("key") or "").lower()
+                if key == "tensor_parallel_size":
                     value = item.get("value")
                     try:
                         return int(value)
