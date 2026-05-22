@@ -456,56 +456,5 @@ LOGGING = {
             "level": LOGGING_LEVEL_OCI_CONN,
             "propagate": True,
         },
-        # 'api': {
-        #     'handlers': ['console'],
-        #     'level': LOGGING_LEVEL,
-        #     'propagate': True,
-        # },
-        # 'background_task': {
-        #     'handlers': ['console'],
-        #     'level': LOGGING_LEVEL,
-        #     'propagate': True,
-        # }
     },
 }
-
-# LOGGING = {
-#     'version': 1,
-#     'disable_existing_loggers': True,
-#     'formatters': {
-#         'standard': {
-#             # 'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
-#             'format': '[{asctime}] [{process:d}]   [{levelname}] [{module}] {message}',
-#         },
-#     },
-#     'handlers': {
-#         'default': {
-#             'level':'DEBUG',
-#             'class':'logging.handlers.RotatingFileHandler',
-#             'filename': 'logs/mylog.log',
-#             'maxBytes': 1024*1024*5, # 5 MB
-#             'backupCount': 5,
-#             'formatter':'standard',
-#         },
-#         'request_handler': {
-#             'level':'DEBUG',
-#             'class':'logging.handlers.RotatingFileHandler',
-#             'filename': 'logs/django_request.log',
-#             'maxBytes': 1024*1024*5, # 5 MB
-#             'backupCount': 5,
-#             'formatter':'standard',
-#         },
-#     },
-#     'loggers': {
-#         '': {
-#             'handlers': ['default'],
-#             'level': LOGGING_LEVEL,
-#             'propagate': True
-#         },
-#         'django.request': {
-#             'handlers': ['request_handler'],
-#             'level': LOGGING_LEVEL,
-#             'propagate': False
-#         },
-#     }
-# }

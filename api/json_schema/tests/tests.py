@@ -1256,17 +1256,3 @@ class DeploymentGroupRealWorldScenariosTests(TestCase):
         }
 
         validate(instance=payload, schema=self.combined_schema)
-
-    # # @skip('skip / JsonSchemaTest')
-    # def test_example_shared_pool_validity(self):
-    #
-    #     logger.info(f'{self.__class__.__name__} / {self._testMethodName}')
-    #
-    #     subdir = "shared_node_pool_examples/"
-    #     schema = JsonUtil.get_json_schema_file_contents("payload.schema.json")
-    #     filenames = FileUtil.list_files_in_directory(settings.CP_JSON_SCHEMA_DIR + subdir)
-    #
-    #     for filename in filenames:
-    #         instance = JsonUtil.get_json_schema_example_file_contents(filename, subdir)
-    #         # logger.info(f'validating {filename}')
-    #         JsonUtil.validate_json_schema(instance=instance, schema=schema)

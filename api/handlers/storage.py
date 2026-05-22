@@ -86,26 +86,3 @@ class StorageCollectionJobDecommissionHandler(AbstractHandler):
         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
         cmd.set_template_name(context_key=context, name=template_name)
         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
-
-
-# ------------------------------------------------
-# ------------------------------------------------
-
-
-# class RecipeCleanupJobDeploymentDeletionHandler(AbstractHandler):
-#     """
-#     """
-#
-#     @classmethod
-#     def get_display_name(cls):
-#         return context
-#
-#     @classmethod
-#     def handle_step(cls, cmd: Digest):
-#
-#         logger.debug(f'{cls.__name__}')
-#         cmd.set_manifest_type(context_key=context, manifest_type=manifest_type)
-#         cmd.set_template_name(context_key=context, name=template_name)
-#         return ClusterInterface.delete_manifest_if_needed(cmd=cmd, context_key=context)
-#
-#

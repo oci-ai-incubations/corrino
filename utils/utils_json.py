@@ -103,30 +103,6 @@ class JsonUtil:
         """
         return json.dumps(string)
 
-    # @classmethod
-    # def make_json_substitutions(cls, cmd, content):
-    #     """
-    #     Assumption: the keys to replace in templates are expressed within the template
-    #     content in the form of '<key>' because the expected input is JSON.
-    #     """
-    #
-    #     parts = re.split('<|>',string=content)
-    #
-    #     for index, part in enumerate(parts):
-    #         part = part.strip()
-    #
-    #         if len(part) == 0 or ' ' in part:
-    #             continue
-    #
-    #         substitution = cmd.get_step_data(part)
-    #         if substitution:
-    #             if isinstance(substitution, dict) or isinstance(substitution, list):
-    #                 substitution = JsonUtil.dumps(substitution)
-    #
-    #             parts[index] = substitution
-    #
-    #     return ''.join(parts)
-
 
 class DictUtil:
     @classmethod

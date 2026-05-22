@@ -585,17 +585,6 @@ class OciContainerEngineDao:
         response = get_ce_client().get_work_request(work_request_id=oke_work_request_id)
         return response.data
 
-    # @classmethod
-    # def get_oke_work_request(cls, oke_work_request_id):
-    #
-    #     try:
-    #         response = get_ce_client().get_work_request(work_request_id=oke_work_request_id)
-    #         return response.data
-    #
-    #     except Exception as e:
-    #         logger.exception(e)
-    #         raise ControlPlaneError(f'error / get_oke_work_request / {e}')
-
     @classmethod
     @control_plane_sentinel(label="get_oke_work_request_errors")
     def get_oke_work_request_errors(cls, compartment_id, oke_work_request_id):
@@ -603,17 +592,6 @@ class OciContainerEngineDao:
             compartment_id=compartment_id, work_request_id=oke_work_request_id
         )
         return response.data
-
-    # @classmethod
-    # def get_oke_work_request_errors(cls, compartment_id, oke_work_request_id):
-    #     try:
-    #         response = get_ce_client().list_work_request_errors(compartment_id=compartment_id,
-    #                                                             work_request_id=oke_work_request_id)
-    #         return response.data
-    #
-    #     except Exception as e:
-    #         logger.exception(e)
-    #         raise ControlPlaneError(f'error / get_oke_work_request_errors / {e}')
 
     @classmethod
     @control_plane_sentinel(label="list_oke_work_requests")
@@ -628,19 +606,6 @@ class OciContainerEngineDao:
         oke_work_request_id = response.headers.get("opc-work-request-id")
         work_request = cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
         return work_request
-
-    # @classmethod
-    # def delete_node_pool(cls, node_pool_id):
-    #
-    #     try:
-    #         response = get_ce_client().delete_node_pool(node_pool_id=node_pool_id)
-    #         oke_work_request_id = response.headers.get('opc-work-request-id')
-    #         work_request = cls.get_oke_work_request(oke_work_request_id=oke_work_request_id)
-    #         return work_request
-    #
-    #     except Exception as e:
-    #         logger.exception(e)
-    #         raise ControlPlaneError(f'error / delete_node_pool / {e}')
 
     @classmethod
     @control_plane_sentinel(label="get_oke_cluster")
