@@ -41,7 +41,8 @@ class ConfigMapValidator(AbstractValidator):
         if duplicates:
             unique_duplicates = list(set(duplicates))
             cmd.log_validation_error(
-                f"{cls.prefix} / Duplicate ConfigMap names found: {unique_duplicates}. Each ConfigMap must have a unique name."
+                f"{cls.prefix} / Duplicate ConfigMap names found: {unique_duplicates}. "
+                f"Each ConfigMap must have a unique name."
             )
 
     @classmethod
@@ -53,7 +54,8 @@ class ConfigMapValidator(AbstractValidator):
         if duplicates:
             unique_duplicates = list(set(duplicates))
             cmd.log_validation_error(
-                f"{cls.prefix} / Duplicate mount locations found: {unique_duplicates}. Each ConfigMap must mount to a unique location."
+                f"{cls.prefix} / Duplicate mount locations found: {unique_duplicates}. "
+                f"Each ConfigMap must mount to a unique location."
             )
 
     @classmethod
@@ -69,7 +71,8 @@ class ConfigMapValidator(AbstractValidator):
 
             if not mount_location.startswith("/"):
                 cmd.log_validation_error(
-                    f"{cls.prefix} / ConfigMap '{name}' mount_location must be an absolute path (starting with /). Got: {mount_location}"
+                    f"{cls.prefix} / ConfigMap '{name}' mount_location must be an absolute path "
+                    f"(starting with /). Got: {mount_location}"
                 )
 
     @classmethod
@@ -106,12 +109,14 @@ class ConfigMapValidator(AbstractValidator):
 
             if not isinstance(default_mode, int):
                 cmd.log_validation_error(
-                    f"{cls.prefix} / ConfigMap '{name}' default_mode must be an integer. Got: {type(default_mode).__name__}"
+                    f"{cls.prefix} / ConfigMap '{name}' default_mode must be an integer. "
+                    f"Got: {type(default_mode).__name__}"
                 )
                 continue
 
             # Valid octal permission range: 0 to 0777 (511 in decimal)
             if default_mode < 0 or default_mode > 511:
                 cmd.log_validation_error(
-                    f"{cls.prefix} / ConfigMap '{name}' default_mode {default_mode} is out of range. Must be between 0 and 511 (0777 in octal)."
+                    f"{cls.prefix} / ConfigMap '{name}' default_mode {default_mode} is out of range. "
+                    f"Must be between 0 and 511 (0777 in octal)."
                 )

@@ -51,5 +51,6 @@ class ServiceNameExporter(AbstractExporter):
                     return name
 
         raise ExportingVariableError(
-            f"No service name found for {completed_command.get_canonical_name()} in {completed_command.get_sub_deployment_name()}"
+            f"No service name found for {completed_command.get_canonical_name()} "
+            f"in {completed_command.get_sub_deployment_name()}"
         )

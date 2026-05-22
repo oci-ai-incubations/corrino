@@ -69,7 +69,8 @@ class InternalDnsNameExporter(AbstractExporter):
                     ) from e
 
         raise ExportingVariableError(
-            f"No internal DNS name found for {completed_command.get_canonical_name()} in {completed_command.get_sub_deployment_name()}"
+            f"No internal DNS name found for {completed_command.get_canonical_name()} "
+            f"in {completed_command.get_sub_deployment_name()}"
         )
 
     @classmethod

@@ -337,10 +337,10 @@ POD_LOGS_NAMESPACE_EXAMPLE = OpenApiExample(
             {
                 "container": "corrino-cp",
                 "logs": [
-                    "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Starting gunicorn 22.0.0",
-                    "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Listening at: http://0.0.0.0:5000 (7)",
-                    "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Using worker: sync",
-                    "[[2025-08-11 17:26:41 +0000]] [8] INFO    gunicorn.error   glogging                  Booting worker with pid: 8",
+                    "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Starting gunicorn 22.0.0",  # noqa: E501
+                    "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Listening at: http://0.0.0.0:5000 (7)",  # noqa: E501
+                    "[[2025-08-11 17:26:41 +0000]] [7] INFO    gunicorn.error   glogging                  Using worker: sync",  # noqa: E501
+                    "[[2025-08-11 17:26:41 +0000]] [8] INFO    gunicorn.error   glogging                  Booting worker with pid: 8",  # noqa: E501
                 ],
             }
         ]

@@ -56,7 +56,8 @@ class PVCValidator(AbstractValidator):
         if duplicates:
             unique_duplicates = list(set(duplicates))
             cmd.log_validation_error(
-                f"{cls.prefix} / Duplicate mount locations found: {unique_duplicates}. Each PVC must mount to a unique location."
+                f"{cls.prefix} / Duplicate mount locations found: {unique_duplicates}. "
+                f"Each PVC must mount to a unique location."
             )
 
     @classmethod
@@ -93,5 +94,6 @@ class PVCValidator(AbstractValidator):
 
             if not mount_location.startswith("/"):
                 cmd.log_validation_error(
-                    f"{cls.prefix} / PVC '{name}' mount_location must be an absolute path (starting with /). Got: {mount_location}"
+                    f"{cls.prefix} / PVC '{name}' mount_location must be an absolute path "
+                    f"(starting with /). Got: {mount_location}"
                 )

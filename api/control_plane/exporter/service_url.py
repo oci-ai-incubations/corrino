@@ -57,7 +57,8 @@ class ServiceUrlExporter(AbstractExporter):
             return f"http://{service_endpoint}"
 
         raise ExportingVariableError(
-            f"No service URL found for {completed_command.get_canonical_name()} in {completed_command.get_sub_deployment_name()}"
+            f"No service URL found for {completed_command.get_canonical_name()} "
+            f"in {completed_command.get_sub_deployment_name()}"
         )
 
     @classmethod

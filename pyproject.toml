@@ -28,7 +28,6 @@ extend-exclude = [
 # `.claude/rules/ci.md` for the planned rollout.
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "S"]
 ignore = [
-  "E501",   # line length — disabled in baseline; will tighten after a format pass
   "E402",   # module-level import not at top of file (Django settings/manage.py patterns)
   "E741",   # ambiguous variable name `l`/`I`/`O` — existing code uses these
   "F403",   # `from X import *` — used in api/handlers/__init__.py et al

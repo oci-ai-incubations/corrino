@@ -23,7 +23,7 @@ def performance(label: str, log_info=True, emit_metric=False):
                 logger.info(f"{label} -> {elapsed:.2f} seconds")
 
             # if emit_metric is True:
-            #     put_performance_metric(get_monitoring_client(), consumer=streaming_consumer_instance_name, method=label, time_lapsed=elapsed)
+            #     put_performance_metric(get_monitoring_client(), consumer=streaming_consumer_instance_name, method=label, time_lapsed=elapsed)  # noqa: E501
 
             return response
 

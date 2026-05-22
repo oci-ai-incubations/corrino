@@ -215,7 +215,10 @@ class SecretOperationSerializer(serializers.Serializer):
     namespace = serializers.CharField(default="default", help_text="Kubernetes namespace (defaults to 'default')")
     data = serializers.JSONField(
         required=False,
-        help_text="Secret data - structure depends on type. For opaque: any key/value pairs. For container_registry: registry_server, username, password, email",
+        help_text=(
+            "Secret data - structure depends on type. For opaque: any key/value pairs. "
+            "For container_registry: registry_server, username, password, email"
+        ),
     )
 
     def validate(self, attrs):
@@ -311,7 +314,7 @@ class SecretsViewSet(ViewSet):
     @extend_schema(
         operation_id="secrets_list",
         summary="List secrets in a namespace",
-        description="List all secrets in a namespace with metadata only (secret values are not exposed). Use this endpoint to: See available secrets for Blueprint recipes, Check secret types (opaque vs container_registry), verify secret existence before referencing in deployments",
+        description="List all secrets in a namespace with metadata only (secret values are not exposed). Use this endpoint to: See available secrets for Blueprint recipes, Check secret types (opaque vs container_registry), verify secret existence before referencing in deployments",  # noqa: E501
         parameters=[
             OpenApiParameter(
                 name="namespace",
@@ -355,11 +358,16 @@ class SecretsViewSet(ViewSet):
     @extend_schema(
         operation_id="secrets_retrieve",
         summary="Retrieve a single secret (metadata only)",
-        description="Retrieve metadata for a specific secret by name. Secret values are never exposed. Useful for verifying secret structure before referencing in Blueprint recipes.",
+        description=(
+            "Retrieve metadata for a specific secret by name. Secret values are never exposed. "
+            "Useful for verifying secret structure before referencing in Blueprint recipes."
+        ),
         parameters=[
             OpenApiParameter(
                 name="pk",
-                description='Secret identifier in format "namespace:name" or just "name" (defaults to default namespace)',
+                description=(
+                    'Secret identifier in format "namespace:name" or just "name" (defaults to default namespace)'
+                ),
                 type=OpenApiTypes.STR,
                 location=OpenApiParameter.PATH,
             ),
@@ -422,7 +430,9 @@ class SecretsViewSet(ViewSet):
             ),
             "results": serializers.ListField(
                 child=serializers.DictField(),
-                help_text="Array of operation results with status, action, name, namespace, and message for each secret",
+                help_text=(
+                    "Array of operation results with status, action, name, namespace, and message for each secret"
+                ),
             ),
         },
     )

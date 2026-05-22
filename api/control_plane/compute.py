@@ -91,7 +91,8 @@ class ComputeInterface:
 
             available_list = results.shape_availabilities
             for available in available_list:
-                # sometimes available_count is null but the availability_status is AVAILABLE so we can assume at least one is available
+                # sometimes available_count is null but the availability_status is AVAILABLE
+                # so we can assume at least one is available
                 if available.availability_status is None:
                     total += 0
                     record = {
@@ -106,7 +107,10 @@ class ComputeInterface:
                         "availability_domain": ad.name,
                         "availability_status": available.availability_status,
                         "count": 1,
-                        "error_message": "count was null but availability_status was AVAILABLE so marking count as at least 1 available",
+                        "error_message": (
+                            "count was null but availability_status was AVAILABLE "
+                            "so marking count as at least 1 available"
+                        ),
                     }
                 elif available.available_count is None and available.availability_status != "AVAILABLE":
                     total += 0
@@ -114,7 +118,9 @@ class ComputeInterface:
                         "availability_domain": ad.name,
                         "availability_status": available.availability_status,
                         "count": 0,
-                        "error_message": "count was null and availability_status was not AVAILABLE so marking count as 0 available",
+                        "error_message": (
+                            "count was null and availability_status was not AVAILABLE so marking count as 0 available"
+                        ),
                     }
                 else:
                     total += available.available_count

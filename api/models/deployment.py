@@ -58,7 +58,8 @@ class Deployment(models.Model):
         if mode == "job":
             return self.state == Deployment.States.COMPLETED
         else:
-            # Intermediate steps occur before monitoring for pod checks. Monitoring happens when the pod is created, ready, and running.
+            # Intermediate steps occur before monitoring for pod checks.
+            # Monitoring happens when the pod is created, ready, and running.
             # Akin to readiness probes and liveness probes.
             return self.state == Deployment.States.MONITORING
 

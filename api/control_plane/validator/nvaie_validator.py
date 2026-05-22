@@ -21,7 +21,8 @@ class NVAIEValidator:
     def check_is_using_instance_pool(cls, cmd: Digest):
         if not cmd.is_using_instance_pool():
             cmd.log_validation_error(
-                f"{cls.prefix} / NVAIE is only supported through instance pools. Set 'shared_pool_use_instance_pool' to 'true' to use instance pools."
+                f"{cls.prefix} / NVAIE is only supported through instance pools. "
+                f"Set 'shared_pool_use_instance_pool' to 'true' to use instance pools."
             )
 
     @classmethod

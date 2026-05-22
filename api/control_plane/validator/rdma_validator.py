@@ -80,13 +80,16 @@ class RdmaValidator:
 
         if total_available_node_count <= 1:
             cmd.log_validation_error(
-                f"{cls.prefix} / Insufficient nodes available for RMDA. Node must be schedulable, have corrino/rdma=true label and corrino=<name> label."
+                f"{cls.prefix} / Insufficient nodes available for RMDA. Node must be schedulable, "
+                f"have corrino/rdma=true label and corrino=<name> label."
             )
             return
 
         requested_node_count = cmd.get_recipe_multinode_num_nodes_requested_from_pool()
         if total_available_node_count < requested_node_count:
             cmd.log_validation_error(
-                f"{cls.prefix} / Insufficient nodes available for RDMA. Available: {total_available_node_count}, Requested: {requested_node_count}."
-                " Nodes must be schedulable (uncordoned), labeled with 'corrino/rdma=true', 'corrino=<some pool name>', and 'corrino/pool-shared-any=true' to use."
+                f"{cls.prefix} / Insufficient nodes available for RDMA. "
+                f"Available: {total_available_node_count}, Requested: {requested_node_count}."
+                " Nodes must be schedulable (uncordoned), labeled with 'corrino/rdma=true', "
+                "'corrino=<some pool name>', and 'corrino/pool-shared-any=true' to use."
             )

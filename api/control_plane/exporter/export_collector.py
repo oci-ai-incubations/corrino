@@ -72,7 +72,8 @@ class ExportCollector:
             deployment = Deployment.objects.get(pk=completed_command.get_key())
             if not deployment.is_ready_for_dependents():
                 logger.debug(
-                    f"Deployment {sub_deployment_name} is not ready for dependents (state: {deployment.state}), skipping export collection"
+                    f"Deployment {sub_deployment_name} is not ready for dependents "
+                    f"(state: {deployment.state}), skipping export collection"
                 )
                 return False
             return True

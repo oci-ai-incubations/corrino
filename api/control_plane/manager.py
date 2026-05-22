@@ -350,7 +350,8 @@ class ControlPlaneManager:
         logger.info(f"Deployment group activation: {activated_sub_deployment_name} in group {deployment_group_id}")
 
         # Try to collect exports from the activated deployment
-        # If export collection fails (i.e. deployment is ready but exports are empty), this will raise ExportingVariableError
+        # If export collection fails (i.e. deployment is ready but exports are empty), this will raise
+        # ExportingVariableError
         exports = ExportCollector.collect_deployment_exports(activated_command)
 
         # Only proceed with dependency activation if we successfully collected exports
@@ -361,7 +362,8 @@ class ControlPlaneManager:
             cls._activate_dependent_deployments(deployment_group_id, activated_sub_deployment_name, exports)
         else:
             logger.info(
-                f"Exports declared but not yet available for {activated_sub_deployment_name}. Deferring dependency activation."
+                f"Exports declared but not yet available for {activated_sub_deployment_name}. "
+                f"Deferring dependency activation."
             )
 
     @classmethod
@@ -411,7 +413,8 @@ class ControlPlaneManager:
                 sub_name = cmd.get_sub_deployment_name()
                 if sub_name:
                     # Try to collect exports (service_url, internal_dns_name, etc.)
-                    # If export collection fails (i.e. deployment is ready but exports are empty), this will raise ExportingVariableError
+                    # If export collection fails (i.e. deployment is ready but exports are empty), this will
+                    # raise ExportingVariableError
                     exports = ExportCollector.collect_deployment_exports(cmd)
 
                     # Collect recipe properties for interpolation
@@ -671,7 +674,8 @@ class ControlPlaneManager:
                     # Check if all dependencies are satisfied
                     if cls._are_all_dependencies_satisfied(command, resolved_exports):
                         logger.info(
-                            f"Dependencies satisfied, activating scheduled deployment: {command.get_sub_deployment_name()}"
+                            f"Dependencies satisfied, activating scheduled deployment: "
+                            f"{command.get_sub_deployment_name()}"
                         )
                         # Resolve placeholders in the recipe
                         command.resolve_recipe_placeholders(resolved_exports)
@@ -783,7 +787,8 @@ class ControlPlaneLeaseManager:
         That allows another process thread to acquire and try again at a later point in time.
 
     Errors:
-        if an error is encountered, the worker records state as 'error' and relinquishes the deployment (discards the lease).
+        if an error is encountered, the worker records state as 'error' and relinquishes the deployment (discards
+        the lease).
         The user must examine the problem, fix it and then clear the deployment state back to 'active'.
         In that case, the deployment will be eligible to resume where it left off.
 

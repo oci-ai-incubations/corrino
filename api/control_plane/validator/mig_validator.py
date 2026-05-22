@@ -81,7 +81,8 @@ class MigResourceValidator:
         logger.debug(f"{mig_resource=}")
         if mig_resource not in MIG_RESOURCE_REQUESTS.get(shape_name, []):
             cmd.log_validation_error(
-                f"{cls.prefix} / Invalid MIG resource for {shape_name}. Available resources: {MIG_RESOURCE_REQUESTS[shape_name]}"
+                f"{cls.prefix} / Invalid MIG resource for {shape_name}. "
+                f"Available resources: {MIG_RESOURCE_REQUESTS[shape_name]}"
             )
 
     @classmethod
@@ -91,11 +92,13 @@ class MigResourceValidator:
         tp_from_args = cmd.get_tensor_parallel_size_from_args()
         if tp_from_args is not None and tp_from_args != 1:
             cmd.log_validation_error(
-                f"{cls.prefix} / MIG does not support tensor-parallelism because NCCL does not support tensor-parallelism. Set value: {tp_from_args}. Set to 1 or leave off."
+                f"{cls.prefix} / MIG does not support tensor-parallelism because NCCL does not support "
+                f"tensor-parallelism. Set value: {tp_from_args}. Set to 1 or leave off."
             )
         if tp_from_env is not None and tp_from_env != 1:
             cmd.log_validation_error(
-                f"{cls.prefix} / MIG does not support tensor-parallelism because NCCL does not support tensor-parallelism. Set value: {tp_from_env}. Set to 1 or leave off."
+                f"{cls.prefix} / MIG does not support tensor-parallelism because NCCL does not support "
+                f"tensor-parallelism. Set value: {tp_from_env}. Set to 1 or leave off."
             )
 
     @classmethod

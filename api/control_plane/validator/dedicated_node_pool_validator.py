@@ -40,7 +40,8 @@ class DedicatedNodePoolValidator:
         boot_vol_size = cmd.get_recipe_boot_volume_size_in_gbs()
         if boot_vol_size is None:
             cmd.log_validation_error(
-                f"{cls.prefix} / {shape_name} node pools require expanded boot volumes to accommodate recipe ephemeral storage"
+                f"{cls.prefix} / {shape_name} node pools require expanded boot volumes "
+                f"to accommodate recipe ephemeral storage"
             )
 
     @classmethod
@@ -62,7 +63,8 @@ class DedicatedNodePoolValidator:
 
         if requested_gpu_count > shape_gpu_count:
             cmd.log_validation_error(
-                f"{cls.prefix} / Recipe Nvidia GPU request ({requested_gpu_count}) is greater than GPU count ({shape_gpu_count}) for {shape_name}"
+                f"{cls.prefix} / Recipe Nvidia GPU request ({requested_gpu_count}) is greater than "
+                f"GPU count ({shape_gpu_count}) for {shape_name}"
             )
 
     @classmethod
@@ -97,5 +99,6 @@ class DedicatedNodePoolValidator:
         if shm_volume_size_decl is None:
             cmd.log_validation_warning(
                 f"{cls.prefix} / shared memory (shm) volume size was not declared. "
-                f"This may be an issue if your recipe used shm to communicate across multiple GPUs within the same node."
+                f"This may be an issue if your recipe used shm to communicate across multiple GPUs "
+                f"within the same node."
             )

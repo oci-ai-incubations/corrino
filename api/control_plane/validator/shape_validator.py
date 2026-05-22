@@ -78,7 +78,8 @@ class ShapeValidator:
 
         if ad_with_enough is False:
             cmd.log_validation_error(
-                f"{cls.prefix} / None of the availability domains have enough capacity to accommodate pool size / {shape_name} / {pool_size}"
+                f"{cls.prefix} / None of the availability domains have enough capacity to "
+                f"accommodate pool size / {shape_name} / {pool_size}"
             )
 
     @classmethod
@@ -118,12 +119,14 @@ class ShapeValidator:
 
         if flex_memory > memory_options.max_in_g_bs:
             cmd.log_validation_error(
-                f"{cls.prefix} / Flex memory request ({flex_memory}) > max ({memory_options.max_in_g_bs}) / {shape.name}"
+                f"{cls.prefix} / Flex memory request ({flex_memory}) > max "
+                f"({memory_options.max_in_g_bs}) / {shape.name}"
             )
 
         if flex_memory < memory_options.min_in_g_bs:
             cmd.log_validation_error(
-                f"{cls.prefix} / Flex memory request ({flex_memory}) < min ({memory_options.min_in_g_bs}) / {shape.name}"
+                f"{cls.prefix} / Flex memory request ({flex_memory}) < min "
+                f"({memory_options.min_in_g_bs}) / {shape.name}"
             )
 
         ratio = flex_memory / flex_ocpus

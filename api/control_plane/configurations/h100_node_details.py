@@ -18,7 +18,10 @@ class H100RdmaNodeDetails(AbstractRdmaNodeDetails):
             {"key": "NCCL_IB_GID_INDEX", "value": "3"},
             {
                 "key": "NCCL_IB_HCA",
-                "value": "=mlx5_0,mlx5_1,mlx5_3,mlx5_4,mlx5_5,mlx5_6,mlx5_7,mlx5_8,mlx5_9,mlx5_10,mlx5_12,mlx5_13,mlx5_14,mlx5_15,mlx5_16,mlx5_17",
+                "value": (
+                    "=mlx5_0,mlx5_1,mlx5_3,mlx5_4,mlx5_5,mlx5_6,mlx5_7,mlx5_8,"
+                    "mlx5_9,mlx5_10,mlx5_12,mlx5_13,mlx5_14,mlx5_15,mlx5_16,mlx5_17"
+                ),
             },
             {"key": "NCCL_IB_TC", "value": "41"},
             {"key": "NCCL_IB_SL", "value": "0"},

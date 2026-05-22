@@ -84,7 +84,7 @@
 #             driver_filename = data.get('run')
 #
 #             if not driver_filename:
-#                 return Response(f'unable to locate driver file to run: {driver_filename}', status=status.HTTP_404_NOT_FOUND)
+#                 return Response(f'unable to locate driver file to run: {driver_filename}', status=status.HTTP_404_NOT_FOUND)  # noqa: E501
 #
 #             cmd = DriverCmd()
 #             cmd.set_driver_config(config_file=driver_filename)
