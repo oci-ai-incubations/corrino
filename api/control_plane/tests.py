@@ -12,6 +12,7 @@ from django.test import TestCase
 
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.cluster_interface.availability_domains import AvailabilityDomainCoordinator
+from api.control_plane.cluster_interface.cluster_autoscaler import ClusterAutoscalerAddon
 from api.control_plane.cluster_interface.compute_images import ComputeImageSelector
 from api.control_plane.cluster_interface.instance_resources import InstanceResources
 from api.control_plane.compute import ComputeInterface
@@ -4907,21 +4908,21 @@ class ClusterInterfaceSimpleTests(unittest.TestCase):
         self.assertEqual(ClusterInterface.check_mig_status(cmd, retries=3), "u")
         mock_update.assert_called_once_with(cmd, 3)
 
-    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_cluster")
+    @patch("api.control_plane.cluster_interface.cluster_autoscaler.OciContainerEngineDao.get_oke_cluster")
     def test_is_enhanced_cluster_true(self, mock_get):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         mock_get.return_value = Mock(type="ENHANCED_CLUSTER")
         cmd = Mock(spec=Digest)
         cmd.get_data.return_value = "ocid.cluster"
-        self.assertTrue(ClusterInterface.is_enhanced_cluster(cmd))
+        self.assertTrue(ClusterAutoscalerAddon.is_enhanced_cluster(cmd))
 
-    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_cluster")
+    @patch("api.control_plane.cluster_interface.cluster_autoscaler.OciContainerEngineDao.get_oke_cluster")
     def test_is_enhanced_cluster_false(self, mock_get):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         mock_get.return_value = Mock(type="BASIC_CLUSTER")
         cmd = Mock(spec=Digest)
         cmd.get_data.return_value = "ocid.cluster"
-        self.assertFalse(ClusterInterface.is_enhanced_cluster(cmd))
+        self.assertFalse(ClusterAutoscalerAddon.is_enhanced_cluster(cmd))
 
     @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
     def test_is_node_pool_deleted_no_pool_id(self, mock_get):
@@ -5082,15 +5083,15 @@ class ClusterInterfaceSimpleTests(unittest.TestCase):
         mock_remove.assert_called_once()
         mock_restart.assert_called_once()
 
-    @patch("api.control_plane.cluster.OciContainerEngineDao.install_autoscaler_addon")
+    @patch("api.control_plane.cluster_interface.cluster_autoscaler.OciContainerEngineDao.install_autoscaler_addon")
     def test_install_cluster_autoscaler_addon_short_circuit(self, mock_install):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         cmd = Mock(spec=Digest)
         cmd.get_data.return_value = "existing-id"
-        ClusterInterface.install_cluster_autoscaler_addon(cmd)
+        ClusterAutoscalerAddon.install_cluster_autoscaler_addon(cmd)
         mock_install.assert_not_called()
 
-    @patch("api.control_plane.cluster.OciContainerEngineDao.install_autoscaler_addon")
+    @patch("api.control_plane.cluster_interface.cluster_autoscaler.OciContainerEngineDao.install_autoscaler_addon")
     def test_install_cluster_autoscaler_addon_executes(self, mock_install):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         wr = Mock(id="req-1")
@@ -5101,27 +5102,27 @@ class ClusterInterfaceSimpleTests(unittest.TestCase):
         )
         cmd.get_internals.return_value = {"min_nodes": 1, "max_nodes": 5}
         cmd.is_directive_decommission.return_value = False
-        ClusterInterface.install_cluster_autoscaler_addon(cmd)
+        ClusterAutoscalerAddon.install_cluster_autoscaler_addon(cmd)
         mock_install.assert_called_once()
         cmd.add_data.assert_any_call("cluster_autoscaler_install_request_id", "req-1")
 
-    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_work_request")
+    @patch("api.control_plane.cluster_interface.cluster_autoscaler.OciContainerEngineDao.get_oke_work_request")
     def test_is_autoscaler_addon_complete_in_progress(self, mock_wr):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         mock_wr.return_value = Mock(resources=[Mock(identifier="ClusterAutoscaler", action_type="IN_PROGRESS")])
         cmd = Mock(spec=Digest)
         cmd.get_data.return_value = "req-1"
-        self.assertFalse(ClusterInterface.is_autoscaler_addon_complete(cmd))
+        self.assertFalse(ClusterAutoscalerAddon.is_autoscaler_addon_complete(cmd))
 
-    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_work_request")
+    @patch("api.control_plane.cluster_interface.cluster_autoscaler.OciContainerEngineDao.get_oke_work_request")
     def test_is_autoscaler_addon_complete_created(self, mock_wr):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         mock_wr.return_value = Mock(resources=[Mock(identifier="ClusterAutoscaler", action_type="CREATED")])
         cmd = Mock(spec=Digest)
         cmd.get_data.return_value = "req-1"
-        self.assertTrue(ClusterInterface.is_autoscaler_addon_complete(cmd))
+        self.assertTrue(ClusterAutoscalerAddon.is_autoscaler_addon_complete(cmd))
 
-    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_work_request")
+    @patch("api.control_plane.cluster_interface.cluster_autoscaler.OciContainerEngineDao.get_oke_work_request")
     def test_is_autoscaler_addon_complete_unknown_raises(self, mock_wr):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         from api.exceptions import UnknownClusterAutoscalerStatusError
@@ -5130,7 +5131,7 @@ class ClusterInterfaceSimpleTests(unittest.TestCase):
         cmd = Mock(spec=Digest)
         cmd.get_data.return_value = "req-1"
         with self.assertRaises(UnknownClusterAutoscalerStatusError):
-            ClusterInterface.is_autoscaler_addon_complete(cmd)
+            ClusterAutoscalerAddon.is_autoscaler_addon_complete(cmd)
 
     @patch("api.control_plane.cluster.OciContainerEngineDao.delete_node_pool")
     def test_delete_node_pool_if_needed_already_requested(self, mock_delete):

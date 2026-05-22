@@ -43,14 +43,14 @@ class NodePoolAutoScalingCommissionHandlerTests(TestCase):
         self.cmd.is_node_autoscaling_enabled.return_value = False
         self.assertTrue(NodePoolAutoScalingCommissionHandler.handle_step(self.cmd))
 
-    @patch("api.handlers.node_autoscaling.ClusterInterface.is_enhanced_cluster", return_value=False)
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.is_enhanced_cluster", return_value=False)
     def test_handle_step_raises_when_basic_cluster(self, mock_enhanced):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         self.cmd.is_node_autoscaling_enabled.return_value = True
         with self.assertRaises(RequiresEnhancedClusterError):
             NodePoolAutoScalingCommissionHandler.handle_step(self.cmd)
 
-    @patch("api.handlers.node_autoscaling.ClusterInterface.is_enhanced_cluster", return_value=True)
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.is_enhanced_cluster", return_value=True)
     def test_handle_step_skipped_using_shared_pool_recipe(self, mock_enhanced):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         self.cmd.is_node_autoscaling_enabled.return_value = True
@@ -58,9 +58,9 @@ class NodePoolAutoScalingCommissionHandlerTests(TestCase):
         self.cmd.is_recipe_using_shared_node_pool.return_value = True
         self.assertTrue(NodePoolAutoScalingCommissionHandler.handle_step(self.cmd))
 
-    @patch("api.handlers.node_autoscaling.ClusterInterface.is_autoscaler_addon_complete", return_value=True)
-    @patch("api.handlers.node_autoscaling.ClusterInterface.install_cluster_autoscaler_addon")
-    @patch("api.handlers.node_autoscaling.ClusterInterface.is_enhanced_cluster", return_value=True)
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.is_autoscaler_addon_complete", return_value=True)
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.install_cluster_autoscaler_addon")
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.is_enhanced_cluster", return_value=True)
     def test_handle_step_ready(self, mock_enhanced, mock_install, mock_complete):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         self.cmd.is_node_autoscaling_enabled.return_value = True
@@ -70,9 +70,9 @@ class NodePoolAutoScalingCommissionHandlerTests(TestCase):
         mock_install.assert_called_once()
         self.cmd.archive_property.assert_called_once()
 
-    @patch("api.handlers.node_autoscaling.ClusterInterface.is_autoscaler_addon_complete", return_value=False)
-    @patch("api.handlers.node_autoscaling.ClusterInterface.install_cluster_autoscaler_addon")
-    @patch("api.handlers.node_autoscaling.ClusterInterface.is_enhanced_cluster", return_value=True)
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.is_autoscaler_addon_complete", return_value=False)
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.install_cluster_autoscaler_addon")
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.is_enhanced_cluster", return_value=True)
     def test_handle_step_not_ready(self, mock_enhanced, mock_install, mock_complete):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         self.cmd.is_node_autoscaling_enabled.return_value = True
@@ -109,8 +109,8 @@ class NodePoolAutoScalingDecommissionHandlerTests(TestCase):
         self.cmd.is_recipe_using_shared_node_pool.return_value = True
         self.assertTrue(NodePoolAutoScalingDecommissionHandler.handle_step(self.cmd))
 
-    @patch("api.handlers.node_autoscaling.ClusterInterface.is_autoscaler_addon_complete", return_value=True)
-    @patch("api.handlers.node_autoscaling.ClusterInterface.install_cluster_autoscaler_addon")
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.is_autoscaler_addon_complete", return_value=True)
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.install_cluster_autoscaler_addon")
     def test_handle_step_ready(self, mock_install, mock_complete):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         self.cmd.is_node_autoscaling_enabled.return_value = True
@@ -120,8 +120,8 @@ class NodePoolAutoScalingDecommissionHandlerTests(TestCase):
         mock_install.assert_called_once()
         self.cmd.archive_property.assert_called_once()
 
-    @patch("api.handlers.node_autoscaling.ClusterInterface.is_autoscaler_addon_complete", return_value=False)
-    @patch("api.handlers.node_autoscaling.ClusterInterface.install_cluster_autoscaler_addon")
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.is_autoscaler_addon_complete", return_value=False)
+    @patch("api.handlers.node_autoscaling.ClusterAutoscalerAddon.install_cluster_autoscaler_addon")
     def test_handle_step_not_ready(self, mock_install, mock_complete):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         self.cmd.is_node_autoscaling_enabled.return_value = True
