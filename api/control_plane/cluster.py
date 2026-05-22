@@ -1420,6 +1420,11 @@ class ClusterInterface:
         out_of_host_capacity = "Out of host capacity"
         service_limit = "service limits were exceeded"
 
+        # OCI work-request errors usually carry a string message, but be defensive —
+        # if the caller hands us something else, coerce it before string ops.
+        if not isinstance(message, str):
+            message = str(message)
+
         opc_request_id_loc = message.find(opc_request_id)
         out_of_host_capacity_loc = message.find(out_of_host_capacity)
         service_limit_loc = message.find(service_limit)

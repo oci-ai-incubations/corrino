@@ -210,9 +210,15 @@ class SecretOperationSerializer(serializers.Serializer):
     action = serializers.ChoiceField(
         choices=["create", "update", "delete"], help_text="Operation to perform: create, update, or delete"
     )
+    # Required for create/update only; the JSON schema forbids `type` on delete,
+    # so make it optional here and enforce presence-on-create/update in validate().
     type = serializers.ChoiceField(
         choices=["opaque", "container_registry"],
-        help_text="Type of secret: opaque (general key/value) or container_registry",
+        required=False,
+        help_text=(
+            "Type of secret: opaque (general key/value) or container_registry. "
+            "Required for create/update; forbidden on delete."
+        ),
     )
     namespace = serializers.CharField(default="default", help_text="Kubernetes namespace (defaults to 'default')")
     data = serializers.JSONField(
@@ -227,6 +233,10 @@ class SecretOperationSerializer(serializers.Serializer):
         action = attrs.get("action")
         data = attrs.get("data")
         secret_type = attrs.get("type")
+
+        # Type is required for create/update; the JSON schema forbids it on delete.
+        if action in ["create", "update"] and not secret_type:
+            raise serializers.ValidationError("'type' is required for create and update operations")
 
         # Data is required for create and update operations
         if action in ["create", "update"] and not data:

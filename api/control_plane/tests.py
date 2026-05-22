@@ -4439,6 +4439,10 @@ class DigestRecipeGettersTests(unittest.TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         d = self._digest_with({"recipe_container_env": [{"key": "tensor_parallel_size", "value": "8"}]})
         self.assertEqual(d.get_tensor_parallel_size_from_env(), 8)
+        # Uppercase key (vLLM and most inference servers use uppercase env vars at
+        # runtime) — should also match now that the lookup is case-insensitive.
+        d_upper = self._digest_with({"recipe_container_env": [{"key": "TENSOR_PARALLEL_SIZE", "value": "4"}]})
+        self.assertEqual(d_upper.get_tensor_parallel_size_from_env(), 4)
         # missing → None
         self.assertIsNone(
             self._digest_with(
@@ -5362,3 +5366,20 @@ class ClusterInterfaceSimpleTests(unittest.TestCase):
         cmd = Mock(spec=Digest)
         cmd.get_uuid.return_value = "u"
         self.assertFalse(ClusterInterface.check_kubernetes_deployment_pods(cmd, "n", "ns"))
+
+    def test_get_control_plane_response_string_message_trimmed_at_opc_request_id(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        msg = "Out of host capacity for shape opc-request-id 12345"
+        result = ClusterInterface.get_control_plane_response(cmd=cmd, message=msg)
+        # The OOC branch returns a ProvisioningNoHostCapacityError.
+        from api.exceptions import ProvisioningNoHostCapacityError
+
+        self.assertIsInstance(result, ProvisioningNoHostCapacityError)
+
+    def test_get_control_plane_response_non_string_message_coerced(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        # A non-string message (e.g. an exception object) used to crash with
+        # AttributeError on .find(); coerced to str before any string ops now.
+        ClusterInterface.get_control_plane_response(cmd=cmd, message=RuntimeError("boom"))
