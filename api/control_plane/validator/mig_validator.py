@@ -42,9 +42,10 @@ class SharedPoolModeMigValidator:
         shape_name = cmd.get_recipe_shape()
         mig_config = cmd.get_mig_config()
 
-        if mig_config not in MIG_PROFILES.get(shape_name, []):
+        available = MIG_PROFILES.get(shape_name, [])
+        if mig_config not in available:
             cmd.log_validation_error(
-                f"{cls.prefix} / Invalid MIG config for {shape_name}. Available configs: {MIG_PROFILES[shape_name]}"
+                f"{cls.prefix} / Invalid MIG config for {shape_name}. Available configs: {available}"
             )
 
 
@@ -81,10 +82,10 @@ class MigResourceValidator:
         shape_name = cmd.get_recipe_shape()
         mig_resource = cmd.get_mig_resource_request()
         logger.debug(f"{mig_resource=}")
-        if mig_resource not in MIG_RESOURCE_REQUESTS.get(shape_name, []):
+        available = MIG_RESOURCE_REQUESTS.get(shape_name, [])
+        if mig_resource not in available:
             cmd.log_validation_error(
-                f"{cls.prefix} / Invalid MIG resource for {shape_name}. "
-                f"Available resources: {MIG_RESOURCE_REQUESTS[shape_name]}"
+                f"{cls.prefix} / Invalid MIG resource for {shape_name}. Available resources: {available}"
             )
 
     @classmethod

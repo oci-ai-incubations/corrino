@@ -3440,12 +3440,12 @@ class MigValidatorTests(TestCase):
         cmd.is_mig_config_enabled.return_value = True
         cmd.get_recipe_shape.return_value = "VM.Standard2.1"  # not in MIG_PROFILES
         cmd.get_mig_config.return_value = "bogus"
-        # TODO: production bug — when shape is unsupported, validate_mig_config
-        # then crashes with KeyError because the f-string indexes
-        # MIG_PROFILES[shape_name] outside the get() default fallback.
-        # Hit only validate_mig_support to exercise the unsupported-shape path.
-        SharedPoolModeMigValidator.validate_mig_support(cmd)
+        # After the fix in #159's sibling: validate() no longer KeyErrors on
+        # unsupported shapes; validate_mig_config uses MIG_PROFILES.get(shape, [])
+        # consistently for both the membership check and the error message.
+        SharedPoolModeMigValidator.validate(cmd)
         self.assertTrue(any("MIG is not supported" in e for e in cmd._errors))
+        self.assertTrue(any("Invalid MIG config" in e for e in cmd._errors))
 
     def test_shared_pool_mode_invalid_mig_config_errors(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
@@ -3496,11 +3496,14 @@ class MigValidatorTests(TestCase):
 
         cmd = self._mk_cmd()
         cmd.get_recipe_shape.return_value = "VM.Standard2.1"  # not in MIG_RESOURCE_REQUESTS
-        # TODO: production bug — same KeyError pattern as in
-        # validate_mig_config. Call validate_mig_support directly so we don't
-        # hit the unsupported-shape branch crash chain.
-        MigResourceValidator.validate_mig_support(cmd)
+        cmd.is_recipe_using_shared_node_pool.return_value = True
+        cmd.get_mig_resource_request.return_value = "bogus"
+        cmd.get_tensor_parallel_size_from_args.return_value = None
+        cmd.get_tensor_parallel_size_from_env.return_value = None
+        with patch("api.control_plane.validator.mig_validator.KubernetesDao.list_nodes", return_value=[]):
+            MigResourceValidator.validate(cmd)
         self.assertTrue(any("MIG not supported" in e for e in cmd._errors))
+        self.assertTrue(any("Invalid MIG resource" in e for e in cmd._errors))
 
     @patch("api.control_plane.validator.mig_validator.KubernetesDao.list_nodes")
     def test_mig_resource_validator_invalid_resource(self, mock_list_nodes):
@@ -4398,13 +4401,56 @@ class FileSystemValidatorTests(TestCase):
         FileSystemValidator.validate(cmd)
         self.assertTrue(any("cannot be zero" in e for e in cmd._errors))
 
-    # TODO: production bugs in FileSystemValidator.check_file_system_volume_size:
-    # the function logs the "must be an integer" / "is required" error but then
-    # continues into `if volume_size == 0` / `volume_size < 0`, which crashes
-    # with TypeError for None or non-int values. So the only volume-size paths
-    # we can hit safely from outside the unit are the positive-int and the
-    # negative-int branches, which are exercised above. Skip None / string
-    # tests until early-return is added.
+    def test_volume_size_none_reports_required_only(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.validator.filesystem_validator import FileSystemValidator
+
+        cmd = self._mk_cmd()
+        cmd.is_shared_pool_mode.return_value = False
+        cmd.get_recipe_file_system_list.return_value = [{}]
+        cmd.get_recipe_file_system_ocid.return_value = "ocid1.filesystem.oc1.iad.aaaa"
+        cmd.get_recipe_mount_target_ocid.return_value = "ocid1.mounttarget.oc1.iad.aaaa"
+        cmd.get_recipe_object_storage_mount_location.return_value = "/mnt"
+        cmd.get_recipe_object_storage_volume_size.return_value = None
+        with (
+            patch(
+                "api.control_plane.validator.filesystem_validator.OciFileStorageDao.get_file_system",
+                return_value=Mock(),
+            ),
+            patch(
+                "api.control_plane.validator.filesystem_validator.OciFileStorageDao.get_mount_target",
+                return_value=Mock(),
+            ),
+        ):
+            FileSystemValidator.validate(cmd)
+        self.assertTrue(any("is required" in e for e in cmd._errors))
+        # Early-return means we don't hit the "must be an integer" path too.
+        self.assertFalse(any("must be an integer" in e for e in cmd._errors))
+
+    def test_volume_size_string_reports_must_be_int_only(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.validator.filesystem_validator import FileSystemValidator
+
+        cmd = self._mk_cmd()
+        cmd.get_recipe_file_system_ocid.return_value = "ocid1.filesystem.oc1.iad.aaaa"
+        cmd.get_recipe_mount_target_ocid.return_value = "ocid1.mounttarget.oc1.iad.aaaa"
+        cmd.get_recipe_object_storage_mount_location.return_value = "/mnt"
+        cmd.is_shared_pool_mode.return_value = False
+        cmd.get_recipe_file_system_list.return_value = [{}]
+        cmd.get_recipe_object_storage_volume_size.return_value = "fifty"
+        with (
+            patch(
+                "api.control_plane.validator.filesystem_validator.OciFileStorageDao.get_file_system",
+                return_value=Mock(),
+            ),
+            patch(
+                "api.control_plane.validator.filesystem_validator.OciFileStorageDao.get_mount_target",
+                return_value=Mock(),
+            ),
+        ):
+            FileSystemValidator.validate(cmd)
+        # Early-return: only the type-check error, no TypeError from < / == 0.
+        self.assertTrue(any("must be an integer" in e for e in cmd._errors))
 
 
 # ----------------------------------------------------------------------------------------
