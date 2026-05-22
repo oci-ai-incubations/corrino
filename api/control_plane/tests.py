@@ -3369,3 +3369,1996 @@ class InstanceResourcesBuildUserdataTests(unittest.TestCase):
 
         with self.assertRaises(ControlPlaneError):
             InstanceResources.build_userdata(self.cmd)
+
+
+# ---------------------------------------------------------------------------
+# ControlPlaneManager tests
+# ---------------------------------------------------------------------------
+
+
+class ControlPlaneManagerStaticMethodTests(unittest.TestCase):
+    """Cover pure / static utility methods on ControlPlaneManager (no DB)."""
+
+    def test_get_recipe_md5_hash_is_stable_and_unique(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        a = ControlPlaneManager.get_recipe_md5_hash("hello")
+        b = ControlPlaneManager.get_recipe_md5_hash("hello")
+        c = ControlPlaneManager.get_recipe_md5_hash("world")
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, c)
+        self.assertEqual(len(a), 32)  # md5 hex digest length
+
+    def test_is_directive_commission(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        self.assertTrue(ControlPlaneManager.is_directive_commission("commission"))
+        self.assertFalse(ControlPlaneManager.is_directive_commission("decommission"))
+        self.assertFalse(ControlPlaneManager.is_directive_commission("anything-else"))
+
+    def test_process_oci_client_timeout_restarts_clients(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        with (
+            patch("api.control_plane.manager.restart_k8s_client") as mock_k8s,
+            patch("api.control_plane.manager.restart_oci_client") as mock_oci,
+        ):
+            ControlPlaneManager.process_oci_client_timeout("synopsis-text")
+            mock_k8s.assert_called_once()
+            mock_oci.assert_called_once()
+
+    def test_process_ephemeral_exception_logs_only(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        # Should not raise and shouldn't restart clients.
+        with (
+            patch("api.control_plane.manager.restart_k8s_client") as mock_k8s,
+            patch("api.control_plane.manager.restart_oci_client") as mock_oci,
+        ):
+            ControlPlaneManager.process_ephemeral_exception("ephemeral synopsis")
+            mock_k8s.assert_not_called()
+            mock_oci.assert_not_called()
+
+
+class ControlPlaneLeaseManagerTests(unittest.TestCase):
+    """Cover lease acquire/discard branches in ControlPlaneLeaseManager."""
+
+    def setUp(self):
+        from api.control_plane.manager import ControlPlaneLeaseManager
+
+        self.cls = ControlPlaneLeaseManager
+        self.cls.local_leases.clear()
+
+    def tearDown(self):
+        self.cls.local_leases.clear()
+
+    def _cmd_with_uuid(self, uuid):
+        cmd = Mock(spec=Digest)
+        cmd.get_data.side_effect = lambda key, required=False, default=None: (uuid if key == "uuid" else default)
+        return cmd
+
+    def test_acquire_lease_fresh(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._cmd_with_uuid("lease-uuid-1")
+        self.cls.acquire_lease(cmd)
+        self.assertIn("lease-uuid-1", self.cls.local_leases)
+
+    def test_acquire_lease_same_thread_reentrant(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._cmd_with_uuid("lease-uuid-2")
+        self.cls.acquire_lease(cmd)
+        # second call from same thread is a no-op (does not raise)
+        self.cls.acquire_lease(cmd)
+
+    def test_acquire_lease_busy_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import LeaseBusyError
+
+        cmd = self._cmd_with_uuid("lease-uuid-3")
+        # Manually plant a foreign thread id so loop will exhaust retries.
+        self.cls.local_leases["lease-uuid-3"] = 999999  # impossible ident
+        with patch("api.control_plane.manager.time.sleep"), self.assertRaises(LeaseBusyError):
+            self.cls.acquire_lease(cmd)
+
+    def test_discard_lease_when_holder(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._cmd_with_uuid("lease-uuid-4")
+        self.cls.acquire_lease(cmd)
+        self.cls.discard_lease(cmd)
+        self.assertNotIn("lease-uuid-4", self.cls.local_leases)
+
+    def test_discard_lease_when_no_holder_is_noop(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._cmd_with_uuid("lease-uuid-5")
+        # nothing in local_leases, should silently return
+        self.cls.discard_lease(cmd)
+
+    def test_discard_lease_other_thread_owner_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import LeaseCollisionError
+
+        cmd = self._cmd_with_uuid("lease-uuid-6")
+        # foreign thread id
+        self.cls.local_leases["lease-uuid-6"] = 999999
+        with self.assertRaises(LeaseCollisionError):
+            self.cls.discard_lease(cmd)
+
+    def test_reacquire_lease_delegates(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = self._cmd_with_uuid("lease-uuid-7")
+        self.cls.acquire_lease(cmd)
+        # reacquire is just acquire_lease again
+        self.cls.reacquire_lease(cmd)
+        self.assertIn("lease-uuid-7", self.cls.local_leases)
+
+    def test_reclaim_lease_orphans_is_noop(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # Currently a pass-through; just ensure it doesn't blow up.
+        self.cls.reclaim_lease_orphans()
+
+
+class ControlPlaneValidatorTests(unittest.TestCase):
+    """Cover validation of the static steps lists against the handlers map."""
+
+    def test_validate_steps_list_passes_for_real_lists(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import (
+            ControlPlaneValidator,
+            service_commission_steps,
+            service_decommission_steps,
+        )
+
+        ControlPlaneValidator.validate_steps_list(service_commission_steps)
+        ControlPlaneValidator.validate_steps_list(service_decommission_steps)
+
+    def test_validate_steps_list_raises_on_unknown_handler(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneValidator
+
+        with self.assertRaises(ControlPlaneError):
+            ControlPlaneValidator.validate_steps_list([{"name": "deploy_does_not_exist", "state": "-"}])
+
+    def test_validate_runs_all_lists_without_error(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneValidator
+
+        ControlPlaneValidator.validate()
+
+
+class ControlPlaneManagerDeploymentTests(TestCase):
+    """Manager-level tests that hit the ORM."""
+
+    def _service_recipe(self, deployment_name="my-dep"):
+        return {
+            "recipe_id": "r",
+            "recipe_mode": "service",
+            "deployment_name": deployment_name,
+            "recipe_image_uri": "iad.ocir.io/foo/bar:tag",
+            "recipe_compartment_ocid": "ocid1.compartment.oc1..test",
+        }
+
+    def test_create_deployment_single(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        recipe = self._service_recipe("create-single")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        self.assertIsInstance(cmd, Digest)
+        self.assertEqual(cmd.get_directive(), "commission")
+        # Deployment row was created
+        self.assertIsNotNone(Deployment.get_entry_by_uuid(cmd.get_uuid()))
+
+    def test_create_new_command_invalid_mode_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+        from api.exceptions import RecipeError
+
+        # First create a valid recipe then mutate it so mode_steps_map lookup fails.
+        # We patch mode_steps_map to be empty so the lookup raises KeyError.
+        recipe = self._service_recipe("bad-mode-recipe")
+        with patch("api.control_plane.manager.mode_steps_map", {}), self.assertRaises(RecipeError):
+            ControlPlaneManager.create_new_command("commission", recipe, "uuid-bad-mode")
+
+    def test_archive_deployment_updates_state(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        recipe = self._service_recipe("archive-target")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        ControlPlaneManager.archive_deployment(cmd.get_uuid())
+        entry = Deployment.get_entry_by_uuid(cmd.get_uuid())
+        self.assertEqual(entry.state, Deployment.States.ARCHIVED)
+
+    def test_get_digest_returns_digest(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        recipe = self._service_recipe("get-digest")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        recovered = ControlPlaneManager.get_digest(cmd.get_uuid())
+        self.assertIsInstance(recovered, Digest)
+        self.assertEqual(recovered.get_uuid(), cmd.get_uuid())
+
+    def test_commission_deployment_sets_directive_active(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneLeaseManager, ControlPlaneManager
+
+        recipe = self._service_recipe("commission-flow")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        # Need to clear local_leases since they accumulate across tests
+        ControlPlaneLeaseManager.local_leases.clear()
+        result = ControlPlaneManager.commission_deployment(cmd.get_uuid())
+        self.assertEqual(result.get_directive(), "commission")
+
+    def test_decommission_deployment_sets_directive(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneLeaseManager, ControlPlaneManager
+
+        recipe = self._service_recipe("decommission-flow")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        ControlPlaneLeaseManager.local_leases.clear()
+        result = ControlPlaneManager.decommission_deployment(cmd.get_uuid())
+        self.assertEqual(result.get_directive(), "decommission")
+
+    def test_delete_deployment_removes_entry(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneLeaseManager, ControlPlaneManager
+
+        recipe = self._service_recipe("delete-me")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        ControlPlaneLeaseManager.local_leases.clear()
+        ControlPlaneManager.delete_deployment(cmd.get_uuid())
+        self.assertIsNone(Deployment.get_entry_by_uuid(cmd.get_uuid()))
+
+    def test_collect_recipe_properties_filters_strings_only(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        cmd = Digest()
+        cmd.set_recipe(
+            {
+                "recipe_id": "r1",
+                "recipe_mode": "service",
+                "deployment_name": "x",
+                "recipe_node_pool_size": 2,
+            }
+        )
+        props = ControlPlaneManager._collect_recipe_properties(cmd)
+        # Should contain string keys from the recipe
+        self.assertIn("recipe_id", props)
+        self.assertIn("recipe_mode", props)
+        self.assertIn("deployment_name", props)
+        self.assertIn("recipe_node_pool_size", props)
+
+    def test_are_all_dependencies_satisfied_no_deps_returns_true(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        cmd = Mock(spec=Digest)
+        cmd.get_sub_deployment_dependencies.return_value = []
+        self.assertTrue(ControlPlaneManager._are_all_dependencies_satisfied(cmd, {}))
+
+    def test_are_all_dependencies_satisfied_no_group_id(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        cmd = Mock(spec=Digest)
+        cmd.get_sub_deployment_dependencies.return_value = ["other-sub"]
+        cmd.get_data.return_value = None  # no deployment_group_id
+        self.assertTrue(ControlPlaneManager._are_all_dependencies_satisfied(cmd, {}))
+
+    def test_are_all_dependencies_satisfied_dep_missing(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        cmd = Mock(spec=Digest)
+        cmd.get_sub_deployment_dependencies.return_value = ["other-sub"]
+        cmd.get_data.return_value = "group-id"
+        cmd.get_sub_deployment_name.return_value = "this-sub"
+
+        # No deployments at all in DB; dep cannot be found
+        result = ControlPlaneManager._are_all_dependencies_satisfied(cmd, {})
+        self.assertFalse(result)
+
+    def test_are_all_dependencies_satisfied_dep_present_but_not_ready(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        # Create a sub deployment that is NOT ready (ACTIVE).
+        dep_cmd = Digest()
+        dep_cmd.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "dn"})
+        dep_cmd.add_data("deployment_group_id", "group-deps-1")
+        dep_cmd.add_data("sub_deployment_name", "upstream")
+        Deployment.create_entry(dep_cmd, "uuid-upstream", state=Deployment.States.ACTIVE)
+
+        cmd = Mock(spec=Digest)
+        cmd.get_sub_deployment_dependencies.return_value = ["upstream"]
+        cmd.get_data.return_value = "group-deps-1"
+        cmd.get_sub_deployment_name.return_value = "downstream"
+
+        self.assertFalse(ControlPlaneManager._are_all_dependencies_satisfied(cmd, {}))
+
+    def test_are_all_dependencies_satisfied_dep_ready(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        # Create a sub deployment that IS ready (MONITORING).
+        dep_cmd = Digest()
+        dep_cmd.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "dn"})
+        dep_cmd.add_data("deployment_group_id", "group-deps-ready")
+        dep_cmd.add_data("sub_deployment_name", "upstream-r")
+        Deployment.create_entry(dep_cmd, "uuid-upstream-r", state=Deployment.States.MONITORING)
+
+        cmd = Mock(spec=Digest)
+        cmd.get_sub_deployment_dependencies.return_value = ["upstream-r"]
+        cmd.get_data.return_value = "group-deps-ready"
+        cmd.get_sub_deployment_name.return_value = "downstream-r"
+
+        self.assertTrue(ControlPlaneManager._are_all_dependencies_satisfied(cmd, {}))
+
+    def test_process_eligible_deployment_handles_control_plane_error(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneLeaseManager, ControlPlaneManager
+
+        recipe = self._service_recipe("err-recipe")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        ControlPlaneLeaseManager.local_leases.clear()
+
+        with patch.object(ControlPlaneManager, "process_acquired_deployment", side_effect=ControlPlaneError("boom")):
+            # process_eligible_deployments swallows ControlPlaneError, sets state FAILED.
+            ControlPlaneManager.process_eligible_deployments()
+
+        entry = Deployment.get_entry_by_uuid(cmd.get_uuid())
+        self.assertEqual(entry.state, Deployment.States.FAILED)
+
+    def test_process_eligible_deployment_handles_generic_exception(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneLeaseManager, ControlPlaneManager
+
+        recipe = self._service_recipe("generic-err-recipe")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        ControlPlaneLeaseManager.local_leases.clear()
+
+        with patch.object(ControlPlaneManager, "process_acquired_deployment", side_effect=RuntimeError("boom")):
+            ControlPlaneManager.process_eligible_deployments()
+
+        entry = Deployment.get_entry_by_uuid(cmd.get_uuid())
+        self.assertEqual(entry.state, Deployment.States.FAILED)
+
+    def test_process_eligible_deployment_handles_ephemeral_error(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneLeaseManager, ControlPlaneManager
+        from api.exceptions import ControlPlaneEphemeralError
+
+        recipe = self._service_recipe("ephemeral-recipe")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        ControlPlaneLeaseManager.local_leases.clear()
+
+        with (
+            patch.object(
+                ControlPlaneManager, "process_acquired_deployment", side_effect=ControlPlaneEphemeralError("eph")
+            ),
+            patch.object(ControlPlaneManager, "process_ephemeral_exception") as mock_eph,
+        ):
+            ControlPlaneManager.process_eligible_deployments()
+            mock_eph.assert_called()
+
+        # State should remain ACTIVE (ephemeral does not fail the deployment)
+        entry = Deployment.get_entry_by_uuid(cmd.get_uuid())
+        self.assertEqual(entry.state, Deployment.States.ACTIVE)
+
+    def test_process_eligible_deployment_handles_oci_timeout(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneLeaseManager, ControlPlaneManager
+        from api.exceptions import OCIConnectionTimeoutEphemeralError
+
+        recipe = self._service_recipe("oci-timeout-recipe")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        ControlPlaneLeaseManager.local_leases.clear()
+
+        with (
+            patch.object(
+                ControlPlaneManager,
+                "process_acquired_deployment",
+                side_effect=OCIConnectionTimeoutEphemeralError("oci"),
+            ),
+            patch.object(ControlPlaneManager, "process_oci_client_timeout") as mock_oci,
+        ):
+            ControlPlaneManager.process_eligible_deployments()
+            mock_oci.assert_called()
+
+    def test_background_processor_terminate_process_logs_and_exits(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneBackgroundProcessor
+
+        with patch("api.control_plane.manager.os.kill") as mock_kill:
+            ControlPlaneBackgroundProcessor.terminate_process()
+            mock_kill.assert_called_once()
+
+    def test_background_health_check_stalled_triggers_terminate(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneBackgroundProcessor
+
+        ControlPlaneBackgroundProcessor.passes = 5
+        ControlPlaneBackgroundProcessor.passes_tracker = 5  # equal -> stalled
+        with patch.object(ControlPlaneBackgroundProcessor, "terminate_process") as mock_term:
+            ControlPlaneBackgroundProcessor.background_health_check()
+            mock_term.assert_called_once()
+
+    def test_background_health_check_progressing_updates_tracker(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneBackgroundProcessor
+
+        ControlPlaneBackgroundProcessor.passes = 10
+        ControlPlaneBackgroundProcessor.passes_tracker = 5
+        with patch.object(ControlPlaneBackgroundProcessor, "terminate_process") as mock_term:
+            ControlPlaneBackgroundProcessor.background_health_check()
+            mock_term.assert_not_called()
+        self.assertEqual(ControlPlaneBackgroundProcessor.passes_tracker, 10)
+
+    def test_process_acquired_deployment_scheduled_without_group_id(self):
+        """SCHEDULED state with no group id should warn and return early."""
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        recipe = self._service_recipe("scheduled-no-group")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        entry = Deployment.get_entry_by_uuid(cmd.get_uuid())
+        entry.state = Deployment.States.SCHEDULED
+        entry.save()
+
+        # Should return without raising
+        ControlPlaneManager.process_acquired_deployment(cmd)
+        # State should still be SCHEDULED
+        entry = Deployment.get_entry_by_uuid(cmd.get_uuid())
+        self.assertEqual(entry.state, Deployment.States.SCHEDULED)
+
+    def test_process_acquired_deployment_scheduled_deps_not_met(self):
+        """SCHEDULED with group_id but deps unmet should stay SCHEDULED."""
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        recipe = self._service_recipe("scheduled-deps-wait")
+        cmd = ControlPlaneManager.create_deployment(recipe)
+        cmd.add_data("deployment_group_id", "group-wait")
+        cmd.add_data("sub_deployment_name", "this-sub")
+        cmd.add_data("sub_deployment_dependencies", ["nonexistent-dep"])
+        Deployment.update_entry(cmd)
+        entry = Deployment.get_entry_by_uuid(cmd.get_uuid())
+        entry.state = Deployment.States.SCHEDULED
+        entry.save()
+
+        # Deps not satisfied → returns early without state change.
+        ControlPlaneManager.process_acquired_deployment(cmd)
+        entry = Deployment.get_entry_by_uuid(cmd.get_uuid())
+        self.assertEqual(entry.state, Deployment.States.SCHEDULED)
+
+    def test_handle_deployment_group_activation_with_collected_exports(self):
+        """Trigger _handle_deployment_group_activation with successful exports."""
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane.manager import ControlPlaneManager
+
+        mock_cmd = Mock(spec=Digest)
+        mock_cmd.get_data.return_value = "act-group"
+        mock_cmd.get_sub_deployment_name.return_value = "act-sub"
+        mock_cmd.get_sub_deployment_exports.return_value = []  # No declared exports
+
+        with (
+            patch("api.control_plane.manager.ExportCollector.collect_deployment_exports", return_value={}),
+            patch.object(ControlPlaneManager, "_activate_dependent_deployments") as mock_activate,
+        ):
+            ControlPlaneManager._handle_deployment_group_activation(mock_cmd)
+            mock_activate.assert_called_once_with("act-group", "act-sub", {})
+
+
+# ---------------------------------------------------------------------------
+# Digest extra tests (build_*, helpers, recipe getters)
+# ---------------------------------------------------------------------------
+
+
+class DigestRecipeGettersTests(unittest.TestCase):
+    """Cover the simple getter methods that just read recipe fields."""
+
+    def _digest_with(self, recipe_overrides=None):
+        recipe = {
+            "recipe_id": "r",
+            "recipe_mode": "service",
+            "deployment_name": "n",
+        }
+        if recipe_overrides:
+            recipe.update(recipe_overrides)
+        d = Digest()
+        d.set_recipe(recipe)
+        return d
+
+    def test_get_recipe_ephemeral_storage(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_ephemeral_storage_size": 80})
+        self.assertEqual(d.get_recipe_ephemeral_storage(), 80)
+
+    def test_get_recipe_nvidia_gpu_count(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_nvidia_gpu_count": 4})
+        self.assertEqual(d.get_recipe_nvidia_gpu_count(), 4)
+
+    def test_get_recipe_boot_volume_size_in_gbs(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_node_boot_volume_size_in_gbs": 200})
+        self.assertEqual(d.get_recipe_boot_volume_size_in_gbs(), 200)
+
+    def test_get_recipe_node_pool_size(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_node_pool_size": 3})
+        self.assertEqual(d.get_recipe_node_pool_size(), 3)
+
+    def test_get_recipe_shared_memory_volume_size(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_shared_memory_volume_size_limit_in_mb": 512})
+        self.assertEqual(d.get_recipe_shared_memory_volume_size(), 512)
+
+    def test_get_recipe_storage_group_id(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_storage_group_id": 2000})
+        self.assertEqual(d.get_recipe_storage_group_id(), 2000)
+
+    def test_get_recipe_node_architecture(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_node_selector_arch": "amd64"})
+        self.assertEqual(d.get_recipe_node_architecture(), "amd64")
+
+    def test_set_internals_architecture_to_arm64(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.add_data("internals", {})
+        # Hmm internals is via get_internals
+        d.set_internals({})
+        d.set_internals_architecture_to_arm64()
+        self.assertEqual(d.get_internals().get("recipe_node_selector_arch"), "arm64")
+
+    def test_get_recipe_flex_shape_ocpu_count(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_flex_shape_ocpu_count": 4})
+        self.assertEqual(d.get_recipe_flex_shape_ocpu_count(), 4)
+
+    def test_get_recipe_flex_shape_memory_size_in_gbs(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_flex_shape_memory_size_in_gbs": 32})
+        self.assertEqual(d.get_recipe_flex_shape_memory_size_in_gbs(), 32)
+
+    def test_get_recipe_container_env_args(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_container_env": [{"key": "K", "value": "V"}]})
+        self.assertEqual(d.get_recipe_container_env(), [{"key": "K", "value": "V"}])
+        d2 = self._digest_with({"recipe_container_command_args": ["a", "b"]})
+        self.assertEqual(d2.get_recipe_container_args(), ["a", "b"])
+
+    def test_get_recipe_subnet_ocids(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with(
+            {
+                "recipe_worker_subnet_nsg_ocid": "ws-nsg",
+                "recipe_pod_subnet_ocid": "ps",
+                "recipe_pod_subnet_nsg_ocid": "ps-nsg",
+                "recipe_availability_domain": "AD-1",
+            }
+        )
+        self.assertEqual(d.get_recipe_worker_subnet_nsg_ocid(), "ws-nsg")
+        self.assertEqual(d.get_recipe_pod_subnet_ocid(), "ps")
+        self.assertEqual(d.get_recipe_pod_subnet_nsg_ocid(), "ps-nsg")
+        self.assertEqual(d.get_recipe_availability_domain(), "AD-1")
+
+    def test_get_clean_recipe_ssh_key(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_public_ssh_key": "ssh-rsa AAA\nBBB"})
+        self.assertEqual(d.get_clean_recipe_ssh_key(), "ssh-rsa AAABBB")
+        d2 = self._digest_with({"recipe_public_ssh_key": ""})
+        self.assertIsNone(d2.get_clean_recipe_ssh_key())
+        d3 = self._digest_with()
+        self.assertIsNone(d3.get_clean_recipe_ssh_key())
+
+    def test_is_arm64_shape(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_node_shape": "VM.Standard.A1.Flex"})
+        self.assertTrue(d.is_arm64_shape())
+        d2 = self._digest_with({"recipe_node_shape": "VM.GPU.A10.1"})
+        self.assertFalse(d2.is_arm64_shape())
+
+    def test_step_state_helpers(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        step = {"name": "deploy_x", "state": "-"}
+        self.assertTrue(Digest.is_step_pending(step))
+        Digest.set_step_active(step)
+        self.assertTrue(Digest.is_step_active(step))
+        Digest.set_step_done(step)
+        self.assertTrue(Digest.is_step_done(step))
+        Digest.set_step_canceled(step)
+        self.assertTrue(Digest.is_step_canceled(step))
+        Digest.set_step_deployment_state_change(step, "active")
+        self.assertEqual(step["deployment_state"], "active")
+        self.assertEqual(Digest.get_step_name(step), "deploy_x")
+
+    def test_cancel_active_or_pending_steps(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_steps(
+            [
+                {"name": "a", "state": "-"},
+                {"name": "b", "state": "active"},
+                {"name": "c", "state": "done"},
+            ]
+        )
+        d.cancel_active_or_pending_steps()
+        steps = d.get_steps()
+        self.assertEqual(steps[0]["state"], "canceled")  # pending → canceled
+        self.assertEqual(steps[1]["state"], "canceled")  # active → canceled
+        self.assertEqual(steps[2]["state"], "done")  # done stays done
+
+    def test_add_steps_extends_existing(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_steps([{"name": "a", "state": "-"}])
+        d.add_steps([{"name": "b", "state": "-"}])
+        self.assertEqual(len(d.get_steps()), 2)
+
+    def test_assert_version_support_mismatch_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import CommandVersionNotSupportedError
+
+        d = Digest(kind="corrino-9.9.9")
+        with self.assertRaises(CommandVersionNotSupportedError):
+            d.assert_version_support("corrino-1.0.0")
+
+    def test_assert_version_support_matches(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = Digest(kind="corrino-1.0.0")
+        # Does not raise
+        d.assert_version_support("corrino-1.0.0")
+
+    def test_get_recipe_mode_invalid_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import RecipeError
+
+        d = Digest()
+        d.set_recipe({"recipe_mode": "nonexistent", "recipe_id": "r", "deployment_name": "n"})
+        with self.assertRaises(RecipeError):
+            d.get_recipe_mode()
+
+    def test_directive_helpers(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_directive("commission")
+        self.assertTrue(d.is_directive_commission())
+        self.assertFalse(d.is_directive_decommission())
+        d.set_directive("decommission")
+        self.assertFalse(d.is_directive_commission())
+        self.assertTrue(d.is_directive_decommission())
+
+    def test_mode_helpers(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self.assertTrue(self._digest_with({"recipe_mode": "service"}).is_service_mode())
+        self.assertTrue(self._digest_with({"recipe_mode": "job"}).is_job_mode())
+        self.assertTrue(self._digest_with({"recipe_mode": "update"}).is_update_mode())
+        self.assertTrue(self._digest_with({"recipe_mode": "shared_node_pool"}).is_shared_pool_mode())
+        self.assertTrue(self._digest_with({"recipe_mode": "team"}).is_team_mode())
+
+    def test_is_team_mode_missing_returns_false(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = Digest()
+        d.set_recipe({"recipe_id": "r", "deployment_name": "n"})  # no recipe_mode
+        self.assertFalse(d.is_team_mode())
+
+    def test_is_deployment_group(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"deployment_group": {"name": "g"}})
+        self.assertTrue(d.is_deployment_group())
+        self.assertFalse(self._digest_with().is_deployment_group())
+
+    def test_recipe_disable_ingress(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_disable_ingress": True})
+        self.assertTrue(d.is_recipe_ingress_disabled())
+        self.assertFalse(self._digest_with().is_recipe_ingress_disabled())
+
+    def test_is_recipe_nvaie_enabled(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"shared_pool_enable_nvaie": True})
+        self.assertTrue(d.is_recipe_nvaie_enabled())
+        self.assertFalse(self._digest_with().is_recipe_nvaie_enabled())
+
+    def test_is_using_instance_pool(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"shared_pool_use_instance_pool": True})
+        self.assertTrue(d.is_using_instance_pool())
+        self.assertFalse(self._digest_with().is_using_instance_pool())
+
+    def test_get_max_pods_per_node(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_max_pods_per_node": 32})
+        self.assertEqual(d.get_max_pods_per_node(), 32)
+
+    def test_set_max_pods_per_node_default_noop_when_not_shared_pool(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_mode": "service"})
+        d.set_max_pods_per_node_default()
+        self.assertIsNone(d.get_max_pods_per_node())
+
+    def test_set_max_pods_per_node_default_noop_no_mig(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_mode": "shared_node_pool"})
+        d.set_max_pods_per_node_default()
+        self.assertIsNone(d.get_max_pods_per_node())
+
+    def test_set_max_pods_per_node_default_sets_when_mig_and_shared_pool(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane import MIG_MAX_PODS_PER_NODE
+
+        d = self._digest_with(
+            {
+                "recipe_mode": "shared_node_pool",
+                "shared_node_pool_mig_config": "all-1g.10gb",
+            }
+        )
+        d.set_max_pods_per_node_default()
+        self.assertEqual(d.get_max_pods_per_node(), MIG_MAX_PODS_PER_NODE)
+
+    def test_set_max_pods_per_node_default_keeps_user_value(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with(
+            {
+                "recipe_mode": "shared_node_pool",
+                "shared_node_pool_mig_config": "all-1g.10gb",
+                "recipe_max_pods_per_node": 64,
+            }
+        )
+        d.set_max_pods_per_node_default()
+        # Existing value is preserved
+        self.assertEqual(d.get_max_pods_per_node(), 64)
+
+    def test_mig_helpers(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d_with = self._digest_with(
+            {
+                "shared_node_pool_mig_config": "all-1g.10gb",
+                "mig_resource_request": "1g.10gb",
+            }
+        )
+        self.assertTrue(d_with.is_mig_config_enabled())
+        self.assertTrue(d_with.is_mig_enabled_using_shared_pool())
+        self.assertEqual(d_with.get_mig_config(), "all-1g.10gb")
+        self.assertEqual(d_with.get_mig_resource_request(), "1g.10gb")
+        # Negative side
+        d_empty = self._digest_with()
+        self.assertFalse(d_empty.is_mig_config_enabled())
+        self.assertFalse(d_empty.is_mig_enabled_using_shared_pool())
+
+    def test_node_name_and_labels(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with(
+            {
+                "recipe_node_name": "node-1",
+                "recipe_node_labels": {"a": "b"},
+            }
+        )
+        self.assertEqual(d.get_recipe_node_name(), "node-1")
+        self.assertEqual(d.get_recipe_node_labels(), {"a": "b"})
+
+    def test_internal_node_labels(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_internals({"recipe_node_labels": {"k": "v"}})
+        self.assertEqual(d.get_internal_node_labels(), {"k": "v"})
+
+    def test_is_node_autoscaling_enabled(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_internals({"recipe_node_autoscaling_enabled": True})
+        self.assertTrue(d.is_node_autoscaling_enabled())
+        d.set_internals({})
+        self.assertFalse(d.is_node_autoscaling_enabled())
+
+    def test_is_pod_autoscaling_enabled(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_internals({"recipe_pod_autoscaling_enabled": True})
+        self.assertTrue(d.is_pod_autoscaling_enabled())
+        d.set_internals({})
+        self.assertFalse(d.is_pod_autoscaling_enabled())
+
+    def test_get_min_max_nodes(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_internals({"min_nodes": 1, "max_nodes": 5})
+        self.assertEqual(d.get_min_nodes(), 1)
+        self.assertEqual(d.get_max_nodes(), 5)
+
+    def test_team_object_and_info_present(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d_obj = self._digest_with({"team": {"team_name": "foo"}})
+        self.assertTrue(d_obj.is_team_object_present())
+        self.assertFalse(d_obj.is_team_info_present())
+        d_info = self._digest_with({"recipe_team_info": {"team_name": "foo"}})
+        self.assertTrue(d_info.is_team_info_present())
+        self.assertFalse(d_info.is_team_object_present())
+
+    def test_get_team_name(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d_team = self._digest_with({"team": {"team_name": "TEAMUP"}})
+        self.assertEqual(d_team.get_team_name(), "teamup")
+        d_info = self._digest_with({"recipe_team_info": {"team_name": "INFO-TEAM"}})
+        self.assertEqual(d_info.get_team_name(), "info-team")
+        # Neither present
+        d_none = self._digest_with()
+        self.assertEqual(d_none.get_team_name(), "undefined-team-name")
+
+    def test_is_recipe_using_dedicated_shared_pool(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_use_shared_node_pool": True})
+        self.assertTrue(d.is_recipe_using_shared_node_pool())
+        self.assertFalse(d.is_recipe_using_dedicated_node_pool())
+
+    def test_get_shared_node_pool_props(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with(
+            {
+                "shared_node_pool_size": 2,
+                "shared_node_pool_shape": "VM.GPU.A10.1",
+                "shared_node_pool_selector": "Pool-Selector",
+                "shared_node_pool_boot_volume_size_in_gbs": 500,
+                "shared_node_pool_flex_shape_memory_size_in_gbs": 64,
+                "shared_node_pool_flex_shape_ocpu_count": 8,
+            }
+        )
+        self.assertEqual(d.get_shared_node_pool_size(), 2)
+        # canonical-form applies to the selector string
+        self.assertEqual(d.get_shared_node_pool_selector(), "pool-selector")
+        self.assertEqual(d.get_shared_node_pool_boot_volume_size_in_gbs(), 500)
+        self.assertEqual(d.get_shared_node_flex_shape_memory(), 64)
+        self.assertEqual(d.get_shared_node_flex_shape_ocpu_count(), 8)
+        self.assertTrue(d.is_shared_node_pool_boot_volume_expansion_requested())
+
+    def test_get_recipe_using_shared_node_pool_selector(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # recipe_shared_node_pool_selector value is a string; canonical form is applied.
+        d = self._digest_with({"recipe_shared_node_pool_selector": "MY-Selector"})
+        self.assertEqual(d.get_recipe_using_shared_node_pool_selector(), "my-selector")
+
+    def test_is_recipe_multinode_and_num_nodes(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d_multi = self._digest_with({"multinode_num_nodes_to_use_from_shared_pool": 3})
+        self.assertTrue(d_multi.is_recipe_multinode())
+        self.assertEqual(d_multi.get_recipe_multinode_num_nodes_requested_from_pool(), 3)
+        self.assertFalse(self._digest_with().is_recipe_multinode())
+
+    def test_is_rdma_enabled(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d_rdma = self._digest_with({"multinode_rdma_enabled_in_shared_pool": True})
+        self.assertTrue(d_rdma.is_rdma_enabled())
+        self.assertFalse(self._digest_with().is_rdma_enabled())
+
+    def test_skipping_capacity_and_quota_validation(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d_skip = self._digest_with({"skip_capacity_validation": True, "skip_quota_validation": True})
+        self.assertTrue(d_skip.is_recipe_skipping_capacity_validation())
+        self.assertTrue(d_skip.is_recipe_skipping_quota_validation())
+        d_no = self._digest_with()
+        self.assertFalse(d_no.is_recipe_skipping_capacity_validation())
+        self.assertFalse(d_no.is_recipe_skipping_quota_validation())
+
+    def test_validation_error_warning_helpers(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        # Initially empty
+        self.assertFalse(d.is_validation_errors_detected())
+        self.assertFalse(d.is_validation_warnings_detected())
+        # Add an error
+        d.log_validation_error("oops")
+        self.assertTrue(d.is_validation_errors_detected())
+        self.assertIn("oops", d.get_validation_errors())
+        # Add a warning
+        d.log_validation_warning("hmm")
+        self.assertTrue(d.is_validation_warnings_detected())
+        self.assertIn("hmm", d.get_validation_warnings())
+        # Validation data structure is created
+        self.assertIsNotNone(d.get_validation_data())
+
+    def test_get_inference_gateway_helpers(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_inference_gateway": {"api_key": "k", "model_name": "m"}})
+        self.assertEqual(d.get_inference_gateway().get("api_key"), "k")
+        self.assertTrue(d.is_using_inference_gateway())
+        self.assertTrue(d.is_inference_gateway_api_key_enabled())
+        d2 = self._digest_with()
+        self.assertFalse(d2.is_using_inference_gateway())
+
+    def test_manifest_reference_helpers(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_manifest_reference("ctx", "name-1")
+        self.assertEqual(d.get_manifest_reference("ctx"), "name-1")
+        d.set_manifest_deployed("ctx", True)
+        self.assertTrue(d.is_manifest_deployed("ctx"))
+        d.set_manifest_type("ctx", "Deployment")
+        self.assertEqual(d.get_manifest_type("ctx"), "Deployment")
+        d.set_template_name("ctx", "tmpl.yaml")
+        self.assertEqual(d.get_template_name("ctx"), "tmpl.yaml")
+
+    def test_get_manifest_audit_filename(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_canonical_name("my-can")
+        # filename embeds canonical name and context_key
+        filename = d.get_manifest_audit_filename("recipe_deployment")
+        self.assertIn("my-can", filename)
+        self.assertIn("recipe_deployment", filename)
+        self.assertTrue(filename.endswith(".yaml"))
+
+    def test_get_node_pool_name_uses_canonical(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.set_canonical_name("my-deploy")
+        # Includes canonical name (and possibly suffix)
+        name = d.get_node_pool_name()
+        self.assertIn("my-deploy", name)
+
+    def test_get_recipe_node_pool_name(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_node_pool_name": "explicit-pool"})
+        self.assertEqual(d.get_recipe_node_pool_name(), "explicit-pool")
+
+    def test_get_recipe_pvcs_object_and_list(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"pvcs": {"volumes": [{"name": "p1"}, {"name": "p2"}]}})
+        self.assertEqual(len(d.get_recipe_pvcs_list()), 2)
+        self.assertIn("volumes", d.get_recipe_pvcs_object())
+
+    def test_get_recipe_pvcs_list_empty(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        self.assertEqual(d.get_recipe_pvcs_list(), [])
+
+    def test_should_retain_pvcs_after_undeploy(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"pvcs": {"retain_after_undeploy": True, "volumes": []}})
+        self.assertTrue(d.should_retain_pvcs_after_undeploy())
+        d_no = self._digest_with()
+        self.assertFalse(d_no.should_retain_pvcs_after_undeploy())
+
+    def test_get_recipe_configmaps_list(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_configmaps": [{"name": "cm1"}]})
+        self.assertEqual(len(d.get_recipe_configmaps_list()), 1)
+        self.assertEqual(self._digest_with().get_recipe_configmaps_list(), [])
+
+    def test_get_recipe_input_output_object_storage_list(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with(
+            {
+                "input_object_storage": [{"bucket_name": "in1"}],
+                "output_object_storage": [{"bucket_name": "out1"}],
+                "input_file_system": [{"fs": "x"}],
+            }
+        )
+        self.assertEqual(len(d.get_recipe_input_object_storage_list()), 1)
+        self.assertEqual(len(d.get_recipe_output_object_storage_list()), 1)
+        self.assertEqual(len(d.get_recipe_file_system_list()), 1)
+
+    def test_object_storage_accessor_methods(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        decl = {
+            "par": "https://par",
+            "bucket_name": "b",
+            "mount_location": "/x",
+            "volume_size_in_gbs": 50,
+            "file_system_ocid": "ocid.fs",
+            "mount_target_ocid": "ocid.mt",
+            "volume_handle": "h",
+            "volume_name": "vname",
+        }
+        self.assertEqual(d.get_recipe_object_storage_par(decl), "https://par")
+        self.assertEqual(d.get_recipe_object_storage_bucket_name(decl), "b")
+        self.assertEqual(d.get_recipe_object_storage_mount_location(decl), "/x")
+        self.assertEqual(d.get_recipe_object_storage_volume_size(decl), 50)
+        self.assertEqual(d.get_recipe_file_system_ocid(decl), "ocid.fs")
+        self.assertEqual(d.get_recipe_mount_target_ocid(decl), "ocid.mt")
+        self.assertEqual(d.get_recipe_volume_handle(decl), "h")
+        self.assertEqual(d.get_recipe_object_storage_internal_volume_name(decl), "vname")
+
+    def test_sub_deployment_helpers(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.add_data("sub_deployment_name", "sub-1")
+        d.add_data("sub_deployment_exports", ["service_url"])
+        d.add_data("sub_deployment_dependencies", ["other"])
+        d.add_data("deployment_group_id", "group-x")
+        self.assertEqual(d.get_sub_deployment_name(), "sub-1")
+        self.assertEqual(d.get_sub_deployment_exports(), ["service_url"])
+        self.assertEqual(d.get_sub_deployment_dependencies(), ["other"])
+        self.assertTrue(d.is_deployment_group_sub_deployment())
+
+    def test_get_deployment_group_name(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.add_data("deployment_group_name", "my-group")
+        self.assertEqual(d.get_deployment_group_name(), "my-group")
+
+    def test_copy_creates_independent_digest(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with()
+        d.add_data("k", "v")
+        c = d.copy()
+        self.assertIsInstance(c, Digest)
+        # Mutating c.data shouldn't affect d.data
+        c.add_data("k", "other")
+        self.assertEqual(d.get_data("k"), "v")
+        self.assertEqual(c.get_data("k"), "other")
+
+    def test_is_recipe_boot_volume_expansion_requested(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_node_boot_volume_size_in_gbs": 200})
+        self.assertTrue(d.is_recipe_boot_volume_expansion_requested())
+        self.assertFalse(self._digest_with().is_recipe_boot_volume_expansion_requested())
+
+    def test_get_node_image_ocid(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_node_image_ocid": "ocid.img.1"})
+        self.assertEqual(d.get_node_image_ocid(), "ocid.img.1")
+
+    def test_is_recipe_bypassing_node_pool_provisioning(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"bypass_node_pool_provisioning": True})
+        self.assertTrue(d.is_recipe_bypassing_node_pool_provisioning())
+
+    def test_get_pod_utility_mount_location_classmethod(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # is_for_cli=True path
+        self.assertEqual(Digest.get_pod_utility_mount_location("/foo", is_for_cli=True), "/oracle/foo")
+        # default branch
+        self.assertEqual(Digest.get_pod_utility_mount_location("/foo"), "/foo")
+        # no leading slash
+        self.assertEqual(Digest.get_pod_utility_mount_location("foo"), "/foo")
+
+    def test_get_tensor_parallel_size_from_args(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_container_command_args": ["--tensor-parallel-size", "4"]})
+        self.assertEqual(d.get_tensor_parallel_size_from_args(), 4)
+        # short form
+        d_short = self._digest_with({"recipe_container_command_args": ["-tp", "2"]})
+        self.assertEqual(d_short.get_tensor_parallel_size_from_args(), 2)
+        # missing → None
+        self.assertIsNone(self._digest_with().get_tensor_parallel_size_from_args())
+        # non-integer → None
+        d_bad = self._digest_with({"recipe_container_command_args": ["--tensor-parallel-size", "$VAR"]})
+        self.assertIsNone(d_bad.get_tensor_parallel_size_from_args())
+
+    def test_get_tensor_parallel_size_from_env(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"recipe_container_env": [{"key": "tensor_parallel_size", "value": "8"}]})
+        self.assertEqual(d.get_tensor_parallel_size_from_env(), 8)
+        # missing → None
+        self.assertIsNone(
+            self._digest_with(
+                {"recipe_container_env": [{"key": "X", "value": "y"}]}
+            ).get_tensor_parallel_size_from_env()
+        )
+        # non-integer → None
+        d_bad = self._digest_with({"recipe_container_env": [{"key": "tensor_parallel_size", "value": "$VAR"}]})
+        self.assertIsNone(d_bad.get_tensor_parallel_size_from_env())
+
+
+class DigestBuildHelperTests(unittest.TestCase):
+    """Tests for the build_* helpers on Digest (the missed-line region in coverage)."""
+
+    def setUp(self):
+        self.digest = Digest()
+        self.digest.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        self.digest.set_canonical_name("n")
+
+    def test_build_pvc_desc(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        pvc = {"name": "pvc1", "mount_location": "/mnt", "volume_size_in_gbs": 100}
+        desc = self.digest.build_pvc_desc(pvc)
+        self.assertEqual(desc["name"], "pvc1")
+        self.assertEqual(desc["volume_size_in_gbs_with_units"], "100Gi")
+
+    def test_build_node_path_volume_desc(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {"node_directory_path": "/mnt/host", "mount_location": "/mnt/in-pod"}
+        desc = self.digest.build_node_path_volume_desc(vol, 1)
+        self.assertEqual(desc["mount_location"], "/mnt/in-pod")
+        self.assertEqual(desc["node_directory_path"], "/mnt/host")
+        self.assertIn("n", desc["volume_name"])
+
+    def test_build_file_system_desc(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {
+            "file_system_ocid": "fs",
+            "mount_target_ocid": "mt",
+            "mount_location": "/data",
+            "volume_size_in_gbs": 200,
+        }
+        desc = self.digest.build_file_system_desc(vol, 2)
+        self.assertEqual(desc["volume_size_in_gbs"], 200)
+        self.assertEqual(desc["volume_size_in_gbs_with_units"], "200Gi")
+        self.assertIsNone(desc["volume_handle"])
+
+    def test_build_output_volume_desc_basic(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {"bucket_name": "b1", "mount_location": "/out", "volume_size_in_gbs": 50}
+        desc = self.digest.build_output_volume_desc(vol, 3)
+        self.assertIn("bulk-upload", desc["container_args"][0])
+        self.assertEqual(desc["bucket_name"], "b1")
+
+    def test_build_output_volume_desc_include_exclude_both_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import RecipeError
+
+        vol = {
+            "bucket_name": "b1",
+            "mount_location": "/out",
+            "volume_size_in_gbs": 50,
+            "include": ["env"],
+            "exclude": ["foo"],
+        }
+        with self.assertRaises(RecipeError):
+            self.digest.build_output_volume_desc(vol, 4)
+
+    def test_build_output_volume_desc_with_include_only(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {"bucket_name": "b1", "mount_location": "/out", "volume_size_in_gbs": 50, "include": ["env"]}
+        desc = self.digest.build_output_volume_desc(vol, 5)
+        self.assertIn("--include env", desc["container_args"][0])
+
+    def test_build_output_volume_desc_with_exclude_only(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {"bucket_name": "b1", "mount_location": "/out", "volume_size_in_gbs": 50, "exclude": ["junk"]}
+        desc = self.digest.build_output_volume_desc(vol, 6)
+        self.assertIn("--exclude junk", desc["container_args"][0])
+
+    def test_build_input_volume_desc_par_path(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {"par": "https://par", "mount_location": "/in", "volume_size_in_gbs": 20, "include": ["a"]}
+        desc = self.digest.build_input_volume_desc(vol, 7)
+        self.assertIn("--pre-authenticated-request https://par", desc["container_args"][0])
+        self.assertIn("--include a", desc["container_args"][0])
+
+    def test_build_input_volume_desc_bucket_path(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {"bucket_name": "b2", "mount_location": "/in", "volume_size_in_gbs": 20}
+        desc = self.digest.build_input_volume_desc(vol, 8)
+        self.assertIn("bulk-download", desc["container_args"][0])
+
+    def test_build_input_volume_desc_bucket_include_exclude_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import RecipeError
+
+        vol = {
+            "bucket_name": "b2",
+            "mount_location": "/in",
+            "volume_size_in_gbs": 20,
+            "include": ["a"],
+            "exclude": ["b"],
+        }
+        with self.assertRaises(RecipeError):
+            self.digest.build_input_volume_desc(vol, 9)
+
+    def test_build_input_volume_desc_bucket_include_only(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {"bucket_name": "b2", "mount_location": "/in", "volume_size_in_gbs": 20, "include": ["only-me"]}
+        desc = self.digest.build_input_volume_desc(vol, 10)
+        self.assertIn("--include only-me", desc["container_args"][0])
+
+    def test_build_input_volume_desc_bucket_exclude_only(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        vol = {"bucket_name": "b2", "mount_location": "/in", "volume_size_in_gbs": 20, "exclude": ["junk"]}
+        desc = self.digest.build_input_volume_desc(vol, 11)
+        self.assertIn("--exclude junk", desc["container_args"][0])
+
+    def test_build_team_quota_desc_known_shape(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.control_plane import SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING
+
+        if not SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING:
+            self.skipTest("No shapes mapped")
+        shape = next(iter(SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING.keys()))
+        quota = {"shape_name": shape, "cpu_nominal_quota": 8, "mem_nominal_quota": 16}
+        result = self.digest.build_team_quota_desc(quota)
+        self.assertEqual(result["shape_name"], shape)
+        self.assertIn("resource_flavor", result)
+
+    def test_build_team_quota_desc_unknown_shape(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        quota = {"shape_name": "BOGUS.SHAPE", "cpu_nominal_quota": 1}
+        result = self.digest.build_team_quota_desc(quota)
+        # resource_flavor is NOT added when shape isn't mapped
+        self.assertNotIn("resource_flavor", result)
+        self.assertEqual(result["cpu_nominal_quota"], 1)
+
+    def test_build_team_resource_flavor_desc(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        rf = {"name": "h100", "instance_type": "BM.GPU.H100.8"}
+        out = self.digest.build_team_resource_flavor_desc(rf)
+        self.assertEqual(out, {"name": "h100", "instance_type": "BM.GPU.H100.8"})
+
+    def test_build_team_covered_resources(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        quotas = [{"cpu_nominal_quota": 1}, {"mem_nominal_quota": 4}, {"gpu_nominal_quota": 1}]
+        out = []
+        self.digest.build_team_covered_resources_desc(quotas, out)
+        self.assertIn("cpu", out)
+        self.assertIn("memory", out)
+        self.assertIn("nvidia.com/gpu", out)
+
+    def test_build_team_covered_resources_partial(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        quotas = [{"cpu_nominal_quota": 1}]
+        out = []
+        self.digest.build_team_covered_resources_desc(quotas, out)
+        self.assertEqual(out, ["cpu"])
+
+    def test_build_team_desc_populates_internals(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        internals = {}
+        team_value = {"team_name": "MY-TEAM", "quotas": [{"shape_name": "x"}], "priority_threshold": 200}
+        self.digest.build_team_desc(team_value, internals)
+        self.assertEqual(internals["team_namespace_name"], "my-team-namespace")
+        self.assertEqual(internals["cohort_name"], "my-team-cohort")
+        self.assertEqual(internals["team_cluster_queue_name"], "my-team-cluster-queue")
+        self.assertEqual(internals["team_local_queue_name"], "my-team-local-queue")
+        self.assertEqual(internals["team_priority_class_name"], "my-team-priority-class")
+        self.assertEqual(internals["priority_threshold"], 200)
+
+    def test_build_team_info_desc(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        internals = {}
+        self.digest.build_team_info_desc({"team_name": "info"}, internals)
+        self.assertEqual(internals["team_namespace_name"], "info-namespace")
+        self.assertEqual(internals["team_local_queue_name"], "info-local-queue")
+        self.assertTrue(internals["recipe_use_team"])
+
+    def test_build_node_autoscaling_internals_uses_defaults(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        internals = {}
+        d = Digest()
+        d.set_recipe({"recipe_node_pool_size": 5, "recipe_mode": "service", "deployment_name": "n", "recipe_id": "r"})
+        d.build_node_autoscaling_internals(internals, {})
+        # default fallback is the pool size
+        self.assertEqual(internals["min_nodes"], 5)
+        self.assertEqual(internals["max_nodes"], 5)
+
+    def test_build_node_autoscaling_internals_uses_explicit_params(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        internals = {}
+        d = Digest()
+        d.set_recipe({"recipe_node_pool_size": 2, "recipe_mode": "service", "deployment_name": "n", "recipe_id": "r"})
+        d.build_node_autoscaling_internals(internals, {"min_nodes": 1, "max_nodes": 10})
+        self.assertEqual(internals["min_nodes"], 1)
+        self.assertEqual(internals["max_nodes"], 10)
+
+    def test_build_pod_autoscaling_internals_defaults(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        internals = {"recipe_service_name": "svc"}
+        d = Digest()
+        d.set_recipe({"recipe_replica_count": 2, "recipe_mode": "service", "deployment_name": "n", "recipe_id": "r"})
+        d.build_pod_autoscaling_internals(internals, {})
+        self.assertEqual(internals["scaler_type"], "prometheus")
+        self.assertEqual(internals["min_replicas"], 2)
+        self.assertEqual(internals["max_replicas"], 8)  # 2*4
+        self.assertIn("query", internals)
+        self.assertIn("scaling_threshold", internals)
+
+    def test_build_pod_autoscaling_internals_with_overrides(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        internals = {"recipe_service_name": "svc"}
+        d = Digest()
+        d.set_recipe({"recipe_replica_count": 1, "recipe_mode": "service", "deployment_name": "n", "recipe_id": "r"})
+        d.build_pod_autoscaling_internals(
+            internals,
+            {"min_replicas": 3, "max_replicas": 10, "scaling_threshold": 0.9, "scaler_type": "custom"},
+        )
+        self.assertEqual(internals["min_replicas"], 3)
+        self.assertEqual(internals["max_replicas"], 10)
+        self.assertEqual(internals["scaling_threshold"], 0.9)
+        self.assertEqual(internals["scaler_type"], "custom")
+
+    def test_build_liveness_startup_internals_invalid_probe(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import InvalidProbeTypeError
+
+        d = Digest()
+        d.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        with self.assertRaises(InvalidProbeTypeError):
+            d.build_liveness_startup_internals({}, {}, probe="bogus")
+
+    def test_build_liveness_startup_internals_all_probe_types(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = Digest()
+        d.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        for probe in ("startup", "liveness", "readiness"):
+            internals = {}
+            d.build_liveness_startup_internals(internals, {}, probe=probe)
+            # All probe key types should at least set scheme + port (from defaults)
+            self.assertIn("scheme", internals)
+            self.assertIn("port", internals)
+            self.assertIn("failure_threshold", internals)
+
+    def test_get_probe_variable_invalid_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = Digest()
+        d.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        with self.assertRaises(ValueError):
+            d.get_probe_variable("bad", "nonexistent")
+
+    def test_add_rdma_env_invalid_shape_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import RecipeError
+
+        d = Digest()
+        d.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n", "recipe_node_shape": "BOGUS"})
+        with self.assertRaises(RecipeError):
+            d.add_rdma_env_to_recipe_env({})
+
+    def test_get_pod_utility_image_uri(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = Digest()
+        d.set_recipe(
+            {
+                "recipe_mode": "service",
+                "recipe_id": "r",
+                "deployment_name": "n",
+                "recipe_node_shape": "VM.Standard.A1.Flex",
+            }
+        )
+        uri = d.get_pod_utility_image_uri()
+        # arm64 path includes the arm64 image name
+        self.assertIn("pod-util-arm64", uri)
+
+    def test_archive_property_removes_data(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = Digest()
+        d.add_data("kept", 1)
+        d.add_data("archived", "value")
+        d.archive_property("archived")
+        self.assertIsNone(d.get_data("archived"))
+        self.assertEqual(d.get_data("kept"), 1)
+        archives = d.get_archived_properties()
+        self.assertEqual(archives[0]["archived"], "value")
+
+    def test_recipe_needs_image_uri_modes(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # team mode doesn't need image_uri
+        d_team = Digest()
+        d_team.set_recipe({"recipe_mode": "team", "recipe_id": "r", "deployment_name": "n"})
+        self.assertFalse(d_team.recipe_needs_image_uri())
+        # shared_node_pool mode doesn't need image_uri
+        d_pool = Digest()
+        d_pool.set_recipe({"recipe_mode": "shared_node_pool", "recipe_id": "r", "deployment_name": "n"})
+        self.assertFalse(d_pool.recipe_needs_image_uri())
+        # service mode does need it
+        d_svc = Digest()
+        d_svc.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        self.assertTrue(d_svc.recipe_needs_image_uri())
+
+    def test_resolve_recipe_placeholders_calls_recursive(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = Digest()
+        d.set_recipe({"recipe_mode": "service", "recipe_id": "r", "deployment_name": "n"})
+        # Just confirm no error and recipe stays intact when no placeholders
+        d.resolve_recipe_placeholders({})
+        self.assertEqual(d.get_recipe()["recipe_id"], "r")
+
+
+# ---------------------------------------------------------------------------
+# ClusterInterface tests (lower-level helpers)
+# ---------------------------------------------------------------------------
+
+
+class ClusterInterfaceSimpleTests(unittest.TestCase):
+    """Cover ClusterInterface helpers that don't require DB."""
+
+    def setUp(self):
+        # Reset class-level memoized state between tests.
+        ClusterInterface.availability_domains = None
+
+    def test_select_cni_type(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cluster = Mock()
+        cluster.cluster_pod_network_options = [Mock(cni_type="OCI_VCN_IP_NATIVE")]
+        self.assertEqual(ClusterInterface.select_cni_type(cluster), "OCI_VCN_IP_NATIVE")
+
+    def test_parse_oke_version_from_image_name_match(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        name = "Oracle-Linux-8.10-Gen2-GPU-2025.02.28-0-OKE-1.32.1-760"
+        self.assertEqual(ClusterInterface.parse_oke_version_from_image_name(name), "v1.32.1")
+
+    def test_parse_oke_version_from_image_name_no_match(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        name = "Oracle-Linux-7.9-2025.04.16-0"
+        self.assertIsNone(ClusterInterface.parse_oke_version_from_image_name(name))
+
+    def test_add_corrino_labels_strips_prefix(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        labels = {"corrino/recipe-id": "r1", "k8s.io/keep": "ignored"}
+        target = {}
+        ClusterInterface.add_corrino_labels(labels, target)
+        self.assertEqual(target, {"recipe-id": "r1"})
+
+    def test_add_corrino_labels_none_target_or_labels_returns(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # None args don't raise
+        ClusterInterface.add_corrino_labels(None, {})
+        ClusterInterface.add_corrino_labels({"corrino/x": "y"}, None)
+
+    def test_get_all_service_objects_and_ingress_are_pass(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        # These are no-op stubs that return None.
+        self.assertIsNone(ClusterInterface.get_all_service_objects())
+        self.assertIsNone(ClusterInterface.get_all_ingress_objects())
+
+    def test_check_node_labels_exist_missing_label(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self.assertFalse(ClusterInterface.check_node_labels_exist({"a": "b"}, {}))
+
+    def test_check_node_labels_exist_wrong_value(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self.assertFalse(ClusterInterface.check_node_labels_exist({"a": "b"}, {"a": "x"}))
+
+    def test_check_node_labels_exist_ok(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        self.assertTrue(ClusterInterface.check_node_labels_exist({"a": "b"}, {"a": "b", "extra": "v"}))
+
+    def test_get_target_nodes_with_node_name(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_recipe_node_name.return_value = "node-x"
+        cmd.get_recipe_node_pool_name.return_value = None
+        self.assertEqual(ClusterInterface.get_target_nodes(cmd), [{"name": "node-x"}])
+
+    @patch("api.control_plane.cluster.KubernetesDao.list_nodes")
+    def test_get_target_nodes_with_pool_name(self, mock_list):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        node1 = Mock(metadata=Mock(name=None))
+        node1.metadata.name = "n1"
+        node2 = Mock(metadata=Mock(name=None))
+        node2.metadata.name = "n2"
+        mock_list.return_value = [node1, node2]
+
+        cmd = Mock(spec=Digest)
+        cmd.get_recipe_node_name.return_value = None
+        cmd.get_recipe_node_pool_name.return_value = "my-pool"
+        out = ClusterInterface.get_target_nodes(cmd)
+        self.assertEqual(out, [{"name": "n1"}, {"name": "n2"}])
+
+    def test_get_target_nodes_with_neither(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_recipe_node_name.return_value = None
+        cmd.get_recipe_node_pool_name.return_value = None
+        self.assertEqual(ClusterInterface.get_target_nodes(cmd), [])
+
+    def test_apply_node_labels_none_labels_returns_true(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_internal_node_labels.return_value = None
+        self.assertTrue(ClusterInterface.apply_node_labels(cmd))
+
+    @patch("api.control_plane.cluster.KubernetesDao.update_node_labels")
+    @patch.object(ClusterInterface, "get_target_nodes")
+    def test_apply_node_labels_success(self, mock_targets, mock_update):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_targets.return_value = [{"name": "n1"}]
+        # Returned node has metadata.labels matching what we asked for
+        result_node = Mock()
+        result_node.metadata.labels = {"a": "b"}
+        mock_update.return_value = result_node
+
+        cmd = Mock(spec=Digest)
+        cmd.get_internal_node_labels.return_value = {"a": "b"}
+        self.assertTrue(ClusterInterface.apply_node_labels(cmd))
+
+    @patch("api.control_plane.cluster.KubernetesDao.update_node_labels")
+    @patch.object(ClusterInterface, "get_target_nodes")
+    def test_apply_node_labels_failure(self, mock_targets, mock_update):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_targets.return_value = [{"name": "n1"}]
+        result_node = Mock()
+        result_node.metadata.labels = {}  # missing the label
+        mock_update.return_value = result_node
+
+        cmd = Mock(spec=Digest)
+        cmd.get_internal_node_labels.return_value = {"a": "b"}
+        self.assertFalse(ClusterInterface.apply_node_labels(cmd))
+
+    def test_check_mig_status_invalid_mode_raises(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_shared_pool_mode.return_value = False
+        cmd.is_update_mode.return_value = False
+        with self.assertRaises(ControlPlaneError):
+            ClusterInterface.check_mig_status(cmd)
+
+    @patch.object(ClusterInterface, "check_mig_status_shared_pool_mode")
+    def test_check_mig_status_shared_pool_dispatch(self, mock_shared):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_shared_pool_mode.return_value = True
+        cmd.is_update_mode.return_value = False
+        mock_shared.return_value = "ok"
+        self.assertEqual(ClusterInterface.check_mig_status(cmd), "ok")
+        mock_shared.assert_called_once_with(cmd)
+
+    @patch.object(ClusterInterface, "check_mig_update_status")
+    def test_check_mig_status_update_dispatch(self, mock_update):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_shared_pool_mode.return_value = False
+        cmd.is_update_mode.return_value = True
+        mock_update.return_value = "u"
+        self.assertEqual(ClusterInterface.check_mig_status(cmd, retries=3), "u")
+        mock_update.assert_called_once_with(cmd, 3)
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_cluster")
+    def test_is_enhanced_cluster_true(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = Mock(type="ENHANCED_CLUSTER")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.cluster"
+        self.assertTrue(ClusterInterface.is_enhanced_cluster(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_cluster")
+    def test_is_enhanced_cluster_false(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = Mock(type="BASIC_CLUSTER")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.cluster"
+        self.assertFalse(ClusterInterface.is_enhanced_cluster(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
+    def test_is_node_pool_deleted_no_pool_id(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = None
+        self.assertTrue(ClusterInterface.is_node_pool_deleted(cmd))
+        mock_get.assert_not_called()
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
+    def test_is_node_pool_deleted_deleted_state(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = Mock(lifecycle_state="DELETED", lifecycle_details="")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.np"
+        self.assertTrue(ClusterInterface.is_node_pool_deleted(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
+    def test_is_node_pool_deleted_deleting_state(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = Mock(lifecycle_state="DELETING", lifecycle_details="")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.np"
+        self.assertFalse(ClusterInterface.is_node_pool_deleted(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
+    def test_is_node_pool_deleted_unexpected_state_raises(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import DecommissioningError
+
+        mock_get.return_value = Mock(lifecycle_state="FAILED", lifecycle_details="boom")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.np"
+        with self.assertRaises(DecommissioningError):
+            ClusterInterface.is_node_pool_deleted(cmd)
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
+    def test_is_node_pool_deleted_not_found_returns_true(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import OCINotFoundError
+
+        mock_get.side_effect = OCINotFoundError("missing")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.np"
+        self.assertTrue(ClusterInterface.is_node_pool_deleted(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
+    def test_is_node_pool_ready_active_path(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        node_pool = Mock(lifecycle_state="ACTIVE", lifecycle_details="ok", nodes=[])
+        mock_get.return_value = node_pool
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.np"
+        # No nodes → all ready
+        self.assertTrue(ClusterInterface.is_node_pool_ready(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
+    def test_is_node_pool_ready_creating(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = Mock(lifecycle_state="CREATING", lifecycle_details="")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.np"
+        self.assertFalse(ClusterInterface.is_node_pool_ready(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_node_pool")
+    def test_is_node_pool_ready_unexpected(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import ProvisioningError
+
+        mock_get.return_value = Mock(lifecycle_state="FAILED", lifecycle_details="boom")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "ocid.np"
+        with self.assertRaises(ProvisioningError):
+            ClusterInterface.is_node_pool_ready(cmd)
+
+    def test_are_all_nodes_ready_all_active(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        node_pool = Mock(nodes=[Mock(lifecycle_state="ACTIVE"), Mock(lifecycle_state="ACTIVE")])
+        cmd = Mock(spec=Digest)
+        self.assertTrue(ClusterInterface.are_all_nodes_in_node_pool_ready(cmd, node_pool))
+
+    def test_are_all_nodes_ready_skips_deleted(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        node_pool = Mock(nodes=[Mock(lifecycle_state="DELETED"), Mock(lifecycle_state="ACTIVE")])
+        cmd = Mock(spec=Digest)
+        self.assertTrue(ClusterInterface.are_all_nodes_in_node_pool_ready(cmd, node_pool))
+
+    def test_are_all_nodes_ready_other_state_not_ready(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        node_pool = Mock(nodes=[Mock(lifecycle_state="CREATING")])
+        cmd = Mock(spec=Digest)
+        self.assertFalse(ClusterInterface.are_all_nodes_in_node_pool_ready(cmd, node_pool))
+
+    def test_archive_node_pool_create_request_id(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        ClusterInterface.archive_node_pool_create_request_id(cmd)
+        cmd.archive_property.assert_called_once_with("node_pool_create_request_id")
+
+    def test_select_cloudinit_script_base64_encoded(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        with patch("api.control_plane.cluster.FileUtil.read_contents", return_value="echo hi"):
+            result = ClusterInterface.select_cloudinit_script_base64_encoded()
+            self.assertEqual(base64.b64decode(result).decode("utf-8"), "echo hi")
+
+    def test_availability_domains_nominate_and_track(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import ProvisioningNoCapacityInAnyAvailDomainError
+
+        cmd = Digest()
+        # Pre-populate cls.availability_domains so we don't hit ComputeInterface.
+        ad1 = Mock(name="ad1")
+        ad1.name = "AD-1"
+        ad2 = Mock(name="ad2")
+        ad2.name = "AD-2"
+        ClusterInterface.availability_domains = [ad1, ad2]
+
+        # First nomination: AD-1
+        self.assertEqual(ClusterInterface.nominate_availability_domain(cmd), "AD-1")
+        self.assertEqual(ClusterInterface.get_nominated_availability_domain(cmd), "AD-1")
+        self.assertTrue(ClusterInterface.has_untried_availability_domains_nominations(cmd))
+        # Second nomination: AD-2
+        self.assertEqual(ClusterInterface.nominate_availability_domain(cmd), "AD-2")
+        self.assertEqual(ClusterInterface.get_nominated_availability_domain(cmd), "AD-2")
+        self.assertFalse(ClusterInterface.has_untried_availability_domains_nominations(cmd))
+        # Third: no more
+        with self.assertRaises(ProvisioningNoCapacityInAnyAvailDomainError):
+            ClusterInterface.nominate_availability_domain(cmd)
+
+    def test_mark_nominated_availability_domain_as_successful(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Digest()
+        ad1 = Mock(name="ad1")
+        ad1.name = "AD-X"
+        ClusterInterface.availability_domains = [ad1]
+        ClusterInterface.nominate_availability_domain(cmd)
+        ClusterInterface.mark_nominated_availability_domain_as_successful(cmd)
+        resource = ClusterInterface.get_availability_domain_resource(cmd)
+        self.assertTrue(resource[0].get("successful"))
+
+    @patch("api.control_plane.cluster.KubernetesDao.add_prometheus_target_to_configmap")
+    @patch("api.control_plane.cluster.KubernetesDao.restart_deployment")
+    def test_update_prometheus_configmap_add(self, mock_restart, mock_add):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_internals.return_value = {"recipe_service_name": "svc-x"}
+        ClusterInterface.update_prometheus_configmap(cmd, remove=False)
+        mock_add.assert_called_once()
+        mock_restart.assert_called_once()
+
+    @patch("api.control_plane.cluster.KubernetesDao.remove_prometheus_target_from_configmap")
+    @patch("api.control_plane.cluster.KubernetesDao.restart_deployment")
+    def test_update_prometheus_configmap_remove(self, mock_restart, mock_remove):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_internals.return_value = {"recipe_service_name": "svc-x"}
+        ClusterInterface.update_prometheus_configmap(cmd, remove=True)
+        mock_remove.assert_called_once()
+        mock_restart.assert_called_once()
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.install_autoscaler_addon")
+    def test_install_cluster_autoscaler_addon_short_circuit(self, mock_install):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "existing-id"
+        ClusterInterface.install_cluster_autoscaler_addon(cmd)
+        mock_install.assert_not_called()
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.install_autoscaler_addon")
+    def test_install_cluster_autoscaler_addon_executes(self, mock_install):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        wr = Mock(id="req-1")
+        mock_install.return_value = wr
+        cmd = Mock(spec=Digest)
+        cmd.get_data.side_effect = lambda k, required=False: {"cluster_autoscaler_install_request_id": None}.get(
+            k, "default-val"
+        )
+        cmd.get_internals.return_value = {"min_nodes": 1, "max_nodes": 5}
+        cmd.is_directive_decommission.return_value = False
+        ClusterInterface.install_cluster_autoscaler_addon(cmd)
+        mock_install.assert_called_once()
+        cmd.add_data.assert_any_call("cluster_autoscaler_install_request_id", "req-1")
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_work_request")
+    def test_is_autoscaler_addon_complete_in_progress(self, mock_wr):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_wr.return_value = Mock(resources=[Mock(identifier="ClusterAutoscaler", action_type="IN_PROGRESS")])
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "req-1"
+        self.assertFalse(ClusterInterface.is_autoscaler_addon_complete(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_work_request")
+    def test_is_autoscaler_addon_complete_created(self, mock_wr):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_wr.return_value = Mock(resources=[Mock(identifier="ClusterAutoscaler", action_type="CREATED")])
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "req-1"
+        self.assertTrue(ClusterInterface.is_autoscaler_addon_complete(cmd))
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.get_oke_work_request")
+    def test_is_autoscaler_addon_complete_unknown_raises(self, mock_wr):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from api.exceptions import UnknownClusterAutoscalerStatusError
+
+        mock_wr.return_value = Mock(resources=[Mock(identifier="ClusterAutoscaler", action_type="BOGUS")])
+        cmd = Mock(spec=Digest)
+        cmd.get_data.return_value = "req-1"
+        with self.assertRaises(UnknownClusterAutoscalerStatusError):
+            ClusterInterface.is_autoscaler_addon_complete(cmd)
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.delete_node_pool")
+    def test_delete_node_pool_if_needed_already_requested(self, mock_delete):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        # The first get_data call is for node_pool_delete_request_id, which exists.
+        cmd.get_data.side_effect = ["existing-req-id", "ignored"]
+        ClusterInterface.delete_node_pool_if_needed(cmd)
+        mock_delete.assert_not_called()
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.delete_node_pool")
+    def test_delete_node_pool_if_needed_no_pool_id(self, mock_delete):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_data.side_effect = [None, None]  # no delete req, no pool id
+        cmd.get_canonical_name.return_value = "n"
+        cmd.get_uuid.return_value = "u"
+        ClusterInterface.delete_node_pool_if_needed(cmd)
+        mock_delete.assert_not_called()
+
+    @patch("api.control_plane.cluster.OciContainerEngineDao.delete_node_pool")
+    def test_delete_node_pool_if_needed_executes(self, mock_delete):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        wr = Mock(id="wr-1")
+        mock_delete.return_value = wr
+        cmd = Mock(spec=Digest)
+        cmd.get_data.side_effect = [None, "pool-id"]
+        ClusterInterface.delete_node_pool_if_needed(cmd)
+        mock_delete.assert_called_once_with(node_pool_id="pool-id")
+        cmd.add_data.assert_any_call("node_pool_delete_request_id", "wr-1")
+
+    @patch("api.control_plane.cluster.KubernetesDao.get_cluster_scoped_custom_object")
+    def test_are_all_resource_flavors_deployed_true(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = {"kind": "ResourceFlavor"}
+        cmd = Mock(spec=Digest)
+        self.assertTrue(ClusterInterface.are_all_resource_flavors_deployed(cmd))
+
+    @patch("api.control_plane.cluster.KubernetesDao.get_cluster_scoped_custom_object")
+    def test_are_all_resource_flavors_deployed_missing_returns_false(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from kubernetes.client.rest import ApiException
+
+        mock_get.side_effect = ApiException(status=404, reason="Not Found")
+        cmd = Mock(spec=Digest)
+        self.assertFalse(ClusterInterface.are_all_resource_flavors_deployed(cmd))
+
+    @patch("api.control_plane.cluster.KubernetesDao.get_cluster_scoped_custom_object")
+    def test_are_all_resource_flavors_deployed_other_error_propagates(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        from kubernetes.client.rest import ApiException
+
+        mock_get.side_effect = ApiException(status=500, reason="Server Error")
+        cmd = Mock(spec=Digest)
+        with self.assertRaises(ApiException):
+            ClusterInterface.are_all_resource_flavors_deployed(cmd)
+
+    @patch("api.control_plane.cluster.KubernetesDao.get_priority_class")
+    def test_is_priority_class_deployed(self, mock_get):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get.return_value = {"metadata": {"name": "x-priority-class"}}
+        cmd = Mock(spec=Digest)
+        cmd.get_team_name.return_value = "x"
+        self.assertTrue(ClusterInterface.is_priority_class_deployed(cmd))
+
+        mock_get.return_value = None
+        self.assertFalse(ClusterInterface.is_priority_class_deployed(cmd))
+
+    def test_build_storage_volume_handle_no_file_systems(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.get_internals.return_value = {}
+        self.assertIsNone(ClusterInterface.build_storage_volume_handle(cmd))
+
+    def test_is_job_healthy_succeeded_no_failures(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resource = {"kind": "Job", "name": "test-job"}
+        status = Mock(active=None, failed=None, succeeded=1, terminating=None, conditions=None)
+        summary = []
+        result = ClusterInterface.is_job_healthy(summary, resource, status)
+        self.assertTrue(result)
+        self.assertEqual(resource["is_succeeded"], 1)
+        self.assertEqual(resource["healthy"], True)
+
+    def test_is_job_healthy_with_failures(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resource = {"kind": "Job", "name": "bad-job"}
+        cond = Mock()
+        cond.type = "Failed"
+        cond.message = "msg"
+        cond.reason = "r"
+        status = Mock(active=None, failed=1, succeeded=None, terminating=None, conditions=[cond])
+        summary = []
+        result = ClusterInterface.is_job_healthy(summary, resource, status)
+        self.assertFalse(result)
+        self.assertEqual(len(summary), 1)
+        self.assertEqual(len(resource["conditions"]), 1)
+
+    def test_is_resource_healthy_no_errors_no_conditions(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resource = {"kind": "Deployment", "name": "x"}
+        summary = []
+        status = Mock(conditions=None)
+        is_h = ClusterInterface.is_resource_healthy(summary, resource, status, None)
+        self.assertTrue(is_h)
+        self.assertTrue(resource["healthy"])
+
+    def test_is_resource_healthy_object_conditions_true(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cond = Mock(type="Available", status="True", message="m", reason="r")
+        resource = {"kind": "Deployment", "name": "x"}
+        summary = []
+        is_h = ClusterInterface.is_resource_healthy(summary, resource, Mock(conditions=[cond]), None)
+        self.assertTrue(is_h)
+
+    def test_is_resource_healthy_object_conditions_false(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cond = Mock(type="Available", status="False", message="m", reason="r")
+        resource = {"kind": "Deployment", "name": "x"}
+        summary = []
+        is_h = ClusterInterface.is_resource_healthy(summary, resource, Mock(conditions=[cond]), None)
+        self.assertFalse(is_h)
+        self.assertEqual(len(summary), 1)
+
+    def test_is_resource_healthy_dict_status_path(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resource = {"kind": "Q", "name": "y"}
+        summary = []
+        status = {"conditions": [{"type": "Ready", "status": "True", "message": "ok", "reason": "ok"}]}
+        is_h = ClusterInterface.is_resource_healthy(summary, resource, status, None)
+        self.assertTrue(is_h)
+
+    def test_is_resource_healthy_with_errors(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        resource = {"kind": "Deployment", "name": "x"}
+        summary = []
+        is_h = ClusterInterface.is_resource_healthy(summary, resource, Mock(conditions=None), "an-error")
+        self.assertFalse(is_h)
+
+    def test_is_manifest_job_completed_short_circuits(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_manifest_deployed.return_value = False
+        # First short-circuit when not deployed
+        self.assertTrue(ClusterInterface.is_manifest_job_completed(cmd, "ctx"))
+
+    def test_is_manifest_job_completed_dry_run(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_manifest_deployed.return_value = True
+        cmd.is_dry_run.return_value = True
+        self.assertTrue(ClusterInterface.is_manifest_job_completed(cmd, "ctx"))
+
+    def test_is_manifest_job_completed_no_resources(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_manifest_deployed.return_value = True
+        cmd.is_dry_run.return_value = False
+        cmd.get_context_data.return_value = None
+        cmd.get_uuid.return_value = "u"
+        self.assertTrue(ClusterInterface.is_manifest_job_completed(cmd, "ctx"))
+
+    def test_monitor_manifest_health_short_circuits_not_deployed(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_manifest_deployed.return_value = False
+        self.assertTrue(ClusterInterface.monitor_manifest_health(cmd, "ctx"))
+
+    def test_monitor_manifest_health_dry_run(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_manifest_deployed.return_value = True
+        cmd.is_dry_run.return_value = True
+        self.assertTrue(ClusterInterface.monitor_manifest_health(cmd, "ctx"))
+
+    def test_monitor_manifest_health_no_resources(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_manifest_deployed.return_value = True
+        cmd.is_dry_run.return_value = False
+        cmd.get_context_data.return_value = None
+        cmd.get_uuid.return_value = "u"
+        self.assertTrue(ClusterInterface.monitor_manifest_health(cmd, "ctx"))
+
+    def test_monitor_kubernetes_deployment_short_circuits(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_manifest_deployed.return_value = False
+        self.assertTrue(ClusterInterface.monitor_kubernetes_deployment(cmd, "ctx"))
+
+        cmd.is_manifest_deployed.return_value = True
+        cmd.is_dry_run.return_value = True
+        self.assertTrue(ClusterInterface.monitor_kubernetes_deployment(cmd, "ctx"))
+
+    def test_monitor_kubernetes_deployment_no_resources(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cmd = Mock(spec=Digest)
+        cmd.is_manifest_deployed.return_value = True
+        cmd.is_dry_run.return_value = False
+        cmd.get_context_data.return_value = None
+        cmd.get_uuid.return_value = "u"
+        self.assertTrue(ClusterInterface.monitor_kubernetes_deployment(cmd, "ctx"))
+
+    @patch("api.control_plane.cluster.KubernetesDao.get_pod_list_by_label_selector")
+    def test_check_kubernetes_deployment_pods_no_container_statuses(self, mock_pods):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        pod = Mock()
+        pod.metadata.name = "p1"
+        pod.status.container_statuses = None
+        mock_pods.return_value = [pod]
+        cmd = Mock(spec=Digest)
+        cmd.get_uuid.return_value = "u"
+        self.assertFalse(ClusterInterface.check_kubernetes_deployment_pods(cmd, "n", "ns"))
+
+    @patch("api.control_plane.cluster.KubernetesDao.get_pod_list_by_label_selector")
+    def test_check_kubernetes_deployment_pods_all_ready(self, mock_pods):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cs = Mock(ready=True, started=True)
+        pod = Mock()
+        pod.metadata.name = "p1"
+        pod.status.container_statuses = [cs]
+        mock_pods.return_value = [pod]
+        cmd = Mock(spec=Digest)
+        cmd.get_uuid.return_value = "u"
+        self.assertTrue(ClusterInterface.check_kubernetes_deployment_pods(cmd, "n", "ns"))
+
+    @patch("api.control_plane.cluster.KubernetesDao.get_pod_list_by_label_selector")
+    def test_check_kubernetes_deployment_pods_one_not_ready(self, mock_pods):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        cs = Mock(ready=False, started=True)
+        pod = Mock()
+        pod.metadata.name = "p1"
+        pod.status.container_statuses = [cs]
+        mock_pods.return_value = [pod]
+        cmd = Mock(spec=Digest)
+        cmd.get_uuid.return_value = "u"
+        self.assertFalse(ClusterInterface.check_kubernetes_deployment_pods(cmd, "n", "ns"))
