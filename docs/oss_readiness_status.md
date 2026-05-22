@@ -130,15 +130,23 @@ The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai
    - `sample_blueprints/service/postgres.json` — pod ready in ~120s, undeploy completed in ~30s.
    - `sample_blueprints/service/llamastack.json` — pod ready in ~150s serving `GET /v1/health 200` every 10s, undeploy completed cleanly.
 
-## Production bugs noted during coverage work (not fixed in those PRs)
+## Production bugs surfaced during coverage work — all fixed
 
-Subagents writing tests for previously-untested branches discovered the following. Each is filed as a `# TODO` in the relevant test. They should be addressed in dedicated bugfix PRs:
+Subagents writing tests for previously-untested branches found 8 latent
+bugs. Each was fixed in a follow-up PR with regression tests:
 
-- `api/sdk/k8s_dao.py::get_service` returns `ret.items` on a singleton `V1Service` — `read_namespaced_service` returns a single object, not a list. Runtime `AttributeError` on every call.
-- `api/sdk/oci_dao.py::OciComputeManagementDao.get_work_request` accesses `.data` on the *client* instead of a response — no actual API call made.
-- `api/sdk/oci_dao.py::OciObjectStorageDao.is_bucket_accessible` calls `response.data` on something that's already `.data` — always returns False.
-- `api/control_plane/validator/mig_validator.py` — `validate_mig_config` / `validate_mig_resource_request` KeyError on unsupported shapes (indexes `MIG_PROFILES[shape_name]` instead of `.get()`).
-- `api/control_plane/validator/filesystem_validator.py::check_file_system_volume_size` — TypeError on `None`/str `volume_size` (function continues into `if volume_size == 0` after logging).
-- `api/drf/secrets.py` — `SecretsViewSet` delete action is unreachable: `SecretOperationSerializer.type` is non-optional, but the JSON schema forbids `type` on delete.
-- `api/control_plane/cluster.py::get_control_plane_response` (~L1423) — `.find(opc_request_id)` would AttributeError if a non-string `message` is ever passed.
-- `api/control_plane/digest.py::get_tensor_parallel_size_from_env` — checks lowercase `"tensor_parallel_size"`; env vars are conventionally uppercase, so the upstream signal may never reach this code path.
+| Bug | Fixed in |
+| --- | --- |
+| `api/sdk/k8s_dao.py::get_service` returned `.items` on a singleton `V1Service` | #159 |
+| `api/sdk/oci_dao.py::OciComputeManagementDao.get_work_request` never called the API (`.data` on the client) | #159 |
+| `api/sdk/oci_dao.py::OciObjectStorageDao.is_bucket_accessible` double-`.data` access → always returned False | #159 |
+| `api/control_plane/validator/mig_validator.py` — KeyError on unsupported shapes (indexed `MIG_PROFILES[shape]` outside `.get()`) | #160 |
+| `api/control_plane/validator/filesystem_validator.py::check_file_system_volume_size` — TypeError on `None`/str `volume_size` (no early-return after logging) | #160 |
+| `api/drf/secrets.py::SecretsViewSet` delete action unreachable (serializer ↔ schema mismatch on `type`) | #161 |
+| `api/control_plane/cluster.py::get_control_plane_response` — `.find()` on potentially-non-string `message` | #161 |
+| `api/control_plane/digest.py::get_tensor_parallel_size_from_env` — lowercase-only key match missed the conventional uppercase env var | #161 |
+
+## Status
+
+**All readiness items closed.** This document is now retrospective;
+further work in this codebase is tracked in regular GitHub issues / PRs.
