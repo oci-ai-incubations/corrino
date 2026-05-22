@@ -24,14 +24,12 @@ extend-exclude = [
 #   B      — flake8-bugbear (mutable defaults, raise-without-from, unused loop vars …)
 #   SIM    — flake8-simplify (collapsible if, ternary, any()/all() patterns)
 #   S      — flake8-bandit (eval, hardcoded passwords, missing timeouts, weak hashes)
-# Follow-up PRs can layer N (naming), E501, F403/F405 — see
+# Follow-up PRs can layer N (naming), E501 — see
 # `.claude/rules/ci.md` for the planned rollout.
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "S"]
 ignore = [
   "E402",   # module-level import not at top of file (Django settings/manage.py patterns)
   "E741",   # ambiguous variable name `l`/`I`/`O` — existing code uses these
-  "F403",   # `from X import *` — used in api/handlers/__init__.py et al
-  "F405",   # may be undefined / from star imports — same as above
   "UP008",  # super().__init__() vs super(Class, self).__init__() — large diff
 ]
 

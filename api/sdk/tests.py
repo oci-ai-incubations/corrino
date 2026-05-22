@@ -4,9 +4,10 @@ from unittest import skip
 from django.conf import settings
 from django.test import TestCase
 
-from api.sdk.k8s_client import restart_k8s_client
-from api.sdk.k8s_dao import *
-from api.sdk.oci_dao import *
+from api.sdk.k8s_client import get_k8s_client, restart_k8s_client
+from api.sdk.k8s_dao import KubernetesDao
+from api.sdk.oci_client import get_identity_client, restart_oci_client
+from api.sdk.oci_dao import OciContainerEngineDao, OciIdentityDao, OciObjectStorageDao, OciWorkRequestDao
 
 logger = logging.getLogger("sdk")
 
