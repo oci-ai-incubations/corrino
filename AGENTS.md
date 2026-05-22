@@ -12,7 +12,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Feature Workflow
 
-For every feature: **(1)** checkout a new branch → **(2)** implement + write tests → **(3)** run tests locally until passing → **(4)** commit and push → **(5)** open a PR if one doesn't exist. See `.Codex/rules/workflow.md` for the exact commands.
+For every feature: **(1)** checkout a new branch → **(2)** implement + write tests → **(3)** run tests locally until passing → **(4)** commit and push → **(5)** open a PR if one doesn't exist. See `.claude/rules/workflow.md` for the exact commands.
 
 ---
 
@@ -49,7 +49,7 @@ docker-compose up -d             # start postgres — use stop/start, NOT down (
 
 ## Testing
 
-See `.Codex/rules/testing.md` for mandatory conventions. Use `/test [target]` to run tests.
+See `.claude/rules/testing.md` for mandatory conventions. Use `/test [target]` to run tests.
 
 **Always** run `source util_setup_local_env.sh` before any test invocation — it loads env vars and switches the kubectl context. PostgreSQL must be running.
 
@@ -74,7 +74,7 @@ Tests are co-located with their modules:
 Use `/schema` or run directly:
 
 ```bash
-source util_setup_local_env.sh && ./manage.py spectacular --color --file schema.yml
+source util_setup_local_env.sh && ./manage.py spectacular --color --file docs/api/openapi.yml
 ```
 
 CI validates this on every push/PR to main.
@@ -177,7 +177,7 @@ All routes under `/api/` (see `project/urls.py`). Key endpoint groups:
 
 ### OpenAPI / drf-spectacular
 
-All ViewSets use `@extend_schema` decorators. See `.Codex/rules/api.md` for conventions. Reference implementation: `api/drf/secrets.py`.
+All ViewSets use `@extend_schema` decorators. See `.claude/rules/api.md` for conventions. Reference implementation: `api/drf/secrets.py`.
 
 ---
 

@@ -74,7 +74,7 @@ Tests are co-located with their modules:
 Use `/schema` or run directly:
 
 ```bash
-source util_setup_local_env.sh && ./manage.py spectacular --color --file schema.yml
+source util_setup_local_env.sh && ./manage.py spectacular --color --file docs/api/openapi.yml
 ```
 
 CI validates this on every push/PR to main.
