@@ -20,6 +20,7 @@ from api.control_plane import (
 from api.control_plane.cluster_interface.availability_domains import AvailabilityDomainCoordinator
 from api.control_plane.cluster_interface.compute_images import ComputeImageSelector
 from api.control_plane.cluster_interface.manifest import ManifestLifecycleMixin
+from api.control_plane.cluster_interface.monitoring import ManifestMonitoringMixin
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
 from api.exceptions import (
@@ -43,7 +44,7 @@ logger = logging.getLogger("control")
 # ------------------------------------------------
 
 
-class ClusterInterface(ManifestLifecycleMixin):
+class ClusterInterface(ManifestLifecycleMixin, ManifestMonitoringMixin):
     """
     This class is the AbstractHandler's interface to OCI Compute, OKE, Networking and Identity as well as Kubelet.
 
@@ -51,8 +52,15 @@ class ClusterInterface(ManifestLifecycleMixin):
     ``apply_manifest_*_scoped_crd_if_needed``, ``delete_manifest_if_needed``,
     ``mark_manifest_resource_deleted``) live in
     :class:`api.control_plane.cluster_interface.manifest.ManifestLifecycleMixin`.
-    They're mixed in here so the 25+ handlers that call
-    ``ClusterInterface.apply_manifest_if_needed`` etc. keep working unchanged.
+
+    Manifest monitoring methods (``monitor_manifest_health``,
+    ``monitor_kubernetes_deployment``, ``check_kubernetes_deployment_pods``,
+    ``is_resource_healthy``, ``is_job_healthy``) live in
+    :class:`api.control_plane.cluster_interface.monitoring.ManifestMonitoringMixin`.
+
+    Both are mixed in here so the 25+ handlers that call
+    ``ClusterInterface.apply_manifest_if_needed`` /
+    ``ClusterInterface.monitor_manifest_health`` etc. keep working unchanged.
     """
 
     # Dictionary mapping custom resource kinds to their plural names
@@ -628,263 +636,10 @@ class ClusterInterface(ManifestLifecycleMixin):
 
         raise ControlPlaneError(f"No job was found in resources / {resources}")
 
-    # ----------------------------------------------
-    # Manifest Monitoring Methods
-    # ----------------------------------------------
-
-    @classmethod
-    def monitor_manifest_health(cls, cmd: Digest, context_key):
-        # if not deployed, nothing to do -- return True
-
-        if cmd.is_manifest_deployed(context_key=context_key) is False:
-            logger.debug(f"{context_key} / not deployed / skipping")
-            return True
-
-        if cmd.is_dry_run():
-            logger.debug(f"{context_key} / dry run / skipping")
-            return True
-
-        is_healthy = True
-        resources = cmd.get_context_data(context_key=context_key, data_key="resources")
-        summary = []
-
-        if resources is None:
-            logger.warning(f"no resources found / context key {context_key} / {cmd.get_uuid()}")
-            return is_healthy
-
-        for resource in resources:
-            kind = resource.get("kind")
-            name = resource.get("name")
-            namespace = resource.get("namespace")
-            group = resource.get("group")
-            version = resource.get("version")
-
-            try:
-                if kind == "Deployment":
-                    result, error = KubernetesDao.get_deployment_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_resource_healthy(summary, resource, result.status, error)
-
-                elif kind == "Service":
-                    result = KubernetesDao.get_service_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_resource_healthy(summary, resource, result.status, None)
-
-                elif kind == "Job":
-                    result = KubernetesDao.get_job_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_job_healthy(summary, resource, result.status)
-
-                elif kind == "PersistentVolumeClaim":
-                    result = KubernetesDao.get_pvc_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_resource_healthy(summary, resource, result.status, None)
-
-                elif kind == "Ingress":
-                    result = KubernetesDao.get_ingress_status(name=name, namespace=namespace)
-                    is_healthy &= cls.is_resource_healthy(summary, resource, result.status, None)
-
-                elif kind in cls.CRD_PLURAL_NAMES:
-                    crd_plural_name = cls.CRD_PLURAL_NAMES[kind]
-                    # Result is a dict here, which is different than other APIs.
-                    result = KubernetesDao.get_cluster_scoped_custom_object_status(
-                        name=name, namespace=namespace, group=group, version=version, crd_plural_name=crd_plural_name
-                    )
-                    is_healthy &= cls.is_resource_healthy(summary, resource, result.get("status", False), None)
-
-                else:
-                    msg = f"{kind} / {name} / {namespace} / unexpected resource kind"
-                    raise ControlPlaneError(msg)
-
-            except ApiException as ae:
-                logger.warning(str(ae))
-                resource["healthy"] = False
-                resource["status"] = f"{ae.status} / {ae.reason} "
-
-        if len(summary) > 0:
-            combined_message = " ".join(summary)
-            cmd.add_log(f"Monitor / issues / {combined_message}")
-        else:
-            cmd.add_log("Monitor / nominal")
-
-        return is_healthy
-
-    @classmethod
-    def monitor_kubernetes_deployment(cls, cmd: Digest, context_key):
-        if cmd.is_manifest_deployed(context_key=context_key) is False:
-            logger.debug(f"{context_key} / not deployed / skipping")
-            return True
-
-        if cmd.is_dry_run():
-            logger.debug(f"{context_key} / dry run / skipping")
-            return True
-
-        resources = cmd.get_context_data(context_key=context_key, data_key="resources")
-
-        if resources is None:
-            logger.warning(f"no resources found / context key {context_key} / {cmd.get_uuid()}")
-            return True
-
-        for resource in resources:
-            kind = resource.get("kind")
-            name = resource.get("name")
-            namespace = resource.get("namespace")
-
-            try:
-                if kind == "Deployment":
-                    is_ready = cls.check_kubernetes_deployment_pods(cmd=cmd, name=name, namespace=namespace)
-                    return is_ready
-            except ApiException as ae:
-                logger.warning(str(ae))
-                resource["healthy"] = False
-                resource["status"] = f"{ae.status} / {ae.reason} "
-        return False
-
-    @classmethod
-    def check_kubernetes_deployment_pods(cls, cmd: Digest, name, namespace):
-        """For a deployment, we also need to check the pods."""
-        pods = KubernetesDao.get_pod_list_by_label_selector(
-            namespace=namespace, label_selector=f"corrino/deployment-uuid={cmd.get_uuid()}"
-        )
-        all_ready = True
-        for pod in pods:
-            pod_status = pod.status
-            container_statuses = pod_status.container_statuses
-            if container_statuses is None:
-                logger.debug(f"No container statuses found for pod {pod.metadata.name}")
-                return False
-            for container_status in container_statuses:
-                container_ready = container_status.ready
-                logger.debug(f"Container started: {container_status.started}")
-                logger.debug(f"Container ready: {container_status.ready}")
-                all_ready &= container_ready
-
-        return all_ready
-
-    @classmethod
-    def is_resource_healthy(cls, summary, resource, status, errors):
-        is_healthy = True
-        details = []
-
-        if errors:
-            is_healthy &= False
-            details.append(errors)
-
-        # Some k8s SDK APIs return status as a dict, while others return an object.
-        conditions = status.get("conditions", []) if isinstance(status, dict) else getattr(status, "conditions", [])
-
-        if conditions:
-            for condition in conditions:
-                # The same applies to all underlying objects.
-                # If it's a dict, get the key. If it's an object, get the field.
-                cond_type = condition.get("type", "") if isinstance(condition, dict) else getattr(condition, "type", "")
-                cond_status = (
-                    condition.get("status", "") if isinstance(condition, dict) else getattr(condition, "status", "")
-                )
-                cond_message = (
-                    condition.get("message", "") if isinstance(condition, dict) else getattr(condition, "message", "")
-                )
-                cond_reason = (
-                    condition.get("reason", "") if isinstance(condition, dict) else getattr(condition, "reason", "")
-                )
-
-                is_healthy &= cond_status == "True"
-                detail = f"{cond_type} is {cond_status} / {cond_message} / {cond_reason}"
-                details.append(detail)
-
-        resource["status"] = details
-        resource["healthy"] = is_healthy
-
-        kind = resource.get("kind")
-        name = resource.get("name")
-
-        if not is_healthy:
-            summary.append(f"{kind} {name} unhealthy! ... ")
-
-        return is_healthy
-
-    #
-    # @classmethod
-    # def is_service_healthy(cls, messages, resource, status):
-    #
-    #     is_healthy = True
-    #
-    #     # if conditions are present, only assess the latest one
-    #     if status.conditions:
-    #         condition = status.conditions[0]
-    #         latest_status = condition.status
-    #         latest_type = condition.type
-    #         is_healthy = 'Available' == latest_type
-    #         # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
-    #
-    #         if is_healthy is False:
-    #             resource['status'] = str(condition)
-    #         else:
-    #             resource['status'] = 'nominal'
-    #
-    #     resource['healthy'] = is_healthy
-    #     return is_healthy
-
-    # @classmethod
-    # def is_pvc_healthy(cls, messages, resource, status):
-    #
-    #     is_healthy = True
-    #
-    #     # if conditions are present, only assess the latest one
-    #     if status.conditions:
-    #         condition = status.conditions[0]
-    #         latest_status = condition.status
-    #         latest_type = condition.type
-    #         is_healthy = 'Available' == latest_type
-    #         # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
-    #
-    #         if is_healthy is False:
-    #             resource['status'] = str(condition)
-    #         else:
-    #             resource['status'] = 'nominal'
-    #
-    #     resource['healthy'] = is_healthy
-    #     return is_healthy
-
-    # @classmethod
-    # def is_ingress_healthy(cls, messages, resource, status):
-    #
-    #     is_healthy = True
-    #
-    #     # if conditions are present, only assess the latest one
-    #     if status.conditions:
-    #         condition = status.conditions[0]
-    #         latest_status = condition.status
-    #         latest_type = condition.type
-    #         is_healthy = 'Available' == latest_type
-    #         # monitor_manifest_health = 'Available' == latest_type and latest_status == 'True'
-    #
-    #         if is_healthy is False:
-    #             resource['status'] = str(condition)
-    #         else:
-    #             resource['status'] = 'nominal'
-    #
-    #     resource['healthy'] = is_healthy
-    #     return is_healthy
-
-    @classmethod
-    def is_job_healthy(cls, summary, resource, status):
-        resource["is_active"] = status.active
-        resource["is_failed"] = status.failed
-        resource["is_succeeded"] = status.succeeded
-        resource["is_terminating"] = status.terminating
-        resource["conditions"] = list()
-
-        if status.conditions:
-            for condition in status.conditions:
-                cond_descriptor = f"{condition.type} / {condition.message} / {condition.reason}"
-                resource["conditions"].append(cond_descriptor)
-
-        is_healthy = status.failed is None or status.failed is False
-
-        if not is_healthy:
-            kind = resource.get("kind")
-            name = resource.get("name")
-            summary.append(f"{kind} {name} unhealthy! ... ")
-
-        resource["healthy"] = is_healthy
-        return is_healthy
+    # Manifest monitoring (health checks + pod readiness) lives in
+    # ``api/control_plane/cluster_interface/monitoring.py`` under
+    # :class:`ManifestMonitoringMixin`, mixed into ``ClusterInterface`` at
+    # the ``class`` line above.
 
     # ----------------------------------------------
     # Flow of Control Methods
