@@ -35,12 +35,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      # Existing source predates this check. Run in warn-mode until the cleanup
-      # PR adds headers everywhere; it'll print the list of offenders without
-      # failing the build. Flip to enforce by removing CHECK_LICENSE_HEADERS.
-      - name: License header check (warn-mode)
-        env:
-          CHECK_LICENSE_HEADERS: warn
+      - name: License header check
         run: python scripts/check_license_headers.py
 
   unit-tests:
