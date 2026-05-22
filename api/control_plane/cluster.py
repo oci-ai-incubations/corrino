@@ -2,7 +2,6 @@
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 import base64
 import logging
-import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
@@ -19,6 +18,7 @@ from api.control_plane import (
     SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING,
 )
 from api.control_plane.cluster_interface.availability_domains import AvailabilityDomainCoordinator
+from api.control_plane.cluster_interface.compute_images import ComputeImageSelector
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
 from api.exceptions import (
@@ -28,13 +28,12 @@ from api.exceptions import (
     ProvisioningError,
     ProvisioningNoHostCapacityError,
     ProvisioningOCIServiceLimitError,
-    RecipeError,
     UnknownClusterAutoscalerStatusError,
 )
 from api.models.deployment import Deployment
 from api.models.manifest import Manifest
 from api.sdk.k8s_dao import KubernetesDao
-from api.sdk.oci_dao import OciComputeDao, OciContainerEngineDao, OciFileStorageDao, OciNetworkDao
+from api.sdk.oci_dao import OciContainerEngineDao, OciFileStorageDao, OciNetworkDao
 from project import settings
 from utils import DictUtil, JsonUtil
 from utils.utils_file import FileUtil
@@ -50,8 +49,6 @@ class ClusterInterface:
     """
     This class is the AbstractHandler's interface to OCI Compute, OKE, Networking and Identity as well as Kubelet.
     """
-
-    compatible_image_map = None
 
     # Dictionary mapping custom resource kinds to their plural names
     CRD_PLURAL_NAMES = {
@@ -177,7 +174,7 @@ class ClusterInterface:
         image_id = cmd.get_node_image_ocid()
         kubernetes_version = KubernetesDao.get_kubernetes_version()
         if image_id is None:
-            source, kubernetes_version = cls.select_node_image(node_shape)
+            source, kubernetes_version = ComputeImageSelector.select_node_image(node_shape)
             image_id = source.image_id
 
         cmd.add_data("image_id", image_id)
@@ -295,7 +292,7 @@ class ClusterInterface:
         image_id = cmd.get_node_image_ocid()
         kubernetes_version = KubernetesDao.get_kubernetes_version()
         if image_id is None:
-            source, kubernetes_version = cls.select_node_image(node_shape)
+            source, kubernetes_version = ComputeImageSelector.select_node_image(node_shape)
             image_id = source.image_id
 
         cmd.add_data("image_id", image_id)
@@ -626,114 +623,10 @@ class ClusterInterface:
 
         return cluster.cluster_pod_network_options[0].cni_type
 
-    # ---------------------------------
-    # Compute Image Methods
-    # ---------------------------------
-
-    @classmethod
-    def parse_oke_version_from_image_name(cls, image_name):
-        """
-        Parses OKE version for images names like:
-        Oracle-Linux-8.10-Gen2-GPU-2025.02.28-0-OKE-1.32.1-760 -> 1.32.1
-        Oracle-Linux-7.9-2025.04.16-0 -> None
-        """
-        match = re.search(r"(?<=OKE-)\d+\.\d+\.\d+", image_name)
-        return f"v{match.group(0)}" if match else None
-
-    @classmethod
-    def select_node_image(cls, shape_name):
-        """
-        Returns an image that is compatible with the given shape.
-        Returns: NodeSourceViaImageOption, kubernetes_version [str]
-        """
-        # List[NodeSourceViaImageOption]
-        compatible_images = cls.select_oke_compatible_image_map().get(shape_name)
-        if compatible_images is None:
-            # Since compatible_image_map only gets constructed a single time, it is possible
-            # that a shape has been added since corrino initialized the map. So, if we have a map
-            # which means we have already run the expensive construction AND this shape has no
-            # images, we will construct the map for the shape which is happening here.
-            # If, after that, there are still no compatible images, we error out.
-            compatible_images = cls.select_shape_compatible_image_map(shape_name).get(shape_name)
-            if compatible_images is None:
-                raise RecipeError(f"no compatible images found for shape name / {shape_name}")
-
-        kubernetes_version = KubernetesDao.get_kubernetes_version()
-        kubernetes_version_pattern = f"OKE-{kubernetes_version[1:]}"
-        # Previous method would crash if there was no image for OKE version.
-        # We are selecting the OKE version if it exists, otherwise returning
-        # the first image.
-        for source in compatible_images:
-            if kubernetes_version_pattern in source.source_name:
-                return source, kubernetes_version
-        # Images returned from API are sorted by OS version / date / OKE version
-        source = compatible_images[0]
-        k8s_version_from_image_name = cls.parse_oke_version_from_image_name(source.source_name)
-        if k8s_version_from_image_name:
-            kubernetes_version = k8s_version_from_image_name
-        return compatible_images[0], kubernetes_version
-
-    @classmethod
-    def select_shape_compatible_image_map(cls, shape_name):
-        """
-        This method is hit when a shape name is not in the compatible image map.
-        Since the compatible image map gets constructed once, it is possible that
-        a new shape has been added since the map was constructed.
-
-        This runs when a shape is not found but the image map has already been initialized.
-        If the result of this is still no images, then we error out.
-        """
-        # Gets all images supported by cluster.
-        options = OciContainerEngineDao.get_oke_node_pool_options(settings.OKE_CLUSTER_ID)
-        for source in options.sources:
-            # This returns a service error when shape is invalid.
-            try:
-                _ = OciComputeDao.get_image_shape_compatibility_entry(image_id=source.image_id, shape_name=shape_name)
-            except OCINotFoundError:
-                continue
-            if "OKE" in source.source_name:
-                shape_image_list = cls.compatible_image_map.get(shape_name)
-                if shape_image_list is None:
-                    cls.compatible_image_map[shape_name] = []
-                cls.compatible_image_map[shape_name].append(source)
-
-        return cls.compatible_image_map
-
-    # TODO: This should be moved to run when blueprints starts.
-    @classmethod
-    def select_oke_compatible_image_map(cls):
-        """
-        This method builds a comprehensive map cataloging all compatible images for every OKE-supported shape:
-         {'shape_name' : [NodeSourceViaImageOption]}
-
-        This is a VERY expensive assembly process.
-        We lazy-init this map and keep it around once assembled as a class data member which stays around between
-        recipe deployments.
-        """
-
-        if cls.compatible_image_map is not None:
-            return cls.compatible_image_map
-
-        cls.compatible_image_map = dict()
-        options = OciContainerEngineDao.get_oke_node_pool_options(settings.OKE_CLUSTER_ID)
-        for source in options.sources:
-            image_id = source.image_id
-            source_name = source.source_name
-            # This corrects a bug where node pools were being created from older
-            # node images instead of the current one being used by the cluster itself
-            if "OKE" in source_name:
-                entries = OciComputeDao.get_image_shape_compatibility_entries(image_id=image_id)
-                for entry in entries:
-                    shape_name = entry.shape
-
-                    shape_image_list = cls.compatible_image_map.get(shape_name)
-                    if shape_image_list is None:
-                        shape_image_list = []
-                        cls.compatible_image_map[shape_name] = shape_image_list
-
-                    shape_image_list.append(source)
-
-        return cls.compatible_image_map
+    # Compute-image selection (shape → image, k8s-version match, lazy
+    # shape→images map) lives in
+    # ``api/control_plane/cluster_interface/compute_images.py`` under
+    # :class:`ComputeImageSelector`.
 
     # Availability-domain nomination logic lives in
     # ``api/control_plane/cluster_interface/availability_domains.py`` under
