@@ -120,7 +120,7 @@ class OciComputeManagementDao:
     @classmethod
     @control_plane_sentinel(label="get_work_request")
     def get_work_request(cls, work_request_id):
-        response = get_work_request_client()
+        response = get_work_request_client().get_work_request(work_request_id=work_request_id)
         return response.data
 
     @classmethod
@@ -965,10 +965,11 @@ class OciObjectStorageDao:
     @classmethod
     @control_plane_sentinel(label="is_bucket_accessible")
     def is_bucket_accessible(cls, bucket_name):
+        # get_bucket_info already returns the unwrapped Bucket (or raises);
+        # accessibility just means the call succeeded.
         try:
-            response = cls.get_bucket_info(bucket_name=bucket_name)
-            return response.data
-
+            cls.get_bucket_info(bucket_name=bucket_name)
+            return True
         except Exception:
             return False
 

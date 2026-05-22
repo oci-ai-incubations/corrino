@@ -542,11 +542,13 @@ class OciComputeManagementDaoUnitTests(unittest.TestCase):
     @patch("api.sdk.oci_dao.get_work_request_client")
     def test_get_work_request(self, mock_client):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        mock_client.return_value = Mock(data=Mock())
+        wr = Mock()
+        mock_client.return_value.get_work_request.return_value = Mock(data=wr)
         from api.sdk.oci_dao import OciComputeManagementDao
 
-        # The function returns response.data from the client object itself
-        OciComputeManagementDao.get_work_request(work_request_id="wr1")
+        result = OciComputeManagementDao.get_work_request(work_request_id="wr1")
+        mock_client.return_value.get_work_request.assert_called_once_with(work_request_id="wr1")
+        self.assertIs(result, wr)
 
     @patch("api.sdk.oci_dao.get_cm_client")
     def test_create_instance_configuration_with_ssh(self, mock_client):
@@ -1186,13 +1188,16 @@ class OciObjectStorageDaoUnitTests(unittest.TestCase):
         self.assertEqual(result.name, "foo")
 
     @patch.object(OciObjectStorageDao, "get_bucket_info")
+    def test_is_bucket_accessible_true_when_call_succeeds(self, mock_get_info):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        mock_get_info.return_value = Mock()  # call succeeds — bucket exists
+        self.assertTrue(OciObjectStorageDao.is_bucket_accessible(bucket_name="foo"))
+
+    @patch.object(OciObjectStorageDao, "get_bucket_info")
     def test_is_bucket_accessible_false_on_exception(self, mock_get_info):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        # cls.get_bucket_info returns an object without .data → AttributeError
-        # in production code, which the try/except swallows and returns False.
-        mock_get_info.return_value = object()  # no .data
-        result = OciObjectStorageDao.is_bucket_accessible(bucket_name="foo")
-        self.assertFalse(result)
+        mock_get_info.side_effect = oci.exceptions.ServiceError(404, "BucketNotFound", {}, "")
+        self.assertFalse(OciObjectStorageDao.is_bucket_accessible(bucket_name="foo"))
 
 
 class OciFileStorageDaoUnitTests(unittest.TestCase):
@@ -1418,10 +1423,10 @@ class KubernetesDaoUnitTests(unittest.TestCase):
     @patch("api.sdk.k8s_dao.get_k8s_core_api")
     def test_get_service(self, mock_api):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        # NOTE: production code returns ret.items — likely a bug; ret is a single object
-        # We just match its return-shape behavior.
-        mock_api.return_value.read_namespaced_service.return_value = Mock(items=[])
-        KubernetesDao.get_service(name="s", namespace="ns")
+        svc = Mock(spec=["metadata", "spec", "status"])
+        mock_api.return_value.read_namespaced_service.return_value = svc
+        result = KubernetesDao.get_service(name="s", namespace="ns")
+        self.assertIs(result, svc)
 
     @patch("api.sdk.k8s_dao.get_k8s_core_api")
     def test_get_service_status(self, mock_api):
