@@ -29,7 +29,6 @@ from api.exceptions import (
     ProvisioningError,
     ProvisioningNoHostCapacityError,
     ProvisioningOCIServiceLimitError,
-    UnknownClusterAutoscalerStatusError,
 )
 from api.models.deployment import Deployment
 from api.sdk.k8s_dao import KubernetesDao
@@ -488,63 +487,9 @@ class ClusterInterface(ManifestLifecycleMixin):
 
         return response
 
-    # ---------------------------------
-    # Node AutoScaler add-on
-    # ---------------------------------
-    @classmethod
-    def is_enhanced_cluster(cls, cmd: Digest) -> bool:
-        """Autoscaling is only available for enhanced clusters."""
-
-        oke_cluster_id = cmd.get_data("oke_cluster_id", required=True)
-        cluster = OciContainerEngineDao.get_oke_cluster(cluster_id=oke_cluster_id)
-        logger.debug(f"{cluster.type=}")
-        return cluster.type == "ENHANCED_CLUSTER"
-
-    @classmethod
-    def install_cluster_autoscaler_addon(cls, cmd: Digest) -> None:
-        """ """
-
-        request_id = cmd.get_data("cluster_autoscaler_install_request_id")
-        if request_id:
-            return
-
-        oke_cluster_id = cmd.get_data("oke_cluster_id", required=True)
-        node_pool_id = cmd.get_data("node_pool_id", required=True)
-        min_nodes = cmd.get_internals().get("min_nodes")
-        max_nodes = cmd.get_internals().get("max_nodes")
-        remove_policy = cmd.is_directive_decommission()
-        logger.debug(f"Decommission addon: {remove_policy}")
-        work_request = OciContainerEngineDao.install_autoscaler_addon(
-            cluster_id=oke_cluster_id,
-            node_pool_id=node_pool_id,
-            min_nodes=min_nodes,
-            max_nodes=max_nodes,
-            remove_policy=remove_policy,
-        )
-        logger.debug(f"cluster_autoscaler_install_request / {work_request}")
-        cmd.add_data("cluster_autoscaler_install_request_id", work_request.id)
-
-    @classmethod
-    def is_autoscaler_addon_complete(cls, cmd: Digest) -> bool:
-        """Checks the update based on work request"""
-
-        work_request_id = cmd.get_data("cluster_autoscaler_install_request_id", required=True)
-        work_request = OciContainerEngineDao.get_oke_work_request(work_request_id)
-        resources = work_request.resources
-        status = ""
-        for d in resources:
-            identifier = d.identifier
-            if identifier != "ClusterAutoscaler":
-                continue
-            status = d.action_type
-        logger.debug(f"cluster_autoscaler_install_request_status / {status}")
-
-        if status == "IN_PROGRESS":
-            return False
-        elif status in ["CREATED", "UPDATED", "DELETED"]:
-            return True
-        else:
-            raise UnknownClusterAutoscalerStatusError(f"Addon ClusterAutoscaler / unknown status / {status}")
+    # Cluster Autoscaler add-on (preflight, install, poll) lives in
+    # ``api/control_plane/cluster_interface/cluster_autoscaler.py`` under
+    # :class:`ClusterAutoscalerAddon`.
 
     @classmethod
     def update_prometheus_configmap(cls, cmd: Digest, remove=False) -> bool:

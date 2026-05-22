@@ -2,7 +2,7 @@
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 import logging
 
-from api.control_plane.cluster import ClusterInterface
+from api.control_plane.cluster_interface.cluster_autoscaler import ClusterAutoscalerAddon
 from api.control_plane.digest import Digest
 from api.exceptions import RequiresEnhancedClusterError
 from api.handlers.abstract_handler import AbstractHandler
@@ -27,7 +27,7 @@ class NodePoolAutoScalingCommissionHandler(AbstractHandler):
         if not cmd.is_node_autoscaling_enabled():
             return True
 
-        if not ClusterInterface.is_enhanced_cluster(cmd):
+        if not ClusterAutoscalerAddon.is_enhanced_cluster(cmd):
             # I chose to make this breaking, as someone may miss the log and not realize
             # that autoscaling is not enabled.
             raise RequiresEnhancedClusterError(
@@ -38,8 +38,8 @@ class NodePoolAutoScalingCommissionHandler(AbstractHandler):
             return True
 
         while True:
-            ClusterInterface.install_cluster_autoscaler_addon(cmd)
-            is_addon_ready = ClusterInterface.is_autoscaler_addon_complete(cmd)
+            ClusterAutoscalerAddon.install_cluster_autoscaler_addon(cmd)
+            is_addon_ready = ClusterAutoscalerAddon.is_autoscaler_addon_complete(cmd)
 
             if is_addon_ready:
                 cmd.add_log("Autoscaler Add on / ready")
@@ -72,8 +72,8 @@ class NodePoolAutoScalingDecommissionHandler(AbstractHandler):
             return True
 
         while True:
-            ClusterInterface.install_cluster_autoscaler_addon(cmd)
-            is_addon_ready = ClusterInterface.is_autoscaler_addon_complete(cmd)
+            ClusterAutoscalerAddon.install_cluster_autoscaler_addon(cmd)
+            is_addon_ready = ClusterAutoscalerAddon.is_autoscaler_addon_complete(cmd)
 
             if is_addon_ready:
                 cmd.add_log("Autoscaler Decommission / ready")
