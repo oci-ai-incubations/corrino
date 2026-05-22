@@ -41,6 +41,26 @@ ignore = [
 # lowercase strings would break whatever sets these in the container today.
 "pod_utilities/object_storage_utility.py" = ["SIM112"]
 
+[tool.bandit]
+# Full bandit complements ruff's S subset. Run at MEDIUM severity in CI;
+# local devs can drop the `--severity-level` flag for the full report.
+exclude_dirs = [
+    "api/migrations",
+    "tests",
+    "venv",
+    "build",
+    "generated_manifests",
+    "feddy_demo",
+]
+skips = [
+    # B101 assert used — unit tests use assert everywhere and bandit's
+    # exclude_dirs doesn't catch per-file test patterns.
+    "B101",
+    # B105 hardcoded_password_string — every "secret" field name in our
+    # API trips this. The current set is documented via # noqa: S105.
+    "B105",
+]
+
 [tool.coverage.run]
 branch = true
 source = ["api", "utils", "project"]
