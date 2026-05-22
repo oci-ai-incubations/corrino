@@ -11,6 +11,7 @@ from django.conf import settings
 from django.test import TestCase
 
 from api.control_plane.cluster import ClusterInterface
+from api.control_plane.cluster_interface.availability_domains import AvailabilityDomainCoordinator
 from api.control_plane.cluster_interface.instance_resources import InstanceResources
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
@@ -4766,7 +4767,7 @@ class ClusterInterfaceSimpleTests(unittest.TestCase):
 
     def setUp(self):
         # Reset class-level memoized state between tests.
-        ClusterInterface.availability_domains = None
+        AvailabilityDomainCoordinator.availability_domains = None
 
     def test_select_cni_type(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
@@ -5030,34 +5031,34 @@ class ClusterInterfaceSimpleTests(unittest.TestCase):
         from api.exceptions import ProvisioningNoCapacityInAnyAvailDomainError
 
         cmd = Digest()
-        # Pre-populate cls.availability_domains so we don't hit ComputeInterface.
+        # Pre-populate the class-level cache so we don't hit ComputeInterface.
         ad1 = Mock(name="ad1")
         ad1.name = "AD-1"
         ad2 = Mock(name="ad2")
         ad2.name = "AD-2"
-        ClusterInterface.availability_domains = [ad1, ad2]
+        AvailabilityDomainCoordinator.availability_domains = [ad1, ad2]
 
         # First nomination: AD-1
-        self.assertEqual(ClusterInterface.nominate_availability_domain(cmd), "AD-1")
-        self.assertEqual(ClusterInterface.get_nominated_availability_domain(cmd), "AD-1")
-        self.assertTrue(ClusterInterface.has_untried_availability_domains_nominations(cmd))
+        self.assertEqual(AvailabilityDomainCoordinator.nominate_availability_domain(cmd), "AD-1")
+        self.assertEqual(AvailabilityDomainCoordinator.get_nominated_availability_domain(cmd), "AD-1")
+        self.assertTrue(AvailabilityDomainCoordinator.has_untried_availability_domains_nominations(cmd))
         # Second nomination: AD-2
-        self.assertEqual(ClusterInterface.nominate_availability_domain(cmd), "AD-2")
-        self.assertEqual(ClusterInterface.get_nominated_availability_domain(cmd), "AD-2")
-        self.assertFalse(ClusterInterface.has_untried_availability_domains_nominations(cmd))
+        self.assertEqual(AvailabilityDomainCoordinator.nominate_availability_domain(cmd), "AD-2")
+        self.assertEqual(AvailabilityDomainCoordinator.get_nominated_availability_domain(cmd), "AD-2")
+        self.assertFalse(AvailabilityDomainCoordinator.has_untried_availability_domains_nominations(cmd))
         # Third: no more
         with self.assertRaises(ProvisioningNoCapacityInAnyAvailDomainError):
-            ClusterInterface.nominate_availability_domain(cmd)
+            AvailabilityDomainCoordinator.nominate_availability_domain(cmd)
 
     def test_mark_nominated_availability_domain_as_successful(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         cmd = Digest()
         ad1 = Mock(name="ad1")
         ad1.name = "AD-X"
-        ClusterInterface.availability_domains = [ad1]
-        ClusterInterface.nominate_availability_domain(cmd)
-        ClusterInterface.mark_nominated_availability_domain_as_successful(cmd)
-        resource = ClusterInterface.get_availability_domain_resource(cmd)
+        AvailabilityDomainCoordinator.availability_domains = [ad1]
+        AvailabilityDomainCoordinator.nominate_availability_domain(cmd)
+        AvailabilityDomainCoordinator.mark_nominated_availability_domain_as_successful(cmd)
+        resource = AvailabilityDomainCoordinator.get_availability_domain_resource(cmd)
         self.assertTrue(resource[0].get("successful"))
 
     @patch("api.control_plane.cluster.KubernetesDao.add_prometheus_target_to_configmap")

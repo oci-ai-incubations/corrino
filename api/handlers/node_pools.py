@@ -3,6 +3,7 @@
 import logging
 
 from api.control_plane.cluster import ClusterInterface
+from api.control_plane.cluster_interface.availability_domains import AvailabilityDomainCoordinator
 from api.control_plane.digest import Digest
 from api.exceptions import OCINotFoundError, ProvisioningNoHostCapacityError
 from api.handlers.abstract_handler import AbstractHandler
@@ -39,7 +40,7 @@ class NodePoolHandler(AbstractHandler):
 
                 if is_node_pool_ready:
                     cmd.add_log("Node Pool / ready")
-                    ClusterInterface.mark_nominated_availability_domain_as_successful(cmd)
+                    AvailabilityDomainCoordinator.mark_nominated_availability_domain_as_successful(cmd)
                     return True
 
                 cmd.add_log("Node Pool / not ready / waiting")
@@ -55,8 +56,8 @@ class NodePoolHandler(AbstractHandler):
         If so, clear node_pool_worker_request id and try again.
         """
 
-        if ClusterInterface.has_untried_availability_domains_nominations(cmd=cmd) is True:
-            current_nominee = ClusterInterface.get_nominated_availability_domain(cmd=cmd)
+        if AvailabilityDomainCoordinator.has_untried_availability_domains_nominations(cmd=cmd) is True:
+            current_nominee = AvailabilityDomainCoordinator.get_nominated_availability_domain(cmd=cmd)
             cmd.add_log(f"Node Pool / {current_nominee} / no host capacity")
             ClusterInterface.archive_node_pool_create_request_id(cmd=cmd)
             return True

@@ -46,7 +46,7 @@ class NodePoolHandlerTests(TestCase):
         self.cmd.is_recipe_using_dedicated_node_pool.return_value = False
         self.assertTrue(NodePoolHandler.handle_step(self.cmd))
 
-    @patch("api.handlers.node_pools.ClusterInterface.mark_nominated_availability_domain_as_successful")
+    @patch("api.handlers.node_pools.AvailabilityDomainCoordinator.mark_nominated_availability_domain_as_successful")
     @patch("api.handlers.node_pools.ClusterInterface.is_node_pool_ready", return_value=True)
     @patch("api.handlers.node_pools.ClusterInterface.create_dedicated_node_pool_if_needed")
     def test_handle_step_ready(self, mock_create, mock_ready, mock_mark):
@@ -66,15 +66,23 @@ class NodePoolHandlerTests(TestCase):
         self.assertFalse(NodePoolHandler.handle_step(self.cmd))
 
     @patch("api.handlers.node_pools.ClusterInterface.archive_node_pool_create_request_id")
-    @patch("api.handlers.node_pools.ClusterInterface.get_nominated_availability_domain", return_value="AD1")
-    @patch("api.handlers.node_pools.ClusterInterface.has_untried_availability_domains_nominations", return_value=True)
+    @patch(
+        "api.handlers.node_pools.AvailabilityDomainCoordinator.get_nominated_availability_domain", return_value="AD1"
+    )
+    @patch(
+        "api.handlers.node_pools.AvailabilityDomainCoordinator.has_untried_availability_domains_nominations",
+        return_value=True,
+    )
     def test_handle_no_host_capacity_retries(self, mock_has, mock_get, mock_archive):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         exc = ProvisioningNoHostCapacityError("no cap")
         self.assertTrue(NodePoolHandler.handle_no_host_capacity(self.cmd, exc))
         mock_archive.assert_called_once()
 
-    @patch("api.handlers.node_pools.ClusterInterface.has_untried_availability_domains_nominations", return_value=False)
+    @patch(
+        "api.handlers.node_pools.AvailabilityDomainCoordinator.has_untried_availability_domains_nominations",
+        return_value=False,
+    )
     def test_handle_no_host_capacity_exhausts_reraises(self, mock_has):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         exc = ProvisioningNoHostCapacityError("no cap")

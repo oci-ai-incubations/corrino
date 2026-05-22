@@ -18,6 +18,7 @@ from api.control_plane import (
     MIG_UPDATE_SUCCESS,
     SHAPE_NAME_TO_RESOURCE_FLAVOR_MAPPING,
 )
+from api.control_plane.cluster_interface.availability_domains import AvailabilityDomainCoordinator
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
 from api.exceptions import (
@@ -25,7 +26,6 @@ from api.exceptions import (
     DecommissioningError,
     OCINotFoundError,
     ProvisioningError,
-    ProvisioningNoCapacityInAnyAvailDomainError,
     ProvisioningNoHostCapacityError,
     ProvisioningOCIServiceLimitError,
     RecipeError,
@@ -51,7 +51,6 @@ class ClusterInterface:
     This class is the AbstractHandler's interface to OCI Compute, OKE, Networking and Identity as well as Kubelet.
     """
 
-    availability_domains = None
     compatible_image_map = None
 
     # Dictionary mapping custom resource kinds to their plural names
@@ -209,7 +208,7 @@ class ClusterInterface:
 
         nominated_ad = cmd.get_recipe_availability_domain()
         if not nominated_ad:
-            nominated_ad = cls.nominate_availability_domain(cmd=cmd)
+            nominated_ad = AvailabilityDomainCoordinator.nominate_availability_domain(cmd=cmd)
 
         cmd.add_log(f"Node Pool / availability domain nominee / {nominated_ad}")
 
@@ -332,7 +331,7 @@ class ClusterInterface:
 
         nominated_ad = cmd.get_recipe_availability_domain()
         if not nominated_ad:
-            nominated_ad = cls.nominate_availability_domain(cmd=cmd)
+            nominated_ad = AvailabilityDomainCoordinator.nominate_availability_domain(cmd=cmd)
         cmd.add_log(f"Node Pool / availability domain nominee / {nominated_ad}")
 
         cmd.set_max_pods_per_node_default()
@@ -736,84 +735,9 @@ class ClusterInterface:
 
         return cls.compatible_image_map
 
-    # ---------------------------------
-    # Availability Domain Methods
-    # ---------------------------------
-
-    @classmethod
-    def nominate_availability_domain(cls, cmd: Digest):
-        """
-        nominate an AD where we will attempt to provision the node pool.
-        previously nominated ADs did not have capacity or some other error occurred during provisioning.
-        therefore, nominate one of the others that has not been nominated (tried) yet.
-        """
-
-        resource = cls.get_availability_domain_resource(cmd=cmd)
-        for record in resource:
-            if record.get("nominated") is None:
-                record["nominated"] = True
-                return record.get("name")
-
-        raise ProvisioningNoCapacityInAnyAvailDomainError(
-            "Capacity Issue / no capacity for the requested shape in any availability domain"
-        )
-
-    @classmethod
-    def get_nominated_availability_domain(cls, cmd: Digest):
-        """
-        return the VERY LAST AD marked as 'nominated'.
-        """
-
-        resource = cls.get_availability_domain_resource(cmd=cmd)
-        nominated = None
-        for record in resource:
-            if record.get("nominated"):
-                nominated = record.get("name")
-
-        return nominated
-
-    @classmethod
-    def mark_nominated_availability_domain_as_successful(cls, cmd: Digest):
-        """
-        Only call this once we have successfully navigated node pool provisioning.
-        """
-
-        nominee = cls.get_nominated_availability_domain(cmd=cmd)
-        resource = cls.get_availability_domain_resource(cmd=cmd)
-        for record in resource:
-            if record.get("name") is nominee:
-                record["successful"] = True
-
-    @classmethod
-    def has_untried_availability_domains_nominations(cls, cmd: Digest):
-        """
-        We need to know if there is an as-of-yet untried AD for node pool provisioning.
-        """
-
-        cmd_ad_list = cls.get_availability_domain_resource(cmd=cmd)
-        return any(record.get("nominated") is None for record in cmd_ad_list)
-
-    @classmethod
-    def get_availability_domain_resource(cls, cmd: Digest) -> list:
-        """
-        Initializes this resource in the command if needed and returns the list.
-        """
-
-        if cls.availability_domains is None:
-            cls.availability_domains = ComputeInterface.get_availability_domains()
-
-        resource = cmd.get_data(key="availability_domains")
-
-        if resource is None:
-            resource = list()
-            cmd.add_data(key="availability_domains", value=resource)
-
-        if len(resource) == 0:
-            for availability_domain in cls.availability_domains:
-                record = {"name": availability_domain.name}
-                resource.append(record)
-
-        return resource
+    # Availability-domain nomination logic lives in
+    # ``api/control_plane/cluster_interface/availability_domains.py`` under
+    # :class:`AvailabilityDomainCoordinator`.
 
     # ----------------------------------------------
     # Manifest Methods
