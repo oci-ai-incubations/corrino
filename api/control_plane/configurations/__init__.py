@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Oracle and/or its affiliates.
+# Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 from .a100_b4_node_details import A100B4RdmaNodeDetails
 from .a100_gpu4_node_details import A100Gpu4RdmaNodeDetails
 from .a100_v2_node_details import A100V2RdmaNodeDetails
