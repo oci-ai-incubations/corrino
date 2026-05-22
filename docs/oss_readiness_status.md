@@ -117,7 +117,7 @@ The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai
 
 5. **blueprint-extraction** — TODO; placeholder dirs + punch list in `sample_blueprints/TODO.md` still stand.
 
-6. **security-fixes** — ✅ partially done. `pip-audit` is now blocking in CI; the 20 CVE baseline was fixed by upgrading Django, DRF, sqlparse, oci, cryptography, pyOpenSSL. Ruff `S` rules are enforced in the main lint job (#149). Remaining: a deeper bandit-style scan + secret-scanner integration.
+6. **security-fixes** — ✅ done. `pip-audit` is blocking in CI; the 20 CVE baseline was fixed by upgrading Django, DRF, sqlparse, oci, cryptography, pyOpenSSL. Ruff `S` rules are enforced in the main lint job (#149). Full `bandit` (~70 rules vs ruff `S`'s ~25) runs at MEDIUM severity in CI's security-scan job (current baseline: 0 MEDIUM, 82 LOW). `gitleaks` scans the working tree for committed secrets on every PR and is wired as a pre-commit hook; doc/example placeholders are allowlisted in `.gitleaks.toml`.
 
 7. **dev-quickstart-check** — TODO; the `docker-compose up → migrate → runserver` flow has not been re-tested on a clean clone.
 

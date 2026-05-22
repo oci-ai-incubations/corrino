@@ -149,7 +149,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install scanners
-        run: pip install ruff==0.9.10 pip-audit==2.7.3
+        run: pip install ruff==0.9.10 pip-audit==2.7.3 'bandit[toml]==1.9.4'
 
       # pip-audit is the gating signal — it must pass for the job to succeed.
       # If a CVE is unavoidable for a pinned dep, add it to the ignore list at
@@ -157,8 +157,30 @@ jobs:
       - name: pip-audit
         run: pip-audit -r requirements.txt
 
-      # Ruff's bandit-style `S` rules are now enforced by the main `lint` job
+      # Ruff's bandit-style `S` rules are enforced by the main `lint` job
       # (see pyproject.toml `select`). This step stays as a separate signal so
       # security findings surface as their own job result in the Actions log.
       - name: Ruff bandit-style scan
         run: ruff check --select S .
+
+      # Full bandit covers ~70 rules; ruff S is the ~25-rule subset. Run
+      # bandit at MEDIUM severity so low-confidence false positives (e.g.
+      # B105 on `recipe_secret_mounts`) don't fail the build. New MEDIUM /
+      # HIGH severity findings must be addressed or `# nosec BNNN` annotated.
+      - name: bandit (MEDIUM+ severity)
+        run: bandit -c pyproject.toml -r api utils project pod_utilities --severity-level medium
+
+      # gitleaks scans the current snapshot for committed credentials. Doc-only
+      # placeholder tokens are allowlisted in .gitleaks.toml; any new finding
+      # represents a real secret that must be rotated and removed before merge.
+      # We install the binary directly rather than use gitleaks-action, which
+      # requires a paid license for org-owned repos.
+      - name: Install gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            | tar -xz -C /tmp gitleaks
+          sudo mv /tmp/gitleaks /usr/local/bin/
+          gitleaks version
+
+      - name: gitleaks scan
+        run: gitleaks detect --no-git --config .gitleaks.toml

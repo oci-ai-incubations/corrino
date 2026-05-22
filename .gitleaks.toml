@@ -1,0 +1,36 @@
+# Copyright (c) 2026, Oracle and/or its affiliates.
+# Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
+#
+# gitleaks config. Inherits the default rules; allowlists known
+# documentation placeholders so the CI scan stays meaningful (any new finding
+# is real).
+
+title = "corrino gitleaks config"
+
+[extend]
+# Use the default rule pack as a base.
+useDefault = true
+
+[allowlist]
+description = "Documentation placeholders and OpenAPI example values"
+# Paths that contain only example data (REST API docs, OpenAPI example fixtures).
+paths = [
+    '''(?i)README.*\.md''',
+    '''CONTRIBUTING\.md''',
+    '''docs/.*''',
+    # Sample blueprints contain configmap data with example placeholder tokens
+    # like "<hf-token>" — never a real credential, but the format triggers
+    # the generic-api-key rule.
+    '''sample_blueprints/.*\.json''',
+]
+
+# Regex of "obviously not a real secret" stand-ins used across docs/examples.
+regexes = [
+    '''1234567890''',
+    '''hf_abc[0-9]+''',
+    '''sk_xyz[0-9]+''',
+    '''my-?password''',
+    '''iampaul.*''',
+    # OpenAPI example values for container registry creds.
+    '''ocir\.io/[a-z0-9./_-]*''',
+]
