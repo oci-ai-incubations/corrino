@@ -75,7 +75,7 @@ class SharedNodePoolHandlerTests(TestCase):
         self.cmd.get_recipe_shape.return_value = "BM.GPU.B200.8"  # in NO_OKE_SUPPORT_SHAPES
         self.assertTrue(SharedNodePoolHandler.handle_step(self.cmd))
 
-    @patch("api.handlers.shared_pool.ClusterInterface.mark_nominated_availability_domain_as_successful")
+    @patch("api.handlers.shared_pool.AvailabilityDomainCoordinator.mark_nominated_availability_domain_as_successful")
     @patch("api.handlers.shared_pool.ClusterInterface.is_node_pool_ready", return_value=True)
     @patch("api.handlers.shared_pool.ClusterInterface.create_shared_node_pool_if_needed")
     def test_handle_step_ready(self, mock_create, mock_ready, mock_mark):
@@ -102,8 +102,13 @@ class SharedNodePoolHandlerTests(TestCase):
         self.assertFalse(SharedNodePoolHandler.handle_step(self.cmd))
 
     @patch("api.handlers.shared_pool.ClusterInterface.archive_node_pool_create_request_id")
-    @patch("api.handlers.shared_pool.ClusterInterface.get_nominated_availability_domain", return_value="AD-1")
-    @patch("api.handlers.shared_pool.ClusterInterface.has_untried_availability_domains_nominations", return_value=True)
+    @patch(
+        "api.handlers.shared_pool.AvailabilityDomainCoordinator.get_nominated_availability_domain", return_value="AD-1"
+    )
+    @patch(
+        "api.handlers.shared_pool.AvailabilityDomainCoordinator.has_untried_availability_domains_nominations",
+        return_value=True,
+    )
     def test_handle_no_host_capacity_retries(self, mock_has, mock_get, mock_archive):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         exc = ProvisioningNoHostCapacityError("no capacity")
@@ -112,7 +117,7 @@ class SharedNodePoolHandlerTests(TestCase):
         mock_archive.assert_called_once()
 
     @patch(
-        "api.handlers.shared_pool.ClusterInterface.has_untried_availability_domains_nominations",
+        "api.handlers.shared_pool.AvailabilityDomainCoordinator.has_untried_availability_domains_nominations",
         return_value=False,
     )
     def test_handle_no_host_capacity_reraises_when_exhausted(self, mock_has):
