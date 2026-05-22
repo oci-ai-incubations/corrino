@@ -5,7 +5,18 @@ import oci
 from django.conf import settings
 
 from api.control_plane.sentinel import control_plane_sentinel
-from api.sdk.oci_client import *
+from api.sdk.oci_client import (
+    get_ce_client,
+    get_cm_client,
+    get_compute_client,
+    get_file_storage_client,
+    get_identity_client,
+    get_limits_client,
+    get_limits_client_for_region,
+    get_network_client,
+    get_object_storage_client,
+    get_work_request_client,
+)
 
 logger = logging.getLogger("sdk")
 
