@@ -8,14 +8,34 @@ extraction means resolving those into concrete defaults and saving the JSON.
 
 ## Per-blueprint state
 
-| Blueprint | TF source line | Sub-deployments | Status |
-| --- | --- | --- | --- |
-| `_cuopt_blueprint` | `blueprint_files.tf:94` | llamastack + cuopt + cuopt-backend + frontend skins + optional auth-service | TODO |
-| `_vss_poc_blueprint` | `blueprint_files.tf:195` | llamastack + elasticsearch + neo4j + embedding + rerank + riva + nim-llm + vss | TODO |
-| `_vss_small_blueprint` | `blueprint_files.tf:608` | same shape as poc, larger flex sizes | TODO |
-| `_vss_medium_blueprint` | `blueprint_files.tf:1014` | same shape as poc, larger flex sizes | TODO |
-| `_warehouse_pick_path_small_blueprint` | `blueprint_files.tf:1503` | wpp-backend + frontend skins | TODO |
-| `_paas_rag_small_blueprint` | `blueprint_files.tf:1582` | llamastack + frontend skins | TODO |
+| Blueprint | TF source line | Output file | Sub-deployments | Status |
+| --- | --- | --- | --- | --- |
+| `_cuopt_blueprint` | `blueprint_files.tf:94` | `deployment_group/cuopt/small.json` | llamastack + cuopt + cuopt-backend (frontend skins + auth-service intentionally empty) | done |
+| `_vss_poc_blueprint` | `blueprint_files.tf:195` | `deployment_group/vss/poc.json` | llamastack + elasticsearch + neo4j + embedding + rerank + riva + vss | done |
+| `_vss_small_blueprint` | `blueprint_files.tf:608` | `deployment_group/vss/small.json` | elasticsearch + neo4j + embedding + rerank + nim-llm + vss | done |
+| `_vss_medium_blueprint` | `blueprint_files.tf:1014` | `deployment_group/vss/medium.json` | elasticsearch + neo4j + embedding + rerank + riva + nim-llm + vss | done |
+| `_warehouse_pick_path_small_blueprint` | `blueprint_files.tf:1503` | `deployment_group/warehouse_pick_path/small.json` | wpp-backend only (frontend skins intentionally empty) | done |
+| `_paas_rag_small_blueprint` | `blueprint_files.tf:1582` | `deployment_group/paas_rag/small.json` | llamastack only (frontend skins intentionally empty) | done |
+
+## Frontend skins and auth-service
+
+The `_cuopt_frontend_deployments` / `_wpp_frontend_deployments` /
+`_paas_rag_frontend_deployments` arrays expand to one deployment per enabled
+"frontend skin" in the live stack (`local.enabled_frontend_skins`). Those skins
+are sourced from `var.frontend_*_enabled` flags and pull image URIs from the
+terraform tfvars. Since none of these are deterministic across users they are
+intentionally **omitted** from the extracted samples — the resulting JSON
+files contain only the backend + infra deployments that have stable image
+URIs.
+
+Same for `auth_service_recipe`: it only renders when
+`var.enable_auth_service = true`, which adds an OIDC sidecar with secrets that
+must be supplied by the operator. The samples are extracted with auth disabled
+(`var.enable_auth_service = false`) so the `depends_on` entries and the
+`/auth/*` ingress route do not appear.
+
+Operators wiring these blueprints into a real cluster should add their own
+frontend skin and auth-service sub-deployments after copying the sample.
 
 ## Substitution defaults to use
 

@@ -1,0 +1,179 @@
+{
+  "deployment_group": {
+    "name": "cuopt-starter-pack",
+    "deployments": [
+      {
+        "name": "llamastack",
+        "exports": [
+          "service_name"
+        ],
+        "depends_on": [],
+        "recipe": {
+          "recipe_additional_ingress_annotations": [],
+          "recipe_id": "llamastack",
+          "deployment_name": "llamastack",
+          "recipe_mode": "service",
+          "recipe_image_uri": "iad.ocir.io/iduyx1qnmway/corrino-devops-repository/llama-stack-oci:v0.0.3",
+          "recipe_replica_count": 1,
+          "recipe_flex_shape_ocpu_count": 1,
+          "recipe_flex_shape_memory_size_in_gbs": 8,
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_use_shared_node_pool": true,
+          "recipe_container_port": "8321",
+          "recipe_container_command_args": [
+            "/config/config.yaml"
+          ],
+          "recipe_container_env": [
+            {
+              "key": "OCI_COMPARTMENT_OCID",
+              "value": "REPLACE_WITH_YOUR_COMPARTMENT_OCID"
+            },
+            {
+              "key": "OCI_REGION",
+              "value": "us-chicago-1"
+            },
+            {
+              "key": "OCI_AUTH_TYPE",
+              "value": "instance_principal"
+            }
+          ],
+          "recipe_secret_mounts": [
+            {
+              "name": "llamastack-inference-config",
+              "mount_location": "/config"
+            }
+          ]
+        }
+      },
+      {
+        "name": "cuopt",
+        "exports": [
+          "service_name"
+        ],
+        "depends_on": [],
+        "recipe": {
+          "recipe_additional_ingress_annotations": [],
+          "recipe_id": "cuopt",
+          "recipe_mode": "service",
+          "deployment_name": "DEPLOY_NAME-2",
+          "recipe_image_uri": "nvcr.io/nvidia/cuopt/cuopt:25.10.0-cuda12.9-py3.13",
+          "recipe_container_secret_name": "ngc-secret",
+          "recipe_node_shape": "BM.GPU.H100.8",
+          "recipe_replica_count": 1,
+          "recipe_container_port": "5000",
+          "recipe_nvidia_gpu_count": 8,
+          "recipe_use_shared_node_pool": true,
+          "recipe_ephemeral_storage_size": 200,
+          "recipe_shared_memory_volume_size_limit_in_mb": 16384,
+          "recipe_environment_secrets": [
+            {
+              "envvar_name": "NGC_API_KEY",
+              "secret_name": "ngc-api-secret",
+              "secret_key": "NGC_API_KEY"
+            }
+          ],
+          "recipe_container_command_args": [
+            "python",
+            "-m",
+            "cuopt_server.cuopt_service",
+            "-p",
+            "5000",
+            "-g",
+            "8"
+          ],
+          "recipe_liveness_probe_params": {
+            "port": 5000,
+            "scheme": "HTTP",
+            "endpoint_path": "/v2/health/live",
+            "period_seconds": 60,
+            "timeout_seconds": 10,
+            "failure_threshold": 3,
+            "success_threshold": 1,
+            "initial_delay_seconds": 1200
+          },
+          "recipe_readiness_probe_params": {
+            "port": 5000,
+            "scheme": "HTTP",
+            "endpoint_path": "/v2/health/ready",
+            "period_seconds": 30,
+            "timeout_seconds": 10,
+            "success_threshold": 1,
+            "initial_delay_seconds": 20
+          }
+        }
+      },
+      {
+        "name": "cuopt-backend",
+        "exports": [
+          "service_name"
+        ],
+        "depends_on": [
+          "cuopt",
+          "llamastack"
+        ],
+        "recipe": {
+          "recipe_additional_ingress_annotations": [],
+          "recipe_id": "cuopt-backend",
+          "deployment_name": "cuopt-backend",
+          "recipe_mode": "service",
+          "recipe_image_uri": "iad.ocir.io/iduyx1qnmway/corrino-devops-repository/cuopt-ev-routing-backend:17728f4",
+          "recipe_replica_count": 1,
+          "recipe_flex_shape_ocpu_count": 2,
+          "recipe_flex_shape_memory_size_in_gbs": 4,
+          "recipe_node_shape": "VM.Standard.E5.Flex",
+          "recipe_use_shared_node_pool": true,
+          "recipe_container_port": "8080",
+          "recipe_container_env": [
+            {
+              "key": "CUOPT_CUOPT_ENDPOINT",
+              "value": "http://${cuopt.service_name}:80"
+            },
+            {
+              "key": "CUOPT_LLAMASTACK_ENDPOINT",
+              "value": "http://${llamastack.service_name}:80"
+            },
+            {
+              "key": "CUOPT_LLAMASTACK_MODEL",
+              "value": ""
+            },
+            {
+              "key": "CUOPT_GOOGLE_MAPS_API_KEY",
+              "value": ""
+            },
+            {
+              "key": "CUOPT_OPENWEATHERMAP_API_KEY",
+              "value": ""
+            },
+            {
+              "key": "PORT",
+              "value": "8080"
+            },
+            {
+              "key": "CUOPT_TLS_VERIFY",
+              "value": "true"
+            }
+          ],
+          "recipe_liveness_probe_params": {
+            "port": 8080,
+            "scheme": "HTTP",
+            "endpoint_path": "/healthz",
+            "period_seconds": 30,
+            "timeout_seconds": 5,
+            "failure_threshold": 3,
+            "success_threshold": 1,
+            "initial_delay_seconds": 30
+          },
+          "recipe_readiness_probe_params": {
+            "port": 8080,
+            "scheme": "HTTP",
+            "endpoint_path": "/readyz",
+            "period_seconds": 10,
+            "timeout_seconds": 5,
+            "success_threshold": 1,
+            "initial_delay_seconds": 10
+          }
+        }
+      }
+    ]
+  }
+}

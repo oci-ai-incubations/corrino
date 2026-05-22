@@ -115,7 +115,7 @@ The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai
 
 4. **exporter-tests-fix** — ✅ done (#146). All 5 pre-existing failing tests fixed (class-level `_service_cache` cleared in setUp; `port_name` vs `name` field rename in payload example).
 
-5. **blueprint-extraction** — TODO; placeholder dirs + punch list in `sample_blueprints/TODO.md` still stand.
+5. **blueprint-extraction** — ✅ done. All six terraform-source blueprints (`_cuopt_blueprint`, `_vss_poc_blueprint`, `_vss_small_blueprint`, `_vss_medium_blueprint`, `_warehouse_pick_path_small_blueprint`, `_paas_rag_small_blueprint`) extracted into concrete JSON under `sample_blueprints/deployment_group/<pack>/<size>.json`. `tests/integration/test_schema.py` validates each against `combined_schema.json` and confirms every `${name.export}` resolves. Frontend skins + auth-service blocks intentionally omitted (operator-supplied) — see `sample_blueprints/TODO.md` for the rationale.
 
 6. **security-fixes** — ✅ done. `pip-audit` is blocking in CI; the 20 CVE baseline was fixed by upgrading Django, DRF, sqlparse, oci, cryptography, pyOpenSSL. Ruff `S` rules are enforced in the main lint job (#149). Full `bandit` (~70 rules vs ruff `S`'s ~25) runs at MEDIUM severity in CI's security-scan job (current baseline: 0 MEDIUM, 82 LOW). `gitleaks` scans the working tree for committed secrets on every PR and is wired as a pre-commit hook; doc/example placeholders are allowlisted in `.gitleaks.toml`.
 
