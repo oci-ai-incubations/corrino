@@ -97,8 +97,8 @@ class KubernetesDao:
     @classmethod
     @control_plane_sentinel(label="get_service")
     def get_service(cls, name, namespace):
-        ret = get_k8s_core_api().read_namespaced_service(name=name, namespace=namespace)
-        return ret.items
+        # read_namespaced_service returns a singleton V1Service, not a list.
+        return get_k8s_core_api().read_namespaced_service(name=name, namespace=namespace)
 
     @classmethod
     @control_plane_sentinel(label="get_service_status")
