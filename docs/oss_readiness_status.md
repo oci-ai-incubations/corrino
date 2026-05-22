@@ -107,16 +107,35 @@ The `cuopt`, `vss`, `paas_rag`, `dox_pack`, `warehouse_pick_path` packs from `ai
    | `B` (bugbear) | ✅ done (#147) | 20 violations: 7 `B007` (unused loop vars, mechanically renamed to `_`) + 13 `B904` (raise without `from` inside except, added `from err`/`from e` to preserve traceback chain). |
    | `SIM` (simplify) | ✅ done (#148) | 25 violations: 6 auto-fixed (`SIM114` if-elif collapse), 14 manual mechanical (`SIM102/103/108/110/201/210/212/101/118`), 4 `# noqa: SIM103` on should-skip predicates (keep guards explicit), 1 `# noqa: SIM102` on comment-bearing nested guard, 5 `SIM112` (env-var lowercase contract) per-file-ignored in `pod_utilities/object_storage_utility.py`. |
    | `S` (bandit) | ✅ done (#149) | 19 violations: 10 `S307` (`eval()` for env-var bool parsing) replaced with a small `_env_bool` helper in `project/settings.py` and inlined string-match in `utils/utils_cmd.py` + `pod_utilities/object_storage_utility.py`; 5 `S105` false positives (field-name string literals containing "secret") `# noqa`'d; 1 `S324` `hashlib.md5(...)` (recipe content fingerprint) marked `usedforsecurity=False`; 1 `S113` `requests.put` got `timeout=30`; 1 `S112` try/except/continue now logs the suppressed exception; 1 `S310` `urllib.request.Request` in the integration HTTP client got `# noqa: S310` (only http(s) URLs reach it). Standalone `ruff check --select S .` step in CI removed — `S` is now in the main lint job. |
-   | `E501` (line length) | ✅ done | 84 violations at the existing `line-length = 120`. ~67 broken naturally (f-string implicit concat, dict/tuple wrapping, comment hoisting); ~17 `# noqa: E501` for irreducible cases (Prometheus PromQL query, OpenAPI YAML examples in `api/drf/manifest.py` and `api/drf/secrets.py`, commented-out log formats in `gunicorn_conf.py`, k8s-API response shape comments). |
-   | `F403`/`F405` (star imports) | after E501 | `manager.py` and several handlers rely on the star-export surface; replace with explicit imports module-by-module. |
-   | `N` (pep8-naming) | last | `CamelCase` functions, `snake_case` classes, mixed-style attrs. Most invasive — touches every call site. |
+   | `E501` (line length) | ✅ done (#150) | 84 violations at the existing `line-length = 120`. ~67 broken naturally (f-string implicit concat, dict/tuple wrapping, comment hoisting); ~17 `# noqa: E501` for irreducible cases (Prometheus PromQL query, OpenAPI YAML examples in `api/drf/manifest.py` and `api/drf/secrets.py`, commented-out log formats in `gunicorn_conf.py`, k8s-API response shape comments). |
+   | `F403`/`F405` (star imports) | ✅ done (#151) | 7 sites across 5 files; 201 F-codes → 0. Explicit names: 9 in cluster.py, 75 in manager.py (6 exceptions + 69 handler classes), 7 in sentinel.py, 10 in oci_dao.py, 7 in tests.py. |
+   | `N` (pep8-naming) | ✅ done (#152) | 7 violations: 5 `N802` test names referencing k8s API fields (`tcpSocket`, `httpGet`) renamed to snake_case; 1 `N806` variable; 1 `N806` `User = get_user_model()` (Django idiom) noqa'd. |
 
-3. **license-headers** — add the 2-line UPL header to every `.py`; flip `CHECK_LICENSE_HEADERS` from `warn` to enforce.
+3. **license-headers** — ✅ done (#153). 161 Python files prepended with Oracle UPL header. CI flipped from `CHECK_LICENSE_HEADERS=warn` to enforce mode.
 
-4. **exporter-tests-fix** — diagnose and fix the 5 failing exporter tests (and the CI-only kube-config issue blocking the unit-tests job).
+4. **exporter-tests-fix** — ✅ done (#146). All 5 pre-existing failing tests fixed (class-level `_service_cache` cleared in setUp; `port_name` vs `name` field rename in payload example).
 
-5. **blueprint-extraction** — HCL → JSON for the 5 outstanding packs (see `sample_blueprints/TODO.md`).
+5. **blueprint-extraction** — TODO; placeholder dirs + punch list in `sample_blueprints/TODO.md` still stand.
 
-6. **security-fixes** — address `pip-audit` + `ruff --select S` findings; remove `continue-on-error` from `security-scan`.
+6. **security-fixes** — ✅ partially done. `pip-audit` is now blocking in CI; the 20 CVE baseline was fixed by upgrading Django, DRF, sqlparse, oci, cryptography, pyOpenSSL. Ruff `S` rules are enforced in the main lint job (#149). Remaining: a deeper bandit-style scan + secret-scanner integration.
 
-7. **dev-quickstart-check** — verify the `docker-compose down/up/migrate/runserver` flow on a clean clone, fix any rough edges.
+7. **dev-quickstart-check** — TODO; the `docker-compose up → migrate → runserver` flow has not been re-tested on a clean clone.
+
+8. **unit-test coverage** — ✅ done in #154/#155/#156/#157. Branch-aware coverage measurement enabled (`branch = true`), `fail_under = 77` locked in CI's `coverage report` invocation. Final state on main: **80% branch-aware coverage locally** (~77% in CI; gap is OCI/k8s-gated tests that skip when stub creds are in use). 944+ tests, all passing. Per-module gains documented in each PR.
+
+9. **OKE deploy/undeploy validation** — ✅ done. End-to-end smoke tested on the Frankfurt OKE cluster (`context-cmfavy5sspa`) via `manage.py runserver` against a stale-but-functional local DB:
+   - `sample_blueprints/service/postgres.json` — pod ready in ~120s, undeploy completed in ~30s.
+   - `sample_blueprints/service/llamastack.json` — pod ready in ~150s serving `GET /v1/health 200` every 10s, undeploy completed cleanly.
+
+## Production bugs noted during coverage work (not fixed in those PRs)
+
+Subagents writing tests for previously-untested branches discovered the following. Each is filed as a `# TODO` in the relevant test. They should be addressed in dedicated bugfix PRs:
+
+- `api/sdk/k8s_dao.py::get_service` returns `ret.items` on a singleton `V1Service` — `read_namespaced_service` returns a single object, not a list. Runtime `AttributeError` on every call.
+- `api/sdk/oci_dao.py::OciComputeManagementDao.get_work_request` accesses `.data` on the *client* instead of a response — no actual API call made.
+- `api/sdk/oci_dao.py::OciObjectStorageDao.is_bucket_accessible` calls `response.data` on something that's already `.data` — always returns False.
+- `api/control_plane/validator/mig_validator.py` — `validate_mig_config` / `validate_mig_resource_request` KeyError on unsupported shapes (indexes `MIG_PROFILES[shape_name]` instead of `.get()`).
+- `api/control_plane/validator/filesystem_validator.py::check_file_system_volume_size` — TypeError on `None`/str `volume_size` (function continues into `if volume_size == 0` after logging).
+- `api/drf/secrets.py` — `SecretsViewSet` delete action is unreachable: `SecretOperationSerializer.type` is non-optional, but the JSON schema forbids `type` on delete.
+- `api/control_plane/cluster.py::get_control_plane_response` (~L1423) — `.find(opc_request_id)` would AttributeError if a non-string `message` is ever passed.
+- `api/control_plane/digest.py::get_tensor_parallel_size_from_env` — checks lowercase `"tensor_parallel_size"`; env vars are conventionally uppercase, so the upstream signal may never reach this code path.
