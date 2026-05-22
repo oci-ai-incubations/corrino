@@ -12,6 +12,7 @@ from django.test import TestCase
 
 from api.control_plane.cluster import ClusterInterface
 from api.control_plane.cluster_interface.availability_domains import AvailabilityDomainCoordinator
+from api.control_plane.cluster_interface.compute_images import ComputeImageSelector
 from api.control_plane.cluster_interface.instance_resources import InstanceResources
 from api.control_plane.compute import ComputeInterface
 from api.control_plane.digest import Digest
@@ -4778,12 +4779,12 @@ class ClusterInterfaceSimpleTests(unittest.TestCase):
     def test_parse_oke_version_from_image_name_match(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         name = "Oracle-Linux-8.10-Gen2-GPU-2025.02.28-0-OKE-1.32.1-760"
-        self.assertEqual(ClusterInterface.parse_oke_version_from_image_name(name), "v1.32.1")
+        self.assertEqual(ComputeImageSelector.parse_oke_version_from_image_name(name), "v1.32.1")
 
     def test_parse_oke_version_from_image_name_no_match(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         name = "Oracle-Linux-7.9-2025.04.16-0"
-        self.assertIsNone(ClusterInterface.parse_oke_version_from_image_name(name))
+        self.assertIsNone(ComputeImageSelector.parse_oke_version_from_image_name(name))
 
     def test_add_corrino_labels_strips_prefix(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
