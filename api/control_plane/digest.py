@@ -313,17 +313,6 @@ class Digest(DigestBuilderMixin, Cmd):
     manifest_key_container_args = "container_args"
     manifest_key_init_container_mount_location = "pod_utility_mount_location"
 
-    #  Addons
-
-    # recipe_key_addons = "addons"
-    # recipe_key_addons_db23ai = "db23ai"
-    # recipe_key_addons_db23ai_free_sidb_enabled = "sidb_free_mode_enabled"
-    # recipe_key_addons_db23ai_generate_credentials = "generate_credentials"
-    # recipe_key_addons_db23ai_system_password = "system_password"
-    # recipe_key_addons_db23ai_username = "username"
-    # recipe_key_addons_db23ai_password = "password"
-    # recipe_key_addons_db23ai_storage_size_in_gbs = "storage_size_in_gbs"
-
     # Lengths
 
     canonical_name_max_length = 32
@@ -914,35 +903,6 @@ class Digest(DigestBuilderMixin, Cmd):
 
     def get_service_endpoint_object(self):
         return self.get_recipe().get(self.recipe_key_service_endpoint_object)
-
-    # ----------------------------------------------
-    #  addon helper methods
-    # ----------------------------------------------
-
-    # def is_addons_enabled(self):
-    #     return self.get_addons_declaration() is not None
-    #
-    # def get_addons_declaration(self):
-    #
-    #     recipe = self.get_recipe()
-    #     return recipe.get(self.recipe_key_addons)
-
-    # ----------------------------------------------
-    #  Oracle 23ai Database addon helper methods
-    # ----------------------------------------------
-
-    # def get_addons_db23ai_declaration (self):
-    #
-    #     decl = self.get_addons_declaration()
-    #     return decl.get(self.recipe_key_addons_db23ai)
-    #
-    # def is_addons_db23ai_enabled(self):
-    #
-    #     decl = self.get_addons_db23ai_declaration()
-    #     if decl is None:
-    #         return False
-    #
-    #     return decl.get(self.recipe_key_addons_db23ai_free_sidb_enabled)
 
     # ----------------------------------------------
     # Archive Helpers

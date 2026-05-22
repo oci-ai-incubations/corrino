@@ -11,19 +11,6 @@ logger = logging.getLogger("corrino")
 
 
 class YamlUtil:
-    # @classmethod
-    # def get_canonical_name(cls, name):
-    #     return name.lower().replace(' ', '-')
-    #
-    # @classmethod
-    # def hydrate(cls, template, variables):
-    #     text = cls.get_yaml_template_contents(template_name=template)
-    #     text, substituted = cls.perform_variable_substitution(variables, text)
-    #     if substituted:
-    #         return load(text, Loader=SafeLoader)
-    #
-    #     return ''
-
     @classmethod
     def load_yaml(cls, text):
         return load(text, Loader=SafeLoader)
@@ -35,30 +22,6 @@ class YamlUtil:
     @classmethod
     def dump_yaml(cls, data):
         return dump(data)
-
-    # @classmethod
-    # def perform_variable_substitution(cls, variables: dict, text: str):
-    #
-    #     substituted = False
-    #     for key, value in variables.items():
-    #
-    #         if value is None:
-    #             continue
-    #
-    #         if key.startswith('$') is False:
-    #             key = f'${key}'
-    #
-    #         if text.count(key) > 0:
-    #             substituted = True
-    #             text = text.replace(key, str(value))
-    #
-    #     return text, substituted
-
-    # @classmethod
-    # def is_substitution_marker_present(cls, text: str):
-    #
-    #     return text.find('$') != -1
-    #
 
     @classmethod
     def get_yaml_template_contents(cls, template_name):

@@ -165,21 +165,6 @@ class Cmd:
         # 3) Otherwise, it's a new message, so just append it to the log.
         self.log.append(new_entry)
 
-    # def add_log(self, log: str, area=None, focus=None):
-    #     log_entry = {'ts': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f'), "msg": log}
-    #
-    #     if area:
-    #         log_entry['area'] = area
-    #
-    #     if focus:
-    #         log_entry['focus'] = focus
-    #
-    #     self.log.append(log_entry)
-
-    # def add_log(self, log: str):
-    #     timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
-    #     self.log.append(f'{timestamp} {log}')
-
     def get_logs(self):
         return self.log
 
