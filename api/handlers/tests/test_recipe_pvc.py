@@ -39,7 +39,13 @@ def _pvc(name: str, size_gb: int = 100, mount: str = "/data"):
 class RecipePVCCommissionHandlerTests(TestCase):
     def setUp(self):
         self.cmd = Mock(spec=Digest)
-        self.cmd.get_internals.return_value = {}
+        self.internals = {}
+        self.cmd.get_internals.return_value = self.internals
+
+    def _set_pvcs(self, pvcs):
+        """Configure both the recipe-presence check and the built descriptors."""
+        self.cmd.get_recipe_pvcs_list.return_value = pvcs
+        self.internals["pvcs"] = pvcs
 
     def test_get_display_name(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
@@ -54,7 +60,7 @@ class RecipePVCCommissionHandlerTests(TestCase):
 
     def test_no_pvcs_declared_skips(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        self.cmd.get_recipe_pvcs_list.return_value = []
+        self._set_pvcs([])
         self.assertTrue(RecipePVCCommissionHandler.handle_step(self.cmd))
         self.cmd.should_use_existing_pvcs.assert_not_called()
 
@@ -62,14 +68,12 @@ class RecipePVCCommissionHandlerTests(TestCase):
     def test_flag_off_applies_full_list(self, mock_apply):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         pvcs = [_pvc("a"), _pvc("b")]
-        internals = {}
-        self.cmd.get_recipe_pvcs_list.return_value = pvcs
+        self._set_pvcs(pvcs)
         self.cmd.should_use_existing_pvcs.return_value = False
-        self.cmd.get_internals.return_value = internals
         mock_apply.return_value = True
 
         self.assertTrue(RecipePVCCommissionHandler.handle_step(self.cmd))
-        self.assertEqual(internals["pvcs_to_create"], pvcs)
+        self.assertEqual(self.internals["pvcs_to_create"], pvcs)
         mock_apply.assert_called_once_with(cmd=self.cmd, context_key="recipe_pvc")
 
     @patch("api.handlers.recipe_pvc.KubernetesDao.get_pvc")
@@ -77,15 +81,13 @@ class RecipePVCCommissionHandlerTests(TestCase):
     def test_flag_on_none_exist_creates_all(self, mock_apply, mock_get_pvc):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         pvcs = [_pvc("a"), _pvc("b")]
-        internals = {}
-        self.cmd.get_recipe_pvcs_list.return_value = pvcs
+        self._set_pvcs(pvcs)
         self.cmd.should_use_existing_pvcs.return_value = True
-        self.cmd.get_internals.return_value = internals
         mock_get_pvc.side_effect = ApiException(status=404)
         mock_apply.return_value = True
 
         self.assertTrue(RecipePVCCommissionHandler.handle_step(self.cmd))
-        self.assertEqual(internals["pvcs_to_create"], pvcs)
+        self.assertEqual(self.internals["pvcs_to_create"], pvcs)
         self.assertEqual(mock_get_pvc.call_count, 2)
         mock_apply.assert_called_once()
 
@@ -94,14 +96,12 @@ class RecipePVCCommissionHandlerTests(TestCase):
     def test_flag_on_all_exist_skips_apply(self, mock_apply, mock_get_pvc):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         pvcs = [_pvc("a", 100), _pvc("b", 100)]
-        internals = {}
-        self.cmd.get_recipe_pvcs_list.return_value = pvcs
+        self._set_pvcs(pvcs)
         self.cmd.should_use_existing_pvcs.return_value = True
-        self.cmd.get_internals.return_value = internals
         mock_get_pvc.return_value = _make_existing_pvc(size="100Gi")
 
         self.assertTrue(RecipePVCCommissionHandler.handle_step(self.cmd))
-        self.assertEqual(internals["pvcs_to_create"], [])
+        self.assertEqual(self.internals["pvcs_to_create"], [])
         mock_apply.assert_not_called()
 
     @patch("api.handlers.recipe_pvc.KubernetesDao.get_pvc")
@@ -110,15 +110,13 @@ class RecipePVCCommissionHandlerTests(TestCase):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         existing = _pvc("a", 100)
         missing = _pvc("b", 50)
-        internals = {}
-        self.cmd.get_recipe_pvcs_list.return_value = [existing, missing]
+        self._set_pvcs([existing, missing])
         self.cmd.should_use_existing_pvcs.return_value = True
-        self.cmd.get_internals.return_value = internals
         mock_get_pvc.side_effect = [_make_existing_pvc(size="100Gi"), ApiException(status=404)]
         mock_apply.return_value = True
 
         self.assertTrue(RecipePVCCommissionHandler.handle_step(self.cmd))
-        self.assertEqual(internals["pvcs_to_create"], [missing])
+        self.assertEqual(self.internals["pvcs_to_create"], [missing])
         mock_apply.assert_called_once_with(cmd=self.cmd, context_key="recipe_pvc")
         mock_get_pvc.assert_any_call(name="a", namespace=PVC_NAMESPACE)
         mock_get_pvc.assert_any_call(name="b", namespace=PVC_NAMESPACE)
@@ -126,7 +124,7 @@ class RecipePVCCommissionHandlerTests(TestCase):
     @patch("api.handlers.recipe_pvc.KubernetesDao.get_pvc")
     def test_flag_on_size_mismatch_raises(self, mock_get_pvc):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        self.cmd.get_recipe_pvcs_list.return_value = [_pvc("a", 100)]
+        self._set_pvcs([_pvc("a", 100)])
         self.cmd.should_use_existing_pvcs.return_value = True
         mock_get_pvc.return_value = _make_existing_pvc(size="50Gi")
 
@@ -137,7 +135,7 @@ class RecipePVCCommissionHandlerTests(TestCase):
     @patch("api.handlers.recipe_pvc.KubernetesDao.get_pvc")
     def test_flag_on_storage_class_mismatch_raises(self, mock_get_pvc):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        self.cmd.get_recipe_pvcs_list.return_value = [_pvc("a", 100)]
+        self._set_pvcs([_pvc("a", 100)])
         self.cmd.should_use_existing_pvcs.return_value = True
         mock_get_pvc.return_value = _make_existing_pvc(size="100Gi", storage_class="other-sc")
 
@@ -148,7 +146,7 @@ class RecipePVCCommissionHandlerTests(TestCase):
     @patch("api.handlers.recipe_pvc.KubernetesDao.get_pvc")
     def test_flag_on_non_404_api_error_propagates(self, mock_get_pvc):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
-        self.cmd.get_recipe_pvcs_list.return_value = [_pvc("a", 100)]
+        self._set_pvcs([_pvc("a", 100)])
         self.cmd.should_use_existing_pvcs.return_value = True
         mock_get_pvc.side_effect = ApiException(status=500)
 

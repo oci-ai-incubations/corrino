@@ -48,14 +48,17 @@ class RecipePVCCommissionHandler(AbstractHandler):
         """
         logger.debug("RecipePVCCommissionHandler / handling step")
 
-        pvcs = cmd.get_recipe_pvcs_list()
-        if not pvcs or len(pvcs) == 0:
+        if not cmd.get_recipe_pvcs_list():
             logger.debug("RecipePVCCommissionHandler / no PVCs declared / skipping")
             return True
 
-        pvcs_to_create = cls._partition_pvcs(cmd=cmd, pvcs=pvcs) if cmd.should_use_existing_pvcs() else pvcs
-
+        # Use the built PVC descriptors from internals — they carry
+        # ``volume_size_in_gbs_with_units`` which the template needs. The raw
+        # recipe list does not.
         internals = cmd.get_internals()
+        pvcs = internals.get("pvcs", [])
+
+        pvcs_to_create = cls._partition_pvcs(cmd=cmd, pvcs=pvcs) if cmd.should_use_existing_pvcs() else pvcs
         internals["pvcs_to_create"] = pvcs_to_create
 
         if not pvcs_to_create:
