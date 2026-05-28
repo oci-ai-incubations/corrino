@@ -113,7 +113,6 @@ class Digest(DigestBuilderMixin, Cmd):
     recipe_key_pvcs = "pvcs"
     recipe_key_pvcs_volumes = "volumes"
     recipe_key_pvcs_retain_after_undeploy = "retain_after_undeploy"
-    recipe_key_pvcs_use_existing = "use_existing_pvc"
     recipe_key_pvc_name = "name"
     recipe_key_pvc_mount_location = "mount_location"
     recipe_key_pvc_volume_size = "volume_size_in_gbs"
@@ -1533,14 +1532,6 @@ class Digest(DigestBuilderMixin, Cmd):
         """
         pvcs_object = self.get_recipe_pvcs_object()
         return pvcs_object.get(self.recipe_key_pvcs_retain_after_undeploy, False)
-
-    def should_use_existing_pvcs(self) -> bool:
-        """
-        Check if existing PVCs of the same name should be reused on deploy.
-        Returns False if no PVCs declared or flag not set.
-        """
-        pvcs_object = self.get_recipe_pvcs_object()
-        return pvcs_object.get(self.recipe_key_pvcs_use_existing, False)
 
     def get_recipe_configmaps_list(self) -> list:
         """
