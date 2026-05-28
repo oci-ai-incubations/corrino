@@ -1,4 +1,4 @@
-{% for pvc in pvcs %}
+{% for pvc in pvcs_to_create %}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
