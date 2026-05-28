@@ -75,7 +75,7 @@ jobs:
           docker build --platform linux/amd64 \
             -t ${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.value }} \
             -t ${{ env.IMAGE_NAME }}:${{ env.SHORT_SHA }} \
-            -f Dockerfile .
+            -f build/corrino-backend/Dockerfile .
 
       - name: Tag + push (version|pr-sha + SHA)
         env:
