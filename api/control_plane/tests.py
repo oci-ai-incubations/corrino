@@ -4330,6 +4330,17 @@ class DigestRecipeGettersTests(unittest.TestCase):
         d_no = self._digest_with()
         self.assertFalse(d_no.should_retain_pvcs_after_undeploy())
 
+    def test_should_use_existing_pvcs(self):
+        logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
+        d = self._digest_with({"pvcs": {"use_existing_pvc": True, "volumes": []}})
+        self.assertTrue(d.should_use_existing_pvcs())
+        d_off = self._digest_with({"pvcs": {"use_existing_pvc": False, "volumes": []}})
+        self.assertFalse(d_off.should_use_existing_pvcs())
+        d_missing = self._digest_with({"pvcs": {"volumes": []}})
+        self.assertFalse(d_missing.should_use_existing_pvcs())
+        d_none = self._digest_with()
+        self.assertFalse(d_none.should_use_existing_pvcs())
+
     def test_get_recipe_configmaps_list(self):
         logger.info(f"{self.__class__.__name__} / {self._testMethodName}")
         d = self._digest_with({"recipe_configmaps": [{"name": "cm1"}]})

@@ -590,6 +590,11 @@
               "description": "If true, ALL PVCs will not be deleted when the deployment is undeployed. Use this to preserve data for stateful applications like databases. Defaults to false.",
               "default": false
             },
+            "use_existing_pvc": {
+              "type": "boolean",
+              "description": "If true, for each volume Corrino will reuse an existing PVC of the same name if one is present in the namespace, and create a new one only when none exists. Pairs with retain_after_undeploy to support stateful redeploys. Existing PVCs whose size or storageClass do not match the recipe cause deploy to fail. Defaults to false.",
+              "default": false
+            },
             "volumes": {
               "type": "array",
               "description": "List of persistent volumes to create for this deployment.",
